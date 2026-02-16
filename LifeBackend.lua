@@ -20716,13 +20716,18 @@ function LifeBackend:replaceTextVariables(text, state)
 		result = result:gsub("Your sister$", resolvedSisterName)
 	end
 
-	-- BOSS NAME: Persistent generated name tied to current company
-	-- Changes when the player changes jobs (tracked by company name).
-	-- Stored in state.Flags so it persists across age-ups.
+	-- BOSS/COWORKER/NEIGHBOR NAMES: Contextual introduction format.
+	--
+	-- CRITICAL FIX: Names are INTRODUCED with their role on first mention so the
+	-- player knows who they are: "your boss, Mr. Henderson," instead of just
+	-- "Mr. Henderson" appearing from nowhere. After the first mention in the same
+	-- text, subsequent mentions use just the name (since the player now knows).
+	--
+	-- Example: "your boss, Mr. Henderson, caught you slacking" (first mention)
+	-- then later in same text: "Mr. Henderson believed HER" (already introduced)
 	if state.CurrentJob and state.CurrentJob.company then
 		state.Flags = state.Flags or {}
 		local currentCompany = state.CurrentJob.company
-		-- Generate new boss name only when company changes
 		if not state.Flags._bossName or state.Flags._bossCompany ~= currentCompany then
 			local bossNames = {
 				"Mr. Henderson", "Ms. Park", "Mr. Williams", "Ms. Chen", "Mr. Rodriguez",
@@ -20730,20 +20735,10 @@ function LifeBackend:replaceTextVariables(text, state)
 				"Mr. Davis", "Ms. Nakamura", "Mr. Garcia", "Ms. Okafor", "Mr. Petrov",
 				"Ms. Singh", "Mr. Cohen", "Ms. Rossi", "Mr. Ahmed", "Ms. Bergstrom",
 			}
-			-- Use a hash of the company name + player age for deterministic but varied selection
 			local nameIdx = (#currentCompany + (state.Age or 20)) % #bossNames + 1
 			state.Flags._bossName = bossNames[nameIdx]
 			state.Flags._bossCompany = currentCompany
 		end
-		local bossName = state.Flags._bossName or "your boss"
-		-- Word-boundary-safe: prevent "your bossy" -> "Mr. Hendersony"
-		result = result:gsub("your boss(%A)", bossName .. "%1")
-		result = result:gsub("your boss$", bossName)
-		result = result:gsub("Your boss(%A)", bossName .. "%1")
-		result = result:gsub("Your boss$", bossName)
-		result = result:gsub("{{BOSS_NAME}}", bossName)
-
-		-- COWORKER NAME: Same pattern, separate persistent name
 		if not state.Flags._coworkerName or state.Flags._coworkerCompany ~= currentCompany then
 			local coworkerNames = {
 				"Alex", "Jordan", "Casey", "Morgan", "Riley", "Taylor", "Sam", "Chris",
@@ -20753,31 +20748,65 @@ function LifeBackend:replaceTextVariables(text, state)
 			state.Flags._coworkerName = coworkerNames[cwIdx]
 			state.Flags._coworkerCompany = currentCompany
 		end
+		local bossName = state.Flags._bossName or "your boss"
 		local coworkerName = state.Flags._coworkerName or "your coworker"
-		-- Word-boundary-safe
-		result = result:gsub("your coworker(%A)", coworkerName .. "%1")
-		result = result:gsub("your coworker$", coworkerName)
-		result = result:gsub("Your coworker(%A)", coworkerName .. "%1")
-		result = result:gsub("Your coworker$", coworkerName)
-		result = result:gsub("your colleague(%A)", coworkerName .. "%1")
-		result = result:gsub("your colleague$", coworkerName)
-		result = result:gsub("Your colleague(%A)", coworkerName .. "%1")
-		result = result:gsub("Your colleague$", coworkerName)
+
+		-- BOSS: First mention introduces with role, then just name
+		-- "your boss" -> "your boss, Mr. Henderson," (introduced!)
+		-- If text has multiple "your boss", only FIRST gets the intro, rest become just name
+		local bossIntroduced = false
+		result = result:gsub("([Yy]our boss)(%A)", function(match, after)
+			if not bossIntroduced then
+				bossIntroduced = true
+				-- "your boss" -> "your boss, Mr. Henderson,"
+				-- BUT if followed by comma/period already, don't double-punctuate
+				if after == "," or after == "." or after == ":" or after == ";" then
+					return match .. " (" .. bossName .. ")" .. after
+				else
+					return match .. ", " .. bossName .. "," .. after
+				end
+			else
+				-- Subsequent mentions: just the name
+				return bossName .. after
+			end
+		end)
+		result = result:gsub("{{BOSS_NAME}}", bossName)
+
+		-- COWORKER: Same pattern
+		local coworkerIntroduced = false
+		result = result:gsub("([Yy]our coworker)(%A)", function(match, after)
+			if not coworkerIntroduced then
+				coworkerIntroduced = true
+				if after == "," or after == "." or after == ":" or after == ";" then
+					return match .. " (" .. coworkerName .. ")" .. after
+				else
+					return match .. ", " .. coworkerName .. "," .. after
+				end
+			else
+				return coworkerName .. after
+			end
+		end)
+		result = result:gsub("([Yy]our colleague)(%A)", function(match, after)
+			if not coworkerIntroduced then
+				coworkerIntroduced = true
+				if after == "," or after == "." or after == ":" or after == ";" then
+					return match .. " (" .. coworkerName .. ")" .. after
+				else
+					return match .. ", " .. coworkerName .. "," .. after
+				end
+			else
+				return coworkerName .. after
+			end
+		end)
 		result = result:gsub("{{COWORKER_NAME}}", coworkerName)
 	else
 		result = result:gsub("{{BOSS_NAME}}", "your boss")
 		result = result:gsub("{{COWORKER_NAME}}", "your coworker")
 	end
 
-	-- NEIGHBOR NAME: Persistent singular name, regenerates on move
-	-- CRITICAL FIX: ALL names must be SINGULAR to avoid grammar bugs!
-	-- "the Johnsons is doing renovations" is WRONG ("the Johnsons ARE" not "IS")
-	-- Since events say "Your neighbor is/has/says" (singular verb), names MUST be singular.
+	-- NEIGHBOR: Same contextual introduction pattern
 	if state.Flags then
 		local flags = state.Flags
-		-- Regenerate neighbor name when player moves to a new location
-		-- Uses a separate _neighborMoveAge tracker to avoid regenerating every year
-		-- CRITICAL: Do NOT clear relocated/moved_recently flags -- other systems use them!
 		local hasMoved = flags.relocated or flags.moved_recently or flags.new_city
 		local currentAge = state.Age or 0
 		if hasMoved and flags._neighborMoveAge ~= currentAge then
@@ -20793,14 +20822,19 @@ function LifeBackend:replaceTextVariables(text, state)
 			flags._neighborName = neighborNames[nIdx]
 		end
 		local neighborName = flags._neighborName
-		-- Word-boundary-safe: prevent "your neighborhood" -> "the Johnsonshood"
-		result = result:gsub("your neighbor(%A)", neighborName .. "%1")
-		result = result:gsub("your neighbor$", neighborName)
-		result = result:gsub("Your neighbor(%A)", neighborName .. "%1")
-		result = result:gsub("Your neighbor$", neighborName)
-		-- NOTE: "your neighbours" (plural British) is NOT replaced because it's a plural
-		-- reference. Replacing "your neighbours are worried" with "Mr. Wilson are worried"
-		-- would be grammatically wrong. Only singular "your neighbor" is replaced.
+		local neighborIntroduced = false
+		result = result:gsub("([Yy]our neighbor)(%A)", function(match, after)
+			if not neighborIntroduced then
+				neighborIntroduced = true
+				if after == "," or after == "." or after == ":" or after == ";" then
+					return match .. " (" .. neighborName .. ")" .. after
+				else
+					return match .. ", " .. neighborName .. "," .. after
+				end
+			else
+				return neighborName .. after
+			end
+		end)
 		result = result:gsub("{{NEIGHBOR_NAME}}", neighborName)
 	else
 		result = result:gsub("{{NEIGHBOR_NAME}}", "your neighbor")
