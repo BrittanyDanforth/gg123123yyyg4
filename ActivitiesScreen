@@ -8746,8 +8746,9 @@ function ActivitiesScreen:populateSecrets()
 	local flags = self.playerState and self.playerState.Flags or {}
 	local activePath = self:getActiveStoryPath()
 	
-	-- Show double lives activities if player is on path OR has a secret identity
-	if activePath == "double_lives" or flags.has_secret_identity or flags.double_lives_path_started then
+	-- Show double lives activities ONLY if double_lives is the active path
+	-- (Tab visibility is already gated by active path check in buildTabs)
+	if activePath == "double_lives" then
 		self:createPathActivitiesSection("double_lives", 0)
 	else
 		-- Show message if somehow on secrets tab without double_lives path
