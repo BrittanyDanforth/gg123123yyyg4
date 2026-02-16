@@ -20551,10 +20551,19 @@ function LifeBackend:replaceTextVariables(text, state)
 	-- Escaped pattern versions (Lua pattern special chars)
 	result = result:gsub("%%{%%{MOTHER_NAME%%}%%}", motherName)
 	result = result:gsub("%%{%%{FATHER_NAME%%}%%}", fatherName)
+	-- CRITICAL FIX: Replace compound "mom/dad" and "dad/mom" patterns FIRST!
+	-- BUG: "Your mom/dad sleeps on the couch" -> "Patricia/dad sleeps" because
+	-- the "your mom" gsub matched "your mom/" (slash is %A) and left "/dad" dangling.
+	-- Must replace these slash-compound patterns before the individual replacements.
+	-- NOTE: randomParent must be declared HERE (before use), not later in the function.
+	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
+	result = result:gsub("[Yy]our mom/dad", randomParent)
+	result = result:gsub("[Yy]our dad/mom", randomParent)
+	result = result:gsub("[Yy]our mother/father", randomParent)
+	result = result:gsub("[Yy]our father/mother", randomParent)
+
 	-- Generic parent terms - word-boundary-safe and NEVER lowercase the name
-	-- BUG FIX: Was doing motherName:lower() which turned "Patricia" -> "patricia"
-	-- making sentences like "your mom is texting" -> "patricia is texting" (wrong case)
-	-- Also need word boundaries to prevent "your mother-in-law" -> "Patrician-law"
+	-- Word boundaries (%A) prevent "your mother-in-law" -> "Patrician-law"
 	result = result:gsub("Your mother(%A)", motherName .. "%1")
 	result = result:gsub("Your mother$", motherName)
 	result = result:gsub("your mother(%A)", motherName .. "%1")
@@ -20584,9 +20593,7 @@ function LifeBackend:replaceTextVariables(text, state)
 	result = result:gsub("{friend}", "your friend")
 	result = result:gsub("{father}", fatherName)
 	result = result:gsub("{mother}", motherName)
-	-- Parent randomly picks mom or dad
-	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency
-	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
+	-- Parent randomly picks mom or dad (randomParent declared earlier for compound patterns)
 	result = result:gsub("{parent}", randomParent)
 	result = result:gsub("{parent%.role}", (randomParent == motherName) and "Mom" or "Dad")
 	result = result:gsub("{parent%.name}", randomParent)
