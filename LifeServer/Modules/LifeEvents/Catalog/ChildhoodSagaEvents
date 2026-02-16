@@ -1,0 +1,908 @@
+--[[
+	Childhood Saga Events - Multi-year story arcs for ages 1-10
+	
+	These events CHAIN together across years, creating unique life trajectories.
+	A choice at age 4 echoes at age 7 and shapes your teen years.
+	
+	SYSTEMS:
+	1. FAMILY DYNAMICS: Parents argue → separate → divorce/reconcile → new normal
+	2. PASSION ARCS: Discover → practice → compete → win/lose → reputation  
+	3. FRIENDSHIP SAGA: Meet → bond → conflict → betray/forgive → lifelong or lost
+	4. DEFINING MOMENTS: Moral dilemmas with real consequences tracked by flags
+	5. WORLD EVENTS: Family moves, money trouble, house fire → reshape everything
+	
+	All events use onResolve with randomized outcomes for variety.
+	Flags wire into teen events, career hints, and adult personality.
+]]
+
+local ChildhoodSagaEvents = {}
+
+local RANDOM = Random.new()
+
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
+ChildhoodSagaEvents.events = {
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- FAMILY DYNAMICS ARC
+-- Parents aren't just background. Their relationship SHAPES the child.
+-- ══════════════════════════════════════════════════════════════════════════════
+{
+	id = "family_parents_arguing",
+	title = "Late Night Voices",
+	emoji = "🌙",
+	text = "You wake up in the middle of the night to raised voices downstairs. Your parents are arguing about something. You can't make out the words, but the tone is unmistakable. Your stomach feels weird.",
+	question = "What do you do?",
+	minAge = 4, maxAge = 9,
+	baseChance = 0.30,
+	cooldown = 4,
+	oneTime = true,
+	category = "childhood",
+	tags = { "family", "emotions", "drama", "development" },
+	blockedByFlags = { parents_divorced = true, orphan = true, no_parents = true },
+	
+	choices = {
+		{
+			text = "Sneak downstairs and listen",
+			effects = { Happiness = -3 },
+			feedText = "Hiding on the stairs...",
+			setFlags = { heard_parents_argue = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.family_tension = true
+				state.Flags.observant_child = true
+				local roll = RANDOM:NextNumber()
+				if roll < 0.3 then
+					state.Flags.parents_money_problems = true
+					if state.AddFeed then
+						state:AddFeed("🌙 They're arguing about money. Bills. Rent. Words you don't fully understand yet, but the fear is real.")
+					end
+				elseif roll < 0.6 then
+					state.Flags.parents_growing_apart = true
+					if state.AddFeed then
+						state:AddFeed("🌙 One of them says 'I can't do this anymore.' The silence after is worse than the yelling.")
+					end
+				else
+					state.Flags.parents_stressed = true
+					if state.AddFeed then
+						state:AddFeed("🌙 It's about work stress. They both sound exhausted. You creep back to bed feeling uneasy.")
+					end
+				end
+				if state.ModifyStat then state:ModifyStat("Smarts", 2) end
+			end,
+		},
+		{
+			text = "Pull the covers over your head",
+			effects = { Happiness = -5 },
+			feedText = "Pretending you can't hear...",
+			setFlags = { heard_parents_argue = true, family_tension = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.avoids_conflict = true
+				if state.AddFeed then
+					state:AddFeed("🌙 You squeeze your eyes shut and hum your favorite song until the voices stop. This becomes a habit.")
+				end
+			end,
+		},
+		{
+			text = "Go to them and cry",
+			effects = { Happiness = -2 },
+			feedText = "Running downstairs in tears...",
+			setFlags = { heard_parents_argue = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.family_tension = true
+				state.Flags.emotionally_expressive = true
+				if state.AddFeed then
+					state:AddFeed("🌙 They stop instantly. Both hug you and promise everything is fine. But you saw their faces. Something is changing.")
+				end
+				if state.ModifyStat then state:ModifyStat("Happiness", 3) end
+			end,
+		},
+	},
+},
+{
+	id = "family_tension_escalates",
+	title = "The House Feels Different",
+	emoji = "🏠",
+	text = "Things at home have been... off. Your parents barely talk at dinner. When they do, it's short and clipped. Your mom/dad sleeps on the couch sometimes. One night they sit you down.",
+	question = "\"We need to talk about some changes...\"",
+	minAge = 5, maxAge = 10,
+	baseChance = 0.70,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "family", "drama", "emotions", "development" },
+	requiresFlags = { family_tension = true },
+	blockedByFlags = { parents_divorced = true, family_resolved = true },
+	
+	choices = {
+		{
+			text = "\"Are you getting divorced?\"",
+			effects = {},
+			feedText = "Asking the hard question...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				local roll = RANDOM:NextNumber()
+				if roll < 0.45 then
+					state.Flags.parents_separating = true
+					state.Flags.parents_divorced = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -15)
+						state:ModifyStat("Smarts", 3)
+					end
+					if state.AddFeed then
+						state:AddFeed("🏠 They look at each other. Then back at you. \"We're going to live in two houses now. But we BOTH love you more than anything.\" Your world just split in half.")
+					end
+				else
+					state.Flags.parents_working_on_it = true
+					state.Flags.family_counseling = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -5)
+					end
+					if state.AddFeed then
+						state:AddFeed("🏠 \"No, sweetheart. We're going to see someone to help us talk better.\" They hug you together. It's not perfect, but they're trying.")
+					end
+				end
+			end,
+		},
+		{
+			text = "Stay silent, just listen",
+			effects = { Happiness = -8 },
+			feedText = "Just sitting there...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.emotionally_guarded = true
+				local roll = RANDOM:NextNumber()
+				if roll < 0.4 then
+					state.Flags.parents_separating = true
+					state.Flags.parents_divorced = true
+					if state.AddFeed then
+						state:AddFeed("🏠 Dad's moving out this weekend. You nod like you understand. You don't. But you learn to keep your feelings locked up tight.")
+					end
+				else
+					state.Flags.parents_working_on_it = true
+					if state.AddFeed then
+						state:AddFeed("🏠 They say things will be different. Better. You just nod. Words feel useless when the people who promised forever can barely look at each other.")
+					end
+				end
+			end,
+		},
+		{
+			text = "\"I don't want anything to change!\"",
+			effects = {},
+			feedText = "Begging them...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.fears_change = true
+				local roll = RANDOM:NextNumber()
+				if roll < 0.35 then
+					state.Flags.parents_reconciled = true
+					state.Flags.family_resolved = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", 5)
+					end
+					if state.AddFeed then
+						state:AddFeed("🏠 Something in your voice breaks through. They look at each other - really look - for the first time in months. They decide to try harder. Together.")
+					end
+				else
+					state.Flags.parents_separating = true
+					state.Flags.parents_divorced = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -12)
+					end
+					if state.AddFeed then
+						state:AddFeed("🏠 \"Some changes happen no matter what, baby.\" Mom is crying. Dad can't look at you. This is really happening.")
+					end
+				end
+			end,
+		},
+	},
+},
+{
+	id = "family_new_normal_divorce",
+	title = "Two Christmases",
+	emoji = "🎄",
+	text = "It's been a few months since the split. You have two bedrooms now, two sets of rules, and your friends keep asking weird questions. But today is your birthday, and BOTH parents are trying to outdo each other with gifts.",
+	question = "How are you handling the new life?",
+	minAge = 5, maxAge = 11,
+	baseChance = 0.75,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "family", "emotions", "growth", "development" },
+	requiresFlags = { parents_divorced = true },
+	blockedByFlags = { adjusted_to_divorce = true },
+	
+	choices = {
+		{
+			text = "Play them against each other for more stuff",
+			effects = { Happiness = 5 },
+			feedText = "Working the system...",
+			setFlags = { adjusted_to_divorce = true, manipulative_streak = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Money = (state.Money or 0) + 50
+				if state.AddFeed then
+					state:AddFeed("🎄 \"Dad already got me the new game, but Mom said she'd get the DELUXE version...\" You learn fast. Two houses means two of everything. Silver linings.")
+				end
+				if state.ModifyStat then state:ModifyStat("Smarts", 3) end
+			end,
+		},
+		{
+			text = "Tell them you just want them both there",
+			effects = { Happiness = 3 },
+			feedText = "Asking for what matters...",
+			setFlags = { adjusted_to_divorce = true, emotionally_mature = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.mature_for_age = true
+				if state.AddFeed then
+					state:AddFeed("🎄 They sit at the same table for the first time since the split. It's awkward. But you blow out your candles with both of them watching. That's enough.")
+				end
+				if state.ModifyStat then
+					state:ModifyStat("Happiness", 5)
+					state:ModifyStat("Smarts", 2)
+				end
+			end,
+		},
+		{
+			text = "Withdraw and stop caring about birthdays",
+			effects = { Happiness = -8 },
+			feedText = "Shutting down...",
+			setFlags = { adjusted_to_divorce = true, emotionally_withdrawn = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.trust_issues_early = true
+				if state.AddFeed then
+					state:AddFeed("🎄 \"I don't want a party.\" You spend the day in your room. The gifts pile up unopened. If people can just leave, what's the point of celebrating?")
+				end
+			end,
+		},
+	},
+},
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- PASSION ARC - Discover something → practice → compete → reputation
+-- These wire into CareerHints for massive job application bonuses later
+-- ══════════════════════════════════════════════════════════════════════════════
+{
+	id = "passion_spark_moment",
+	title = "The Spark",
+	emoji = "✨",
+	text = function(state)
+		local texts = {
+			"Something happens that changes everything. You can't explain it, but a fire lights inside you that won't go out.",
+			"Most days blur together. But today is different. Today you discover something that makes time disappear.",
+			"Everyone else is doing the same boring stuff. But you just found something that makes your brain LIGHT UP.",
+		}
+		return texts[RANDOM:NextInteger(1, #texts)]
+	end,
+	question = "What caught your attention?",
+	minAge = 5, maxAge = 8,
+	baseChance = 0.50,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "discovery", "development", "interests", "skills" },
+	blockedByFlags = { passion_discovered = true, discovered_passion = true },
+	
+	choices = {
+		{
+			text = "🎨 You drew something and people actually gasped",
+			effects = { Happiness = 10, Looks = 2 },
+			feedText = "The art teacher held it up in front of everyone...",
+			hintCareer = "creative",
+			setFlags = { passion_discovered = true, passion_type = "art", artistic_prodigy = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.passion_started_age = state.Age
+				state.Flags.creative_talent = true
+				if state.AddFeed then
+					state:AddFeed("✨ You drew a picture and the teacher went SILENT. Then she said \"This is extraordinary for your age.\" Your parents stuck it on the fridge. Then the wall. Then they found you art classes.")
+				end
+			end,
+		},
+		{
+			text = "🔬 You took apart the TV remote to see how it works",
+			effects = { Smarts = 10 },
+			feedText = "Discovering how things work...",
+			hintCareer = "tech",
+			setFlags = { passion_discovered = true, passion_type = "tech", natural_tinkerer = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.passion_started_age = state.Age
+				state.Flags.tech_talent = true
+				state.Flags.problem_solver = true
+				if state.AddFeed then
+					state:AddFeed("✨ 47 screws later, the remote was in pieces on the kitchen table. Mom was furious. But then you put it back together. AND IT WORKED. Something clicked in your brain that day.")
+				end
+			end,
+		},
+		{
+			text = "⚽ You scored a goal that made the whole park cheer",
+			effects = { Health = 8, Happiness = 8 },
+			feedText = "That feeling of scoring...",
+			hintCareer = "sports",
+			setFlags = { passion_discovered = true, passion_type = "sports", natural_athlete = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.passion_started_age = state.Age
+				state.Flags.athletic_talent = true
+				state.Flags.competitive_spirit = true
+				if state.AddFeed then
+					state:AddFeed("✨ The ball left your foot and curved into the corner. Even the older kids stopped and stared. A dad on the sideline asked your parents if you play on a team. You didn't. But you will now.")
+				end
+			end,
+		},
+		{
+			text = "🎵 You heard a song and taught yourself to play it",
+			effects = { Happiness = 10, Smarts = 3 },
+			feedText = "Music speaks to your soul...",
+			hintCareer = "music",
+			setFlags = { passion_discovered = true, passion_type = "music", musical_prodigy = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.passion_started_age = state.Age
+				state.Flags.music_talent = true
+				state.Flags.plays_instrument = true
+				if state.AddFeed then
+					state:AddFeed("✨ You heard the song once. ONCE. Then you sat at the keyboard and... played it. Not perfectly, but recognizably. Your parents' jaws dropped. \"Did someone teach you that?\" Nope. It's just IN you.")
+				end
+			end,
+		},
+		{
+			text = "📚 You read an entire book meant for kids twice your age",
+			effects = { Smarts = 12 },
+			feedText = "Devouring knowledge...",
+			hintCareer = "education",
+			setFlags = { passion_discovered = true, passion_type = "academics", gifted_reader = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.passion_started_age = state.Age
+				state.Flags.academic_talent = true
+				state.Flags.loves_reading = true
+				if state.AddFeed then
+					state:AddFeed("✨ The librarian said \"That's for 5th graders.\" You said \"I know.\" And finished it in two days. Your teacher sent a note home: \"Gifted program recommended.\" Life just got interesting.")
+				end
+			end,
+		},
+	},
+},
+{
+	id = "passion_first_competition",
+	title = "Your First Real Test",
+	emoji = "🏆",
+	text = function(state)
+		local flags = state.Flags or {}
+		local passionType = flags.passion_type or "hobby"
+		local texts = {
+			art = "Your art teacher entered your work in the county youth art show. You're up against kids from 20 schools. Walking through the gallery, you see the other entries. Some are... really good.",
+			tech = "The school is hosting its first STEM fair. You've been building a robot from old parts for weeks. The gym is full of projects. Some kids have clearly had parent help. Yours is 100% you.",
+			sports = "It's the big tournament. Your team made it to the finals. The other team is bigger, faster, and they've won 3 years in a row. The crowd is huge. Your heart is pounding.",
+			music = "The school recital. You've practiced your piece a hundred times. But now you're backstage hearing the kid before you play BEAUTIFULLY. Your hands start shaking.",
+			academics = "The regional spelling bee / science olympiad. You studied every night for a month. The auditorium is packed. Your parents are in the third row. Don't mess this up.",
+		}
+		return texts[passionType] or "You're about to compete in something you care deeply about. The pressure is real."
+	end,
+	question = "The moment of truth arrives...",
+	minAge = 7, maxAge = 11,
+	baseChance = 0.70,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "competition", "achievement", "growth", "skills" },
+	requiresFlags = { passion_discovered = true },
+	blockedByFlags = { first_competition_done = true },
+	
+	choices = {
+		{
+			text = "Give it everything - leave it all out there",
+			effects = {},
+			feedText = "Going all in...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.first_competition_done = true
+				local roll = RANDOM:NextNumber()
+				if roll < 0.35 then
+					state.Flags.won_first_competition = true
+					state.Flags.competition_winner = true
+					state.Flags.rising_talent = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", 20)
+						state:ModifyStat("Smarts", 3)
+					end
+					if state.AddFeed then
+						state:AddFeed("🏆 FIRST PLACE! They call your name and the room erupts. Your parents are screaming. You hold up the trophy and something changes inside you forever. You're not just good. You're SPECIAL.")
+					end
+				elseif roll < 0.70 then
+					state.Flags.placed_in_competition = true
+					state.Flags.determined_competitor = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", 8)
+						state:ModifyStat("Smarts", 2)
+					end
+					if state.AddFeed then
+						state:AddFeed("🏆 Second place. You're proud but that tiny gap between you and first place burns. On the drive home, you're already planning how to win next time. This isn't over.")
+					end
+				else
+					state.Flags.lost_first_competition = true
+					state.Flags.knows_failure = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -5)
+						state:ModifyStat("Smarts", 5)
+					end
+					if state.AddFeed then
+						state:AddFeed("🏆 You didn't place. The car ride home is silent. But something unexpected happens - instead of wanting to quit, you want to practice HARDER. Losing lit a fire.")
+					end
+				end
+			end,
+		},
+		{
+			text = "Freeze up from the pressure",
+			effects = { Happiness = -8 },
+			feedText = "The nerves are too much...",
+			setFlags = { first_competition_done = true, choked_under_pressure = true, performance_anxiety = true },
+			onResolve = function(state)
+				if state.AddFeed then
+					state:AddFeed("🏆 Your mind goes blank. Hands trembling. The thing you've done a thousand times perfectly... gone. You walk off stage/field in a daze. This feeling teaches you something about pressure that no trophy ever could.")
+				end
+				if state.ModifyStat then state:ModifyStat("Smarts", 3) end
+			end,
+		},
+		{
+			text = "Do well but hold back - afraid to really try",
+			effects = { Happiness = -2, Smarts = 2 },
+			feedText = "Playing it safe...",
+			setFlags = { first_competition_done = true, plays_it_safe = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				if state.AddFeed then
+					state:AddFeed("🏆 You do fine. Respectable. But your teacher/coach can tell you held back. \"You could have won that, you know.\" The words haunt you. Why were you afraid to try your hardest?")
+				end
+			end,
+		},
+	},
+},
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- DEFINING MOMENTS - Moral choices that shape personality
+-- These flags carry MASSIVE weight in teen/adult events
+-- ══════════════════════════════════════════════════════════════════════════════
+{
+	id = "moral_found_money",
+	title = "The Wallet",
+	emoji = "👛",
+	text = "Walking home from school, you find a wallet on the ground. Inside: $200 cash, a credit card, and a family photo. There's an ID with an address just two blocks away. Nobody is around. Nobody saw you pick it up.",
+	question = "What do you do?",
+	minAge = 7, maxAge = 11,
+	baseChance = 0.35,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "moral_development", "morality", "character", "money" },
+	
+	choices = {
+		{
+			text = "Return it to the address on the ID",
+			effects = { Happiness = 8 },
+			feedText = "Walking to the address...",
+			setFlags = { found_wallet = true, returned_wallet = true, honest_kid = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.strong_morals = true
+				local roll = RANDOM:NextNumber()
+				if roll < 0.5 then
+					state.Money = (state.Money or 0) + 20
+					if state.AddFeed then
+						state:AddFeed("👛 An elderly woman opens the door. \"My whole LIFE is in that wallet!\" She's crying. She gives you $20 and a hug that smells like cookies. You walk home feeling 10 feet tall.")
+					end
+				else
+					if state.AddFeed then
+						state:AddFeed("👛 The man at the door grabs the wallet, checks the cash, grunts \"thanks\" and shuts the door. No reward. Nothing. But walking home, you feel something better than money. You know who you are.")
+					end
+					if state.ModifyStat then state:ModifyStat("Smarts", 3) end
+				end
+			end,
+		},
+		{
+			text = "Take the cash, ditch the wallet",
+			effects = {},
+			feedText = "Pocketing the money...",
+			setFlags = { found_wallet = true, stole_from_wallet = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.flexible_morals = true
+				state.Money = (state.Money or 0) + 200
+				local roll = RANDOM:NextNumber()
+				if roll < 0.3 then
+					state.Flags.guilt_haunts = true
+					if state.ModifyStat then state:ModifyStat("Happiness", -5) end
+					if state.AddFeed then
+						state:AddFeed("👛 $200 richer. You buy candy, a game, stuff you've always wanted. But at night, you see the family photo from the wallet. A little girl about your age. You can't sleep.")
+					end
+				else
+					if state.ModifyStat then state:ModifyStat("Happiness", 5) end
+					if state.AddFeed then
+						state:AddFeed("👛 $200 for doing nothing. You spend it on whatever you want and never think about it again. Easy money. Life lesson learned - sometimes things just fall in your lap.")
+					end
+				end
+			end,
+		},
+		{
+			text = "Turn it in to a teacher/police",
+			effects = { Happiness = 3, Smarts = 3 },
+			feedText = "Doing the right thing officially...",
+			setFlags = { found_wallet = true, returned_wallet = true, trusts_authority = true, honest_kid = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.strong_morals = true
+				state.Flags.rule_follower = true
+				if state.AddFeed then
+					state:AddFeed("👛 You hand it to the school office. They track down the owner. A week later there's an announcement: you get a \"Good Citizen\" award at assembly. The cool kids roll their eyes. But your parents' pride is worth everything.")
+				end
+			end,
+		},
+	},
+},
+{
+	id = "moral_friend_cheating",
+	title = "Best Friend's Secret",
+	emoji = "📝",
+	text = "During the big test, you glance over and see your BEST friend copying answers from a cheat sheet hidden in their sleeve. They notice you looking and their eyes go wide with fear. After the test, they pull you aside: \"Please don't tell. My parents will KILL me if I fail again.\"",
+	question = "What do you do?",
+	minAge = 8, maxAge = 12,
+	baseChance = 0.30,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "moral_development", "friendship", "school", "conflict" },
+	requiresFlags = { has_best_friend = true },
+	
+	choices = {
+		{
+			text = "Keep their secret",
+			effects = { Happiness = -3 },
+			feedText = "Staying loyal...",
+			setFlags = { kept_friend_secret = true, loyal_friend = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.values_loyalty = true
+				if state.AddFeed then
+					state:AddFeed("📝 You never say a word. They get an A. You know the truth. Some nights it bothers you. But your friend squeezes your hand and says \"You're the only person I trust.\" That means something.")
+				end
+			end,
+		},
+		{
+			text = "Tell the teacher anonymously",
+			effects = {},
+			feedText = "Leaving an anonymous note...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				local roll = RANDOM:NextNumber()
+				if roll < 0.4 then
+					state.Flags.lost_best_friend = true
+					state.Flags.has_best_friend = nil
+					state.Flags.values_rules = true
+					if state.ModifyStat then state:ModifyStat("Happiness", -10) end
+					if state.AddFeed then
+						state:AddFeed("📝 They got caught. Somehow they figured out it was you. The look of betrayal in their eyes is something you'll never forget. The friendship is over. But rules are rules. ...Right?")
+					end
+				else
+					state.Flags.values_rules = true
+					if state.ModifyStat then state:ModifyStat("Happiness", -3) end
+					if state.AddFeed then
+						state:AddFeed("📝 The teacher investigates but can't prove anything. Your friend never finds out it was you. Life goes on. But every time they mention that test, your stomach drops.")
+					end
+				end
+			end,
+		},
+		{
+			text = "Confront your friend privately",
+			effects = { Smarts = 3 },
+			feedText = "Pulling them aside...",
+			setFlags = { confronted_friend = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.direct_communicator = true
+				local roll = RANDOM:NextNumber()
+				if roll < 0.6 then
+					state.Flags.helped_friend_study = true
+					if state.ModifyStat then state:ModifyStat("Happiness", 5) end
+					if state.AddFeed then
+						state:AddFeed("📝 \"I'll help you study for real. But you can't do this again.\" They agree. You spend weekends going over material together. They pass the next test FOR REAL. Your friendship deepens.")
+					end
+				else
+					if state.ModifyStat then state:ModifyStat("Happiness", -5) end
+					if state.AddFeed then
+						state:AddFeed("📝 They get defensive. \"You think you're better than me?\" Things are tense for weeks. Eventually it blows over, but something shifted. You learned that honesty doesn't always get thanked.")
+					end
+				end
+			end,
+		},
+	},
+},
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- WORLD-SHAKING EVENTS - Things that change EVERYTHING
+-- ══════════════════════════════════════════════════════════════════════════════
+{
+	id = "family_move_to_new_city",
+	title = "The Moving Truck",
+	emoji = "📦",
+	text = "Your parents announce: you're moving. New city. New school. New everything. Your room, your friends, your favorite tree in the backyard - all left behind. The moving truck looks enormous in the driveway.",
+	question = "How do you handle leaving everything you know?",
+	minAge = 6, maxAge = 10,
+	baseChance = 0.20,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "family", "emotions", "development", "growth" },
+	blockedByFlags = { already_moved = true },
+	
+	choices = {
+		{
+			text = "Cry and beg not to go",
+			effects = { Happiness = -10 },
+			feedText = "Holding onto the doorframe...",
+			setFlags = { already_moved = true, moved_as_kid = true, hated_moving = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.has_best_friend = nil
+				state.Flags.fears_change = true
+				if state.AddFeed then
+					state:AddFeed("📦 You write your phone number on your best friend's arm in permanent marker. You both promise to call every day. (You will... for about two weeks.) The new house smells wrong. Everything is wrong.")
+				end
+			end,
+		},
+		{
+			text = "See it as an adventure",
+			effects = { Happiness = 3 },
+			feedText = "New chapter, new you...",
+			setFlags = { already_moved = true, moved_as_kid = true, adaptable = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.has_best_friend = nil
+				state.Flags.resilient = true
+				state.Flags.open_to_change = true
+				if state.ModifyStat then state:ModifyStat("Smarts", 3) end
+				if state.AddFeed then
+					state:AddFeed("📦 \"NEW ROOM! BIGGER YARD! Is that a POOL?!\" While your parents stress about boxes, you're already exploring. New school means nobody knows about that embarrassing thing from 2nd grade. Fresh start!")
+				end
+			end,
+		},
+		{
+			text = "Go quiet - shut down emotionally",
+			effects = { Happiness = -6 },
+			feedText = "Retreating inside yourself...",
+			setFlags = { already_moved = true, moved_as_kid = true, emotionally_withdrawn = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.has_best_friend = nil
+				state.Flags.independent_early = true
+				if state.AddFeed then
+					state:AddFeed("📦 You pack your own boxes in silence. At the new school, you eat lunch alone for the first month. But something hardens inside you. You learn to be okay with just yourself. Not everyone needs that lesson so young.")
+				end
+				if state.ModifyStat then state:ModifyStat("Smarts", 5) end
+			end,
+		},
+	},
+},
+{
+	id = "childhood_money_crisis",
+	title = "The Lights Went Out",
+	emoji = "🔌",
+	text = "You come home from school and the lights don't work. Your parent is on the phone, voice tight: \"I know, I'm trying to get the payment together.\" Dinner is cereal again. Third night this week. You notice your parent's eyes are red.",
+	question = "How does this affect you?",
+	minAge = 6, maxAge = 11,
+	baseChance = 0.18,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "family", "money", "emotions", "development" },
+	blockedByFlags = { family_wealthy = true, born_rich = true },
+	
+	choices = {
+		{
+			text = "Promise yourself you'll never be poor",
+			effects = { Smarts = 5 },
+			feedText = "A vow formed in the dark...",
+			hintCareer = "finance",
+			setFlags = { childhood_poverty = true, money_motivated = true, driven_by_hardship = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.knows_poverty = true
+				state.Flags.ambitious_early = true
+				if state.AddFeed then
+					state:AddFeed("🔌 Sitting in the dark, eating cereal, you make a promise to yourself that you'll remember for the rest of your life: \"I will NEVER let this happen to my family.\" Ambition born from darkness.")
+				end
+			end,
+		},
+		{
+			text = "Try to help - do odd jobs for neighbors",
+			effects = { Health = 3, Happiness = 5 },
+			feedText = "Trying to earn money...",
+			hintCareer = "business",
+			setFlags = { childhood_poverty = true, young_hustler = true, responsible_early = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.knows_poverty = true
+				state.Flags.entrepreneurial = true
+				state.Money = (state.Money or 0) + 15
+				if state.AddFeed then
+					state:AddFeed("🔌 You knock on every door in the neighborhood. Mow lawns. Walk dogs. Carry groceries. You earn $15 and hand it to your parent. They cry. Not because of the money - because of what it means. You're already growing up.")
+				end
+			end,
+		},
+		{
+			text = "It breaks something inside you",
+			effects = { Happiness = -12 },
+			feedText = "The weight of it all...",
+			setFlags = { childhood_poverty = true, childhood_trauma = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.knows_poverty = true
+				state.Flags.anxiety_early = true
+				if state.AddFeed then
+					state:AddFeed("🔌 You stop asking for things. Birthday wishes? \"Nothing.\" Field trip money? \"I don't want to go anyway.\" You learn to make yourself small so you're not a burden. The lights come back on eventually. The feeling doesn't leave.")
+				end
+			end,
+		},
+	},
+},
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- FRIENDSHIP DEPTH EVENTS
+-- ══════════════════════════════════════════════════════════════════════════════
+{
+	id = "friendship_blood_oath",
+	title = "The Pact",
+	emoji = "🤝",
+	text = "You and your best friend are sitting in your secret spot - that place only you two know about. \"We should make a pact,\" they say. \"Friends forever. No matter what.\" They hold out their pinky.",
+	question = "What kind of pact do you make?",
+	minAge = 7, maxAge = 10,
+	baseChance = 0.35,
+	cooldown = 999,
+	oneTime = true,
+	category = "childhood",
+	tags = { "friendship", "emotions", "social", "growth" },
+	requiresFlags = { has_best_friend = true },
+	blockedByFlags = { friendship_pact = true },
+	
+	choices = {
+		{
+			text = "\"Friends forever, even when we're old!\"",
+			effects = { Happiness = 12 },
+			feedText = "Pinky promise sealed...",
+			setFlags = { friendship_pact = true, values_loyalty = true, deep_friendship = true },
+			onResolve = function(state)
+				if state.AddFeed then
+					state:AddFeed("🤝 You hook pinkies and squeeze. \"If you break this, a thousand puppies will be sad,\" they say. You both crack up laughing. In this moment, with your best friend, everything in the world is exactly right.")
+				end
+			end,
+		},
+		{
+			text = "\"Let's bury a time capsule and open it at 18!\"",
+			effects = { Happiness = 10, Smarts = 3 },
+			feedText = "Finding a box and filling it...",
+			setFlags = { friendship_pact = true, has_time_capsule = true, sentimental = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.time_capsule_age = state.Age
+				if state.AddFeed then
+					state:AddFeed("🤝 A shoebox buried under the big oak tree. Inside: a photo, your favorite toy, a letter to future-you, and a candy bar (\"in case future-us is hungry\"). You mark the spot with a rock and promise to come back.")
+				end
+			end,
+		},
+		{
+			text = "\"We should start a club - just us\"",
+			effects = { Happiness = 8, Smarts = 5 },
+			feedText = "Creating something together...",
+			setFlags = { friendship_pact = true, started_club = true, leadership_early = true },
+			hintCareer = "business",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.natural_leader = true
+				if state.AddFeed then
+					state:AddFeed("🤝 The \"Secret Explorers Club\" is born. Membership: 2. You make badges out of cardboard and write bylaws (Rule 1: No grown-ups. Rule 2: Snacks are mandatory). Within a week, three more kids want in. You're the president.")
+				end
+			end,
+		},
+	},
+},
+{
+	id = "childhood_random_act_courage",
+	title = "The Moment You Stood Up",
+	emoji = "🦁",
+	text = function(state)
+		local scenarios = {
+			"A group of older kids are picking on the small, quiet kid in your class. Pushing them around, laughing. Everyone just watches. Your heart is hammering.",
+			"The new kid at school is eating lunch alone again. The popular kids make fun of their clothes. \"Look at those shoes!\" The new kid stares at their tray, shrinking.",
+			"Your friend accidentally broke something at school and the teacher is about to punish the wrong person. The innocent kid looks terrified. Your friend stays silent.",
+		}
+		return scenarios[RANDOM:NextInteger(1, #scenarios)]
+	end,
+	question = "Nobody else is doing anything. Do you?",
+	minAge = 6, maxAge = 10,
+	baseChance = 0.30,
+	cooldown = 5,
+	oneTime = true,
+	category = "childhood",
+	tags = { "moral_development", "courage", "social", "character" },
+	
+	choices = {
+		{
+			text = "Step in and say something",
+			effects = {},
+			feedText = "Your voice shaking but speaking up...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				local roll = RANDOM:NextNumber()
+				if roll < 0.55 then
+					state.Flags.stood_up_for_someone = true
+					state.Flags.brave_kid = true
+					state.Flags.respected_by_peers = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", 12)
+						state:ModifyStat("Health", 2)
+					end
+					if state.AddFeed then
+						state:AddFeed("🦁 \"STOP.\" The word comes out louder than you expected. Everyone turns. Your legs are shaking. But you don't back down. The bullies mumble something and walk away. The kid you helped looks at you like you're a superhero.")
+					end
+				else
+					state.Flags.stood_up_for_someone = true
+					state.Flags.brave_kid = true
+					state.Flags.took_a_hit = true
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", 5)
+						state:ModifyStat("Health", -5)
+					end
+					if state.AddFeed then
+						state:AddFeed("🦁 You step in and catch an elbow for your trouble. It hurts. But when you look up, others are stepping in too. Your courage was contagious. At home, your parent sees the bruise and asks what happened. You say \"I did the right thing.\"")
+					end
+				end
+			end,
+		},
+		{
+			text = "Get an adult to help",
+			effects = { Smarts = 3, Happiness = 3 },
+			feedText = "Running to find a teacher...",
+			setFlags = { seeks_authority = true, problem_solver = true },
+			onResolve = function(state)
+				if state.AddFeed then
+					state:AddFeed("🦁 You sprint to the nearest teacher. They handle it. Nobody gets hurt. It's not dramatic, but it's effective. Sometimes the bravest thing is knowing when to get backup.")
+				end
+			end,
+		},
+		{
+			text = "Look away - it's not your problem",
+			effects = { Happiness = -5 },
+			feedText = "Walking past...",
+			setFlags = { bystander = true },
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				local roll = RANDOM:NextNumber()
+				if roll < 0.5 then
+					state.Flags.regret_not_helping = true
+					if state.AddFeed then
+						state:AddFeed("🦁 You walk past. That night, lying in bed, you replay the scene over and over. Their face. The fear. And you just walked past. This memory becomes the measuring stick for every future moment when someone needs help.")
+					end
+					if state.ModifyStat then state:ModifyStat("Smarts", 2) end
+				else
+					if state.AddFeed then
+						state:AddFeed("🦁 Not your problem. You keep walking. By tomorrow you've forgotten about it. That's the thing about being a bystander - it gets easier every time.")
+					end
+				end
+			end,
+		},
+	},
+},
+}
+
+return ChildhoodSagaEvents

@@ -695,6 +695,7 @@ function LifeEvents.init()
 		-- ══════════════════════════════════════════════════════════════════════════════
 		{ name = "RandomLifeEvents",          category = "random" },            -- Random encounters, luck, surprises
 		{ name = "YoungLifeEvents",           category = "childhood" },         -- Childhood and teen random events
+		{ name = "ChildhoodSagaEvents",       category = "childhood" },         -- Multi-year story arcs: family dynamics, passion discovery, moral dilemmas, world-shaking events
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
 		-- PREMIUM GAMEPASS EVENT MODULES - Require specific gamepasses
