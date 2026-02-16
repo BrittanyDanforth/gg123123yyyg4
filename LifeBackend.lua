@@ -20920,11 +20920,9 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 
 	-- RULE 3c: Skip story arc events -- multi-year narrative chains with carefully
 	-- crafted cliffhangers. Adding random personality flavor breaks the narrative flow.
-	if eventId:find("^promotion_journey") or eventId:find("^love_story") or
-		eventId:find("^family_emergency") or eventId:find("^investment_opportunity") or
-		eventId:find("^health_journey") then
-		return processedText
-	end
+	-- Uses _source for reliable matching (IDs include life_opportunity_*, promotion_journey_*,
+	-- love_story_*, investment_*, health_journey_* -- too many patterns to enumerate).
+	if eventDef._source == "StoryArcEvents" then return processedText end
 
 	-- RULE 3d: Skip double lives events -- identity-based narrative text.
 	-- "You clock the room. Exits, angles, leverage." clashes with spy/double-agent prose.
