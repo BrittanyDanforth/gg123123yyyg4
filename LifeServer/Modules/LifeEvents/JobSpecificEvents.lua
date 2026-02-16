@@ -2968,7 +2968,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("cyber") or t:find("security") or t:find("infosec")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_tech",
@@ -2997,7 +2997,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("cyber") or t:find("security") or t:find("it ")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_tech",
@@ -3023,7 +3023,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("cyber") or t:find("security") or t:find("infosec")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_tech",
@@ -3056,7 +3056,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("bagger") or t:find("grocery") or t:find("cashier")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3084,7 +3084,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("bagger") or t:find("grocery") or t:find("stock")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3110,7 +3110,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("bagger") or t:find("grocery") or t:find("courtesy")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3140,7 +3140,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("bagger") or t:find("grocery")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3170,7 +3170,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("usher") or t:find("theater") or t:find("cinema")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3200,7 +3200,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("usher") or t:find("theater") or t:find("cinema")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3230,7 +3230,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("usher") or t:find("theater") or t:find("cinema")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3260,7 +3260,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("usher") or t:find("theater") or t:find("cinema")
 		end,
 		stage = STAGE, ageBand = "teen", category = "career_service",
@@ -3294,7 +3294,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("receptionist") or t:find("front desk") or t:find("hotel") or t:find("concierge")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_service",
@@ -3328,7 +3328,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("receptionist") or t:find("front desk") or t:find("hotel")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_service",
@@ -3358,7 +3358,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("receptionist") or t:find("front desk") or t:find("hotel") or t:find("concierge")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_service",
@@ -3384,7 +3384,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("receptionist") or t:find("front desk") or t:find("hotel")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_service",
@@ -3414,7 +3414,7 @@ JobSpecificEvents.events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
-			local t = (state.CurrentJob.title or ""):lower()
+			local t = (state.CurrentJob.name or state.CurrentJob.title or ""):lower()
 			return t:find("receptionist") or t:find("front desk") or t:find("hotel")
 		end,
 		stage = STAGE, ageBand = "working_age", category = "career_service",

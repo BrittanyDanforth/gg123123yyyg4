@@ -3429,6 +3429,7 @@ function LifeEvents.buildYearQueue(state, options)
 			self.CurrentJob = {
 				id = jobData.id or "unknown",
 				name = jobData.name or "Unknown Job",
+				title = jobData.name or "Unknown Job",
 				company = jobData.company or "",
 				salary = jobData.salary or 0,
 				category = jobData.category or "general",

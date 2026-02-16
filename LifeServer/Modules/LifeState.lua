@@ -1513,6 +1513,7 @@ function LifeState:InitializeFameCareer(careerPath, careerData, firstStage)
 	self.CurrentJob = {
 		id = careerPath .. "_" .. firstStage.id,
 		name = firstStage.name,
+		title = firstStage.name, -- CRITICAL FIX: Set .title for event eligibility checks
 		company = careerData.name .. " Industry",
 		salary = math.random(firstStage.salary.min, firstStage.salary.max),
 		category = "entertainment",

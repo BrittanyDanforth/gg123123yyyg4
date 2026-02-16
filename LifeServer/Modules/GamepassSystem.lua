@@ -1525,6 +1525,7 @@ function GamepassSystem:initializeFameCareer(lifeState, player, careerPath)
 	lifeState.CurrentJob = {
 		id = careerPath .. "_" .. firstStage.id,
 		name = firstStage.name,
+		title = firstStage.name,
 		company = path.name .. " Industry",
 		salary = math.random(firstStage.salary[1], firstStage.salary[2]),
 		category = "entertainment",

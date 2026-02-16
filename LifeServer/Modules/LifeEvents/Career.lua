@@ -738,7 +738,10 @@ Career.events = {
 				"farmer", "rancher", "landscaper",
 			}
 			
-			local jobTitle = (job.title or ""):lower()
+			-- CRITICAL FIX: Server stores job as .name, NOT .title!
+			-- BUG: Was checking (job.title or ""):lower() which is nil for most jobs,
+			-- so ALL jobs passed this check and could work from home (doctors, construction, etc.)
+			local jobTitle = (job.name or job.title or ""):lower()
 			for _, blocked in ipairs(nonRemoteJobs) do
 				if jobTitle:find(blocked) then
 					return false, "This job can't be done remotely"

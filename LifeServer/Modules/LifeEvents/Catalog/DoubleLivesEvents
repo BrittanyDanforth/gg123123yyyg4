@@ -1847,6 +1847,7 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 					state.CurrentJob = {
 						id = "secret_operative",
 						name = "Secret " .. identityName,
+						title = "Secret " .. identityName,
 						company = "Classified",
 						category = "intelligence",
 						salary = secretSalaries[identityName] or 85000,

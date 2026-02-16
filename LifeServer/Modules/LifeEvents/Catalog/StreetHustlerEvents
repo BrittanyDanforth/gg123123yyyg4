@@ -1541,6 +1541,7 @@ local events = {
 					state.CurrentJob = {
 						id = "warehouse_worker",
 						name = "Warehouse Associate",
+						title = "Warehouse Associate",
 						company = "Distribution Co",
 						salary = 35000,
 						category = "entry"

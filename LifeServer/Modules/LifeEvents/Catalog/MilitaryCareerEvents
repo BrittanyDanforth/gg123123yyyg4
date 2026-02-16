@@ -2097,6 +2097,7 @@ MilitaryCareerEvents.events = {
 						state.CurrentJob = {
 							id = "special_forces",
 							name = "Special Forces Operator",
+							title = "Special Forces Operator",
 							company = "US Special Operations Command",
 							salary = 120000,
 							category = "military",
