@@ -20646,53 +20646,67 @@ function LifeBackend:replaceTextVariables(text, state)
 	end
 
 	-- SIBLING NAME: Replace "your sibling"/"your brother"/"your sister" with actual name
-	local resolvedSiblingName = nil
-	local siblingRole = "sibling"
+	-- CRITICAL FIX: Gender-aware replacement! "your brother" must ONLY be replaced
+	-- with a male sibling, "your sister" with a female sibling. Otherwise you get
+	-- "your brother Emily" which is factually wrong.
+	local resolvedSiblingName = nil  -- any sibling (for "your sibling")
+	local resolvedBrotherName = nil  -- male sibling only (for "your brother")
+	local resolvedSisterName = nil   -- female sibling only (for "your sister")
 	if state.Relationships then
 		pcall(function()
-			-- Check direct sibling key
-			for relId, rel in pairs(state.Relationships) do
-				if type(rel) == "table" then
-					local relRole = type(rel.role) == "string" and rel.role:lower() or ""
-					local relType = type(rel.type) == "string" and rel.type:lower() or ""
-					if relRole == "brother" or relRole == "sister" or relRole == "sibling" or relType == "sibling" then
-						if rel.name and rel.name ~= "" and rel.alive ~= false then
-							resolvedSiblingName = rel.name
-							siblingRole = relRole ~= "" and relRole or "sibling"
-							break
-						end
-					end
+			local function checkSibling(rel)
+				if type(rel) ~= "table" or not rel.name or rel.name == "" or rel.alive == false then
+					return
+				end
+				local relRole = type(rel.role) == "string" and rel.role:lower() or ""
+				local relType = type(rel.type) == "string" and rel.type:lower() or ""
+				local isSibling = relRole == "brother" or relRole == "sister" or relRole == "sibling" or relType == "sibling"
+				if not isSibling then return end
+				-- Track the first sibling of any gender
+				if not resolvedSiblingName then
+					resolvedSiblingName = rel.name
+				end
+				-- Track gender-specific siblings
+				if relRole == "brother" and not resolvedBrotherName then
+					resolvedBrotherName = rel.name
+				elseif relRole == "sister" and not resolvedSisterName then
+					resolvedSisterName = rel.name
 				end
 			end
-			-- Check siblings array
-			if not resolvedSiblingName and state.Relationships.siblings then
+			for relId, rel in pairs(state.Relationships) do
+				checkSibling(rel)
+			end
+			-- Also check siblings array
+			if state.Relationships.siblings then
 				for _, sib in ipairs(state.Relationships.siblings) do
-					if type(sib) == "table" and sib.name and sib.alive ~= false then
-						resolvedSiblingName = sib.name
-						siblingRole = sib.role or "sibling"
-						break
-					end
+					checkSibling(sib)
 				end
 			end
 		end)
 	end
+	-- "your sibling" -> any sibling name (gender-neutral phrase)
 	if resolvedSiblingName then
-		-- Word-boundary-safe: prevent "your siblings" -> "Sarahs"
 		result = result:gsub("your sibling(%A)", resolvedSiblingName .. "%1")
 		result = result:gsub("your sibling$", resolvedSiblingName)
 		result = result:gsub("Your sibling(%A)", resolvedSiblingName .. "%1")
 		result = result:gsub("Your sibling$", resolvedSiblingName)
-		result = result:gsub("your brother(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("your brother$", resolvedSiblingName)
-		result = result:gsub("Your brother(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("Your brother$", resolvedSiblingName)
-		result = result:gsub("your sister(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("your sister$", resolvedSiblingName)
-		result = result:gsub("Your sister(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("Your sister$", resolvedSiblingName)
 		result = result:gsub("{{SIBLING_NAME}}", resolvedSiblingName)
 	else
 		result = result:gsub("{{SIBLING_NAME}}", "your sibling")
+	end
+	-- "your brother" -> ONLY a male sibling. If no brother exists, leave as-is.
+	if resolvedBrotherName then
+		result = result:gsub("your brother(%A)", resolvedBrotherName .. "%1")
+		result = result:gsub("your brother$", resolvedBrotherName)
+		result = result:gsub("Your brother(%A)", resolvedBrotherName .. "%1")
+		result = result:gsub("Your brother$", resolvedBrotherName)
+	end
+	-- "your sister" -> ONLY a female sibling. If no sister exists, leave as-is.
+	if resolvedSisterName then
+		result = result:gsub("your sister(%A)", resolvedSisterName .. "%1")
+		result = result:gsub("your sister$", resolvedSisterName)
+		result = result:gsub("Your sister(%A)", resolvedSisterName .. "%1")
+		result = result:gsub("Your sister$", resolvedSisterName)
 	end
 
 	-- BOSS NAME: Persistent generated name tied to current company
@@ -20748,13 +20762,25 @@ function LifeBackend:replaceTextVariables(text, state)
 		result = result:gsub("{{COWORKER_NAME}}", "your coworker")
 	end
 
-	-- NEIGHBOR NAME: Persistent, only regenerates on move
+	-- NEIGHBOR NAME: Persistent singular name, regenerates on move
+	-- CRITICAL FIX: ALL names must be SINGULAR to avoid grammar bugs!
+	-- "the Johnsons is doing renovations" is WRONG ("the Johnsons ARE" not "IS")
+	-- Since events say "Your neighbor is/has/says" (singular verb), names MUST be singular.
 	if state.Flags then
 		local flags = state.Flags
+		-- Regenerate neighbor name when player moves to a new location
+		-- Uses a separate _neighborMoveAge tracker to avoid regenerating every year
+		-- CRITICAL: Do NOT clear relocated/moved_recently flags -- other systems use them!
+		local hasMoved = flags.relocated or flags.moved_recently or flags.new_city
+		local currentAge = state.Age or 0
+		if hasMoved and flags._neighborMoveAge ~= currentAge then
+			flags._neighborName = nil
+			flags._neighborMoveAge = currentAge
+		end
 		if not flags._neighborName then
 			local neighborNames = {
-				"the Johnsons", "the Garcias", "the Lees", "the Patels", "the Smiths",
-				"old Mr. Wilson", "Mrs. Kowalski", "the Nguyens", "the Browns", "the Millers",
+				"Mr. Wilson", "Mrs. Kowalski", "Mr. Garcia", "Mrs. Patel", "Mr. Lee",
+				"Mrs. Nguyen", "Mr. Brown", "Mrs. Miller", "Mr. Johnson", "Mrs. Smith",
 			}
 			local nIdx = ((state.Age or 25) + (state.Money or 0) % 17) % #neighborNames + 1
 			flags._neighborName = neighborNames[nIdx]
@@ -20765,10 +20791,9 @@ function LifeBackend:replaceTextVariables(text, state)
 		result = result:gsub("your neighbor$", neighborName)
 		result = result:gsub("Your neighbor(%A)", neighborName .. "%1")
 		result = result:gsub("Your neighbor$", neighborName)
-		result = result:gsub("your neighbours(%A)", neighborName .. "%1")
-		result = result:gsub("your neighbours$", neighborName)
-		result = result:gsub("Your neighbours(%A)", neighborName .. "%1")
-		result = result:gsub("Your neighbours$", neighborName)
+		-- NOTE: "your neighbours" (plural British) is NOT replaced because it's a plural
+		-- reference. Replacing "your neighbours are worried" with "Mr. Wilson are worried"
+		-- would be grammatically wrong. Only singular "your neighbor" is replaced.
 		result = result:gsub("{{NEIGHBOR_NAME}}", neighborName)
 	else
 		result = result:gsub("{{NEIGHBOR_NAME}}", "your neighbor")
@@ -20882,6 +20907,32 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 
 	-- RULE 3: Skip events that already have dynamic text (already personalized)
 	if type(eventDef.text) == "function" then return processedText end
+	-- Also skip getDynamicText events -- their text is already state-aware
+	-- (e.g., FriendshipDecayEvents: "Marcus confronts you: 'Where were you when I needed you?'")
+	if eventDef.getDynamicText and type(eventDef.getDynamicText) == "function" then return processedText end
+
+	-- RULE 3b: Skip ALL ChildhoodSaga events -- these are multi-year narrative arcs
+	-- with carefully crafted text. Callback events AND the saga events themselves.
+	-- Adding personality flavor on top of "The bigger kid shoves you. Everyone watches."
+	-- would break the immersion.
+	if eventId:find("^callback_") then return processedText end
+	if eventDef._source == "ChildhoodSagaEvents" then return processedText end
+
+	-- RULE 3c: Skip story arc events -- multi-year narrative chains with carefully
+	-- crafted cliffhangers. Adding random personality flavor breaks the narrative flow.
+	if eventId:find("^promotion_journey") or eventId:find("^love_story") or
+		eventId:find("^family_emergency") or eventId:find("^investment_opportunity") or
+		eventId:find("^health_journey") then
+		return processedText
+	end
+
+	-- RULE 3d: Skip double lives events -- identity-based narrative text.
+	-- "You clock the room. Exits, angles, leverage." clashes with spy/double-agent prose.
+	-- Covers both double_life_* IDs AND mission_* IDs from DoubleLivesEvents module.
+	local eventCategory = eventDef.category or ""
+	if eventId:find("^double_life") or eventDef._source == "DoubleLivesEvents" then
+		return processedText
+	end
 
 	-- RULE 4: Skip if text is already long (mobile readability)
 	if #processedText > 400 then return processedText end
@@ -20896,14 +20947,20 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	-- A toddler shouldn't get "Your analytical mind is already working the problem"
 	if (state.Age or 0) < 10 then return processedText end
 
-	-- RULE 8: Skip royalty/mafia/celebrity path events (have their own flavor)
-	local eventCategory = eventDef.category or ""
-	if eventCategory == "royalty" or eventCategory == "mafia" or eventCategory == "celebrity" then
-		return processedText
-	end
-	if eventCategory == "superhero" or eventCategory:find("superhero_") then
-		return processedText
-	end
+	-- RULE 8: Skip ALL premium path events (have their own narrative flavor)
+	-- (eventCategory already declared above in Rule 3d)
+	-- CRITICAL FIX: Use _source (module name) AND category for full coverage.
+	-- RoyaltyEvents use categories like "diplomatic"/"ceremonial" NOT "royalty",
+	-- EnforcerEvents use "career_mafia" not "mafia", etc.
+	local eventSource = eventDef._source or ""
+	if eventCategory == "royalty" or eventSource == "RoyaltyEvents" then return processedText end
+	if eventCategory == "mafia" or eventCategory == "career_mafia" or eventSource == "MafiaEvents" or eventSource == "EnforcerEvents" then return processedText end
+	if eventCategory == "celebrity" or eventSource == "CelebrityEvents" then return processedText end
+	if eventCategory == "superhero" or eventCategory:find("superhero_") or eventSource == "SuperheroEvents" then return processedText end
+	-- Also skip specialized career paths with strong narrative identity
+	if eventCategory == "crime_path" or eventSource == "CrimeEmpireEvents" then return processedText end
+	if eventCategory == "career_hacker" or eventSource == "HackerEvents" then return processedText end
+	if eventCategory == "career_racing" or eventSource == "RacingEvents" then return processedText end
 
 	local flags = state.Flags or {}
 
@@ -21006,7 +21063,10 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 		},
 		{
 			name = "romantic",
-			flags = { "romantically_active", "has_partner", "sentimental", "emotionally_expressive", "deep_friendship", "vulnerable_with_friends" },
+			-- CRITICAL FIX: Removed "has_partner" -- that's a SYSTEM flag set automatically
+			-- when ANY player enters a relationship. Nearly every adult has it.
+			-- Personality archetypes must ONLY use flags set by PLAYER CHOICES.
+			flags = { "romantically_active", "sentimental", "emotionally_expressive", "deep_friendship", "vulnerable_with_friends", "romantic_focus" },
 			negative = "You wish someone was here to just hold your hand right now.",
 			positive = "Your heart is so full it might burst.",
 			neutral = "You feel things deeply. Always have.",
