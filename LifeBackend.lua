@@ -20636,12 +20636,12 @@ function LifeBackend:replaceTextVariables(text, state)
 		end)
 	end
 	if resolvedFriendName and resolvedFriendName ~= "your friend" then
-		-- Word-boundary-safe: only replace when NOT followed by another letter
-		-- Prevents "your friends" -> "Marcuss", "your friendly" -> "Marcusly"
-		result = result:gsub("your friend(%A)", resolvedFriendName .. "%1")
-		result = result:gsub("your friend$", resolvedFriendName)
-		result = result:gsub("Your friend(%A)", resolvedFriendName .. "%1")
-		result = result:gsub("Your friend$", resolvedFriendName)
+		-- ONLY replace template variables - NOT plain English "your friend"!
+		-- "your friend" is used in too many compound ways in event text:
+		-- "your friend group" (7x), "be your friend" (2x), "your friend nobody can see"
+		-- A simple gsub can't distinguish "your friend said" (safe) from "your friend group" (breaks).
+		-- Template variables like {{FRIEND_NAME}} are always safe to replace.
+		result = result:gsub("{{FRIEND_NAME}}", resolvedFriendName)
 		result = result:gsub("{friend}", resolvedFriendName)
 	end
 
