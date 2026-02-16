@@ -2583,13 +2583,14 @@ MilitaryCareerEvents.events = {
 					local bonus = math.random(10000, 25000)
 					state.Money = (state.Money or 0) + bonus
 					
-					state.CurrentJob = {
-						id = "enlisted",
-						title = "Enlisted Soldier",
-						company = "US Armed Forces",
-						salary = 35000,
-						category = "military",
-					}
+				state.CurrentJob = {
+					id = "enlisted",
+					name = "Enlisted Soldier",
+					title = "Enlisted Soldier",
+					company = "US Armed Forces",
+					salary = 35000,
+					category = "military",
+				}
 					
 					state:ModifyStat("Health", 10) -- Boot camp fitness
 					state:AddFeed(string.format("🪖 ENLISTED! $%s signing bonus! Boot camp starts next week!", bonus))
