@@ -657,7 +657,17 @@ LifeChallenges.events = {
 		id = "challenge_trust_issues",
 		title = "Trust Issues",
 		emoji = "🔒",
-		text = "You have trouble trusting people.",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.parents_divorced and flags.trust_issues_early then
+				return "You have trouble trusting people. You know exactly where it started - watching the two people who promised 'forever' break that promise. Every close relationship since has felt like standing on thin ice."
+			elseif flags.lost_best_friend then
+				return "You have trouble trusting people. Ever since losing your childhood best friend, getting close to someone feels dangerous. What if they just disappear too?"
+			elseif flags.stole_from_wallet then
+				return "You have trouble trusting people. Maybe because you know what people are capable of - you've done shady things yourself. If YOU can't be trusted, why would anyone else be?"
+			end
+			return "You have trouble trusting people."
+		end,
 		question = "How do you work on trust?",
 		minAge = 16, maxAge = 80,
 		baseChance = 0.4,

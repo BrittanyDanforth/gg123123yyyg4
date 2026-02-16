@@ -5258,12 +5258,19 @@ Teen.events = {
 		id = "teen_first_heartbreak",
 		title = "💔 Heartbreak",
 		emoji = "💔",
-		textVariants = {
-			"Someone you cared about really hurt you...",
-			"Your first real heartbreak has arrived...",
-			"Love didn't work out the way you hoped...",
-		},
-		text = "Someone you cared about really hurt you...",
+		text = function(state)
+			local flags = state.Flags or {}
+			-- Wire saga flags: children of divorce experience heartbreak differently
+			if flags.parents_divorced then
+				return "Someone you cared about really hurt you. And suddenly you're right back in that kitchen, watching your parents split. The same pit in your stomach. The same feeling that people just... leave."
+			elseif flags.emotionally_withdrawn then
+				return "Someone you cared about really hurt you. But you saw this coming, didn't you? You always see it coming. You learned early that getting close means getting hurt."
+			elseif flags.deep_friendship then
+				return "Someone you cared about really hurt you. Your best friend finds you sitting alone and just sits next to you without saying anything. They know."
+			else
+				return "Someone you cared about really hurt you. Your first real heartbreak has arrived..."
+			end
+		end,
 		question = "How do you cope?",
 		minAge = 13, maxAge = 18,
 		baseChance = 0.35,
@@ -5283,17 +5290,33 @@ Teen.events = {
 					state.Flags = state.Flags or {}
 					state.Flags.first_heartbreak_done = true
 					state.Flags.emotionally_aware = true
-					task.delay(0, function()
-						state:ModifyStat("Happiness", 8)
-					end)
-					state:AddFeed("💔 It hurts now. But feeling it is how you heal. You'll be okay.")
+					-- Wire saga: emotionally_mature kids recover faster
+					if state.Flags.emotionally_mature then
+						if state.ModifyStat then state:ModifyStat("Happiness", 12) end
+						state:AddFeed("💔 It hurts. But you've felt big feelings before and survived. You let yourself cry, then you get up. Stronger than before. Maturity earned young pays off now.")
+					else
+						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
+						state:AddFeed("💔 It hurts now. But feeling it is how you heal. You'll be okay.")
+					end
 				end,
 			},
 			{
 				text = "🏃 Distract yourself with activities",
 				effects = { Happiness = -3, Health = 5 },
-				setFlags = { first_heartbreak_done = true, copes_with_activity = true },
-				feedText = "💔 You threw yourself into sports/hobbies. Busy = less time to think.",
+				feedText = "Throwing yourself into something else...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.first_heartbreak_done = true
+					state.Flags.copes_with_activity = true
+					-- Wire saga: passion kids channel heartbreak into their craft
+					if state.Flags.passion_discovered then
+						local passionType = state.Flags.passion_type or "hobby"
+						if state.ModifyStat then state:ModifyStat("Smarts", 5) end
+						state:AddFeed("💔 You throw yourself into your " .. passionType .. " like never before. Every ounce of pain becomes fuel. Your best work comes from this dark place.")
+					else
+						state:AddFeed("💔 You threw yourself into activities. Busy = less time to think.")
+					end
+				end,
 			},
 			{
 				text = "🗣️ Talk to friends about it",
@@ -5304,8 +5327,18 @@ Teen.events = {
 			{
 				text = "😤 Pretend you don't care",
 				effects = { Happiness = -8 },
-				setFlags = { first_heartbreak_done = true, bottles_emotions = true },
-				feedText = "💔 'I'm fine.' (You're not fine, but that's okay too.)",
+				feedText = "Walling it off...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.first_heartbreak_done = true
+					state.Flags.bottles_emotions = true
+					-- Wire saga: kids who learned to wall off emotions from family drama do it harder
+					if state.Flags.emotionally_guarded or state.Flags.emotionally_withdrawn then
+						state:AddFeed("💔 The wall goes up. Same one you built when your parents were fighting. 'I'm fine.' You've said it so many times it almost sounds true now.")
+					else
+						state:AddFeed("💔 'I'm fine.' (You're not fine, but that's okay too.)")
+					end
+				end,
 			},
 		},
 	},

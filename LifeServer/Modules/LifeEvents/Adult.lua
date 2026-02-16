@@ -3562,7 +3562,26 @@ Adult.events = {
 		id = "adult_career_crossroads",
 		title = "Career Crossroads",
 		emoji = "🔀",
-		text = "You've been doing the same job for years. Is it time for a change?",
+		text = function(state)
+			local flags = state.Flags or {}
+			if flags.passion_discovered and flags.passion_type then
+				local passionMap = { art = "art", tech = "technology", sports = "athletics", music = "music", academics = "learning" }
+				local passionName = passionMap[flags.passion_type] or flags.passion_type
+				if state.CurrentJob and state.CurrentJob.category then
+					local jobCat = (state.CurrentJob.category or ""):lower()
+					local passionCat = (flags.passion_type or ""):lower()
+					if jobCat:find(passionCat) or passionCat:find(jobCat) then
+						return "You've been doing this for years. The thing you loved as a kid - " .. passionName .. " - became your career. But somewhere along the way, the spark dimmed. The passion became a paycheck. Is it time to reignite it or move on?"
+					else
+						return "You've been doing the same job for years. Sometimes late at night you think about " .. passionName .. " - the thing that used to make your eyes light up as a kid. You chose the practical path. But the road not taken keeps calling."
+					end
+				end
+			end
+			if flags.money_motivated or flags.driven_by_hardship then
+				return "You've been doing the same job for years. The money is good. You remember what life was like without it. But is security enough? Or is there something more?"
+			end
+			return "You've been doing the same job for years. Is it time for a change?"
+		end,
 		question = "What do you decide?",
 		minAge = 28, maxAge = 50,
 		baseChance = 0.3,
@@ -4280,13 +4299,21 @@ Adult.events = {
 		id = "adult_quarter_life_crisis",
 		title = "Quarter-Life Crisis!",
 		emoji = "😰",
-		textVariants = {
-			"You're 25 and questioning EVERYTHING!",
-			"Is this what adulthood is supposed to be?!",
-			"Comparing yourself to everyone on social media...",
-			"What am I doing with my life?!",
-		},
-		text = "You're 25 and questioning EVERYTHING!",
+		text = function(state)
+			local flags = state.Flags or {}
+			-- Wire saga flags: your childhood shapes HOW the crisis hits
+			if flags.knows_poverty then
+				return "You're 25 and questioning everything. But differently than most people. While your friends panic about 'finding themselves,' you're haunted by a simpler fear: ending up back where you started. The lights going off. Cereal for dinner. You swore you'd never go back. Are you far enough away yet?"
+			elseif flags.parents_divorced then
+				return "You're 25 and questioning EVERYTHING. Career, relationships, purpose. Your friends from 'normal' families seem to just... figure it out. You've been figuring things out alone since your parents split. This crisis feels familiar. Just another version of 'the house feels different.'"
+			elseif flags.passion_discovered and flags.has_mentor then
+				return "You're 25 and the path you chose as a kid - the passion, the mentorship, the years of dedication - suddenly feels like a cage. What if you chose wrong? What if the thing you've built your identity around isn't what you actually want? Who are you WITHOUT it?"
+			elseif flags.brave_kid then
+				return "You're 25 and questioning everything. You used to be so sure of yourself. The kid who stood up to bullies, who never backed down. Where did that certainty go? Adulthood is scarier than any playground bully."
+			else
+				return "You're 25 and questioning EVERYTHING! Is this what adulthood is supposed to be?!"
+			end
+		end,
 		question = "How do you handle this crisis?",
 		minAge = 24, maxAge = 28,
 		baseChance = 0.45,

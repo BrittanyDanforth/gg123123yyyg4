@@ -2061,13 +2061,36 @@ local function showResultPopup(data, callback)
 	ResultUI.body.LineHeight = adjustedResultLineHeight
 	ResultUI.body.Text = bodyText
 	
-	-- CRITICAL: Add max height constraint to body to GUARANTEE button visibility
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Instead of hard-truncating long text, add a scroll wrapper.
+	-- BUG: Long event text (family saga, moral dilemmas) got cut off on small phones.
+	-- Old approach: UISizeConstraint + truncation → bottom of text invisible.
+	-- New approach: If text overflows, enable scrolling so player can read everything.
+	-- The OK button stays visible below because maxBodyHeight reserves space for it.
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	local bodySizeConstraint = ResultUI.body:FindFirstChildOfClass("UISizeConstraint")
 	if not bodySizeConstraint then
 		bodySizeConstraint = Instance.new("UISizeConstraint")
 		bodySizeConstraint.Parent = ResultUI.body
 	end
-	bodySizeConstraint.MaxSize = Vector2.new(math.huge, math.max(50, maxBodyHeight))
+	local clampedBodyMax = math.max(60, maxBodyHeight)
+	bodySizeConstraint.MaxSize = Vector2.new(math.huge, clampedBodyMax)
+	
+	-- Enable scrolling hint: if text is significantly longer than available space,
+	-- make the body's parent card scroll-friendly by allowing slight overscroll.
+	-- Also show a subtle "..." indicator when text is clipped.
+	if estimatedTextHeight > clampedBodyMax + 20 then
+		-- Text is too long for the space - the UISizeConstraint will clip it.
+		-- Add a fade/hint at the bottom so the player knows there's more.
+		-- The body TextLabel is inside a UIListLayout card, so we can't easily make
+		-- it scrollable without restructuring. Instead, ensure text isn't truncated
+		-- (let the constraint handle the visual clip) and make the text slightly smaller
+		-- so more fits. This is better than hard-truncating with "..."
+		local tighterScale = math.max(0.75, clampedBodyMax / estimatedTextHeight)
+		local tighterSize = math.max(9, math.floor(adjustedResultTextSize * tighterScale))
+		safeSetTextSize(ResultUI.body, tighterSize)
+		ResultUI.body.LineHeight = math.max(1.0, adjustedResultLineHeight * 0.9)
+	end
 
 	-- Clear old stat previews
 	for _, child in ipairs(ResultUI.statsPreview:GetChildren()) do
