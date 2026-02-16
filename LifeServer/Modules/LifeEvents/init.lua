@@ -9311,13 +9311,18 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- Money is an intentional cost, not a bad outcome. Only count Health/Happiness/Smarts/Looks.
 	local totalNegativeStats = 0
 	local negativeStatCount = 0
+	local worstSingleLoss = 0
 	for stat, change in pairs(outcome.statChanges or {}) do
 		-- Only count actual STATS, not Money
 		local isStat = (stat == "Health" or stat == "Happiness" or stat == "Smarts" or stat == "Looks"
 			or stat == "health" or stat == "happiness" or stat == "smarts" or stat == "looks")
 		if isStat and change < 0 then
-			totalNegativeStats = totalNegativeStats + math.abs(change)
+			local loss = math.abs(change)
+			totalNegativeStats = totalNegativeStats + loss
 			negativeStatCount = negativeStatCount + 1
+			if loss > worstSingleLoss then
+				worstSingleLoss = loss
+			end
 		end
 	end
 	
@@ -9366,15 +9371,69 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			})
 		end
 		-- Do NOT offer GO_BACK for death events - you can't undo death
-	elseif totalNegativeStats >= 20 and negativeStatCount >= 2 then
-		-- Only suggest GO_BACK for truly BAD outcomes: 20+ total stat loss across multiple stats
-		-- Single stat drops (like -5 Happiness from a boring event) should NOT trigger this
-		table.insert(outcome.suggestedProducts, {
-			key = "GO_BACK",
-			reason = "bad_outcome",
-			message = "⏪ Undo this and try a different choice!",
-			priority = 5,
-		})
+	else
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- GO_BACK TRIGGER LOGIC - Three natural trigger paths:
+		--
+		-- A) MULTI-STAT PAIN: 15+ total stat loss across 2+ stats
+		--    Examples: { Health=-10, Happiness=-5 }, { Health=-8, Happiness=-8 }
+		--    Catches the "bad day" events where multiple things go wrong.
+		--    (Lowered from 20 to 15 - the old threshold was too restrictive and
+		--    missed events that genuinely feel terrible to players)
+		--
+		-- B) DEVASTATING SINGLE HIT: Any one stat dropped 12+ points
+		--    Examples: { Health=-15 }, { Happiness=-20 }
+		--    Catches serious injuries, major breakdowns, devastating blows to one stat.
+		--    Threshold at 12 avoids mild stuff (-5 to -8 is just "tough luck")
+		--    while catching events that make players go "oh no I want to undo that"
+		--
+		-- C) STAT + MONEY COMBO: 10+ stat loss AND lost $5,000+ in the same event
+		--    Examples: { Health=-10, Money=-8000 } (hospital bill + injury)
+		--    Catches "double whammy" moments where stats hurt AND wallet bleeds.
+		--    The money loss must be significant ($5K+) to avoid triggering on
+		--    small purchases. Money alone NEVER triggers (buying a car is fine).
+		--
+		-- None of these trigger on death events (handled above).
+		-- None trigger on trivial stuff (-5 Happiness from a boring choice).
+		-- The goal is to feel like a rescue offer, not an upsell.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		local shouldSuggestGoBack = false
+		local goBackReason = "bad_outcome"
+		local goBackMessage = "⏪ Undo this and try a different choice!"
+		
+		-- Path A: Multi-stat pain (15+ across 2+ stats)
+		if totalNegativeStats >= 15 and negativeStatCount >= 2 then
+			shouldSuggestGoBack = true
+			goBackReason = "multi_stat_pain"
+		end
+		
+		-- Path B: Devastating single hit (one stat lost 12+)
+		if not shouldSuggestGoBack and worstSingleLoss >= 12 then
+			shouldSuggestGoBack = true
+			goBackReason = "devastating_hit"
+			if worstSingleLoss >= 15 then
+				goBackMessage = "⏪ That was brutal! Undo and try again?"
+			end
+		end
+		
+		-- Path C: Stat + money combo (10+ stat loss AND $5K+ money loss)
+		if not shouldSuggestGoBack and totalNegativeStats >= 10 and negativeStatCount >= 1 then
+			local moneyChange = outcome.moneyChange or 0
+			if moneyChange < -5000 then
+				shouldSuggestGoBack = true
+				goBackReason = "stat_and_money_pain"
+				goBackMessage = "⏪ Lost stats AND money? Undo this!"
+			end
+		end
+		
+		if shouldSuggestGoBack then
+			table.insert(outcome.suggestedProducts, {
+				key = "GO_BACK",
+				reason = goBackReason,
+				message = goBackMessage,
+				priority = 5,
+			})
+		end
 	end
 	
 	-- 5. MONEY BOOST: Disabled - MONEY_SMALL product has no Roblox product ID (id=0)
