@@ -20535,32 +20535,51 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 		fatherName = extractedNames.dad or "Dad"
 	end
 
-	-- CRITICAL FIX: Friend name lookup with pcall protection
+	-- CRITICAL FIX: Thorough friend name lookup (replaces the shallow scan that was here before).
+	-- Checks best friend role, friend type, friends array -- all in one pass.
+	-- The resolved name is used for ALL friend templates below.
+	local resolvedFriendName = nil
 	if state.Relationships then
 		pcall(function()
 			for relId, rel in pairs(state.Relationships) do
-				if type(rel) == "table" and rel.type == "friend" then
-					result = result:gsub("{{FRIEND_NAME}}", rel.name or "your friend")
-					break
+				if type(rel) == "table" then
+					local relRole = type(rel.role) == "string" and rel.role:lower() or ""
+					local relType = type(rel.type) == "string" and rel.type:lower() or ""
+					if relRole == "best friend" or relRole == "friend" or relType == "friend" then
+						if rel.name and rel.name ~= "" and rel.alive ~= false then
+							resolvedFriendName = rel.name
+							break
+						end
+					end
+				end
+			end
+			if not resolvedFriendName and state.Relationships.friends then
+				for _, friend in ipairs(state.Relationships.friends) do
+					if type(friend) == "table" and friend.name and friend.alive ~= false then
+						resolvedFriendName = friend.name
+						break
+					end
 				end
 			end
 		end)
 	end
+	-- Replace friend templates with actual name or fallback
+	local friendDisplayName = resolvedFriendName or "your friend"
+	result = result:gsub("{{FRIEND_NAME}}", friendDisplayName)
+	result = result:gsub("{friend}", friendDisplayName)
 
-	-- CRITICAL FIX: Always replace placeholders with multiple pattern variations
-	-- This prevents {{FATHER_NAME}} from appearing literally in game text
-	-- Try both escaped and unescaped patterns for maximum compatibility
+	-- Parent name templates: always replace
 	result = result:gsub("{{MOTHER_NAME}}", motherName)
 	result = result:gsub("{{FATHER_NAME}}", fatherName)
-	-- Escaped pattern versions (Lua pattern special chars)
 	result = result:gsub("%%{%%{MOTHER_NAME%%}%%}", motherName)
 	result = result:gsub("%%{%%{FATHER_NAME%%}%%}", fatherName)
-	-- Parent plain-text replacements ("your mom" -> name): BODY TEXT ONLY.
-	-- In choices/titles, "your mom" stays as "your mom" because:
-	-- 1. Choice buttons like "Cry and cling to Patricia" read unnaturally (kids say "mom")
-	-- 2. Titles should stay clean and role-based, not use first names
+	-- Parent plain-text replacements ("your mom" -> name): BODY TEXT ONLY + TEENS/ADULTS ONLY.
+	-- In choices/titles: "your mom" stays as-is (buttons should be short).
+	-- For children ages 0-12: "your mom" stays as "Mom" in body text too.
+	-- Kids call their parents "Mom" and "Dad", not "Patricia" and "Robert".
+	-- Only teens (13+) and adults get first-name replacement in body text.
 	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
-	if bodyTextMode then
+	if bodyTextMode and age >= 13 then
 		-- Replace compound slash patterns FIRST ("your mom/dad" -> one parent name)
 		result = result:gsub("[Yy]our mom/dad", randomParent)
 		result = result:gsub("[Yy]our dad/mom", randomParent)
@@ -20585,8 +20604,7 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 		result = result:gsub("your mom$", motherName)
 	end
 
-	-- Fallback for friend name if no friend found
-	result = result:gsub("{{FRIEND_NAME}}", "your friend")
+	-- (Friend fallback already handled above with friendDisplayName)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Support LOWERCASE template formats!
@@ -20594,7 +20612,7 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 	-- Found {partner}, {parent}, {friend}, etc. in event files - need to replace these!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	result = result:gsub("{partner}", partnerName)
-	result = result:gsub("{friend}", "your friend")
+	-- {friend} already replaced above with friendDisplayName
 	result = result:gsub("{father}", fatherName)
 	result = result:gsub("{mother}", motherName)
 	-- Parent randomly picks mom or dad (randomParent declared earlier for compound patterns)
@@ -20616,45 +20634,7 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 	-- This extends the same pattern to friend, boss, coworker, sibling.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 
-	-- FRIEND NAME: Replace hardcoded "your friend" with actual friend name
-	-- The friend name was already extracted above (line 20531-20537) for {{FRIEND_NAME}}
-	-- but hardcoded "your friend" in event text was NOT replaced. Fix that here.
-	local resolvedFriendName = nil
-	if state.Relationships then
-		pcall(function()
-			-- Check best friend first (from childhood saga/relationships events)
-			for relId, rel in pairs(state.Relationships) do
-				if type(rel) == "table" then
-					local relRole = type(rel.role) == "string" and rel.role:lower() or ""
-					local relType = type(rel.type) == "string" and rel.type:lower() or ""
-					if relRole == "best friend" or relRole == "friend" or relType == "friend" then
-						if rel.name and rel.name ~= "" and rel.alive ~= false then
-							resolvedFriendName = rel.name
-							break
-						end
-					end
-				end
-			end
-			-- Also check the friends array if it exists
-			if not resolvedFriendName and state.Relationships.friends then
-				for _, friend in ipairs(state.Relationships.friends) do
-					if type(friend) == "table" and friend.name and friend.alive ~= false then
-						resolvedFriendName = friend.name
-						break
-					end
-				end
-			end
-		end)
-	end
-	if resolvedFriendName and resolvedFriendName ~= "your friend" then
-		-- ONLY replace template variables - NOT plain English "your friend"!
-		-- "your friend" is used in too many compound ways in event text:
-		-- "your friend group" (7x), "be your friend" (2x), "your friend nobody can see"
-		-- A simple gsub can't distinguish "your friend said" (safe) from "your friend group" (breaks).
-		-- Template variables like {{FRIEND_NAME}} are always safe to replace.
-		result = result:gsub("{{FRIEND_NAME}}", resolvedFriendName)
-		result = result:gsub("{friend}", resolvedFriendName)
-	end
+	-- (Friend name lookup and template replacement already handled above)
 
 	-- SIBLING NAME: Replace "your sibling"/"your brother"/"your sister" with actual name
 	-- CRITICAL FIX: Gender-aware replacement! "your brother" must ONLY be replaced
@@ -20695,6 +20675,19 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 			end
 		end)
 	end
+	-- CRITICAL FIX: Filter out placeholder sibling names like "Baby" that were never
+	-- given a real name. "Baby has reached new heights!" makes no sense.
+	local placeholderNames = { ["Baby"] = true, ["baby"] = true, [""] = true }
+	if resolvedSiblingName and placeholderNames[resolvedSiblingName] then
+		resolvedSiblingName = nil
+	end
+	if resolvedBrotherName and placeholderNames[resolvedBrotherName] then
+		resolvedBrotherName = nil
+	end
+	if resolvedSisterName and placeholderNames[resolvedSisterName] then
+		resolvedSisterName = nil
+	end
+
 	-- Template vars: always replace (event authors expect names here)
 	if resolvedSiblingName then
 		result = result:gsub("{{SIBLING_NAME}}", resolvedSiblingName)
@@ -20702,7 +20695,6 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 		result = result:gsub("{{SIBLING_NAME}}", "your sibling")
 	end
 	-- Plain-text sibling replacements: BODY TEXT ONLY
-	-- In choices like "Blame your sibling", keeping "your sibling" is clearer than just "Sarah"
 	if bodyTextMode then
 		if resolvedSiblingName then
 			result = result:gsub("your sibling(%A)", resolvedSiblingName .. "%1")
@@ -21198,9 +21190,10 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	if not flavorText then return processedText end
 
 	-- Append with a natural separator
-	-- Use newline if text ends with punctuation, space otherwise
+	-- Single newline for visual separation without a big paragraph gap.
+	-- "\n\n" created too much whitespace on mobile, making it look disconnected.
 	local lastChar = processedText:sub(-1)
-	local separator = (lastChar == "." or lastChar == "!" or lastChar == "?" or lastChar == '"') and "\n\n" or ". "
+	local separator = (lastChar == "." or lastChar == "!" or lastChar == "?" or lastChar == '"') and "\n" or ". "
 
 	return processedText .. separator .. flavorText
 end
