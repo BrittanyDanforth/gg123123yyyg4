@@ -353,6 +353,12 @@ local events = {
 		oneTime = true,
 		requiresJob = true,
 		eligibility = function(state)
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			-- Prevents cross-contamination (hacker/superhero players getting spy recruitment)
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "double_lives" then
+				return false
+			end
 			-- Need corporate job with access to valuable info
 			if not hasCorporateAccess(state) then return false end
 			-- Can't already have a secret identity
@@ -464,6 +470,11 @@ They slide a card across your kitchen table.
 		cooldown = 999,
 		oneTime = true,
 		eligibility = function(state)
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "double_lives" then
+				return false
+			end
 			if hasSecretIdentity(state) then return false end
 			-- Can't be royalty or famous - too high profile
 			if isOnBlockingPremiumPath(state) then return false end
@@ -563,6 +574,11 @@ Maybe it's time someone did something about it.]]
 		cooldown = 999,
 		oneTime = true,
 		eligibility = function(state)
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "double_lives" then
+				return false
+			end
 			if hasSecretIdentity(state) then return false end
 			-- Can't be royalty - too high profile for vigilante work
 			if isOnBlockingPremiumPath(state) then return false end
@@ -667,6 +683,11 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		cooldown = 999,
 		oneTime = true,
 		eligibility = function(state)
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "double_lives" then
+				return false
+			end
 			if hasSecretIdentity(state) then return false end
 			-- Can't be in mafia - different network
 			if isInMafia(state) then return false end
@@ -742,6 +763,11 @@ The Fixer. Someone who makes problems disappear for the elite.]]
 		oneTime = true,
 		requiresJob = true,
 		eligibility = function(state)
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "double_lives" then
+				return false
+			end
 			if hasSecretIdentity(state) then return false end
 			if not hasCorporateAccess(state) then return false end
 			-- Need some time at the company to find corruption

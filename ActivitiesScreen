@@ -1317,20 +1317,18 @@ function ActivitiesScreen:rebuildTabs()
 	-- User bug: "powers menu isn't showing up until 18 EVEN IF I GET MY POWERS BEFORE 18"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local flags = self.playerState and self.playerState.Flags or {}
-	-- CRITICAL FIX: Show Powers tab when PURSUING powers too, not just after discovery!
-	-- BUG: "Hidden powers story path has no progress" - Powers tab was hidden until 
-	-- SuperheroEvents discovery fired. But player needs the tab to do train_powers and 
-	-- meditation actions that give power_progress for StoryPathsScreen.
-	-- CRITICAL FIX #2: Only show if superhero is the ACTIVE path (or player has actual powers)
-	-- BUG: "Powers tab shows even after I left superhero and joined double lives"
-	local hasPowers = flags.has_powers == true -- Always show if player has actual powers
-	if not hasPowers then
-		-- Check if superhero is the active path
-		local currentActive = self.playerState and self.playerState.ActivePath or 
-			(self.playerState and self.playerState.Paths and self.playerState.Paths.active)
-		if currentActive == "superhero" then
-			hasPowers = flags.pursuing_powers == true or flags.superhero_path_started == true
-		end
+	-- CRITICAL FIX #3: Powers tab ONLY shows when superhero is the ACTIVE path!
+	-- BUG: "Powers section active while im in hacker path" -- has_powers flag can be set
+	-- by random superhero discovery events (triggered by common flags: bookworm, brave,
+	-- hospitalized, etc.) even for players on completely different paths.
+	-- Previously: has_powers == true showed the tab for EVERYONE.
+	-- Now: Must be on the superhero path to see the tab.
+	local currentActive = self.playerState and self.playerState.ActivePath or 
+		(self.playerState and self.playerState.Paths and self.playerState.Paths.active)
+	local hasPowers = false
+	if currentActive == "superhero" then
+		-- On superhero path: show tab if they have powers OR are pursuing them
+		hasPowers = flags.has_powers == true or flags.pursuing_powers == true or flags.superhero_path_started == true
 	end
 	
 	if inJail then
@@ -1403,21 +1401,14 @@ function ActivitiesScreen:rebuildTabs()
 			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
 		end
 		
-		-- CRITICAL FIX: Show Double Lives tab for adults on the secret identity path!
-		-- BUG: "Double lives legit does absolutely nothing" - no tab was ever shown
-		-- CRITICAL FIX #2: Only show if double_lives is the ACTIVE path!
-		-- BUG: "Secret tab shows even after I left double lives and joined another path"
+		-- CRITICAL FIX #3: Secrets tab ONLY shows when double_lives is the ACTIVE path!
+		-- BUG: has_secret_identity flag was showing the tab for players on OTHER paths.
+		-- Same cross-contamination bug as Powers tab on hacker path.
+		-- Now: Must be on the double_lives path to see the tab.
 		local isDoubleLivesActive = false
-		if flags.has_secret_identity then
-			-- Always show if player has a secret identity (earned it)
-			isDoubleLivesActive = true
-		elseif flags.double_lives_path_started or flags.pursuing_secret_life then
-			-- Check if double_lives is actually the active path
-			local currentActive = self.playerState and self.playerState.ActivePath or 
-				(self.playerState and self.playerState.Paths and self.playerState.Paths.active)
-			if currentActive == "double_lives" then
-				isDoubleLivesActive = true
-			end
+		if currentActive == "double_lives" then
+			isDoubleLivesActive = flags.has_secret_identity == true or 
+				flags.double_lives_path_started == true or flags.pursuing_secret_life == true
 		end
 		if isDoubleLivesActive then
 			table.insert(tabs, { id = "secrets", text = "🕵️ Secrets", color = Color3.fromRGB(75, 85, 99) })
