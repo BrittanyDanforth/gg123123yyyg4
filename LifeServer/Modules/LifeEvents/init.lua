@@ -5217,9 +5217,15 @@ function LifeEvents.buildYearQueue(state, options)
 	-- got special injection priority like superhero/criminal/hacker paths.
 	-- FIX: 60% chance each year to get a Double Lives event if on the path.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local hasDoubleLives = flags.double_lives_path_started or flags.has_secret_identity or
+	-- CRITICAL FIX: Also check that double_lives is the active path!
+	-- Prevents cross-contamination if has_secret_identity was set from old saves
+	-- before the discovery event fix.
+	local isDoubleLivesPath = currentActivePath == "double_lives"
+	local hasDoubleLives = isDoubleLivesPath and (
+		flags.double_lives_path_started or flags.has_secret_identity or
 		flags.corporate_spy or flags.underground_informant or flags.vigilante or
 		flags.fixer or flags.whistleblower or flags.double_agent
+	)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: GUARANTEED recruitment for players who started double lives path!
