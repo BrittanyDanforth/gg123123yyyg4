@@ -20458,8 +20458,11 @@ function LifeBackend:replaceTextVariables(text, state)
 		partnerName = state.Relationships.partner.name or "your partner"
 		result = result:gsub("{{PARTNER_NAME}}", partnerName)
 		result = result:gsub("{{PARTNER}}", partnerName)
-		result = result:gsub("your partner", partnerName) -- Also replace generic "your partner" with actual name
-		result = result:gsub("Your partner", partnerName)
+		-- Word-boundary-safe: prevent "your partnership" -> "Sarahship"
+		result = result:gsub("your partner(%A)", partnerName .. "%1")
+		result = result:gsub("your partner$", partnerName)
+		result = result:gsub("Your partner(%A)", partnerName .. "%1")
+		result = result:gsub("Your partner$", partnerName)
 	else
 		result = result:gsub("{{PARTNER_NAME}}", "your partner")
 		result = result:gsub("{{PARTNER}}", "someone special")
@@ -20620,8 +20623,12 @@ function LifeBackend:replaceTextVariables(text, state)
 		end)
 	end
 	if resolvedFriendName and resolvedFriendName ~= "your friend" then
-		result = result:gsub("your friend", resolvedFriendName)
-		result = result:gsub("Your friend", resolvedFriendName)
+		-- Word-boundary-safe: only replace when NOT followed by another letter
+		-- Prevents "your friends" -> "Marcuss", "your friendly" -> "Marcusly"
+		result = result:gsub("your friend(%A)", resolvedFriendName .. "%1")
+		result = result:gsub("your friend$", resolvedFriendName)
+		result = result:gsub("Your friend(%A)", resolvedFriendName .. "%1")
+		result = result:gsub("Your friend$", resolvedFriendName)
 		result = result:gsub("{friend}", resolvedFriendName)
 	end
 
@@ -20657,12 +20664,19 @@ function LifeBackend:replaceTextVariables(text, state)
 		end)
 	end
 	if resolvedSiblingName then
-		result = result:gsub("your sibling", resolvedSiblingName)
-		result = result:gsub("Your sibling", resolvedSiblingName)
-		result = result:gsub("your brother", resolvedSiblingName)
-		result = result:gsub("Your brother", resolvedSiblingName)
-		result = result:gsub("your sister", resolvedSiblingName)
-		result = result:gsub("Your sister", resolvedSiblingName)
+		-- Word-boundary-safe: prevent "your siblings" -> "Sarahs"
+		result = result:gsub("your sibling(%A)", resolvedSiblingName .. "%1")
+		result = result:gsub("your sibling$", resolvedSiblingName)
+		result = result:gsub("Your sibling(%A)", resolvedSiblingName .. "%1")
+		result = result:gsub("Your sibling$", resolvedSiblingName)
+		result = result:gsub("your brother(%A)", resolvedSiblingName .. "%1")
+		result = result:gsub("your brother$", resolvedSiblingName)
+		result = result:gsub("Your brother(%A)", resolvedSiblingName .. "%1")
+		result = result:gsub("Your brother$", resolvedSiblingName)
+		result = result:gsub("your sister(%A)", resolvedSiblingName .. "%1")
+		result = result:gsub("your sister$", resolvedSiblingName)
+		result = result:gsub("Your sister(%A)", resolvedSiblingName .. "%1")
+		result = result:gsub("Your sister$", resolvedSiblingName)
 		result = result:gsub("{{SIBLING_NAME}}", resolvedSiblingName)
 	else
 		result = result:gsub("{{SIBLING_NAME}}", "your sibling")
@@ -20688,8 +20702,11 @@ function LifeBackend:replaceTextVariables(text, state)
 			state.Flags._bossCompany = currentCompany
 		end
 		local bossName = state.Flags._bossName or "your boss"
-		result = result:gsub("your boss", bossName)
-		result = result:gsub("Your boss", bossName)
+		-- Word-boundary-safe: prevent "your bossy" -> "Mr. Hendersony"
+		result = result:gsub("your boss(%A)", bossName .. "%1")
+		result = result:gsub("your boss$", bossName)
+		result = result:gsub("Your boss(%A)", bossName .. "%1")
+		result = result:gsub("Your boss$", bossName)
 		result = result:gsub("{{BOSS_NAME}}", bossName)
 
 		-- COWORKER NAME: Same pattern, separate persistent name
@@ -20703,10 +20720,15 @@ function LifeBackend:replaceTextVariables(text, state)
 			state.Flags._coworkerCompany = currentCompany
 		end
 		local coworkerName = state.Flags._coworkerName or "your coworker"
-		result = result:gsub("your coworker", coworkerName)
-		result = result:gsub("Your coworker", coworkerName)
-		result = result:gsub("your colleague", coworkerName)
-		result = result:gsub("Your colleague", coworkerName)
+		-- Word-boundary-safe
+		result = result:gsub("your coworker(%A)", coworkerName .. "%1")
+		result = result:gsub("your coworker$", coworkerName)
+		result = result:gsub("Your coworker(%A)", coworkerName .. "%1")
+		result = result:gsub("Your coworker$", coworkerName)
+		result = result:gsub("your colleague(%A)", coworkerName .. "%1")
+		result = result:gsub("your colleague$", coworkerName)
+		result = result:gsub("Your colleague(%A)", coworkerName .. "%1")
+		result = result:gsub("Your colleague$", coworkerName)
 		result = result:gsub("{{COWORKER_NAME}}", coworkerName)
 	else
 		result = result:gsub("{{BOSS_NAME}}", "your boss")
@@ -20725,10 +20747,15 @@ function LifeBackend:replaceTextVariables(text, state)
 			flags._neighborName = neighborNames[nIdx]
 		end
 		local neighborName = flags._neighborName
-		result = result:gsub("your neighbor", neighborName)
-		result = result:gsub("Your neighbor", neighborName)
-		result = result:gsub("your neighbours", neighborName)
-		result = result:gsub("Your neighbours", neighborName)
+		-- Word-boundary-safe: prevent "your neighborhood" -> "the Johnsonshood"
+		result = result:gsub("your neighbor(%A)", neighborName .. "%1")
+		result = result:gsub("your neighbor$", neighborName)
+		result = result:gsub("Your neighbor(%A)", neighborName .. "%1")
+		result = result:gsub("Your neighbor$", neighborName)
+		result = result:gsub("your neighbours(%A)", neighborName .. "%1")
+		result = result:gsub("your neighbours$", neighborName)
+		result = result:gsub("Your neighbours(%A)", neighborName .. "%1")
+		result = result:gsub("Your neighbours$", neighborName)
 		result = result:gsub("{{NEIGHBOR_NAME}}", neighborName)
 	else
 		result = result:gsub("{{NEIGHBOR_NAME}}", "your neighbor")
