@@ -255,6 +255,9 @@ GLeagueEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = math.min(100, (state.Fame or 0) + 35)
 						state:ModifyStat("Happiness", 40)
@@ -402,6 +405,9 @@ GLeagueEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = math.min(100, (state.Fame or 0) + 40)
 						state:ModifyStat("Happiness", 45)
@@ -459,6 +465,9 @@ GLeagueEvents.events = {
 						salary = salary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Fame = math.min(100, (state.Fame or 0) + 18)
 					state:ModifyStat("Happiness", 22)
@@ -650,6 +659,9 @@ GLeagueEvents.events = {
 						salary = salary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Fame = math.min(100, (state.Fame or 0) + 8)
 					state:AddFeed(string.format("🌍 Signed overseas! %s! Living abroad and playing pro basketball!", formatMoney(salary)))
@@ -744,6 +756,9 @@ GLeagueEvents.events = {
 						salary = 45000,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state:ModifyStat("Happiness", 15)
 					state:AddFeed("🎓 Became a basketball coach! Teaching the next generation!")

@@ -1658,6 +1658,9 @@ MilitaryCareerEvents.events = {
 						emoji = initialRank.emoji,
 					}
 					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags = state.Flags or {}
 					state.Flags.military_experience = true
 					state.Flags.enlisted = true
 					state.Flags.combat_training = true
@@ -1953,6 +1956,9 @@ MilitaryCareerEvents.events = {
 							emoji = initialRank.emoji,
 						}
 						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						state.Flags = state.Flags or {}
 						state.Flags.is_officer = true
 						state.Flags.commissioned = true
 						state.Flags.military_officer = true
@@ -2102,6 +2108,9 @@ MilitaryCareerEvents.events = {
 							salary = 120000,
 							category = "military",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						state.Flags = state.Flags or {}
 						state.Flags.special_forces = true
 						state.Flags.elite_soldier = true

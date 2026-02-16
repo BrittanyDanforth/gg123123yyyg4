@@ -1036,6 +1036,9 @@ NFLCareerEvents.events = {
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						state.Flags.employed = true -- CRITICAL FIX: Set job flags
 						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
@@ -1313,6 +1316,9 @@ NFLCareerEvents.events = {
 							salary = newSalary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = math.min(100, (state.Fame or 0) + 15)
 						state:ModifyStat("Happiness", 25)
@@ -1372,6 +1378,9 @@ NFLCareerEvents.events = {
 							salary = newSalary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = 100
 						state:ModifyStat("Happiness", 35)
@@ -1427,6 +1436,9 @@ NFLCareerEvents.events = {
 						salary = newSalary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Fame = 100
 					state:ModifyStat("Happiness", 40)

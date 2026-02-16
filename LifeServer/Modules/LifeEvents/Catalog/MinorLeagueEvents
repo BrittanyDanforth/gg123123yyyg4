@@ -391,6 +391,9 @@ MinorLeagueEvents.events = {
 						salary = newSalary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					local promotionBonus = RANDOM:NextInteger(3000, 10000)
 					state.Money = (state.Money or 0) + promotionBonus
@@ -439,6 +442,9 @@ MinorLeagueEvents.events = {
 						salary = mlbSalary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Money = (state.Money or 0) + RANDOM:NextInteger(50000, 200000)
 					state.Fame = math.min(100, (state.Fame or 0) + 40)
@@ -838,6 +844,9 @@ MinorLeagueEvents.events = {
 						salary = 35000,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state:ModifyStat("Happiness", 15)
 					state:AddFeed("🎓 Became a baseball coach! Teaching the next generation!")

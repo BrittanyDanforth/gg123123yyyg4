@@ -1199,6 +1199,9 @@ local events = {
 						category = "government",
 					}
 					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.Flags = state.Flags or {}
 					state.Flags.government_hacker = true
 					state.Flags.classified_clearance = true
 					if state.AddFeed then state:AddFeed("🕵️ You now work for the government. Officially, you don't exist.") end
@@ -1314,6 +1317,9 @@ local events = {
 							salary = 200000,
 							category = "tech",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						if state.AddFeed then state:AddFeed("🚀 Startup is growing! You're CTO now. Building something real.") end
 					else
 						if state.ModifyStat then state:ModifyStat("Happiness", -10) end
