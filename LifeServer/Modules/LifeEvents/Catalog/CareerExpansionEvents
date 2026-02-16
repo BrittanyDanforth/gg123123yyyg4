@@ -889,6 +889,7 @@ What do you choose?]]
 						state.CurrentJob = {
 							id = "startup_ceo",
 							name = "CEO",
+							title = "CEO",
 							company = "Your Startup",
 							salary = 150000,
 							category = "executive",

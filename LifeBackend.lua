@@ -1641,6 +1641,7 @@ local function atomicJobTransition(state, newJob, source)
 	state.CurrentJob = {
 		id = newJob.id,
 		name = newJob.name or newJob.title,
+		title = newJob.name or newJob.title, -- CRITICAL FIX: Set .title so event eligibility checks work
 		company = newJob.company or "Unknown Company",
 		salary = newJob.salary or 30000,
 		category = newJob.category or "other",
@@ -2970,7 +2971,7 @@ function LifeBackend:enforceOneOccupation(state)
 			-- CRITICAL FIX: Reduced from warn to debug level - this is expected behavior!
 			-- When player becomes royalty through marriage etc, their job is cleared
 			-- Store as previous career for reference
-			flags.previous_career = state.CurrentJob.title or state.CurrentJob.name
+			flags.previous_career = state.CurrentJob.name or state.CurrentJob.title
 			state.CurrentJob = nil
 			flags.employed = nil
 			flags.has_job = nil
@@ -15674,6 +15675,7 @@ function LifeBackend:pushState(player, feedText, resultData)
 			state.CurrentJob = {
 				id = jobId,
 				name = cat.name or jobId,
+				title = cat.name or jobId, -- CRITICAL FIX: Set .title for event eligibility checks
 				company = cat.company or "Company",
 				salary = cat.salary or 30000,
 				category = cat.category or "other",
@@ -17495,6 +17497,7 @@ function LifeBackend:tickCareer(state)
 										state.CurrentJob = {
 											id = nextJob.id,
 											name = nextJob.name,
+											title = nextJob.name, -- CRITICAL FIX: Set .title for event eligibility checks
 											company = nextJob.company or state.CurrentJob.company,
 											salary = math.max(nextJob.salary or 0, currentSalary), -- CRITICAL: Never reduce salary on promotion!
 											category = nextJob.category or state.CurrentJob.category,
@@ -20242,7 +20245,7 @@ function LifeBackend:processDeathCleanup(state, player)
 			fame = state.Fame or 0,
 			married = state.Flags.married or false,
 			famous = (state.Fame or 0) >= 50,
-			job = state.CurrentJob and state.CurrentJob.title or nil,
+			job = state.CurrentJob and (state.CurrentJob.name or state.CurrentJob.title) or nil,
 			achievements = {}
 		})
 
@@ -28991,8 +28994,13 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		return { 
 			success = true, 
 			message = feed,
+			job = state.CurrentJob, -- CRITICAL FIX: Full job table for client
+			jobId = job.id,
 			jobName = job.name,
+			jobTitle = job.name,
+			company = job.company,
 			salary = job.salary,
+			category = job.category,
 			pathUnlocked = true,
 		}
 	end
@@ -29381,6 +29389,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	state.CurrentJob = {
 		id = job.id,
 		name = job.name,
+		title = job.name, -- CRITICAL FIX: Set .title so event eligibility checks (JobSpecificEvents, Career) work
 		company = job.company,
 		salary = job.salary,
 		category = job.category,
@@ -29886,12 +29895,14 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	local feed = string.format("🎉 Congratulations! You were hired as a %s at %s!", tostring(job.name or "employee"), tostring(job.company or "a company"))
 	self:pushState(player, feed)
-	-- CRITICAL FIX: Return COMPLETE job info for client to update state immediately
-	-- This prevents the race condition where client shows "unemployed" before SyncState arrives
+	-- CRITICAL FIX: Return BOTH result.job (table) AND legacy flat fields for full client compatibility.
+	-- The client reads result.job first, and falls back to result.jobName/jobTitle/salary.
+	-- Without result.job, the client relies on legacy fields which is fragile.
 	return { 
 		success = true, 
 		message = feed,
-		jobId = job.id,  -- CRITICAL: Include job ID for proper state update!
+		job = state.CurrentJob, -- CRITICAL: Full job table for client to use directly
+		jobId = job.id,
 		jobName = job.name,
 		jobTitle = job.name,
 		company = job.company,
@@ -30132,6 +30143,7 @@ function LifeBackend:applyJobOffer(state, job, player)
 	state.CurrentJob = {
 		id = job.id,
 		name = job.name or job.title,
+		title = job.name or job.title, -- CRITICAL FIX: Set .title so event eligibility checks work
 		company = job.company or "Unknown Company",
 		salary = job.salary or 30000,
 		category = job.category or "other",
@@ -30183,8 +30195,15 @@ function LifeBackend:applyJobOffer(state, job, player)
 		state.Flags.tech_experience = true
 	elseif jobCategory == "entertainment" then
 		state.Flags.entertainment_experience = true
-		state.Flags.fame_career = true
-		state.Flags.pursuing_fame = true
+		-- CRITICAL FIX: Only set fame flags if player isn't on a DIFFERENT premium path!
+		-- Without this check, entertainment jobs set fame_career=true for royalty/mafia players,
+		-- causing "CORRUPT STATE: Multiple premium paths" errors.
+		local isOnOtherPremiumPath = (state.Flags.is_royalty or state.Flags.in_mob) and 
+			not (state.Flags.god_mode_gamepass or state.Flags.god_mode)
+		if not isOnOtherPremiumPath then
+			state.Flags.fame_career = true
+			state.Flags.pursuing_fame = true
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -35682,6 +35701,7 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.CurrentJob = {
 				id = contentCreatorJob.id,
 				name = contentCreatorJob.name,
+				title = contentCreatorJob.name,
 				company = contentCreatorJob.company,
 				salary = contentCreatorJob.salary,
 				category = contentCreatorJob.category,
@@ -35749,6 +35769,7 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.CurrentJob = {
 				id = cityCouncilJob.id,
 				name = cityCouncilJob.name,
+				title = cityCouncilJob.name,
 				company = cityCouncilJob.company,
 				salary = cityCouncilJob.salary,
 				category = cityCouncilJob.category,
@@ -35813,6 +35834,7 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.CurrentJob = {
 				id = streetHustlerJob.id,
 				name = streetHustlerJob.name,
+				title = streetHustlerJob.name,
 				company = streetHustlerJob.company,
 				salary = streetHustlerJob.salary,
 				category = streetHustlerJob.category,
@@ -35895,6 +35917,7 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.CurrentJob = {
 				id = "mafia_associate",
 				name = mafiaAssociateJob.name,
+				title = mafiaAssociateJob.name,
 				company = mafiaAssociateJob.company or "The Family",
 				salary = mafiaAssociateJob.salary,
 				emoji = mafiaAssociateJob.emoji or "🤵",
@@ -36026,6 +36049,7 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.CurrentJob = {
 				id = hackerEntryJob.id,
 				name = hackerEntryJob.name,
+				title = hackerEntryJob.name,
 				company = hackerEntryJob.company or "The Internet",
 				salary = hackerEntryJob.salary or 1500,
 				category = hackerEntryJob.category or "hacker",
@@ -36059,6 +36083,7 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.CurrentJob = {
 				id = "script_kiddie",
 				name = "Script Kiddie",
+				title = "Script Kiddie",
 				company = "The Internet",
 				salary = 1500,
 				category = "hacker",
@@ -36931,6 +36956,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 							state.CurrentJob = {
 								id = stageJobId,
 								name = jobData.name,
+								title = jobData.name,
 								company = jobData.company or "Story Path",
 								salary = finalSalary,
 								emoji = jobData.emoji or "💼",
@@ -37738,6 +37764,7 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				state.CurrentJob = {
 					id = payload.famePath .. "_starter",
 					name = path.firstStage,
+					title = path.firstStage,
 					company = path.name .. " Industry",
 					salary = RANDOM:NextInteger(path.salary.min, path.salary.max),
 					category = "entertainment",

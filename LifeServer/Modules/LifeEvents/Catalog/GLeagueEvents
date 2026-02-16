@@ -112,6 +112,7 @@ GLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "nba_g_league",  -- CRITICAL: Match LifeBackend job id
 							name = "G-League Player",
+							title = "G-League Player",
 							company = "NBA G-League",
 							salary = 45000,       -- Match LifeBackend salary
 							category = "sports",
@@ -188,6 +189,7 @@ GLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "nba_g_league",  -- CRITICAL: Match LifeBackend job id
 							name = "G-League Player",
+							title = "G-League Player",
 							company = "NBA G-League",
 							salary = 45000,       -- Match LifeBackend salary
 							category = "sports",
@@ -248,10 +250,14 @@ GLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "nba_player",
 							name = "NBA Player",
+							title = "NBA Player",
 							company = "NBA Team",
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = math.min(100, (state.Fame or 0) + 35)
 						state:ModifyStat("Happiness", 40)
@@ -270,6 +276,7 @@ GLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "nba_g_league",  -- CRITICAL: Match LifeBackend job id
 							name = "G-League Player (NBA Affiliate)",
+							title = "G-League Player (NBA Affiliate)",
 							company = "NBA G-League",
 							salary = 45000,       -- Match LifeBackend salary
 							category = "sports",
@@ -393,10 +400,14 @@ GLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "nba_player",
 							name = "NBA Player",
+							title = "NBA Player",
 							company = "NBA Team",
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = math.min(100, (state.Fame or 0) + 40)
 						state:ModifyStat("Happiness", 45)
@@ -449,10 +460,14 @@ GLeagueEvents.events = {
 					state.CurrentJob = {
 						id = "two_way_player",
 						name = "Two-Way Contract Player",
+						title = "Two-Way Contract Player",
 						company = "NBA/G-League",
 						salary = salary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Fame = math.min(100, (state.Fame or 0) + 18)
 					state:ModifyStat("Happiness", 22)
@@ -639,10 +654,14 @@ GLeagueEvents.events = {
 					state.CurrentJob = {
 						id = "overseas_basketball",
 						name = "International Basketball Player",
+						title = "International Basketball Player",
 						company = "EuroLeague Team",
 						salary = salary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Fame = math.min(100, (state.Fame or 0) + 8)
 					state:AddFeed(string.format("🌍 Signed overseas! %s! Living abroad and playing pro basketball!", formatMoney(salary)))
@@ -732,10 +751,14 @@ GLeagueEvents.events = {
 					state.CurrentJob = {
 						id = "basketball_coach",
 						name = "Basketball Coach",
+						title = "Basketball Coach",
 						company = "Basketball Organization",
 						salary = 45000,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state:ModifyStat("Happiness", 15)
 					state:AddFeed("🎓 Became a basketball coach! Teaching the next generation!")

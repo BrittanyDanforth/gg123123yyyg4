@@ -260,6 +260,12 @@ AdultExpanded.events = {
 				return "As a royal, your love life is under constant media scrutiny. Every potential partner is vetted by the palace. Your family has opinions. The public has opinions. But you still want to find real love... right?"
 			elseif (state.Fame or 0) >= 50 then
 				return "Dating as a celebrity is complicated. Everyone wants to date you, but do they like YOU or your fame? Paparazzi follow your every date. Privacy is a luxury."
+			elseif flags.parents_divorced and flags.trust_issues_early then
+				return "Dating terrifies you, if you're honest. You watched the people who were supposed to love each other forever just... stop. Every time someone gets close, a voice whispers: they'll leave too. But you can't be alone forever. Can you?"
+			elseif flags.parents_divorced then
+				return "Navigating dating when your main model for relationships ended in divorce. You're determined to do it differently. Or maybe you're just scared of making the same mistakes."
+			elseif flags.emotionally_withdrawn then
+				return "People say you're hard to read. 'Mysterious' if they're being kind, 'cold' if they're not. Truth is, you learned young that opening up gets you hurt. But someone is trying to get past those walls."
 			end
 			return "Navigating adult dating life."
 		end,

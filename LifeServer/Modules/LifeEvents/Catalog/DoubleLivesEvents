@@ -178,9 +178,24 @@ local events = {
 					state.Flags.secret_life_started = state.Age
 					state.Flags.double_life_discovered = true
 					state.Flags.intel_operative = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					local payment = RANDOM:NextInteger(15000, 35000)
 					state.Money = (state.Money or 0) + payment
+					
+					-- CRITICAL FIX: Assign an actual job so player doesn't show "Unemployed"!
+					-- BUG: Player chose Corporate Spy but CurrentJob was never set, so UI showed Unemployed
+					-- even though they had a secret identity and were earning money from missions.
+					state.CurrentJob = {
+						id = "corporate_spy",
+						name = "Corporate Spy",
+						title = "Corporate Spy",
+						company = "Classified",
+						salary = 95000,
+						category = "intelligence",
+						emoji = "🕵️",
+					}
 					
 					if state.AddFeed then
 						state:AddFeed(string.format("🕵️ You are now a CORPORATE SPY! $%d signing bonus. Your secret missions begin!", payment))
@@ -201,9 +216,22 @@ local events = {
 					state.Flags.fbi_informant = true
 					state.Flags.secret_life_started = state.Age
 					state.Flags.double_life_discovered = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					local payment = RANDOM:NextInteger(10000, 20000)
 					state.Money = (state.Money or 0) + payment
+					
+					-- CRITICAL FIX: Assign job so player doesn't show "Unemployed"
+					state.CurrentJob = {
+						id = "fbi_informant",
+						name = "FBI Informant",
+						title = "FBI Informant",
+						company = "Federal Bureau of Investigation",
+						salary = 75000,
+						category = "intelligence",
+						emoji = "🔍",
+					}
 					
 					if state.AddFeed then
 						state:AddFeed(string.format("🔍 You are now an INFORMANT! $%d retainer. Your secret work begins!", payment))
@@ -227,6 +255,8 @@ local events = {
 					state.Flags.double_life_discovered = true
 					state.Flags.night_active = true
 					state.Flags.digital_ghost = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					if state.ModifyStat then
 						state:ModifyStat("Smarts", 10)
@@ -235,6 +265,17 @@ local events = {
 					
 					local payment = RANDOM:NextInteger(12000, 25000)
 					state.Money = (state.Money or 0) + payment
+					
+					-- CRITICAL FIX: Assign job so player doesn't show "Unemployed"
+					state.CurrentJob = {
+						id = "shadow_hacker",
+						name = "Shadow Hacker",
+						title = "Shadow Hacker",
+						company = "The Dark Web",
+						salary = 60000,
+						category = "intelligence",
+						emoji = "💻",
+					}
 					
 					if state.AddFeed then
 						state:AddFeed(string.format("💻 You are now a SHADOW HACKER! $%d from your first contract. The digital underworld awaits!", payment))
@@ -252,9 +293,22 @@ local events = {
 					state.Flags.secret_life_started = state.Age
 					state.Flags.double_life_discovered = true
 					state.Flags.connected_to_elite = true
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					local payment = RANDOM:NextInteger(20000, 40000)
 					state.Money = (state.Money or 0) + payment
+					
+					-- CRITICAL FIX: Assign job so player doesn't show "Unemployed"
+					state.CurrentJob = {
+						id = "fixer",
+						name = "Fixer",
+						title = "Fixer",
+						company = "Private Clients",
+						salary = 120000,
+						category = "intelligence",
+						emoji = "🔧",
+					}
 					
 					if state.AddFeed then
 						state:AddFeed(string.format("🔧 You are now a FIXER! $%d advance. Problems need solving!", payment))
@@ -1847,6 +1901,7 @@ Taking down a dirty cop could make you a hero. Or a target.]]
 					state.CurrentJob = {
 						id = "secret_operative",
 						name = "Secret " .. identityName,
+						title = "Secret " .. identityName,
 						company = "Classified",
 						category = "intelligence",
 						salary = secretSalaries[identityName] or 85000,

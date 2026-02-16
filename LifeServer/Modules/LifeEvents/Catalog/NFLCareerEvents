@@ -1031,10 +1031,14 @@ NFLCareerEvents.events = {
 						state.CurrentJob = {
 							id = "nfl_player",
 							name = "NFL Player",
+							title = "NFL Player",
 							company = "NFL Team",
 							salary = salary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						state.Flags.employed = true -- CRITICAL FIX: Set job flags
 						state.Flags.has_job = true -- CRITICAL FIX: Set job flags
 						
@@ -1060,6 +1064,7 @@ NFLCareerEvents.events = {
 						state.CurrentJob = {
 							id = "nfl_player",
 							name = "NFL Player",
+							title = "NFL Player",
 							company = "NFL Team",
 							salary = salary,
 							category = "sports",
@@ -1090,6 +1095,7 @@ NFLCareerEvents.events = {
 						state.CurrentJob = {
 							id = "nfl_player",
 							name = "NFL Player",
+							title = "NFL Player",
 							company = "NFL Team",
 							salary = salary,
 							category = "sports",
@@ -1116,6 +1122,7 @@ NFLCareerEvents.events = {
 						state.CurrentJob = {
 							id = "nfl_player",
 							name = "NFL Player",
+							title = "NFL Player",
 							company = "NFL Team",
 							salary = salary,
 							category = "sports",
@@ -1137,6 +1144,7 @@ NFLCareerEvents.events = {
 						state.CurrentJob = {
 							id = "nfl_player",
 							name = "NFL Player (UDFA)",
+							title = "NFL Player (UDFA)",
 							company = "NFL Team",
 							salary = 500000, -- Minimum salary
 							category = "sports",
@@ -1303,10 +1311,14 @@ NFLCareerEvents.events = {
 						state.CurrentJob = {
 							id = "nfl_starter",
 							name = "NFL Starter",
+							title = "NFL Starter",
 							company = "NFL Team",
 							salary = newSalary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = math.min(100, (state.Fame or 0) + 15)
 						state:ModifyStat("Happiness", 25)
@@ -1361,10 +1373,14 @@ NFLCareerEvents.events = {
 						state.CurrentJob = {
 							id = "nfl_pro_bowler",
 							name = "NFL Pro Bowler",
+							title = "NFL Pro Bowler",
 							company = "NFL Team",
 							salary = newSalary,
 							category = "sports",
 						}
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						
 						state.Fame = 100
 						state:ModifyStat("Happiness", 35)
@@ -1415,10 +1431,14 @@ NFLCareerEvents.events = {
 					state.CurrentJob = {
 						id = "nfl_superstar",
 						name = "NFL Superstar",
+						title = "NFL Superstar",
 						company = "Super Bowl Contender",
 						salary = newSalary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Fame = 100
 					state:ModifyStat("Happiness", 40)

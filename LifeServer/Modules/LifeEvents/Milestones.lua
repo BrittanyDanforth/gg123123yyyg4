@@ -1310,6 +1310,7 @@ Milestones.events = {
 				state.CurrentJob = {
 					id = job.id,
 					name = job.name,
+					title = job.name,
 					company = job.company,
 					salary = job.salary,
 					category = job.category,

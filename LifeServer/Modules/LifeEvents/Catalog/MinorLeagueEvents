@@ -121,6 +121,7 @@ MinorLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 							name = "Minor League Baseball Player (A)",
+							title = "Minor League Baseball Player (A)",
 							company = "MLB Organization",
 							salary = 15000,
 							category = "sports",
@@ -147,6 +148,7 @@ MinorLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 							name = "Minor League Baseball Player (A)",
+							title = "Minor League Baseball Player (A)",
 							company = "MLB Organization",
 							salary = 15000,
 							category = "sports",
@@ -173,6 +175,7 @@ MinorLeagueEvents.events = {
 						state.CurrentJob = {
 							id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 							name = "Minor League Baseball Player (Rookie)",
+							title = "Minor League Baseball Player (Rookie)",
 							company = "MLB Organization",
 							salary = 15000,
 							category = "sports",
@@ -240,6 +243,7 @@ MinorLeagueEvents.events = {
 					state.CurrentJob = {
 						id = "minor_league_baseball",  -- CRITICAL: Match LifeBackend job id
 						name = "Minor League Baseball Player (Rookie)",
+						title = "Minor League Baseball Player (Rookie)",
 						company = "MLB Organization",
 						salary = 15000,
 						category = "sports",
@@ -382,10 +386,14 @@ MinorLeagueEvents.events = {
 					state.CurrentJob = {
 						id = newJobId,  -- CRITICAL: Use proper job id for promotion chain
 						name = newJobName,
+						title = newJobName,
 						company = "MLB Organization",
 						salary = newSalary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					local promotionBonus = RANDOM:NextInteger(3000, 10000)
 					state.Money = (state.Money or 0) + promotionBonus
@@ -429,10 +437,14 @@ MinorLeagueEvents.events = {
 					state.CurrentJob = {
 						id = "mlb_player",
 						name = "MLB Player",
+						title = "MLB Player",
 						company = "Major League Baseball",
 						salary = mlbSalary,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state.Money = (state.Money or 0) + RANDOM:NextInteger(50000, 200000)
 					state.Fame = math.min(100, (state.Fame or 0) + 40)
@@ -827,10 +839,14 @@ MinorLeagueEvents.events = {
 					state.CurrentJob = {
 						id = "baseball_coach",
 						name = "Baseball Coach",
+						title = "Baseball Coach",
 						company = "Local Baseball Organization",
 						salary = 35000,
 						category = "sports",
 					}
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_job = true
 					
 					state:ModifyStat("Happiness", 15)
 					state:AddFeed("🎓 Became a baseball coach! Teaching the next generation!")
@@ -873,6 +889,7 @@ MinorLeagueEvents.events = {
 					state.CurrentJob = {
 						id = "indie_league_player",
 						name = "Independent League Player",
+						title = "Independent League Player",
 						company = "Independent Baseball League",
 						salary = 8000,
 						category = "sports",

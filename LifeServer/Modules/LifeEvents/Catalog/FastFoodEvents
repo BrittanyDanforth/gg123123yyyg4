@@ -327,7 +327,9 @@ local events = {
                 feedText = "You're now Shift Lead! More money, more responsibility. Your friends are acting weird. But you're moving up!",
                 onResolve = function(state)
                     if state.CurrentJob then
-                        state.CurrentJob.title = (state.CurrentJob.title or "Worker") .. " (Shift Lead)"
+                        local newTitle = (state.CurrentJob.name or state.CurrentJob.title or "Worker") .. " (Shift Lead)"
+                        state.CurrentJob.title = newTitle
+                        state.CurrentJob.name = newTitle -- CRITICAL FIX: Keep .name in sync with .title
                         if state.CurrentJob.salary then
                             state.CurrentJob.salary = state.CurrentJob.salary + math.floor(state.CurrentJob.salary * 0.15)
                         end
