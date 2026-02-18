@@ -4831,11 +4831,13 @@ local ExclusivePremiumCelebrityEvents = {
 				fameGain = 20,
 				feedText = "You struck while the iron was hot! Brand deals pouring in!",
 				onResolve = function(state)
-					-- CRITICAL FIX: Ensure numbers for math.min
 					local currentFame = tonumber(state.Fame) or 0
 					state.Fame = math.min(100, currentFame + 20)
 					state.Flags = state.Flags or {}
 					state.Flags.viral_celebrity = true
+					if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+						state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 20)
+					end
 					if state.AddFeed then
 						state:AddFeed("🔥 VIRAL! Your follower count exploded overnight! You're trending everywhere!")
 					end
@@ -4908,15 +4910,17 @@ local ExclusivePremiumCelebrityEvents = {
 				feedText = "You made headlines! Everyone is talking!",
 				onResolve = function(state)
 					local roll = math.random()
+					state.Flags = state.Flags or {}
 					if roll < 0.5 then
-						-- CRITICAL FIX: Ensure numbers for math.min
 						local currentFame = tonumber(state.Fame) or 0
 						state.Fame = math.min(100, currentFame + 20)
+						if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+							state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 20)
+						end
 						if state.AddFeed then
 							state:AddFeed("🎤 Your statement resonated! You're being called a voice of a generation!")
 						end
 					else
-						state.Flags = state.Flags or {}
 						state.Flags.controversial_statement = true
 						if state.AddFeed then
 							state:AddFeed("🎤 Polarizing! Half love you, half hate you. Engagement through the roof!")
@@ -4972,12 +4976,14 @@ local ExclusivePremiumCelebrityEvents = {
 					local roll = math.random()
 					if roll < 0.4 then
 						state.Money = (state.Money or 0) + 15000000
-						-- CRITICAL FIX: Ensure numbers for math.min
 						local currentFame = tonumber(state.Fame) or 0
 						state.Fame = math.min(100, currentFame + 15)
 						state.Flags = state.Flags or {}
 						state.Flags.brand_ambassador = true
 						state.Flags.mega_deal = true
+						if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+							state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 15)
+						end
 						if state.AddFeed then
 							state:AddFeed("💎 LEGENDARY NEGOTIATION! $15 MILLION! You're an icon!")
 						end
