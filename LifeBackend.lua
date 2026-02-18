@@ -9409,24 +9409,26 @@ local ActivityCatalog = {
 	community_college = {
 		stats = { Smarts = 8, Happiness = 5 },
 		feed = "enrolled in community college!",
-		cost = 2000,
+		cost = 0,
 		requiresAge = 18,
 		requiresFlag = "has_ged_or_diploma",
 		blockedByFlag = "in_college",
 		setFlags = { in_college = true, community_college = true },
-		educationProgram = "community",
+		isEnrollmentPopup = true,
+		enrollmentProgram = "community",
 		skipCompletionTracking = true,
 		oneTime = true,
 	},
 	university = {
 		stats = { Smarts = 10, Happiness = 6 },
 		feed = "enrolled in university! 4-year degree program!",
-		cost = 5000,
+		cost = 0,
 		requiresAge = 18,
 		requiresFlag = "has_ged_or_diploma",
 		blockedByFlag = "in_university",
 		setFlags = { in_university = true, in_college = true },
-		educationProgram = "bachelor",
+		isEnrollmentPopup = true,
+		enrollmentProgram = "bachelor",
 		skipCompletionTracking = true,
 		oneTime = true,
 	},
@@ -12160,6 +12162,27 @@ local EducationCatalog = {
 	},
 }
 
+local UniversityMajors = {
+	{ id = "computer_science", name = "Computer Science", emoji = "💻", description = "Software, AI, and tech careers", statBonus = { Smarts = 5 }, grantsFlags = { "cs_major", "tech_educated" } },
+	{ id = "business", name = "Business Administration", emoji = "📊", description = "Management, finance, entrepreneurship", statBonus = { Smarts = 3 }, grantsFlags = { "business_major", "business_educated" } },
+	{ id = "biology", name = "Biology", emoji = "🧬", description = "Pre-med, research, healthcare", statBonus = { Smarts = 5, Health = 2 }, grantsFlags = { "biology_major", "science_educated", "pre_med" } },
+	{ id = "psychology", name = "Psychology", emoji = "🧠", description = "Understanding people and behavior", statBonus = { Smarts = 4 }, grantsFlags = { "psychology_major", "social_science" } },
+	{ id = "engineering", name = "Engineering", emoji = "⚙️", description = "Build and design systems", statBonus = { Smarts = 6 }, grantsFlags = { "engineering_major", "tech_educated", "stem_degree" } },
+	{ id = "criminal_justice", name = "Criminal Justice", emoji = "⚖️", description = "Law enforcement, legal careers", statBonus = { Smarts = 3 }, grantsFlags = { "cj_major", "legal_background" } },
+	{ id = "communications", name = "Communications", emoji = "📢", description = "Media, journalism, public relations", statBonus = { Smarts = 2 }, grantsFlags = { "communications_major", "media_savvy" } },
+	{ id = "nursing", name = "Nursing", emoji = "🩺", description = "Direct patient care and healthcare", statBonus = { Smarts = 4, Health = 3 }, grantsFlags = { "nursing_major", "medical_training" } },
+	{ id = "art", name = "Fine Arts", emoji = "🎨", description = "Creative expression and design", statBonus = { Happiness = 5 }, grantsFlags = { "art_major", "creative_education" } },
+	{ id = "education", name = "Education", emoji = "📚", description = "Teaching and academic careers", statBonus = { Smarts = 3 }, grantsFlags = { "education_major", "teaching_background" } },
+	{ id = "political_science", name = "Political Science", emoji = "🏛️", description = "Government, policy, political careers", statBonus = { Smarts = 4 }, grantsFlags = { "polisci_major", "political_background" } },
+	{ id = "undeclared", name = "Undeclared", emoji = "🤷", description = "Explore your options first", statBonus = { Smarts = 2 }, grantsFlags = {} },
+}
+
+local PaymentMethods = {
+	{ id = "pay_self", name = "Pay it yourself", emoji = "💰", description = "Use your own savings" },
+	{ id = "ask_parents", name = "Ask parents to help", emoji = "👨‍👩‍👧", description = "Family support (if they can afford it)" },
+	{ id = "student_loan", name = "Take out student loans", emoji = "🏦", description = "Borrow now, pay later with interest" },
+}
+
 local EducationRanks = {
 	none = 0,
 	high_school = 1,
@@ -14012,6 +14035,9 @@ function LifeBackend:setupRemotes()
 	self.remotes.GetJobEligibility = self:createRemote("GetJobEligibility", "RemoteFunction") -- CRITICAL FIX #338: Check job qualifications
 	self.remotes.GetEducationInfo = self:createRemote("GetEducationInfo", "RemoteFunction")
 	self.remotes.EnrollEducation = self:createRemote("EnrollEducation", "RemoteFunction")
+	self.remotes.GetEnrollmentOptions = self:createRemote("GetEnrollmentOptions", "RemoteFunction")
+	self.remotes.EnrollWithOptions = self:createRemote("EnrollWithOptions", "RemoteFunction")
+	self.remotes.ShowEnrollmentPopup = self:createRemote("ShowEnrollmentPopup", "RemoteEvent")
 
 	self.remotes.BuyProperty = self:createRemote("BuyProperty", "RemoteFunction")
 	self.remotes.BuyVehicle = self:createRemote("BuyVehicle", "RemoteFunction")
@@ -14230,6 +14256,12 @@ function LifeBackend:setupRemotes()
 	end)
 	self.remotes.EnrollEducation.OnServerInvoke = safeHandler(function(self, player, programId)
 		return self:enrollEducation(player, programId)
+	end)
+	self.remotes.GetEnrollmentOptions.OnServerInvoke = safeHandler(function(self, player, programId)
+		return self:getEnrollmentOptions(player, programId)
+	end)
+	self.remotes.EnrollWithOptions.OnServerInvoke = safeHandler(function(self, player, options)
+		return self:enrollWithOptions(player, options)
 	end)
 
 	self.remotes.BuyProperty.OnServerInvoke = safeHandler(function(self, player, assetId)
@@ -17026,19 +17058,21 @@ function LifeBackend:updateEducationProgress(state)
 						year = state.Year,
 						level = eduData.Level,
 						gpa = finalGPA,
+						major = eduData.Major,
+						majorId = eduData.MajorId,
 					})
 					state.Flags.has_degree = true
 					state.Flags.highest_degree = degreeName
+					if eduData.MajorId then
+						state.Flags["major_" .. eduData.MajorId] = true
+					end
 				end
 
-				-- ═══════════════════════════════════════════════════════════════════════════════
-				-- CRITICAL FIX #MEGA-16: Enhanced graduation with degree display and remaining stat bonuses
-				-- Show BOTH institution AND degree earned in the graduation message
-				-- ═══════════════════════════════════════════════════════════════════════════════
+				local majorText = eduData.Major and (" (Major: " .. eduData.Major .. ")") or ""
 				if degreeName then
-					state.PendingFeed = string.format("🎓 You graduated from %s! Earned: %s", institutionName, degreeName)
+					state.PendingFeed = string.format("🎓 You graduated from %s! Earned: %s%s", institutionName, degreeName, majorText)
 				else
-					state.PendingFeed = string.format("🎓 You graduated from %s!", institutionName)
+					state.PendingFeed = string.format("🎓 You graduated from %s!%s", institutionName, majorText)
 				end
 
 				-- Apply remaining stat bonuses (70% on completion)
@@ -26210,7 +26244,26 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	local resultMessage = ""
 	local gotCaught = false
 
-	if isEducationActivity then
+	if activity.isEnrollmentPopup then
+		local programId = activity.enrollmentProgram or "bachelor"
+		local enrollOptions = self:getEnrollmentOptions(player, programId)
+		if not enrollOptions or not enrollOptions.success then
+			return enrollOptions or { success = false, message = "Unable to enroll right now." }
+		end
+
+		self.remotes.ShowEnrollmentPopup:FireClient(player, enrollOptions)
+
+		return {
+			success = true,
+			message = "Choose your major and how you'll pay...",
+			showEnrollmentPopup = true,
+			enrollmentOptions = enrollOptions,
+			feedText = "📋 Reviewing enrollment options...",
+			showResult = true,
+			wasSuccess = true,
+			suppressFeedUpdate = true,
+		}
+	elseif isEducationActivity then
 		local enrollResult = self:enrollEducation(player, activity.educationProgram, { skipPush = true })
 		if not enrollResult or not enrollResult.success then
 			return enrollResult or { success = false, message = "Unable to enroll right now." }
@@ -31554,7 +31607,6 @@ function LifeBackend:getEducationInfo(player)
 	return {
 		success = true,
 		level = educationLevel,
-		-- CRITICAL FIX: Add human-readable education level display
 		levelDisplay = formatEducation(educationLevel),
 		institution = edu.Institution or "Local School",
 		gpa = rawGPA,
@@ -31565,6 +31617,10 @@ function LifeBackend:getEducationInfo(player)
 		year = edu.Year,
 		totalYears = edu.TotalYears,
 		debt = edu.Debt or 0,
+		major = edu.Major,
+		majorId = edu.MajorId,
+		degree = edu.Degree,
+		paymentMethod = edu.PaymentMethod,
 	}
 end
 
@@ -31811,6 +31867,294 @@ function LifeBackend:enrollEducation(player, programId, options)
 		self:pushState(player, feed)
 	end
 	return { success = true, message = feed }
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- University Enrollment Popup System
+-- BitLife-style interactive enrollment with major selection and payment options
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+function LifeBackend:getEnrollmentOptions(player, programId)
+	local state = self:getState(player)
+	if not state then
+		return { success = false, message = "Life data missing." }
+	end
+
+	programId = programId or "bachelor"
+	local program = EducationCatalog[programId]
+	if not program then
+		return { success = false, message = "Unknown education program." }
+	end
+
+	if state.EducationData and state.EducationData.Status == "enrolled" then
+		local currentProgram = state.EducationData.Institution or "a program"
+		return { success = false, message = string.format("You're already enrolled in %s! Complete it first or drop out.", currentProgram) }
+	end
+
+	local playerAge = state.Age or 0
+	if playerAge < (program.minAge or 18) then
+		return { success = false, message = string.format("You must be at least %d to enroll.", program.minAge or 18) }
+	end
+
+	if not self:meetsEducationRequirement(state, program.requirement) then
+		return { success = false, message = "You need the prerequisite education first." }
+	end
+
+	local currentMoney = state.Money or 0
+	local tuitionCost = program.cost or 0
+
+	local canPaySelf = currentMoney >= tuitionCost
+	local parentWealth = 0
+	if state.Relationships then
+		for _, rel in pairs(state.Relationships) do
+			if rel and (rel.type == "parent" or rel.Type == "Parent" or rel.role == "parent") and rel.alive ~= false then
+				parentWealth = parentWealth + (rel.wealth or 0)
+			end
+		end
+	end
+	local parentsCanHelp = parentWealth > tuitionCost * 0.3 or (state.Flags and state.Flags.wealthy_family)
+
+	local majors = {}
+	for _, major in ipairs(UniversityMajors) do
+		table.insert(majors, {
+			id = major.id,
+			name = major.name,
+			emoji = major.emoji,
+			description = major.description,
+		})
+	end
+
+	local paymentMethods = {}
+	table.insert(paymentMethods, {
+		id = "pay_self",
+		name = "💰 Pay it yourself",
+		description = canPaySelf
+			and string.format("You have $%s - tuition is $%s", formatMoney(currentMoney), formatMoney(tuitionCost))
+			or string.format("You only have $%s but tuition is $%s - you'd still need a loan for the rest", formatMoney(currentMoney), formatMoney(tuitionCost)),
+		available = true,
+		canFullyPay = canPaySelf,
+	})
+	table.insert(paymentMethods, {
+		id = "ask_parents",
+		name = "👨‍👩‍👧 Ask parents to help",
+		description = parentsCanHelp
+			and "Your parents are willing to chip in for your education!"
+			or "Your parents can't really afford to help much right now...",
+		available = true,
+		parentsCanHelp = parentsCanHelp,
+	})
+	table.insert(paymentMethods, {
+		id = "student_loan",
+		name = "🏦 Take out student loans",
+		description = string.format("Borrow $%s now. You'll need to pay it back later (go to Activities > Education to make payments).", formatMoney(tuitionCost)),
+		available = true,
+	})
+
+	return {
+		success = true,
+		programId = programId,
+		programName = program.name or "University",
+		institution = program.institution or program.name,
+		degree = program.degree or "Bachelor's Degree",
+		tuitionCost = tuitionCost,
+		duration = program.duration or 4,
+		description = program.description or "Higher education program",
+		playerMoney = currentMoney,
+		majors = majors,
+		paymentMethods = paymentMethods,
+		debtWarning = "⚠️ Student loans accrue over time. You can make payments in Activities > Education section. Pay them off before they grow!",
+		cancelText = "Never mind, I'm good 👋",
+	}
+end
+
+function LifeBackend:enrollWithOptions(player, options)
+	local state = self:getState(player)
+	if not state then
+		return { success = false, message = "Life data missing." }
+	end
+
+	if not options or type(options) ~= "table" then
+		return { success = false, message = "Invalid enrollment options." }
+	end
+
+	local programId = options.programId or "bachelor"
+	local majorId = options.majorId or "undeclared"
+	local paymentMethod = options.paymentMethod or "student_loan"
+
+	local program = EducationCatalog[programId]
+	if not program then
+		return { success = false, message = "Unknown education program." }
+	end
+
+	local majorInfo = nil
+	for _, m in ipairs(UniversityMajors) do
+		if m.id == majorId then
+			majorInfo = m
+			break
+		end
+	end
+	if not majorInfo then
+		majorId = "undeclared"
+		for _, m in ipairs(UniversityMajors) do
+			if m.id == "undeclared" then
+				majorInfo = m
+				break
+			end
+		end
+	end
+
+	if state.EducationData and state.EducationData.Status == "enrolled" then
+		return { success = false, message = "You're already enrolled in a program! Complete it first." }
+	end
+
+	local playerAge = state.Age or 0
+	if playerAge < (program.minAge or 18) then
+		return { success = false, message = string.format("You must be at least %d to enroll.", program.minAge or 18) }
+	end
+
+	if not self:meetsEducationRequirement(state, program.requirement) then
+		return { success = false, message = "You need the prerequisite education first." }
+	end
+
+	local tuitionCost = program.cost or 0
+	local currentMoney = state.Money or 0
+	local loanNeeded = 0
+	local parentContribution = 0
+
+	if paymentMethod == "pay_self" then
+		if currentMoney >= tuitionCost then
+			self:addMoney(state, -tuitionCost)
+		else
+			local paid = currentMoney
+			self:addMoney(state, -paid)
+			loanNeeded = tuitionCost - paid
+		end
+	elseif paymentMethod == "ask_parents" then
+		local parentsCanHelp = false
+		local parentWealth = 0
+		if state.Relationships then
+			for _, rel in pairs(state.Relationships) do
+				if rel and (rel.type == "parent" or rel.Type == "Parent" or rel.role == "parent") and rel.alive ~= false then
+					parentWealth = parentWealth + (rel.wealth or 0)
+				end
+			end
+		end
+		parentsCanHelp = parentWealth > tuitionCost * 0.3 or (state.Flags and state.Flags.wealthy_family)
+
+		if parentsCanHelp then
+			parentContribution = math.floor(tuitionCost * 0.6)
+			local playerShare = tuitionCost - parentContribution
+			if currentMoney >= playerShare then
+				self:addMoney(state, -playerShare)
+			else
+				local paid = currentMoney
+				self:addMoney(state, -paid)
+				loanNeeded = playerShare - paid
+			end
+		else
+			parentContribution = math.floor(tuitionCost * 0.15)
+			local playerShare = tuitionCost - parentContribution
+			if currentMoney >= playerShare then
+				self:addMoney(state, -playerShare)
+			else
+				local paid = currentMoney
+				self:addMoney(state, -paid)
+				loanNeeded = playerShare - paid
+			end
+		end
+	elseif paymentMethod == "student_loan" then
+		loanNeeded = tuitionCost
+	end
+
+	local prevDebt = (state.EducationData and state.EducationData.Debt) or 0
+	local totalDebt = prevDebt + loanNeeded
+
+	state.EducationData = {
+		Status = "enrolled",
+		Level = programId,
+		Progress = 0,
+		Duration = program.duration,
+		Institution = program.institution or program.name,
+		InstitutionName = program.name,
+		Degree = program.degree,
+		Debt = totalDebt,
+		LoanAmount = loanNeeded,
+		Description = program.description,
+		Major = majorInfo and majorInfo.name or "Undeclared",
+		MajorId = majorId,
+		PaymentMethod = paymentMethod,
+		ParentContribution = parentContribution,
+		EnrollmentAge = state.Age or 18,
+		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
+	}
+	state.Career = state.Career or {}
+	state.Career.education = programId
+
+	state.Flags = state.Flags or {}
+	state.Flags.in_university = true
+	state.Flags.in_college = true
+
+	if loanNeeded > 0 then
+		state.Flags.has_student_loans = true
+		state.Flags.student_loan_amount = safeNumFlag(state, "student_loan_amount", 0) + loanNeeded
+	end
+
+	if majorInfo and majorInfo.grantsFlags then
+		for _, flag in ipairs(majorInfo.grantsFlags) do
+			grantCareerFlag(state, flag, "university_major:" .. majorId)
+		end
+	end
+
+	if program.grantsFlags then
+		for _, flag in ipairs(program.grantsFlags) do
+			grantCareerFlag(state, flag, "education_enroll:" .. (program.name or programId))
+		end
+	end
+
+	if majorInfo and majorInfo.statBonus then
+		self:applyStatChanges(state, majorInfo.statBonus)
+	end
+	if program.statBonuses then
+		local partialBonus = {}
+		for stat, bonus in pairs(program.statBonuses) do
+			partialBonus[stat] = math.floor(bonus * 0.3)
+		end
+		self:applyStatChanges(state, partialBonus)
+	end
+
+	local majorDisplay = majorInfo and majorInfo.name or "Undeclared"
+	local institutionDisplay = program.institution or program.name
+	local feed
+	if loanNeeded > 0 then
+		if parentContribution > 0 then
+			feed = string.format("🎓 Enrolled at %s majoring in %s! Parents helped with %s. Took out %s in student loans for the rest.",
+				institutionDisplay, majorDisplay, formatMoney(parentContribution), formatMoney(loanNeeded))
+		else
+			feed = string.format("🎓 Enrolled at %s majoring in %s! Took out %s in student loans. Pay them off in Activities > Education!",
+				institutionDisplay, majorDisplay, formatMoney(loanNeeded))
+		end
+	else
+		if parentContribution > 0 then
+			feed = string.format("🎓 Enrolled at %s majoring in %s! Parents covered %s of the tuition!",
+				institutionDisplay, majorDisplay, formatMoney(parentContribution))
+		else
+			feed = string.format("🎓 Enrolled at %s majoring in %s! Paid tuition in full - no debt!",
+				institutionDisplay, majorDisplay)
+		end
+	end
+
+	print(string.format("[ENROLLMENT] 📚 %s enrolled at %s | Major: %s | Payment: %s | Loan: %s | Parent: %s",
+		player.Name, institutionDisplay, majorDisplay, paymentMethod, formatMoney(loanNeeded), formatMoney(parentContribution)))
+
+	self:pushState(player, feed)
+	return {
+		success = true,
+		message = feed,
+		major = majorDisplay,
+		institution = institutionDisplay,
+		debt = totalDebt,
+		paymentMethod = paymentMethod,
+	}
 end
 
 -- ============================================================================
