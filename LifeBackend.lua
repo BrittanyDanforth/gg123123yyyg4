@@ -8262,7 +8262,7 @@ local JobCatalogList = {
 	-- INFLUENCER/CONTENT CREATOR CAREER PATH - REQUIRES CELEBRITY GAMEPASS!
 	-- CRITICAL FIX: ALL celebrity career paths now require Celebrity gamepass!
 	-- User feedback: "free players can get content creator - missed monetization"
-	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "entertainment",
+	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 8000, minAge = 13, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "content_creator", "social_media_presence", "influencer" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Just starting your content creation journey - requires Celebrity gamepass!" },
@@ -17568,13 +17568,43 @@ function LifeBackend:tickCareer(state)
 											end
 										end
 										
-										-- Celebrity path progression from entertainment promotions
-										if nextCategory == "entertainment" and state.Paths and state.Paths.active == "celebrity" then
-											local fameGain = math.min(15, math.floor((nextJob.salary or 0) / 200000))
-											state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + math.max(5, fameGain))
-											state.Fame = math.min(100, (state.Fame or 0) + math.max(2, fameGain))
+									-- Celebrity path progression from entertainment promotions
+									if nextCategory == "entertainment" and state.Paths and state.Paths.active == "celebrity" then
+										local celebrityStages = {
+											new_influencer = { progress = 5, stage = 1, name = "aspiring" },
+											micro_influencer = { progress = 20, stage = 2, name = "influencer" },
+											growing_influencer = { progress = 35, stage = 2, name = "influencer" },
+											established_influencer = { progress = 55, stage = 3, name = "rising_star" },
+											major_influencer = { progress = 80, stage = 4, name = "celebrity" },
+											mega_influencer = { progress = 100, stage = 4, name = "celebrity" },
+											influencer_icon = { progress = 120, stage = 5, name = "icon" },
+											local_rapper = { progress = 15, stage = 1, name = "aspiring" },
+											underground_rapper = { progress = 30, stage = 2, name = "influencer" },
+											signed_rapper = { progress = 55, stage = 3, name = "rising_star" },
+											famous_rapper = { progress = 80, stage = 4, name = "celebrity" },
+											rap_legend = { progress = 120, stage = 5, name = "icon" },
+											hobbyist_streamer = { progress = 10, stage = 1, name = "aspiring" },
+											part_time_streamer = { progress = 25, stage = 2, name = "influencer" },
+											full_time_streamer = { progress = 50, stage = 3, name = "rising_star" },
+											popular_streamer = { progress = 75, stage = 4, name = "celebrity" },
+											top_streamer = { progress = 100, stage = 4, name = "celebrity" },
+											streaming_legend = { progress = 120, stage = 5, name = "icon" },
+										}
+										local stageInfo = celebrityStages[nextId]
+										if stageInfo then
+											state.Flags.celebrity_progress = math.max(state.Flags.celebrity_progress or 0, stageInfo.progress)
+											state.Flags.celebrity_stage = math.max(state.Flags.celebrity_stage or 1, stageInfo.stage)
+											state.Flags.celebrity_current_stage = stageInfo.name
+											state.Flags[stageInfo.name .. "_reached"] = true
+											state.Fame = math.max(state.Fame or 0, math.min(100, stageInfo.progress))
+											print("[AUTO-PROMO->PATH] Celebrity path progressed to:", stageInfo.name, "Progress:", stageInfo.progress)
+										else
+											local fameGain = math.max(10, math.min(20, math.floor((nextJob.salary or 0) / 50000) + 5))
+											state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + fameGain)
+											state.Fame = math.min(100, (state.Fame or 0) + math.max(5, math.floor(fameGain / 2)))
 											print("[AUTO-PROMO->PATH] Celebrity path progress +", fameGain)
 										end
+									end
 
 										promoted = true
 									end
@@ -36342,6 +36372,15 @@ function LifeBackend:startStoryPath(player, pathId)
 			state.Flags.has_job = true
 			state.Flags.between_jobs = nil
 			state.Flags.unemployed = nil
+
+			-- Clear homeless/eviction flags when getting a job through path start
+			state.Flags.homeless = nil
+			state.Flags.evicted = nil
+			state.Flags.eviction_imminent = nil
+			state.Flags.eviction_warning = nil
+			if state.HousingState and state.HousingState.status == "homeless" then
+				state.HousingState.status = "renting"
+			end
 
 			-- CRITICAL FIX #1: Grant job flags using grantCareerFlag for proper aliases
 			if contentCreatorJob.grantsFlags then

@@ -1726,6 +1726,7 @@ Milestones.events = {
 		priority = "high",
 		isMilestone = true,
 		requiresJob = true,
+		blockedByFlags = { fame_career = true },
 
 		-- META
 		stage = "senior",
