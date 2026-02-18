@@ -1834,7 +1834,7 @@ function ActivitiesScreen:getStoryPathProgress(pathId)
 		local mobState = state.MobState or {}
 		return mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
-		return state.Fame or flags.celebrity_progress or 0
+		return flags.celebrity_progress or state.Fame or 0
 	elseif pathId == "criminal" then
 		return flags.crime_reputation or flags.criminal_progress or 0
 	elseif pathId == "political" then

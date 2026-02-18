@@ -21891,7 +21891,7 @@ function LifeBackend:generateYearSummary(state)
 			local marriedLines = {
 				string.format("Life with %s is good.", partnerName),
 				string.format("You and %s are building a life together.", partnerName),
-				string.format("Marriage keeps things interesting.", partnerName),
+				string.format("Marriage with %s keeps things interesting.", partnerName),
 			}
 			table.insert(summaryParts, marriedLines[RANDOM:NextInteger(1, #marriedLines)])
 		elseif state.Flags and state.Flags.engaged then
@@ -25092,7 +25092,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 				end
 				-- Always boost fame when using celebrity choices
 				state.Fame = math.min(100, (state.Fame or 0) + 3)
-				state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + 5)
+				state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 5)
 			end
 			
 			-- MAFIA: Auto-activate mafia path AND join the mob
@@ -25247,7 +25247,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- Always boost fame/progress on celebrity choices
 		if (gp == "CELEBRITY" or gp == "celebrity") then
 			state.Fame = math.min(100, (state.Fame or 0) + 3)
-			state.Flags.celebrity_progress = math.min(100, (state.Flags.celebrity_progress or 0) + 5)
+			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 5)
 		end
 		
 		-- MAFIA path + auto-join mob

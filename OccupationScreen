@@ -6091,7 +6091,7 @@ function OccupationScreen:getStoryPathStage(pathId)
 		local mobState = state.MobState or {}
 		progress = mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
-		progress = state.Fame or flags.celebrity_progress or 0
+		progress = flags.celebrity_progress or state.Fame or 0
 	elseif pathId == "royal" then
 		-- CRITICAL FIX: royal_favor is the SINGLE SOURCE OF TRUTH (per LifeBackend fix)
 		progress = flags.royal_favor or flags.royal_progress or 0

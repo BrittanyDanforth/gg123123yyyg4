@@ -667,7 +667,8 @@ local events = {
 		requiresJob = true,
 		oneTime = true,
 		-- CRITICAL FIX #PRISON-7: Cannot retire from job while in prison!
-		blockedByFlags = { in_prison = true, incarcerated = true },
+		-- Also block for fame/mafia careers - they have their own career paths
+		blockedByFlags = { in_prison = true, incarcerated = true, fame_career = true, in_mob = true },
 		choices = {
 			{
 				index = 1,
