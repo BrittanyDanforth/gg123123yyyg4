@@ -5235,11 +5235,12 @@ local ExclusivePremiumCelebrityEvents = {
 		},
 		choices = {
 			{
-				text = "Go all out! Party like a celebrity! 🎉",
+				text = "Go all out! Party like a celebrity! 🎉 ($25K)",
 				effects = { Happiness = 30, Health = -5, Money = -25000 },
 				fameGain = 15,
 				setFlags = { party_celebrity = true },
 				feedText = "BEST NIGHT EVER! The photos are EVERYWHERE!",
+				eligibility = function(state) return (state.Money or 0) >= 25000, "💸 Need $25K for the party" end,
 			},
 			{
 				text = "Network strategically 🤝",

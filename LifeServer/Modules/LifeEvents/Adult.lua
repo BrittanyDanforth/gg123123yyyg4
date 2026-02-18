@@ -817,6 +817,7 @@ Adult.events = {
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
+		blockedByFlags = { fame_career = true, in_mob = true, is_royalty = true },
 
 		-- META
 		stage = STAGE,
