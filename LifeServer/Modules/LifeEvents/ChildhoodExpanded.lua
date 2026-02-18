@@ -2319,6 +2319,456 @@ ChildhoodExpanded.events = {
 			},
 		},
 	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- FUN INTERACTIVE CHILDHOOD EVENTS
+	-- More engaging, less "click and done" - actual choices with consequences
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "child_hide_and_seek_champion",
+		title = "🫣 Epic Hide and Seek!",
+		emoji = "🫣",
+		text = "The whole neighborhood is playing the BIGGEST game of hide and seek ever! 15 kids, the entire block, and the seeker is counting to 100. You need to find the PERFECT hiding spot. Quick, where do you hide?!",
+		question = "Where do you hide?",
+		minAge = 5, maxAge = 11,
+		baseChance = 0.4,
+		cooldown = 3,
+		category = "childhood",
+		tags = { "fun", "interactive", "social", "childhood" },
+		choices = {
+			{
+				text = "🌳 Up a tree (risky but genius!)",
+				effects = {},
+				feedText = "Climbing up...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 3)
+						state.Flags = state.Flags or {}
+						state.Flags.hide_seek_champion = true
+						state.Flags.adventurous = true
+						state:AddFeed("🏆 LAST ONE FOUND! You were up there for 45 MINUTES! Everyone was so confused! LEGEND status achieved!")
+					elseif roll <= 70 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("🌳 Great spot! Took them 20 minutes to find you. Solid performance!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:ModifyStat("Health", -8)
+						state.Flags = state.Flags or {}
+						state.Flags.clumsy = true
+						state:AddFeed("🌳 You fell out of the tree! Nothing broken but your pride... and maybe your elbow. Everyone came running!")
+					end
+				end,
+			},
+			{
+				text = "📦 Inside a big cardboard box",
+				effects = { Happiness = 10 },
+				setFlags = { creative_thinker = true },
+				feedText = "🫣 The cardboard box was genius! Nobody thinks to check boxes! Found 3rd out of 15 - not bad!",
+			},
+			{
+				text = "🏠 Behind the neighbor's shed",
+				effects = {},
+				feedText = "Sneaking over...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 12)
+						state:AddFeed("🫣 AMAZING spot behind the shed! Found 2nd to last! So close to winning!")
+					else
+						state:ModifyStat("Happiness", -3)
+						state:AddFeed("🫣 The neighbor's dog found you and started barking! Cover blown IMMEDIATELY! 😂")
+					end
+				end,
+			},
+			{
+				text = "🧹 Inside your own closet (lazy but safe)",
+				effects = { Happiness = 3 },
+				feedText = "🫣 Found in 2 minutes. That's the first place EVERYONE checks! Better luck next time.",
+			},
+		},
+	},
+	{
+		id = "child_would_you_rather",
+		title = "🤔 Would You Rather?",
+		emoji = "🤔",
+		text = function(state)
+			local scenarios = {
+				"You and your friends are playing Would You Rather at lunch. Someone asks YOU the big question:\n\n'Would you rather be able to FLY or be INVISIBLE?'",
+				"Sleepover! Everyone's sitting in a circle asking Would You Rather questions. Your turn:\n\n'Would you rather be the SMARTEST person alive or the RICHEST?'",
+				"Bus ride home from school. Your friend turns to you:\n\n'Would you rather have a PET DRAGON or a PET DINOSAUR?'",
+			}
+			return scenarios[math.random(1, #scenarios)]
+		end,
+		question = "What do you choose?",
+		minAge = 6, maxAge = 12,
+		baseChance = 0.35,
+		cooldown = 2,
+		category = "childhood",
+		tags = { "fun", "interactive", "social", "childhood" },
+		choices = function(state)
+			local roll = math.random(1, 3)
+			if roll == 1 then
+				return {
+					{ text = "🦅 FLY! Soaring above everything!", effects = { Happiness = 8 },
+						setFlags = { dreamer = true, wants_freedom = true },
+						feedText = "🦅 'FLY!' Everyone agrees that's the best answer. You'd never be late to school again! (Well, you would... but COOL late!)" },
+					{ text = "👻 INVISIBLE! Sneak everywhere!", effects = { Happiness = 8, Smarts = 2 },
+						setFlags = { sneaky = true, strategic_thinker = true },
+						feedText = "👻 'INVISIBLE!' Your friend says that's suspicious. 'What would you DO invisible?!' The debate rages on for an hour!" },
+				}
+			elseif roll == 2 then
+				return {
+					{ text = "🧠 SMARTEST - knowledge is power!", effects = { Smarts = 5, Happiness = 5 },
+						setFlags = { values_knowledge = true },
+						feedText = "🧠 'Smartest!' Your friend argues 'But rich people can HIRE smart people!' The philosophical debate of the century (for 8-year-olds)." },
+					{ text = "💰 RICHEST - buy everything!", effects = { Happiness = 8 },
+						setFlags = { money_motivated = true },
+						feedText = "💰 'Richest!' Everyone starts listing what they'd buy. A mansion, a go-kart, unlimited candy... Actually being rich sounds AMAZING!" },
+				}
+			else
+				return {
+					{ text = "🐉 PET DRAGON! Fire-breathing buddy!", effects = { Happiness = 10 },
+						setFlags = { fantasy_lover = true, brave_kid = true },
+						feedText = "🐉 'DRAGON!' You'd ride it to school! Your friend says the school would burn down. Fair point. STILL WANT IT!" },
+					{ text = "🦕 PET DINOSAUR! T-Rex bestie!", effects = { Happiness = 10 },
+						setFlags = { loves_animals = true },
+						feedText = "🦕 'DINOSAUR!' You'd walk it like a dog except it's 40 feet tall! Your friend says 'How would you feed it?!' Details, details..." },
+				}
+			end
+		end,
+	},
+	{
+		id = "child_snow_day",
+		title = "❄️ SNOW DAY!",
+		emoji = "❄️",
+		text = "You wake up and look outside - EVERYTHING IS WHITE! You check the school closings list and... YOUR SCHOOL IS CLOSED! SNOW DAY!! This is literally the best day of your life! What do you do first?!",
+		question = "SNOW DAY! What first?!",
+		minAge = 5, maxAge = 14,
+		baseChance = 0.35,
+		cooldown = 3,
+		category = "childhood",
+		tags = { "fun", "seasonal", "childhood" },
+		choices = {
+			{
+				text = "☃️ Build the ULTIMATE snowman!",
+				effects = { Happiness = 12, Health = 3 },
+				setFlags = { creative = true },
+				feedText = "☃️ You built a snowman so epic the NEIGHBORS came out to take photos! Complete with a top hat, carrot nose, and your dad's old scarf! MASTERPIECE!",
+			},
+			{
+				text = "🛷 Sled down the biggest hill!",
+				effects = {},
+				feedText = "Launching off the hill!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 70 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 2)
+						state.Flags = state.Flags or {}
+						state.Flags.thrill_seeker = true
+						state:AddFeed("🛷 FASTEST. RUN. EVER! You flew down that hill so fast your hat came off! The snow spray when you stopped was EPIC! Best day!")
+					else
+						state:ModifyStat("Happiness", 5)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("🛷 Wiped out HARD at the bottom! Snow went everywhere - up your jacket, in your boots, even in your ears! Hurt but... kinda worth it? 😂")
+					end
+				end,
+			},
+			{
+				text = "❄️ SNOWBALL FIGHT!",
+				effects = {},
+				feedText = "War has been declared!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", 3)
+						state.Flags.competitive = true
+						state:AddFeed("❄️ Your team DOMINATED! You built a snow fort AND won the snowball fight! The other team surrendered after your triple-throw combo!")
+					else
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("❄️ Got absolutely PELTED but it was SO fun! Your face is frozen, your gloves are soaked, and you can't feel your toes. 10/10 would do again!")
+					end
+				end,
+			},
+			{
+				text = "🎮 Stay inside with hot cocoa and games",
+				effects = { Happiness = 8, Health = 2 },
+				setFlags = { cozy = true, introvert = true },
+				feedText = "🎮 Hot cocoa with marshmallows, blanket fort, and video games ALL DAY! No school, no worries. Pure bliss. Your parents let you stay in pajamas the entire day!",
+			},
+		},
+	},
+	{
+		id = "child_dare_challenge",
+		title = "😈 Truth or Dare!",
+		emoji = "😈",
+		text = function(state)
+			local dares = {
+				"Your friends are playing Truth or Dare. You chose DARE (obviously). Your friend grins evilly:\n\n'I dare you to ring the neighbor's doorbell and RUN!'",
+				"Truth or Dare at recess! You picked DARE! Your friend challenges you:\n\n'I dare you to eat a WHOLE packet of hot sauce!'",
+				"Sleepover Truth or Dare! You picked DARE!\n\n'I dare you to call your crush and say hi!'",
+			}
+			return dares[math.random(1, #dares)]
+		end,
+		question = "Do you do the dare?",
+		minAge = 7, maxAge = 14,
+		baseChance = 0.35,
+		cooldown = 3,
+		category = "childhood",
+		tags = { "fun", "interactive", "social", "drama", "childhood" },
+		choices = {
+			{
+				text = "😤 DO IT! Never back down from a dare!",
+				effects = {},
+				feedText = "Here goes nothing!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 12)
+						state.Flags.daredevil = true
+						state.Flags.brave_kid = true
+						state:AddFeed("😈 YOU DID IT!! Everyone went CRAZY! You're officially the bravest person in the friend group! LEGENDARY dare completion!")
+					elseif roll <= 80 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("😈 You tried but it didn't go perfectly... Still, everyone respects you for having the guts to try!")
+					else
+						state:ModifyStat("Happiness", -8)
+						state.Flags.got_in_trouble = true
+						state:AddFeed("😈 It went TERRIBLY WRONG! You got caught, got in trouble, and now you're grounded for a week. Friends think it was hilarious though...")
+					end
+				end,
+			},
+			{
+				text = "🙅 No way! Switch to Truth",
+				effects = { Happiness = -2 },
+				feedText = "😈 'Boooo!' everyone yells. You switched to Truth. 'OK fine... who's your CRUSH?' Somehow this feels worse than the dare...",
+			},
+			{
+				text = "😏 Counter-dare them instead!",
+				effects = {},
+				feedText = "Power move!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state:ModifyStat("Happiness", 8)
+					state.Flags.clever_kid = true
+					state:AddFeed("😏 'I'll do YOUR dare if YOU do mine first!' They chickened out! Reverse psychology WIN! You're the smartest person in this friend group!")
+				end,
+			},
+		},
+	},
+	{
+		id = "child_lunchbox_trade",
+		title = "🍱 Lunch Table Trading!",
+		emoji = "🍱",
+		text = "It's lunch time and the TRADING has begun! Everyone is swapping snacks like it's the stock market. Your mom packed you a bag of cookies and someone across the table is eyeing them HARD.\n\nThey offer you their juice box AND their fruit snacks for your cookies.",
+		question = "Do you make the trade?",
+		minAge = 5, maxAge = 12,
+		baseChance = 0.35,
+		cooldown = 3,
+		category = "childhood",
+		tags = { "fun", "interactive", "childhood", "social" },
+		choices = {
+			{
+				text = "🤝 Deal! Fruit snacks are PREMIUM!",
+				effects = { Happiness = 8 },
+				setFlags = { good_negotiator = true },
+				feedText = "🤝 DEAL DONE! Fruit snacks AND a juice box for cookies?! Everyone at the table says you won that trade! You're basically the Wolf of Lunch Street!",
+			},
+			{
+				text = "📈 Counter-offer: cookies for fruit snacks AND their pudding!",
+				effects = {},
+				feedText = "Negotiating...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 12)
+						state.Flags = state.Flags or {}
+						state.Flags.master_negotiator = true
+						state.Flags.business_savvy = true
+						state:AddFeed("📈 THEY ACCEPTED! Fruit snacks, juice box, AND pudding for your cookies?! Future business mogul right here! The table erupts in 'OOOOOH!'")
+					else
+						state:ModifyStat("Happiness", 3)
+						state:AddFeed("📈 'No way, that's too much!' They walk away. You still have your cookies though. Could've been worse!")
+					end
+				end,
+			},
+			{
+				text = "🍪 Nah, Mom's cookies are the BEST",
+				effects = { Happiness = 5 },
+				setFlags = { loyal = true },
+				feedText = "🍪 You kept your cookies. Your mom makes the best cookies in the WORLD. No trade is worth giving those up. Smart choice!",
+			},
+		},
+	},
+	{
+		id = "child_class_pet_escape",
+		title = "🐹 Class Pet ESCAPE!",
+		emoji = "🐹",
+		text = "The class hamster escaped from its cage!! Everyone is screaming, standing on chairs, and the teacher is trying to stay calm. The hamster is zooming around the classroom at light speed!\n\nYou spot it heading toward the door. If it gets out, it's GONE!",
+		question = "What do you do?!",
+		minAge = 5, maxAge = 11,
+		baseChance = 0.35,
+		cooldown = 4,
+		oneTime = true,
+		category = "childhood",
+		tags = { "fun", "interactive", "childhood", "animals" },
+		choices = {
+			{
+				text = "🏃 Dive to block the door!",
+				effects = {},
+				feedText = "Hero dive!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 15)
+						state:ModifyStat("Health", -2)
+						state.Flags.class_hero = true
+						state.Flags.animal_lover = true
+						state:AddFeed("🐹 HERO DIVE! You blocked the door just in time! The hamster ran right into your hands! The whole class CHEERED! The teacher made you 'Official Hamster Guardian' for the rest of the year!")
+					else
+						state:ModifyStat("Happiness", 5)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("🐹 You dove but MISSED! Face-planted on the floor! The hamster escaped but someone else caught it in the hallway. Your chin hurts but at least you tried!")
+					end
+				end,
+			},
+			{
+				text = "🧀 Use your lunch cheese as bait!",
+				effects = {},
+				feedText = "Setting the trap...",
+				onResolve = function(state)
+					state:ModifyStat("Happiness", 12)
+					state:ModifyStat("Smarts", 3)
+					state.Flags = state.Flags or {}
+					state.Flags.clever_kid = true
+					state.Flags.problem_solver = true
+					state:AddFeed("🧀 GENIUS MOVE! You put cheese near the cage door and waited... the hamster came RIGHT to it! Teacher called you 'the smartest kid in class!' Brain over brawn!")
+				end,
+			},
+			{
+				text = "😱 Stand on your chair and scream",
+				effects = { Happiness = -3 },
+				feedText = "😱 You stood on your chair screaming with half the class. The teacher eventually caught the hamster. You were not very helpful. But honestly? Hamsters are surprisingly scary when they're zooming at you!",
+			},
+		},
+	},
+	{
+		id = "child_talent_show_performance",
+		title = "🎤 School Talent Show!",
+		emoji = "🎤",
+		text = "The school talent show is coming up and your teacher asked if anyone wants to perform. Your heart is pounding. Part of you REALLY wants to get up there... but what if you mess up in front of EVERYONE?",
+		question = "Do you sign up?",
+		minAge = 6, maxAge = 13,
+		baseChance = 0.35,
+		cooldown = 4,
+		oneTime = true,
+		category = "childhood",
+		tags = { "fun", "interactive", "childhood", "performance" },
+		choices = function(state)
+			local flags = state.Flags or {}
+			local hasMusicTalent = flags.talent_singing or flags.gifted_voice or flags.musical_talent or flags.choir_member
+			local hasDanceTalent = flags.talent_dancing or flags.natural_dancer or flags.dance_team
+			local hasComedy = flags.class_clown or flags.funny_kid
+			
+			local choices = {}
+			
+			if hasMusicTalent then
+				table.insert(choices, {
+					text = "🎵 Sing a song (you've got talent!)",
+					effects = {},
+					feedText = "Taking the stage...",
+					onResolve = function(s)
+						local roll = math.random(1, 100)
+						s.Flags = s.Flags or {}
+						if roll <= 70 then
+							s:ModifyStat("Happiness", 20)
+							s.Flags.performer = true
+							s.Flags.talent_show_winner = true
+							s:AddFeed("🎤 Standing OVATION!! You NAILED it! People were recording on their phones! You might have just discovered your calling! 🌟")
+						else
+							s:ModifyStat("Happiness", 5)
+							s:AddFeed("🎤 A few voice cracks but you finished strong! The crowd clapped and your parents were SO proud. Not perfect but BRAVE!")
+						end
+					end,
+				})
+			end
+			
+			if hasDanceTalent then
+				table.insert(choices, {
+					text = "💃 Dance routine (show off your moves!)",
+					effects = {},
+					feedText = "Hitting the stage...",
+					onResolve = function(s)
+						local roll = math.random(1, 100)
+						s.Flags = s.Flags or {}
+						if roll <= 70 then
+							s:ModifyStat("Happiness", 20)
+							s.Flags.performer = true
+							s.Flags.talent_show_winner = true
+							s:AddFeed("💃 The crowd went WILD! Your dance moves had everyone on their feet! You even got an encore! SUPERSTAR moment!")
+						else
+							s:ModifyStat("Happiness", 5)
+							s:AddFeed("💃 Tripped a little but recovered like a pro! The crowd loved your energy even if the moves weren't perfect!")
+						end
+					end,
+				})
+			end
+			
+			if hasComedy then
+				table.insert(choices, {
+					text = "😂 Tell jokes (make everyone laugh!)",
+					effects = {},
+					feedText = "Taking the mic...",
+					onResolve = function(s)
+						local roll = math.random(1, 100)
+						s.Flags = s.Flags or {}
+						if roll <= 60 then
+							s:ModifyStat("Happiness", 18)
+							s.Flags.comedian = true
+							s.Flags.talent_show_winner = true
+							s:AddFeed("😂 KILLED IT! The whole auditorium was DYING laughing! Teachers were laughing so hard they were crying! You're the class comedian OFFICIALLY!")
+						else
+							s:ModifyStat("Happiness", -5)
+							s:AddFeed("😂 Tough crowd... a few laughs but mostly silence. Comedy is HARD. At least your friends thought you were funny!")
+						end
+					end,
+				})
+			end
+			
+			table.insert(choices, {
+				text = "🎭 Do a magic trick",
+				effects = {},
+				feedText = "Preparing the trick...",
+				onResolve = function(s)
+					local roll = math.random(1, 100)
+					s.Flags = s.Flags or {}
+					if roll <= 50 then
+						s:ModifyStat("Happiness", 15)
+						s.Flags.performer = true
+						s:AddFeed("🎭 The card trick WORKED! Everyone's mind was BLOWN! 'HOW DID YOU DO THAT?!' You'll never reveal your secrets! 🎩✨")
+					else
+						s:ModifyStat("Happiness", -3)
+						s:AddFeed("🎭 The card fell out of your sleeve... everyone saw. Awkward silence, then laughter. At least they laughed WITH you (mostly).")
+					end
+				end,
+			})
+			
+			table.insert(choices, {
+				text = "😰 Too scared - just watch from the audience",
+				effects = { Happiness = -2 },
+				setFlags = { stage_fright = true },
+				feedText = "😰 You watched from the audience. Some kids were amazing, some were disasters. You wonder what would've happened if you went up there...",
+			})
+			
+			return choices
+		end,
+	},
 }
 
 return ChildhoodExpanded

@@ -1884,6 +1884,159 @@ TeenExpanded.events = {
 			},
 		},
 	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- FUN INTERACTIVE TEEN EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "teen_food_challenge",
+		title = "🌶️ The Spicy Challenge!",
+		emoji = "🌶️",
+		text = "Someone brought a bag of the WORLD'S HOTTEST chips to school. They're going viral on social media - everyone is filming their reactions.\n\nYour friends are daring each other and now ALL EYES are on you. The bag is open. The chip is waiting. Your reputation is on the line.",
+		question = "Do you eat the chip?",
+		minAge = 13, maxAge = 17,
+		baseChance = 0.35,
+		cooldown = 4,
+		category = "teen",
+		tags = { "fun", "interactive", "social", "teen", "viral" },
+		choices = {
+			{
+				text = "🔥 EAT IT! No fear!",
+				effects = {},
+				feedText = "Crunching down...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 15)
+						state.Flags.iron_stomach = true
+						state.Flags.social_media_moment = true
+						state:AddFeed("🌶️ You ate it like it was NOTHING! Didn't even flinch! Your friends are in SHOCK! The video got 500+ views on social media! ICE IN YOUR VEINS!")
+					elseif roll <= 70 then
+						state:ModifyStat("Happiness", 8)
+						state:ModifyStat("Health", -3)
+						state:AddFeed("🌶️ Your face turned RED, eyes watering, lips burning... but you SURVIVED! Chugged 3 milk cartons! Everyone is dying laughing at your reaction video!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:ModifyStat("Health", -8)
+						state:AddFeed("🌶️ INSTANT REGRET! You ran to the bathroom! Your mouth was on FIRE for 30 minutes! The video of you crying went viral at school though... famous for the wrong reasons 😭")
+					end
+				end,
+			},
+			{
+				text = "🤏 Just lick it (test the waters)",
+				effects = { Happiness = 3 },
+				feedText = "🌶️ You licked the chip and immediately regretted it. Your tongue went numb! But at least you 'technically' did it. Loophole champion!",
+			},
+			{
+				text = "🙅 Hard pass - not worth the pain",
+				effects = { Happiness = -2 },
+				setFlags = { plays_it_safe = true },
+				feedText = "🙅 'Nah I'm good.' Smart but your friends will never let you forget you chickened out. They're STILL bringing it up a month later.",
+			},
+		},
+	},
+	{
+		id = "teen_group_chat_drama",
+		title = "📱 Group Chat EXPLODING!",
+		emoji = "📱",
+		text = function(state)
+			local dramas = {
+				"The group chat just BLEW UP! Someone posted a screenshot of someone else's private conversation and now EVERYONE is picking sides. 200+ messages in 10 minutes!\n\nBoth sides are asking you to back them up.",
+				"Group chat emergency! Your friend accidentally sent a text about someone IN the group chat meant for you privately. They're PANICKING.\n\n'PLEASE HELP ME FIX THIS!'",
+				"Someone started a poll in the group chat: 'Who's the most annoying person in this friend group?' and people are actually VOTING. The results are getting ugly.\n\nSomeone tagged YOU.",
+			}
+			return dramas[math.random(1, #dramas)]
+		end,
+		question = "How do you handle this?",
+		minAge = 13, maxAge = 17,
+		baseChance = 0.4,
+		cooldown = 2,
+		category = "teen",
+		tags = { "fun", "interactive", "social", "drama", "teen" },
+		choices = {
+			{
+				text = "🕊️ Try to calm everyone down",
+				effects = {},
+				feedText = "Playing peacemaker...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 8)
+						state.Flags.peacemaker = true
+						state.Flags.respected_by_friends = true
+						state:AddFeed("🕊️ You talked both sides down! Everyone agreed to chill. People respect you for being the mature one. Natural leader!")
+					else
+						state:ModifyStat("Happiness", -3)
+						state:AddFeed("🕊️ Nobody listened. In fact, BOTH sides are now mad at you for 'not picking a side.' Can't win...")
+					end
+				end,
+			},
+			{
+				text = "🍿 Mute the chat and watch the drama",
+				effects = { Happiness = 5 },
+				setFlags = { stays_out_of_drama = true },
+				feedText = "🍿 You muted the group and opened a bag of chips. 500 messages later, they eventually sorted it out. Sometimes the best move is no move!",
+			},
+			{
+				text = "🔥 Add fuel to the fire (chaos!)",
+				effects = {},
+				feedText = "Stirring the pot...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					state.Flags = state.Flags or {}
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags.chaos_agent = true
+						state:AddFeed("🔥 You dropped a screenshot of your OWN and the chat went NUCLEAR! It was terrible but SO entertaining. You're awful and you know it. 😈")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🔥 They figured out YOU were escalating it! Now everyone's mad at YOU! They kicked you from the group chat! Creating a new one without you... ouch.")
+					end
+				end,
+			},
+		},
+	},
+	{
+		id = "teen_surprise_internet_fame",
+		title = "📹 Your Moment Goes VIRAL!",
+		emoji = "📹",
+		text = function(state)
+			local moments = {
+				"Someone recorded you at school doing something and posted it online. It's going VIRAL. 10K views and counting!\n\nThe video is of you tripping in the hallway and doing a perfect recovery - a smooth spin into a walk like nothing happened!",
+				"A video of you from the school event is BLOWING UP online! 50K views! It's you accidentally photobombing the principal's speech with the funniest face ever.\n\nEveryone in school is talking about it!",
+				"Your friend recorded your reaction to something and posted it. It became a MEME! People are editing it, sharing it, making remixes!\n\n100K views and your face is EVERYWHERE!",
+			}
+			return moments[math.random(1, #moments)]
+		end,
+		question = "How do you handle sudden internet fame?",
+		minAge = 13, maxAge = 17,
+		baseChance = 0.3,
+		cooldown = 5,
+		oneTime = true,
+		category = "teen",
+		tags = { "fun", "interactive", "social_media", "teen" },
+		choices = {
+			{
+				text = "😎 Lean into it - make MORE content!",
+				effects = { Happiness = 15 },
+				setFlags = { viral_moment = true, social_media_presence = true, content_creator_interest = true },
+				feedText = "😎 You started posting more! Your followers are growing! People recognize you at the mall! This is YOUR moment and you're RIDING it!",
+			},
+			{
+				text = "😂 Laugh it off - fame is temporary",
+				effects = { Happiness = 8, Smarts = 2 },
+				setFlags = { viral_moment = true, humble = true },
+				feedText = "😂 You laughed about it with friends. By next week everyone moved on to the next viral thing. 15 minutes of fame, enjoyed responsibly!",
+			},
+			{
+				text = "😰 Ask them to take it down",
+				effects = { Happiness = -5 },
+				feedText = "😰 You asked but the internet is forever. By the time they took it down, it had already been screenshotted and shared everywhere. You learned an important lesson about digital permanence.",
+			},
+		},
+	},
 }
 
 return TeenExpanded

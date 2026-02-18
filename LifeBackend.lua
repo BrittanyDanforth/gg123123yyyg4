@@ -1757,8 +1757,12 @@ local function atomicJobTransition(state, newJob, source)
 			state.Flags.underground_rapper = true
 			state.Flags.pursuing_rap = true
 			state.FameState.careerPath = jobId == "underground_rapper" and "underground_rapper" or "rapper"
+		elseif jobId:find("streamer") then
+			state.FameState.careerPath = "streamer"
+		elseif jobId:find("influencer") then
+			state.FameState.careerPath = state.Flags.celebrity_current_stage or "aspiring"
 		else
-			state.FameState.careerPath = true
+			state.FameState.careerPath = "content_creator"
 		end
 	end
 
@@ -3077,9 +3081,19 @@ function LifeBackend:validateFameState(state)
 	if state.FameState then
 		local fameState = state.FameState
 
+		-- Fix boolean careerPath (was being set to `true` instead of a stage string)
+		if fameState.careerPath == true then
+			fameState.careerPath = flags.celebrity_current_stage or "aspiring"
+			fixes = fixes + 1
+		end
+
 		-- Must have career path to have subscribers/followers
 		if not fameState.careerPath then
-			if (fameState.subscribers or 0) > 0 or (fameState.followers or 0) > 0 then
+			if flags.fame_career then
+				-- Player has fame career flag but no careerPath - restore it
+				fameState.careerPath = flags.celebrity_current_stage or "aspiring"
+				fixes = fixes + 1
+			elseif (fameState.subscribers or 0) > 0 or (fameState.followers or 0) > 0 then
 				-- Ghost fame state - clear silently (no warn spam)
 				state.FameState = nil
 				flags.is_famous = nil
@@ -3549,10 +3563,29 @@ function LifeBackend:reconcileEventChains(state)
 	-- Chain: wish/discovery -> career path -> rise stages
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.fame_career and not state.FameState then
-		-- Ghost fame career flag without FameState
-		warn("[EventReconciler] Ghost fame flag: fame_career without FameState - clearing")
-		flags.fame_career = nil
-		flags.is_famous = nil
+		-- FameState missing but flag exists - RESTORE FameState instead of clearing flag
+		-- The player chose this path; preserve their career by rebuilding state
+		state.FameState = {
+			fame = state.Fame or 0,
+			careerPath = flags.celebrity_current_stage or "aspiring",
+			socialFollowers = 100,
+			totalVideos = flags.total_videos_posted or 0,
+			pursuing = true,
+		}
+		-- Also ensure CurrentJob is set if they're supposed to have a fame career
+		if not state.CurrentJob and JobCatalog["new_influencer"] then
+			local job = JobCatalog["new_influencer"]
+			state.CurrentJob = {
+				id = job.id,
+				name = job.name,
+				title = job.name,
+				company = job.company,
+				salary = job.salary,
+				category = job.category,
+			}
+			flags.employed = true
+			flags.has_job = true
+		end
 		fixes = fixes + 1
 	end
 
@@ -3637,9 +3670,12 @@ function LifeBackend:reconcileEventChains(state)
 	end
 
 	if flags.in_school and age >= 18 then
-		-- Should have graduated
 		if not flags.dropped_out then
 			flags.graduated_high_school = true
+			flags.high_school_graduate = true
+			flags.has_diploma = true
+			flags.has_ged_or_diploma = true
+			flags.in_high_school = nil
 		end
 		flags.in_school = nil
 		fixes = fixes + 1
@@ -6984,8 +7020,13 @@ local function generateObituary(state, deathInfo)
 	if state.CurrentJob and state.CurrentJob.name then
 		table.insert(lines, string.format("At the time of death, %s was working as a %s at %s.", 
 			pronoun:lower(), state.CurrentJob.name, state.CurrentJob.company or "a local company"))
+	elseif flags.fame_career and state.FameState then
+		local careerPath = state.FameState.careerPath or "content creator"
+		table.insert(lines, string.format("At the time of death, %s was a famous %s.", pronoun:lower(), tostring(careerPath)))
 	elseif flags.retired then
 		table.insert(lines, string.format("%s was enjoying %s retirement.", pronoun, possessive))
+	elseif flags.in_mob then
+		table.insert(lines, string.format("%s had ties to organized crime.", pronoun))
 	elseif flags.unemployed or flags.between_jobs then
 		table.insert(lines, string.format("%s was between jobs at the time.", pronoun))
 	end
@@ -8224,7 +8265,7 @@ local JobCatalogList = {
 	-- CRITICAL FIX: Underground rapper now REQUIRES Celebrity gamepass!
 	-- User feedback: "free players can get underground rapper - missed monetization"
 	-- All celebrity career paths (rapper, streamer, influencer) now require the Celebrity gamepass
-	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 250, minAge = 14, requirement = nil, category = "entertainment",
+	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 5000, minAge = 14, requirement = nil, category = "entertainment",
 		difficulty = 2, grantsFlags = { "rapper", "underground_artist", "hip_hop_experience", "pursuing_rap" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Starting your rap career from the underground" },
@@ -8312,7 +8353,7 @@ local JobCatalogList = {
 	-- User feedback: "free players getting hobbyist streamer = missed monetization"
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Consolidated hobbyist_streamer and new_streamer into one entry point
-	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "entertainment",
+	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "entertainment",
 		difficulty = 1, grantsFlags = { "streamer", "broadcaster", "pursuing_streaming" }, isFameCareer = true,
 		requiresCelebrityGamepass = true,
 		description = "Stream as a hobby - requires Celebrity gamepass!" },
@@ -15752,6 +15793,17 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self:validateRecursiveState(state)
 
+	-- Auto-trigger enrollment popup if flagged by a college decision event
+	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
+		local programId = state.Flags.enrollment_program
+		state.Flags.show_enrollment_popup = nil
+		state.Flags.enrollment_program = nil
+		local enrollOptions = self:getEnrollmentOptions(player, programId)
+		if enrollOptions and enrollOptions.success then
+			self.remotes.ShowEnrollmentPopup:FireClient(player, enrollOptions)
+		end
+	end
+
 	state.lastFeed = feedText or state.lastFeed
 	self.remotes.SyncState:FireClient(player, self:serializeState(state), feedText, resultData)
 end
@@ -16997,16 +17049,26 @@ function LifeBackend:updateEducationProgress(state)
 		-- EDUCATION FIX #5: FORCE GRADUATION when progress hits or exceeds 100%
 		-- Bug: "Education stuck at 100%" - sometimes graduation wasn't triggering
 		if eduData.Progress >= 100 then
-			-- CRITICAL FIX: Only show graduation message for High School and higher
-			-- Elementary and Middle School are silent auto-progressions (BitLife-style)
 			local level = eduData.Level or ""
 
-			-- EDUCATION FIX #6: Empty level should NOT prevent graduation for college!
-			-- If level is empty but we have Institution data, it's likely college
 			if level == "" and eduData.Institution then
-				level = "bachelor" -- Default to bachelor if enrolled in an institution
+				level = "bachelor"
 				eduData.Level = level
-				warn("[LifeBackend] EDUCATION FIX: Empty level with institution, defaulting to bachelor")
+			end
+
+			-- HIGH SCHOOL: Don't auto-graduate here! Let the graduation EVENT handle it.
+			-- The event gives the player choices (university/trade/job/gap year) and triggers
+			-- the enrollment popup. Auto-graduating here sets graduated_high_school=true which
+			-- BLOCKS the graduation event from firing.
+			if level == "high_school" then
+				-- Don't auto-graduate high school here! The graduation EVENT handles it.
+				-- The event gives college/trade/job choices and triggers enrollment popup.
+				-- Auto-graduating sets graduated_high_school=true which blocks the event.
+				state.Flags = state.Flags or {}
+				state.Flags.ready_to_graduate_hs = true
+				state.Flags.has_diploma = true
+				state.Flags.has_ged_or_diploma = true
+				return -- EXIT: Don't fall through to the graduation code below
 			end
 
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")
@@ -17227,7 +17289,9 @@ function LifeBackend:tickCareer(state)
 	-- CRITICAL FIX #AGE-MAX-FORCED-RETIRE: Force retirement when player exceeds job maxAge!
 	-- User bug: "WHEN IM 60-70 YEARS OLD... I APPLY TO NBA AND IT LETS ME" and staying employed
 	-- Sports careers like NBA (maxAge=38) should force retirement when the player ages out
-	if catalogJob and catalogJob.maxAge and (state.Age or 0) > catalogJob.maxAge then
+	-- Fame careers (influencer, streamer, rapper) are EXEMPT - celebrities don't age out!
+	local isFameCareer = catalogJob and (catalogJob.isFameCareer or catalogJob.category == "entertainment")
+	if catalogJob and catalogJob.maxAge and (state.Age or 0) > catalogJob.maxAge and not isFameCareer then
 		warn(string.format("[CareerTick] FORCED RETIREMENT: %s is too old (%d) for %s (maxAge=%d)", 
 			state.Name or "Player", state.Age or 0, catalogJob.name or state.CurrentJob.id, catalogJob.maxAge))
 		
@@ -21860,7 +21924,7 @@ function LifeBackend:generateYearSummary(state)
 					table.insert(summaryParts, string.format("Work at %s keeps you busy.", safeCompany))
 				end
 			end
-		elseif age < 65 and not (state.Flags and (state.Flags.retired or state.Flags.in_school)) then
+		elseif age < 65 and not (state.Flags and (state.Flags.retired or state.Flags.in_school or state.Flags.fame_career or state.Flags.in_mob or state.Flags.is_royalty)) then
 			if RANDOM:NextNumber() < 0.5 then
 				table.insert(summaryParts, "You're currently between jobs.")
 			end
@@ -25832,6 +25896,26 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					or state.Flags.has_own_place
 					or state.Flags.owns_home
 					or (state.Assets and state.Assets.Properties and #state.Assets.Properties > 0)
+			elseif activity.requiresFlag == "has_ged_or_diploma" then
+				hasRequiredFlag = state.Flags.has_ged_or_diploma
+					or state.Flags.graduated_high_school
+					or state.Flags.high_school_graduate
+					or state.Flags.has_diploma
+					or state.Flags.has_ged
+				if hasRequiredFlag then
+					state.Flags.has_ged_or_diploma = true
+				end
+			elseif activity.requiresFlag == "has_degree" then
+				hasRequiredFlag = state.Flags.has_degree
+					or state.Flags.has_bachelors
+					or state.Flags.college_graduate
+					or state.Flags.has_associates
+					or state.Flags.has_masters
+					or state.Flags.has_mba
+					or state.Flags.has_phd
+				if hasRequiredFlag then
+					state.Flags.has_degree = true
+				end
 			end
 		end
 
@@ -36352,7 +36436,7 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 		local mobState = state.MobState or {}
 		progress = mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
-		progress = state.Fame or flags.celebrity_progress or 0
+		progress = flags.celebrity_progress or state.Fame or 0
 	elseif pathId == "royal" or pathId == "royal_born" then
 		-- CRITICAL FIX #32: Add royal path progress checking
 		progress = flags.royal_favor or flags.royal_progress or 0
@@ -36569,16 +36653,19 @@ function LifeBackend:startStoryPath(player, pathId)
 		return { success = false, message = "You need more education first." }
 	end
 
-	if req.smarts and (state.Stats and state.Stats.Smarts or 0) < req.smarts then
-		return { success = false, message = "You need to be smarter to walk this path." }
+	local playerSmarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 0
+	if req.smarts and playerSmarts < req.smarts then
+		return { success = false, message = string.format("You need at least %d Smarts for this path (you have %d).", req.smarts, math.floor(playerSmarts)) }
 	end
 
-	if req.looks and (state.Stats and state.Stats.Looks or 0) < req.looks then
-		return { success = false, message = "You need higher looks for this path." }
+	local playerLooks = (state.Stats and state.Stats.Looks) or state.Looks or 0
+	if req.looks and playerLooks < req.looks then
+		return { success = false, message = string.format("You need at least %d Looks for this path (you have %d).", req.looks, math.floor(playerLooks)) }
 	end
 
-	if req.happiness and (state.Stats and state.Stats.Happiness or 0) < req.happiness then
-		return { success = false, message = "You need to be happier for this path." }
+	local playerHappiness = (state.Stats and state.Stats.Happiness) or state.Happiness or 0
+	if req.happiness and playerHappiness < req.happiness then
+		return { success = false, message = string.format("You need at least %d Happiness for this path (you have %d).", req.happiness, math.floor(playerHappiness)) }
 	end
 
 	state.Paths = state.Paths or {}
@@ -36640,6 +36727,8 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.pursuing_fame = true
 		state.Flags.celebrity_aspirant = true
 		state.Flags.interested_in_fame = true
+		state.Flags.celebrity_gamepass = true
+		state.Flags.celebrity_career_chosen = true
 		-- CRITICAL FIX: Set flags needed for Fame tab to appear in ActivitiesScreen!
 		state.Flags.fame_career = true
 		-- CRITICAL FIX #PROGRESSION-7: Do NOT set content_creator flag!

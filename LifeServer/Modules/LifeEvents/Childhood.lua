@@ -1577,6 +1577,8 @@ Childhood.events = {
 		minAge = 6, maxAge = 12,
 		oneTime = true,
 		baseChance = 0.6,
+		blockedByFlags = { had_reading_event = true },
+		onComplete = function(state) state.Flags = state.Flags or {} state.Flags.had_reading_event = true end,
 
 		stage = STAGE,
 		ageBand = "childhood",
@@ -1930,8 +1932,8 @@ Childhood.events = {
 		oneTime = true,
 		priority = "high",
 		isMilestone = true,
-		-- CRITICAL FIX #ROYAL-BLOCK-4: Royals have private tutors for reading!
-		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true },
+		blockedByFlags = { is_royalty = true, born_royal = true, royal_birth = true, had_reading_event = true },
+		onComplete = function(state) state.Flags = state.Flags or {} state.Flags.had_reading_event = true end,
 		
 		stage = STAGE,
 		ageBand = "early_childhood",
@@ -4615,6 +4617,8 @@ Childhood.events = {
 		baseChance = 0.4,
 		cooldown = 4,
 		category = "childhood",
+		blockedByFlags = { had_reading_event = true },
+		onComplete = function(state) state.Flags = state.Flags or {} state.Flags.had_reading_event = true end,
 		tags = { "childhood", "reading", "hobby" },
 		careerTags = { "creative", "education", "law" },
 		

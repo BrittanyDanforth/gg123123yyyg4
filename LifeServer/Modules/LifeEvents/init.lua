@@ -4674,6 +4674,27 @@ function LifeEvents.buildYearQueue(state, options)
 	local history = getEventHistory(state)
 	local RANDOM_LOCAL = Random.new()
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FORCE-INJECT: High school graduation event at age 17-18
+	-- This MUST fire before turning_18 or any other events at this age
+	-- BUG: AdvanceAge was auto-graduating at 18 which BLOCKED the graduation event
+	-- FIX: AdvanceAge no longer auto-graduates; this injection guarantees the event fires
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if (age == 17 or age == 18) and not flags.graduated_high_school and not flags.high_school_graduate then
+		local isRoyal = flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage
+		local gradEventId = isRoyal and "royal_graduation" or "high_school_graduation"
+		local gradEvent = AllEvents[gradEventId]
+		if gradEvent then
+			local occurCount = (history.occurrences[gradEventId] or 0)
+			if occurCount == 0 and canEventTrigger(gradEvent, state) then
+				print("[LifeEvents] 🎓 FORCE-INJECTING GRADUATION EVENT:", gradEventId, "at age", age)
+				table.insert(selectedEvents, gradEvent)
+				recordEventShown(state, gradEvent)
+				return selectedEvents
+			end
+		end
+	end
+
 	-- Check ALL events for milestone flags: isMilestone, mustTrigger, priority="critical"
 	local milestonePriority = {
 		-- Age-specific critical milestones by age

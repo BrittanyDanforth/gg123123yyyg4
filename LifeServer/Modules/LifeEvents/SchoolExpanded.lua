@@ -1756,6 +1756,191 @@ SchoolExpanded.events = {
 			return choices
 		end,
 	},
+
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- INTERACTIVE SCHOOL CHALLENGES
+	-- More engaging events where you actually "solve" problems
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "school_math_challenge",
+		title = "🧮 Math Class Challenge!",
+		emoji = "🧮",
+		text = function(state)
+			local age = state.Age or 10
+			if age <= 10 then
+				return "The teacher writes on the board: 'If you have 3 bags with 4 apples each, how many apples total?'\n\nThe class goes quiet. The teacher looks around... and calls on YOU."
+			elseif age <= 14 then
+				return "Your math teacher slams a problem on the board: 'A train leaves at 60mph. Another leaves 2 hours later at 90mph. When does the second train catch up?'\n\n'Anyone?' the teacher asks, staring RIGHT at you."
+			else
+				return "AP Math class. The teacher writes a complex equation: 'Solve for x: 3x² + 12x - 15 = 0'\n\nExtra credit if you can solve it in your head. Everyone is watching you."
+			end
+		end,
+		question = "What's your answer?",
+		minAge = 8, maxAge = 17,
+		baseChance = 0.4,
+		cooldown = 2,
+		category = "school",
+		tags = { "school", "interactive", "math", "challenge" },
+		blockedByFlags = { in_prison = true, dropped_out = true },
+		choices = function(state)
+			local age = state.Age or 10
+			if age <= 10 then
+				return {
+					{ text = "12 apples! 🍎", effects = { Smarts = 8, Happiness = 10 },
+						setFlags = { math_talent = true, good_at_math = true },
+						feedText = "🧮 CORRECT! 3 × 4 = 12! The teacher gives you a gold star! Your classmates are impressed!" },
+					{ text = "Umm... 7?", effects = { Smarts = 2, Happiness = -3 },
+						feedText = "🧮 Not quite... The teacher gently explains multiplication. You'll get it next time!" },
+					{ text = "I don't know...", effects = { Happiness = -5 },
+						setFlags = { struggles_with_math = true },
+						feedText = "🧮 The teacher moves on to someone else. Math is hard sometimes." },
+				}
+			elseif age <= 14 then
+				return {
+					{ text = "6 hours after the first train left!", effects = { Smarts = 10, Happiness = 12 },
+						setFlags = { math_talent = true, problem_solver = true },
+						feedText = "🧮 CORRECT! d = 60t = 90(t-2), so t = 6 hours! The teacher is genuinely impressed! 'Future engineer right here!'" },
+					{ text = "4 hours?", effects = { Smarts = 4, Happiness = -2 },
+						feedText = "🧮 Close but not quite. The teacher walks through the algebra. You understand it now!" },
+					{ text = "Who cares about trains?", effects = { Smarts = -2, Happiness = 3 },
+						setFlags = { class_clown = true },
+						feedText = "🧮 The class laughs but the teacher is NOT amused. 'See me after class.'" },
+				}
+			else
+				return {
+					{ text = "x = 1 and x = -5", effects = { Smarts = 12, Happiness = 15 },
+						setFlags = { math_genius = true, ap_math_ace = true, academic_talent = true },
+						feedText = "🧮 PERFECT! Using the quadratic formula: x = (-12 ± √(144+180))/6 = 1 or -5. The teacher slow claps. 'Extra credit earned.'" },
+					{ text = "x = 1 only", effects = { Smarts = 6, Happiness = 3 },
+						feedText = "🧮 One root correct! You found x=1 but missed x=-5. 'Partial credit,' the teacher says. Not bad!" },
+					{ text = "Use the calculator app", effects = { Smarts = 2, Happiness = -3 },
+						setFlags = { relies_on_tech = true },
+						feedText = "🧮 The teacher catches you with your phone. 'This was a NO calculator problem!' Phone confiscated till end of class." },
+					{ text = "I have no idea", effects = { Happiness = -5 },
+						feedText = "🧮 The teacher sighs and calls on someone else. Maybe study group would help?" },
+				}
+			end
+		end,
+	},
+	{
+		id = "school_spelling_bee",
+		title = "🐝 Spelling Bee!",
+		emoji = "🐝",
+		text = function(state)
+			local age = state.Age or 10
+			if age <= 12 then
+				return "It's the school Spelling Bee! You've made it to the final round. The judge clears their throat:\n\n'Your word is... NECESSARY.'\n\nThe auditorium goes silent. Your palms are sweaty."
+			else
+				return "English class vocabulary quiz! The teacher is doing rapid-fire spelling:\n\n'Quick! Spell BUREAUCRACY.'\n\nEveryone's watching. No pressure."
+			end
+		end,
+		question = "How do you spell it?",
+		minAge = 8, maxAge = 15,
+		baseChance = 0.35,
+		cooldown = 3,
+		oneTime = false,
+		category = "school",
+		tags = { "school", "interactive", "spelling", "challenge" },
+		blockedByFlags = { in_prison = true, dropped_out = true },
+		choices = function(state)
+			local age = state.Age or 10
+			if age <= 12 then
+				return {
+					{ text = "N-E-C-E-S-S-A-R-Y ✓", effects = { Smarts = 8, Happiness = 15 },
+						setFlags = { spelling_champ = true, good_vocabulary = true },
+						feedText = "🐝 CORRECT! 'One Collar, two Socks!' The crowd erupts! You WIN the Spelling Bee! 🏆" },
+					{ text = "N-E-C-C-E-S-A-R-Y", effects = { Smarts = 3, Happiness = -5 },
+						feedText = "🐝 'I'm sorry, that is incorrect.' One C, not two! You're out. So close!" },
+					{ text = "N-E-S-S-E-S-A-R-Y", effects = { Smarts = 1, Happiness = -8 },
+						feedText = "🐝 Buzzed out immediately. The word haunts your dreams." },
+				}
+			else
+				return {
+					{ text = "B-U-R-E-A-U-C-R-A-C-Y ✓", effects = { Smarts = 10, Happiness = 10 },
+						setFlags = { good_vocabulary = true, wordsmith = true },
+						feedText = "🐝 NAILED IT! One of the hardest words and you didn't even blink! The teacher marks A+ on your quiz." },
+					{ text = "B-U-R-O-C-R-A-C-Y", effects = { Smarts = 3, Happiness = -3 },
+						feedText = "🐝 Almost! Missing the 'eau' - it's French-origin. Common mistake. B+ on the quiz." },
+					{ text = "Pass (skip this one)", effects = { Happiness = -2 },
+						feedText = "🐝 You skip it. No points gained, no points lost. Playing it safe." },
+				}
+			end
+		end,
+	},
+	{
+		id = "school_history_trivia",
+		title = "📜 History Pop Quiz!",
+		emoji = "📜",
+		text = "Your history teacher decides to do something fun - a trivia competition! Teams of 2, winner gets extra credit.\n\nThe final question is directed at YOUR team:\n\n'In what year did the Declaration of Independence get signed?'",
+		question = "What's your answer?",
+		minAge = 10, maxAge = 17,
+		baseChance = 0.35,
+		cooldown = 3,
+		category = "school",
+		tags = { "school", "interactive", "history", "challenge" },
+		blockedByFlags = { in_prison = true, dropped_out = true },
+		choices = {
+			{ index = 1, text = "1776! 🇺🇸", effects = { Smarts = 8, Happiness = 12 },
+				setFlags = { history_buff = true, good_at_trivia = true },
+				feedText = "📜 CORRECT! July 4th, 1776! Your team wins! Extra credit AND bragging rights! The teacher high-fives you!" },
+			{ index = 2, text = "1789?", effects = { Smarts = 3, Happiness = -3 },
+				feedText = "📜 That's when the Constitution was ratified, not the Declaration! Close era though. Runner-up!" },
+			{ index = 3, text = "1492?", effects = { Smarts = -2, Happiness = -5 },
+				setFlags = { needs_to_study = true },
+				feedText = "📜 That's when Columbus sailed! Way off. Your teammate gives you a LOOK. Maybe study the textbook tonight?" },
+			{ index = 4, text = "Whisper to teammate: 'Do you know?'", effects = { Smarts = 4, Happiness = 5 },
+				setFlags = { team_player = true },
+				feedText = "📜 Your teammate whispers back '1776!' and you shout it out. CORRECT! Teamwork makes the dream work!" },
+		},
+	},
+	{
+		id = "school_science_quiz",
+		title = "🔬 Science Lab Quiz!",
+		emoji = "🔬",
+		text = function(state)
+			local age = state.Age or 12
+			if age <= 12 then
+				return "Science class! The teacher holds up a magnet near some paperclips.\n\n'Who can tell me - what is this invisible force called that makes the paperclips stick to the magnet?'"
+			else
+				return "Chemistry class. The teacher points to the periodic table:\n\n'What element has the symbol Au and is used to make jewelry?'\n\nBonus points if you know WHY it's Au and not Go."
+			end
+		end,
+		question = "What's the answer?",
+		minAge = 8, maxAge = 17,
+		baseChance = 0.35,
+		cooldown = 3,
+		category = "school",
+		tags = { "school", "interactive", "science", "challenge" },
+		blockedByFlags = { in_prison = true, dropped_out = true },
+		choices = function(state)
+			local age = state.Age or 12
+			if age <= 12 then
+				return {
+					{ text = "Magnetism! It's a magnetic field!", effects = { Smarts = 8, Happiness = 10 },
+						setFlags = { science_interest = true, smart_kid = true },
+						feedText = "🔬 CORRECT! 'Excellent! Magnetism creates an invisible magnetic field!' The teacher gives you a sticker! ⭐" },
+					{ text = "Gravity?", effects = { Smarts = 3, Happiness = -2 },
+						feedText = "🔬 Not quite - gravity pulls things DOWN, but magnetism pulls things TO the magnet! Good try though!" },
+					{ text = "Magic!", effects = { Smarts = 1, Happiness = 5 },
+						feedText = "🔬 The class laughs! 'Well, science IS kind of like magic,' the teacher admits with a smile." },
+				}
+			else
+				return {
+					{ text = "Gold! Au comes from 'Aurum' in Latin!", effects = { Smarts = 12, Happiness = 12 },
+						setFlags = { chemistry_whiz = true, science_interest = true, academic_talent = true },
+						feedText = "🔬 PERFECT ANSWER! 'Aurum means shining dawn in Latin!' The teacher is visibly impressed. Definite A+ material!" },
+					{ text = "Gold!", effects = { Smarts = 6, Happiness = 5 },
+						feedText = "🔬 Correct - it's Gold! You didn't get the bonus point about Latin, but still solid!" },
+					{ text = "Silver?", effects = { Smarts = 2, Happiness = -3 },
+						feedText = "🔬 Nope! Silver is Ag (from Argentum). Au = Gold (Aurum). Chemistry is tricky!" },
+					{ text = "I wasn't paying attention...", effects = { Happiness = -5, Smarts = -2 },
+						setFlags = { daydreamer = true },
+						feedText = "🔬 The teacher catches you zoning out. 'Pay attention please!' Noted in your behavior record." },
+				}
+			end
+		end,
+	},
 }
 
 return SchoolExpanded
