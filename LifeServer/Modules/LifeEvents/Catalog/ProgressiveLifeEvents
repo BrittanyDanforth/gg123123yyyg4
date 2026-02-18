@@ -346,6 +346,7 @@ ProgressiveLifeEvents.events = {
 		oneTime = true,
 		isMilestone = true,
 		category = "childhood",
+		blockedByFlags = { had_reading_event = true },
 		tags = { "school", "reading", "milestone" },
 		choices = {
 			{
