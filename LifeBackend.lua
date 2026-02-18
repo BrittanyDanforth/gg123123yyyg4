@@ -37623,10 +37623,14 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			progressGained = action.fame
 			currentProgress = currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
-			state.Fame = (state.Fame or 0) + action.fame
+			state.Fame = math.min(100, (state.Fame or 0) + action.fame)
 			-- Also update FameState
 			state.FameState = state.FameState or {}
 			state.FameState.fame = (state.FameState.fame or 0) + action.fame
+			-- Sync celebrity_progress for UI consistency
+			if pathId == "celebrity" then
+				state.Flags.celebrity_progress = currentProgress
+			end
 		end
 		if action.followers then
 			state.FameState = state.FameState or {}
@@ -38148,14 +38152,17 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	-- Path completion
 	if pathComplete then
-		-- CRITICAL FIX: Add null safety for path.name - path could be nil if pathId not in StoryPaths
 		local pathDisplayName = (path and path.name) or pathId or "Unknown"
 		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(pathDisplayName) .. " PATH!"
 		title = "🏆 PATH COMPLETE!"
 		emoji = "🏆"
-		-- Clear active path
-		state.Paths.active = nil
-		state.ActivePath = nil
+		-- Only clear active path for one-and-done paths (criminal, political)
+		-- Celebrity/mafia/royal players continue living that life after max rank
+		local keepActivePaths = { celebrity = true, mafia = true, royal = true, royal_born = true, superhero = true }
+		if not keepActivePaths[pathId] then
+			state.Paths.active = nil
+			state.ActivePath = nil
+		end
 	end
 
 	-- Add to feed
