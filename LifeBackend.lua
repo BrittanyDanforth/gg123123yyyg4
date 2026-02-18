@@ -16,17 +16,19 @@ local DATA_STORE_NAME = "BitLifePlayerData_v1"
 local playerDataStore = nil
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- GLOBAL LEADERBOARD SYSTEM
--- User complaint: "leaderboard inside progressscreen dosent work... its not a LOCAL LEADERBOARD 
--- ITS FOR EVERYBODY WHO PLAYS GAME ETC BRUH THE RICHEST SOME1 GOT BRUH?? AND OLDEST"
--- Uses OrderedDataStore to track global records across ALL players!
+-- GLOBAL LEADERBOARD SYSTEM v2 - COMPLETE OVERHAUL
+-- FIXES: Stale data, only-on-death updates, duplicate entries, month-old entries
+-- NOW: Updates LIVE on every age-up, uses UserId as key (one entry per player),
+--      fresh DataStore names to clear all stale v1 data.
 -- ═══════════════════════════════════════════════════════════════════════════════
-local LEADERBOARD_RICHEST = "BitLife_Leaderboard_Richest_v1"
-local LEADERBOARD_OLDEST = "BitLife_Leaderboard_Oldest_v1"
+local LEADERBOARD_RICHEST = "BitLife_Richest_v2"
+local LEADERBOARD_OLDEST = "BitLife_Oldest_v2"
 local richestLeaderboard = nil
 local oldestLeaderboard = nil
 
--- Initialize OrderedDataStores for global leaderboards
+local LEADERBOARD_UPDATE_INTERVAL = 30
+local lastLeaderboardWriteTime = {}
+
 local function initLeaderboards()
 	if not richestLeaderboard then
 		local success1, store1 = pcall(function()
@@ -34,7 +36,7 @@ local function initLeaderboards()
 		end)
 		if success1 then
 			richestLeaderboard = store1
-			print("[LifeBackend] Richest leaderboard initialized")
+			print("[LifeBackend] Richest leaderboard initialized (v2)")
 		else
 			warn("[LifeBackend] Failed to init richest leaderboard:", store1)
 		end
@@ -46,7 +48,7 @@ local function initLeaderboards()
 		end)
 		if success2 then
 			oldestLeaderboard = store2
-			print("[LifeBackend] Oldest leaderboard initialized")
+			print("[LifeBackend] Oldest leaderboard initialized (v2)")
 		else
 			warn("[LifeBackend] Failed to init oldest leaderboard:", store2)
 		end
@@ -123,68 +125,67 @@ local function invalidateLeaderboardCache(leaderboardType)
 	end
 end
 
--- Update global leaderboard when a player's life ends
--- This is the ONLY place leaderboard writes happen (centralized, on death only)
-local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
-	-- CRITICAL FIX #20: Nil safety check for player parameter!
-	-- BUG: If player is nil, accessing player.UserId would error and break the game
+-- Update global leaderboard for a player (LIVE - called on age-up AND death)
+-- Uses UserId as key so each player has exactly ONE entry (their current stats)
+-- Set forceWrite=true to bypass throttle (used on death for final score)
+local function updateGlobalLeaderboards(player, lifeName, age, netWorth, forceWrite)
 	if not player or not player.UserId then
-		warn("[LifeBackend] ❌ Cannot update leaderboards - player is nil or has no UserId!")
 		return
 	end
 	
 	local richest, oldest = initLeaderboards()
 	if not richest or not oldest then 
-		warn("[LifeBackend] ❌ Leaderboard stores not initialized!")
 		return 
 	end
 
-	-- Create unique key: UserId_timestamp to allow multiple entries per player
-	local timestamp = os.time()
-	local entryKey = tostring(player.UserId) .. "_" .. tostring(timestamp)
+	local now = os.time()
+	local userId = player.UserId
 	
-	-- CRITICAL: Cache player name NOW while they're online
-	-- This ensures future leaderboard fetches can display their name
-	if player and player.UserId and player.Name then
-		playerNameCache[player.UserId] = player.Name
+	if not forceWrite then
+		local lastWrite = lastLeaderboardWriteTime[userId] or 0
+		if (now - lastWrite) < LEADERBOARD_UPDATE_INTERVAL then
+			return
+		end
+	end
+	lastLeaderboardWriteTime[userId] = now
+
+	-- Key is just the UserId string - one entry per player, always their latest stats
+	local entryKey = tostring(userId)
+	
+	if player.Name then
+		playerNameCache[userId] = player.Name
 	end
 
-	print("[LifeBackend] 📊 Updating leaderboards for", player.Name, "- Age:", age, "Money:", netWorth)
-	
 	local wroteRichest = false
 	local wroteOldest = false
 
-	-- Update richest leaderboard (lowered threshold to $100 so more people appear)
-	if netWorth >= 100 then
+	-- OrderedDataStore only supports positive integers, and values up to 2^63
+	-- For net worth: clamp to prevent negatives, floor to integer
+	local safeNetWorth = math.max(0, math.floor(netWorth or 0))
+	
+	if safeNetWorth >= 100 then
 		local success1, err1 = pcall(function()
-			richest:SetAsync(entryKey, math.floor(netWorth))
+			richest:SetAsync(entryKey, safeNetWorth)
 		end)
 		if success1 then
-			print("[LifeBackend] ✅ Updated richest leaderboard:", player.Name, "$" .. netWorth)
 			wroteRichest = true
 		else
-			warn("[LifeBackend] ❌ Failed to update richest leaderboard:", err1)
+			warn("[LifeBackend] ❌ Richest leaderboard write failed:", err1)
 		end
-	else
-		print("[LifeBackend] ⏭️ Skipped richest (net worth < $100):", netWorth)
 	end
 
-	-- Update oldest leaderboard (lowered threshold to age 5 so more people appear)
-	if age >= 5 then
+	local safeAge = math.max(0, math.floor(age or 0))
+	if safeAge >= 5 then
 		local success2, err2 = pcall(function()
-			oldest:SetAsync(entryKey, age)
+			oldest:SetAsync(entryKey, safeAge)
 		end)
 		if success2 then
-			print("[LifeBackend] ✅ Updated oldest leaderboard:", player.Name, "age", age)
 			wroteOldest = true
 		else
-			warn("[LifeBackend] ❌ Failed to update oldest leaderboard:", err2)
+			warn("[LifeBackend] ❌ Oldest leaderboard write failed:", err2)
 		end
-	else
-		print("[LifeBackend] ⏭️ Skipped oldest (age < 5):", age)
 	end
 	
-	-- CRITICAL: Invalidate cache after successful writes so next fetch gets fresh data
 	if wroteRichest then
 		invalidateLeaderboardCache("richest")
 	end
@@ -245,13 +246,10 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		end)
 
 		if dataSuccess and data and #data > 0 then
-			-- SUCCESS with actual data - update cache
-			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard from DataStore")
 			for rank, entry in ipairs(data) do
-				local keyParts = string.split(entry.key, "_")
-				local userId = tonumber(keyParts[1])
+				-- v2 keys are just the UserId string
+				local userId = tonumber(entry.key)
 				
-				-- Use cached name lookup (fast, won't spam API)
 				local playerName = getCachedPlayerName(userId)
 
 				table.insert(results, {
@@ -14454,7 +14452,7 @@ function LifeBackend:setupRemotes()
 		-- BUG: "LifeBackend:153: attempt to call a nil value" (39 errors) was crashing the game
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local leaderboardOk, leaderboardErr = pcall(function()
-			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth, true)
 		end)
 		if not leaderboardOk then
 			warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(leaderboardErr))
@@ -16423,6 +16421,7 @@ function LifeBackend:onPlayerRemoving(player)
 	-- Now clear the state
 	self.playerStates[player] = nil
 	self.pendingEvents[player.UserId] = nil
+	lastLeaderboardWriteTime[player.UserId] = nil
 	-- CRITICAL FIX: Also clear pending minigame events to prevent memory leak
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
@@ -20427,7 +20426,7 @@ function LifeBackend:processDeathCleanup(state, player)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if player then
 			local lbOk, lbErr = pcall(function()
-				updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+				updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth, true)
 			end)
 			if not lbOk then
 				warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(lbErr))
@@ -24727,6 +24726,15 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 			canContinueAsKid = canContinueAsKid,
 			continueAsKidData = continueAsKidData,
 		}
+	end
+
+	-- Live leaderboard update on every age-up (throttled internally)
+	-- Players appear on the leaderboard while ALIVE, not just after death
+	if player and player.UserId and state and not (deathInfo and deathInfo.died) then
+		local netWorth = computeNetWorth(state)
+		task.spawn(function()
+			pcall(updateGlobalLeaderboards, player, state.Name or "Unknown", state.Age or 0, netWorth)
+		end)
 	end
 
 	self:pushState(player, feedText, resultData)
