@@ -463,135 +463,67 @@ local events = {
 				index = 1,
 				text = universityText,
 				effects = { Happiness = 7, Smarts = 5 },
-				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
-				-- User bug: "education shows Level: none" - graduation flags weren't being set
-				setFlags = { plans_for_college = true, higher_education_path = true, in_college = true, 
+				setFlags = { plans_for_college = true, higher_education_path = true, college_bound = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
-				feedText = "Enrolled in college!",
+				feedText = "Time to pick your major and figure out tuition...",
 				onResolve = function(state)
-					local money = state.Money or 0
 					state.Flags = state.Flags or {}
-					local loanNeeded = 0
-					local tuitionPaid = 0
-					local collegeName = "State University"
-					local isRoyal = state.Flags.is_royalty or state.Flags.born_royal
-					
-					-- Royalty gets free education
-					if isRoyal then
-						state.Flags.royal_education = true
-						collegeName = "Royal University"
-						if state.AddFeed then state:AddFeed("🎓 The royal family is funding your prestigious education!") end
-					elseif money >= 5000 then
-						tuitionPaid = 5000
-						state.Money = money - tuitionPaid
-						if state.AddFeed then state:AddFeed("🎓 Paid $5,000 tuition! Starting university!") end
-					elseif money >= 1000 then
-						tuitionPaid = money
-						state.Money = 0
-						loanNeeded = 5000 - tuitionPaid
-						state.Flags.financial_aid = true
-						state.Flags.student_loans = true
-						state.Flags.has_student_loans = true
-						if state.AddFeed then state:AddFeed(string.format("🎓 Paid $%d and took $%d in student loans!", tuitionPaid, loanNeeded)) end
-					else
-						loanNeeded = 5000
-						state.Flags.work_study = true
-						state.Flags.student_loans = true
-						state.Flags.has_student_loans = true
-						state.Flags.financial_aid = true
-						if state.AddFeed then state:AddFeed("🎓 Financial aid covers tuition! Student loans: $5,000") end
-					end
-					
-					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "enrolled"
-					state.EducationData.Level = "bachelor"
-					state.EducationData.Progress = 0
-					state.EducationData.Duration = 4
-					state.EducationData.Institution = collegeName
-					state.EducationData.Debt = (state.EducationData.Debt or 0) + loanNeeded
-					state.EducationData.LoanAmount = loanNeeded
-					-- CONSISTENCY FIX: Use EnrollmentAge (capital E, capital A) 
-					-- to match LifeBackend stuck education detection
-					state.EducationData.EnrollmentAge = state.Age
-					state.EducationData.ExpectedGraduationAge = (state.Age or 18) + 4
-					
-					state.Flags.in_college = true
-					state.Flags.college_student = true
-					state.Flags.enrolled_college = true
-					state.Flags.college_bound = true
-					-- CRITICAL BUG FIX #5: ALWAYS set state.Education (not using 'or' which can fail)
-					state.Education = "high_school"
-					-- Also ensure graduation flags are set (backup)
 					state.Flags.graduated_high_school = true
 					state.Flags.high_school_graduate = true
 					state.Flags.has_diploma = true
-
-					state.PendingFeed = string.format("🎓 You're going to %s! New chapter begins!", collegeName)
+					state.Flags.has_ged_or_diploma = true
+					state.Education = "high_school"
+					state.Flags.show_enrollment_popup = true
+					state.Flags.enrollment_program = "bachelor"
+					if state.AddFeed then
+						state:AddFeed("🎓 You graduated! Now choose your major and how you'll pay for university...")
+					end
 				end,
 			},
 			{
 				index = 2,
-				text = tradeText,
-				effects = { Happiness = 6, Smarts = 4 },
-				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
-				setFlags = { trade_school = true, practical_path = true, in_trade_school = true,
+				text = "📚 Community College (way cheaper, transfer later!)",
+				effects = { Happiness = 6, Smarts = 3 },
+				setFlags = { plans_for_college = true, community_college_path = true, college_bound = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
-				feedText = "Enrolled in trade school!",
+				feedText = "Smart choice - save money and transfer later...",
 				onResolve = function(state)
-					local money = state.Money or 0
 					state.Flags = state.Flags or {}
-					local loanNeeded = 0
-					local tuitionPaid = 0
-					local schoolName = "Technical Institute"
-					local isRoyal = state.Flags.is_royalty or state.Flags.born_royal
-					
-					-- Royalty gets free education
-					if isRoyal then
-						state.Flags.royal_education = true
-						schoolName = "Royal Technical Academy"
-						if state.AddFeed then state:AddFeed("🔧 The royal family supports your practical education!") end
-					elseif money >= 2000 then
-						tuitionPaid = 2000
-						state.Money = money - tuitionPaid
-						if state.AddFeed then state:AddFeed("🔧 Paid $2,000 tuition! Starting trade school!") end
-					elseif money >= 500 then
-						tuitionPaid = money
-						state.Money = 0
-						loanNeeded = 2000 - tuitionPaid
-						state.Flags.financial_aid = true
-						state.Flags.has_student_loans = true
-						if state.AddFeed then state:AddFeed(string.format("🔧 Paid $%d and took $%d in loans!", tuitionPaid, loanNeeded)) end
-					else
-						state.Flags.apprentice = true
-						schoolName = "Apprenticeship Program"
-						if state.AddFeed then state:AddFeed("🔧 Starting FREE apprenticeship! Learn while you earn!") end
-					end
-					
-					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "enrolled"
-					state.EducationData.Level = "trade"
-					state.EducationData.Progress = 0
-					state.EducationData.Duration = 2
-					state.EducationData.Institution = schoolName
-					state.EducationData.Debt = (state.EducationData.Debt or 0) + loanNeeded
-					-- CONSISTENCY FIX: Use EnrollmentAge (capital E, capital A)
-					-- to match LifeBackend stuck education detection
-					state.EducationData.EnrollmentAge = state.Age
-					state.EducationData.ExpectedGraduationAge = (state.Age or 18) + 2
-					
-					state.Flags.trade_school_student = true
-					state.Flags.in_trade_school = true
-					state.Flags.trade_school_bound = true
-					-- CRITICAL BUG FIX #5: ALWAYS set state.Education (not using 'or' which can fail)
-					state.Education = "high_school"
-					-- Also ensure graduation flags are set (backup)
 					state.Flags.graduated_high_school = true
 					state.Flags.high_school_graduate = true
 					state.Flags.has_diploma = true
+					state.Flags.has_ged_or_diploma = true
+					state.Education = "high_school"
+					state.Flags.show_enrollment_popup = true
+					state.Flags.enrollment_program = "community"
+					if state.AddFeed then
+						state:AddFeed("🎓 You graduated! Community college is the smart money move. Pick your major...")
+					end
 				end,
 			},
 			{
 				index = 3,
+				text = tradeText,
+				effects = { Happiness = 6, Smarts = 4 },
+				setFlags = { trade_school = true, practical_path = true,
+					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
+				feedText = "Learning real-world skills!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.graduated_high_school = true
+					state.Flags.high_school_graduate = true
+					state.Flags.has_diploma = true
+					state.Flags.has_ged_or_diploma = true
+					state.Education = "high_school"
+					state.Flags.show_enrollment_popup = true
+					state.Flags.enrollment_program = "trade"
+					if state.AddFeed then
+						state:AddFeed("🔧 Trade school! Learn a real skill that pays real money.")
+					end
+				end,
+			},
+			{
+				index = 4,
 				text = "💼 Get a job - start earning immediately (no debt!)",
 				effects = { Happiness = 5 },
 				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
@@ -642,7 +574,7 @@ local events = {
 				end,
 			},
 			{
-				index = 4,
+				index = 5,
 				text = "🚗 Gap year road trip ($1,000)",
 				effects = { Happiness = 10, Health = 4, Money = -1000 },
 				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
@@ -652,7 +584,7 @@ local events = {
 				feedText = "🎓 Road trip adventure! Finding yourself before adulthood!",
 			},
 			{
-				index = 5,
+				index = 6,
 				text = "🌍 Volunteer gap year (FREE - room & board included!)",
 				effects = { Happiness = 8, Health = 3, Smarts = 2 },
 				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
@@ -1265,100 +1197,6 @@ local events = {
 		},
 	},
 
-	-- ══════════════════════════════════════════════════════════════════════════════
-	-- POST-HIGH-SCHOOL: College/University Decision
-	-- Fires at 18 after graduating - "What's next?" prompt
-	-- ══════════════════════════════════════════════════════════════════════════════
-	{
-		id = "post_graduation_college_decision",
-		emoji = "🎓",
-		title = "What's Next? College Decision!",
-		text = "You graduated from high school! Congratulations! 🎉\n\nNow comes the big question everyone's been asking: What are you going to do next? College applications are open, trade schools are recruiting, and some people are jumping straight into the workforce.\n\nThis is one of the biggest decisions of your life.",
-		question = "What's your plan?",
-		category = "milestone",
-		weight = 100,
-		baseChance = 1.0,
-		minAge = 18,
-		maxAge = 20,
-		oneTime = true,
-		isMilestone = true,
-		priority = "high",
-		requiresFlags = { has_ged_or_diploma = true },
-		blockedByFlags = { 
-			in_college = true, in_university = true, college_decision_made = true,
-			in_prison = true, enrolled_college = true, college_student = true,
-			post_grad_decision_done = true
-		},
-		choices = {
-			{
-				index = 1,
-				text = "🏫 Apply to University",
-				effects = { Happiness = 8, Smarts = 2 },
-				feedText = "Time to check out universities...",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.post_grad_decision_done = true
-					state.Flags.college_bound = true
-					state.Flags.wants_university = true
-					state.Flags.show_enrollment_popup = true
-					state.Flags.enrollment_program = "bachelor"
-					state:AddFeed("🎓 You've decided to go to university! Head to Activities > Education to pick your major and figure out how to pay for it.")
-				end,
-			},
-			{
-				index = 2,
-				text = "📚 Community College (cheaper!)",
-				effects = { Happiness = 6, Smarts = 2 },
-				feedText = "Smart and affordable...",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.post_grad_decision_done = true
-					state.Flags.college_bound = true
-					state.Flags.wants_community_college = true
-					state.Flags.show_enrollment_popup = true
-					state.Flags.enrollment_program = "community"
-					state:AddFeed("🎓 Community college it is! Way cheaper and you can transfer later. Head to Activities > Education to enroll.")
-				end,
-			},
-			{
-				index = 3,
-				text = "🔧 Trade School (learn a real skill)",
-				effects = { Happiness = 7, Smarts = 3 },
-				feedText = "Practical skills pay the bills...",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.post_grad_decision_done = true
-					state.Flags.trade_school_bound = true
-					state:AddFeed("🔧 Trade school! Electrician, plumber, mechanic - real skills that pay real money. Check Activities > Education to enroll.")
-				end,
-			},
-			{
-				index = 4,
-				text = "💼 Skip college - get a job!",
-				effects = { Happiness = 5, Money = 500 },
-				feedText = "Who needs college?",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.post_grad_decision_done = true
-					state.Flags.skipping_college = true
-					state.Flags.working_after_school = true
-					state:AddFeed("💼 No college for you! Time to hit the job market. Check out the Occupation screen to find work!")
-				end,
-			},
-			{
-				index = 5,
-				text = "🌎 Take a gap year",
-				effects = { Happiness = 10 },
-				feedText = "Freedom!",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.post_grad_decision_done = true
-					state.Flags.taking_gap_year = true
-					state:AddFeed("🌎 Gap year! Travel, explore, find yourself. You can always go to college next year from Activities > Education.")
-				end,
-			},
-		},
-	},
 }
 
 return events

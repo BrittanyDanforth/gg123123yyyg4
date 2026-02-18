@@ -6990,31 +6990,6 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GUARANTEED: Post-high-school college decision prompt
-	-- When a player graduates high school and hasn't made a college decision yet,
-	-- force-inject the college decision event so they know about education options
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local justGraduatedHS = (flags.graduated_high_school or flags.high_school_graduate or flags.has_ged_or_diploma)
-		and not flags.post_grad_decision_done
-		and not flags.in_college
-		and not flags.in_university
-		and not flags.college_decision_made
-		and not flags.college_student
-		and not flags.enrolled_college
-		and not flags.in_prison
-	local isCollegeAge = age >= 18 and age <= 22
-	
-	if justGraduatedHS and isCollegeAge then
-		local collegeDec = AllEvents["post_graduation_college_decision"]
-		if collegeDec then
-			print("[LifeEvents] 🎓 INJECTING COLLEGE DECISION EVENT for age", age)
-			table.insert(selectedEvents, collegeDec)
-			recordEventShown(state, collegeDec)
-			return selectedEvents
-		end
-	end
-
 	-- CRITICAL FIX #602: GUARANTEED first video for creators who haven't posted yet!
 	-- CRITICAL FIX #PROGRESSION-1: Also check Fame path flags for proper progression!
 	-- BUG: Player started Fame path but first video event wasn't triggering because
