@@ -64,36 +64,34 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 local playerNameCache = {}
 
--- Get player name with caching
 local function getCachedPlayerName(userId)
 	if not userId then return "Unknown" end
 	
-	-- Check cache first
 	if playerNameCache[userId] then
 		return playerNameCache[userId]
 	end
 	
-	-- Check if player is currently online (fastest lookup)
 	local player = Players:GetPlayerByUserId(userId)
 	if player then
 		playerNameCache[userId] = player.Name
 		return player.Name
 	end
 	
-	-- Try GetNameFromUserIdAsync with pcall
-	local success, name = pcall(function()
-		return Players:GetNameFromUserIdAsync(userId)
+	-- Use a temporary placeholder and resolve async in background
+	-- This prevents GetNameFromUserIdAsync from blocking leaderboard fetches
+	local placeholder = "Player" .. tostring(userId):sub(-6)
+	playerNameCache[userId] = placeholder
+	
+	task.spawn(function()
+		local success, name = pcall(function()
+			return Players:GetNameFromUserIdAsync(userId)
+		end)
+		if success and name and name ~= "" then
+			playerNameCache[userId] = name
+		end
 	end)
 	
-	if success and name and name ~= "" then
-		playerNameCache[userId] = name
-		return name
-	end
-	
-	-- Fallback: Use a display name based on userId
-	local fallbackName = "Player_" .. tostring(userId):sub(-4)
-	playerNameCache[userId] = fallbackName
-	return fallbackName
+	return placeholder
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -111,17 +109,14 @@ local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
 local lastLeaderboardFetch = 0
 local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
 
--- Invalidate cache when new data is written (called after successful SetAsync)
 local function invalidateLeaderboardCache(leaderboardType)
 	if leaderboardType == "richest" or leaderboardType == "both" then
 		leaderboardCache.richest.dirty = true
-		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
+		leaderboardCache.richest.timestamp = 0
 	end
 	if leaderboardType == "oldest" or leaderboardType == "both" then
 		leaderboardCache.oldest.dirty = true
-		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
+		leaderboardCache.oldest.timestamp = 0
 	end
 end
 
@@ -210,16 +205,11 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		and #cache.data > 0
 	
 	if cacheValid then
-		print("[LifeBackend] 📊 Returning cached", leaderboardType, "leaderboard (" .. #cache.data .. " entries)")
 		return cache.data
 	end
 	
-	-- Cache is invalid (dirty, expired, or empty) - need to fetch
-	-- But respect global cooldown to prevent spam
 	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
-		-- Too soon to fetch again, return stale cache if available
 		if cache and #cache.data > 0 then
-			print("[LifeBackend] ⏳ Cooldown active, returning stale cache for", leaderboardType)
 			return cache.data
 		end
 		return {}
