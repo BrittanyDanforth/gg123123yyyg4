@@ -3081,17 +3081,43 @@ function LifeBackend:validateFameState(state)
 	if state.FameState then
 		local fameState = state.FameState
 
-		-- Fix boolean careerPath (was being set to `true` instead of a stage string)
-		if fameState.careerPath == true then
-			fameState.careerPath = flags.celebrity_current_stage or "aspiring"
+		-- Fix boolean/non-string careerPath (was being set to `true` instead of a stage string)
+		if fameState.careerPath and type(fameState.careerPath) ~= "string" then
+			local inferred = nil
+			if flags.is_actor or flags.acting_career then inferred = "actor"
+			elseif flags.is_musician or flags.music_career then inferred = "musician"
+			elseif flags.is_rapper or flags.rapper_career then inferred = "rapper"
+			elseif flags.is_streamer or flags.streaming_career then inferred = "streamer"
+			elseif flags.is_athlete or flags.sports_career then inferred = "athlete"
+			elseif flags.is_model or flags.modeling_career then inferred = "model"
+			elseif flags.is_influencer or flags.content_creator then inferred = "influencer"
+			end
+			if not inferred and state.CurrentJob then
+				local jid = (state.CurrentJob.id or ""):lower()
+				if jid:find("actor") or jid:find("acting") then inferred = "actor"
+				elseif jid:find("rapper") then inferred = "rapper"
+				elseif jid:find("musician") or jid:find("singer") then inferred = "musician"
+				elseif jid:find("streamer") then inferred = "streamer"
+				elseif jid:find("influencer") or jid:find("content") then inferred = "influencer"
+				elseif jid:find("athlete") or jid:find("sports") then inferred = "athlete"
+				end
+			end
+			fameState.careerPath = inferred or "content_creator"
 			fixes = fixes + 1
 		end
 
 		-- Must have career path to have subscribers/followers
 		if not fameState.careerPath then
 			if flags.fame_career then
-				-- Player has fame career flag but no careerPath - restore it
-				fameState.careerPath = flags.celebrity_current_stage or "aspiring"
+				local inferred = nil
+				if flags.is_actor or flags.acting_career then inferred = "actor"
+				elseif flags.is_musician or flags.music_career then inferred = "musician"
+				elseif flags.is_rapper or flags.rapper_career then inferred = "rapper"
+				elseif flags.is_streamer or flags.streaming_career then inferred = "streamer"
+				elseif flags.is_athlete or flags.sports_career then inferred = "athlete"
+				elseif flags.is_influencer or flags.content_creator then inferred = "influencer"
+				end
+				fameState.careerPath = inferred or "content_creator"
 				fixes = fixes + 1
 			elseif (fameState.subscribers or 0) > 0 or (fameState.followers or 0) > 0 then
 				-- Ghost fame state - clear silently (no warn spam)
@@ -7021,8 +7047,8 @@ local function generateObituary(state, deathInfo)
 		table.insert(lines, string.format("At the time of death, %s was working as a %s at %s.", 
 			pronoun:lower(), state.CurrentJob.name, state.CurrentJob.company or "a local company"))
 	elseif flags.fame_career and state.FameState then
-		local careerPath = state.FameState.careerPath or "content creator"
-		table.insert(lines, string.format("At the time of death, %s was a famous %s.", pronoun:lower(), tostring(careerPath)))
+		local careerPath = (type(state.FameState.careerPath) == "string" and state.FameState.careerPath) or "content creator"
+		table.insert(lines, string.format("At the time of death, %s was a famous %s.", pronoun:lower(), careerPath))
 	elseif flags.retired then
 		table.insert(lines, string.format("%s was enjoying %s retirement.", pronoun, possessive))
 	elseif flags.in_mob then

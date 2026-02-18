@@ -1249,7 +1249,8 @@ local function canEventTrigger(event, state)
 		end
 		-- CRITICAL FIX #69: Must actually have a fame career to get career events
 		-- General fame events (paparazzi, fans) just need some fame
-		local playerCareerPath = state.FameState and state.FameState.careerPath
+		local rawCareerPath = state.FameState and state.FameState.careerPath
+		local playerCareerPath = (type(rawCareerPath) == "string") and rawCareerPath or nil
 		local hasActiveFameCareer = flags.fame_career or flags.career_actor 
 			or flags.career_musician or flags.career_influencer or flags.career_athlete
 			or playerCareerPath
@@ -1658,11 +1659,11 @@ local function canEventTrigger(event, state)
 			end
 		end
 		
-		-- Also check FameState for career path
-		if not isInCareerPath and state.FameState then
-			local fameCareer = (state.FameState.careerPath or ""):lower()
-			isInCareerPath = fameCareer == careerPath or fameCareer:find(careerPath)
-		end
+	-- Also check FameState for career path
+	if not isInCareerPath and state.FameState and type(state.FameState.careerPath) == "string" then
+		local fameCareer = state.FameState.careerPath:lower()
+		isInCareerPath = fameCareer == careerPath or fameCareer:find(careerPath)
+	end
 		
 		-- Also check flags for pursuing specific paths
 		if not isInCareerPath and flags then

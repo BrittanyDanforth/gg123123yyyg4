@@ -52,7 +52,7 @@ local function isEntertainmentCareer(state)
 	end
 	
 	-- Check FameState for entertainment career paths
-	if state.FameState and state.FameState.careerPath then
+	if state.FameState and type(state.FameState.careerPath) == "string" then
 		local path = state.FameState.careerPath:lower()
 		if path:find("influencer") or path:find("streamer") or path:find("youtuber")
 		   or path:find("rapper") or path:find("actor") or path:find("athlete") then
