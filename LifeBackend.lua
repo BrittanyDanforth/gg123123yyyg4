@@ -38087,8 +38087,10 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	end
 
 	-- Check if path is COMPLETE (reached final stage)
+	-- Only trigger completion once - if already completed, let actions continue without the message
 	local pathComplete = false
-	if thresholds and currentStageIndex >= #thresholds then
+	local alreadyCompleted = state.Flags[pathId .. "_completed"]
+	if thresholds and currentStageIndex >= #thresholds and not alreadyCompleted then
 		pathComplete = true
 		state.Flags[pathId .. "_completed"] = true
 	end

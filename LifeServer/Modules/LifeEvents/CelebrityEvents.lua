@@ -4949,7 +4949,12 @@ local ExclusivePremiumCelebrityEvents = {
 		isCelebrityOnly = true,
 		conditions = { 
 			requiresFlags = { celebrity_career_chosen = true },
-			custom = function(state) return (state.Fame or 0) >= 40 end
+			custom = function(state)
+				local flags = state.Flags or {}
+				local progress = flags.celebrity_progress or state.Fame or 0
+				local stage = flags.celebrity_stage or 1
+				return progress >= 80 and stage >= 4
+			end
 		},
 		choices = {
 			{
@@ -5008,7 +5013,11 @@ local ExclusivePremiumCelebrityEvents = {
 		isCelebrityOnly = true,
 		conditions = { 
 			requiresFlags = { celebrity_career_chosen = true },
-			custom = function(state) return (state.Fame or 0) >= 50 end
+			custom = function(state)
+				local flags = state.Flags or {}
+				local progress = flags.celebrity_progress or state.Fame or 0
+				return progress >= 50 and (flags.celebrity_stage or 1) >= 3
+			end
 		},
 		choices = {
 			{

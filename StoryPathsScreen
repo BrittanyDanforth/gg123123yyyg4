@@ -840,8 +840,9 @@ function StoryPathsScreen:getPathProgress(pathId)
 		local mobState = state.MobState or {}
 		return mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
-		-- Celebrity: Use Fame (canonical source from FameState)
-		return state.Fame or flags.celebrity_progress or 0
+		-- Celebrity: Use celebrity_progress first (uncapped, up to 120 for icon stage)
+		-- state.Fame is capped at 100 and would prevent the UI from ever showing icon stage
+		return flags.celebrity_progress or state.Fame or 0
 	elseif pathId == "criminal" then
 		-- Criminal: Use crime_reputation flag
 		return flags.crime_reputation or flags.criminal_progress or 0
