@@ -3670,9 +3670,12 @@ function LifeBackend:reconcileEventChains(state)
 	end
 
 	if flags.in_school and age >= 18 then
-		-- Should have graduated
 		if not flags.dropped_out then
 			flags.graduated_high_school = true
+			flags.high_school_graduate = true
+			flags.has_diploma = true
+			flags.has_ged_or_diploma = true
+			flags.in_high_school = nil
 		end
 		flags.in_school = nil
 		fixes = fixes + 1
@@ -15789,6 +15792,17 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- - Housing/title sync, occupation enforcement, fame/royalty validation
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self:validateRecursiveState(state)
+
+	-- Auto-trigger enrollment popup if flagged by a college decision event
+	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
+		local programId = state.Flags.enrollment_program
+		state.Flags.show_enrollment_popup = nil
+		state.Flags.enrollment_program = nil
+		local enrollOptions = self:getEnrollmentOptions(player, programId)
+		if enrollOptions and enrollOptions.success then
+			self.remotes.ShowEnrollmentPopup:FireClient(player, enrollOptions)
+		end
+	end
 
 	state.lastFeed = feedText or state.lastFeed
 	self.remotes.SyncState:FireClient(player, self:serializeState(state), feedText, resultData)

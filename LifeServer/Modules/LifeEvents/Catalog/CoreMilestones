@@ -1264,6 +1264,101 @@ local events = {
 			},
 		},
 	},
+
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- POST-HIGH-SCHOOL: College/University Decision
+	-- Fires at 18 after graduating - "What's next?" prompt
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "post_graduation_college_decision",
+		emoji = "🎓",
+		title = "What's Next? College Decision!",
+		text = "You graduated from high school! Congratulations! 🎉\n\nNow comes the big question everyone's been asking: What are you going to do next? College applications are open, trade schools are recruiting, and some people are jumping straight into the workforce.\n\nThis is one of the biggest decisions of your life.",
+		question = "What's your plan?",
+		category = "milestone",
+		weight = 100,
+		baseChance = 1.0,
+		minAge = 18,
+		maxAge = 20,
+		oneTime = true,
+		isMilestone = true,
+		priority = "high",
+		requiresFlags = { has_ged_or_diploma = true },
+		blockedByFlags = { 
+			in_college = true, in_university = true, college_decision_made = true,
+			in_prison = true, enrolled_college = true, college_student = true,
+			post_grad_decision_done = true
+		},
+		choices = {
+			{
+				index = 1,
+				text = "🏫 Apply to University",
+				effects = { Happiness = 8, Smarts = 2 },
+				feedText = "Time to check out universities...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.post_grad_decision_done = true
+					state.Flags.college_bound = true
+					state.Flags.wants_university = true
+					state.Flags.show_enrollment_popup = true
+					state.Flags.enrollment_program = "bachelor"
+					state:AddFeed("🎓 You've decided to go to university! Head to Activities > Education to pick your major and figure out how to pay for it.")
+				end,
+			},
+			{
+				index = 2,
+				text = "📚 Community College (cheaper!)",
+				effects = { Happiness = 6, Smarts = 2 },
+				feedText = "Smart and affordable...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.post_grad_decision_done = true
+					state.Flags.college_bound = true
+					state.Flags.wants_community_college = true
+					state.Flags.show_enrollment_popup = true
+					state.Flags.enrollment_program = "community"
+					state:AddFeed("🎓 Community college it is! Way cheaper and you can transfer later. Head to Activities > Education to enroll.")
+				end,
+			},
+			{
+				index = 3,
+				text = "🔧 Trade School (learn a real skill)",
+				effects = { Happiness = 7, Smarts = 3 },
+				feedText = "Practical skills pay the bills...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.post_grad_decision_done = true
+					state.Flags.trade_school_bound = true
+					state:AddFeed("🔧 Trade school! Electrician, plumber, mechanic - real skills that pay real money. Check Activities > Education to enroll.")
+				end,
+			},
+			{
+				index = 4,
+				text = "💼 Skip college - get a job!",
+				effects = { Happiness = 5, Money = 500 },
+				feedText = "Who needs college?",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.post_grad_decision_done = true
+					state.Flags.skipping_college = true
+					state.Flags.working_after_school = true
+					state:AddFeed("💼 No college for you! Time to hit the job market. Check out the Occupation screen to find work!")
+				end,
+			},
+			{
+				index = 5,
+				text = "🌎 Take a gap year",
+				effects = { Happiness = 10 },
+				feedText = "Freedom!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.post_grad_decision_done = true
+					state.Flags.taking_gap_year = true
+					state:AddFeed("🌎 Gap year! Travel, explore, find yourself. You can always go to college next year from Activities > Education.")
+				end,
+			},
+		},
+	},
 }
 
 return events
