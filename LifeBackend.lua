@@ -17049,16 +17049,26 @@ function LifeBackend:updateEducationProgress(state)
 		-- EDUCATION FIX #5: FORCE GRADUATION when progress hits or exceeds 100%
 		-- Bug: "Education stuck at 100%" - sometimes graduation wasn't triggering
 		if eduData.Progress >= 100 then
-			-- CRITICAL FIX: Only show graduation message for High School and higher
-			-- Elementary and Middle School are silent auto-progressions (BitLife-style)
 			local level = eduData.Level or ""
 
-			-- EDUCATION FIX #6: Empty level should NOT prevent graduation for college!
-			-- If level is empty but we have Institution data, it's likely college
 			if level == "" and eduData.Institution then
-				level = "bachelor" -- Default to bachelor if enrolled in an institution
+				level = "bachelor"
 				eduData.Level = level
-				warn("[LifeBackend] EDUCATION FIX: Empty level with institution, defaulting to bachelor")
+			end
+
+			-- HIGH SCHOOL: Don't auto-graduate here! Let the graduation EVENT handle it.
+			-- The event gives the player choices (university/trade/job/gap year) and triggers
+			-- the enrollment popup. Auto-graduating here sets graduated_high_school=true which
+			-- BLOCKS the graduation event from firing.
+			if level == "high_school" then
+				-- Don't auto-graduate high school here! The graduation EVENT handles it.
+				-- The event gives college/trade/job choices and triggers enrollment popup.
+				-- Auto-graduating sets graduated_high_school=true which blocks the event.
+				state.Flags = state.Flags or {}
+				state.Flags.ready_to_graduate_hs = true
+				state.Flags.has_diploma = true
+				state.Flags.has_ged_or_diploma = true
+				return -- EXIT: Don't fall through to the graduation code below
 			end
 
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")
