@@ -14893,6 +14893,13 @@ function LifeBackend:setupRemotes()
 		state.DailyRewards.loginStreak = currentStreak
 		state.DailyRewards.totalDaysClaimed = (state.DailyRewards.totalDaysClaimed or 0) + 1
 		
+		-- Set login streak milestone flags for retention-gated events
+		state.Flags = state.Flags or {}
+		if currentStreak >= 3 then state.Flags.login_streak_3 = true end
+		if currentStreak >= 7 then state.Flags.login_streak_7 = true end
+		if currentStreak >= 14 then state.Flags.login_streak_14 = true end
+		if currentStreak >= 30 then state.Flags.login_streak_30 = true end
+		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- SPECIAL REWARDS: Actually give the special items (house, rewind, etc.)
 		-- Previously these were TODO stubs that did nothing!

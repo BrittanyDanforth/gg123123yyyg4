@@ -4845,11 +4845,14 @@ function LifeEvents.buildYearQueue(state, options)
 							state.Flags["pending_" .. arcId] = nil
 						end
 					else
-						print("[LifeEvents] 📖 Story arc event failed canEventTrigger:", arcData.eventId)
+						-- Flags don't match - if arc is 5+ years overdue, clean it up
+						local yearsOverdue = age - (arcData.targetAge or age)
+						if yearsOverdue >= 5 then
+							state.PendingStoryArcs[arcId] = nil
+							if state.Flags then state.Flags["pending_" .. arcId] = nil end
+						end
 					end
 				else
-					-- Event doesn't exist, clear the arc
-					warn("[LifeEvents] 📖 Story arc event not found:", arcData.eventId, "- clearing arc")
 					state.PendingStoryArcs[arcId] = nil
 				end
 			end
