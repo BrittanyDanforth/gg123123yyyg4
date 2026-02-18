@@ -505,24 +505,34 @@ SuperheroEvents.DiscoveryEvents = {
 			end
 
 			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Block spontaneous power discovery if player has a DIFFERENT
+			-- active path! This prevents cross-contamination:
+			-- "Powers section active while im in hacker path" -- a bookworm/brave/hospitalized
+			-- hacker player was getting power_awakening events, choosing to accept powers,
+			-- and then being stuck with a Powers tab on their hacker playthrough.
+			-- Players on another path should NOT randomly discover superpowers.
+			-- ═══════════════════════════════════════════════════════════════════════════════
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "superhero" then
+				return false -- Player is on a different path, don't offer powers
+			end
+
 			-- SPONTANEOUS AWAKENING: Players who suffered trauma or injury can discover powers
 			-- These flags are commonly set by health events, crime events, accidents, etc.
 			-- baseChance (0.70) controls the actual probability after eligibility passes
-			-- ═══════════════════════════════════════════════════════════════════════════════
 			if flags.near_death_experience or flags.survived_accident or 
 				flags.traumatic_event or flags.special_birth or
-				-- Common injury/trauma flags that health events actually set:
 				flags.car_accident or flags.car_crash or flags.was_in_accident or
 				flags.hospitalized or flags.emergency_room or flags.serious_injury or
 				flags.mugged or flags.beaten_up or flags.attacked or flags.assault_victim or
 				flags.struck_by_lightning then
-				return true, "special_circumstance" -- Let baseChance handle probability
+				return true, "special_circumstance"
 			end
 
 			-- Curious/brave/imaginative kids can spontaneously awaken
 			if flags.curious_mind or flags.brave or flags.imaginative or
 				flags.bookworm or flags.creative_kid then
-				return true, "curious_child" -- Let baseChance handle probability
+				return true, "curious_child"
 			end
 
 			-- ═══════════════════════════════════════════════════════════════════════════════
@@ -727,15 +737,18 @@ SuperheroEvents.DiscoveryEvents = {
 				return true
 			end
 
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Removed math.random() from eligibility!
-			-- Random in eligibility is dangerous - use baseChance instead
-			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			-- Prevents hacker players (who have tech_talent/hacker_discovered) from
+			-- getting tech-superhero events that cross-contaminate their path.
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "superhero" then
+				return false
+			end
 			
 			-- Tech geniuses are eligible (probability handled by baseChance)
 			if flags.tech_talent or flags.passionate_coder or flags.coding_prodigy or
 				flags.tech_savvy or flags.hacker_discovered then
-				return true, "tech_genius" -- Let baseChance handle probability
+				return true, "tech_genius"
 			end
 
 			-- Normal people don't randomly become tech superheroes
@@ -813,15 +826,16 @@ SuperheroEvents.DiscoveryEvents = {
 				return true
 			end
 
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Removed math.random() from eligibility!
-			-- Random in eligibility is dangerous - use baseChance instead
-			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "superhero" then
+				return false
+			end
 			
 			-- Compassionate healers are eligible (probability handled by baseChance)
 			if flags.compassionate or flags.healer_spirit or flags.kind_hearted or
 				flags.volunteers or flags.helps_others then
-				return true, "compassionate_healer" -- Let baseChance handle probability
+				return true, "compassionate_healer"
 			end
 
 			-- Normal people don't randomly get healing powers
@@ -900,15 +914,21 @@ SuperheroEvents.DiscoveryEvents = {
 				return true
 			end
 
-			-- ═══════════════════════════════════════════════════════════════════════════════
+			-- CRITICAL FIX: Block if player has a DIFFERENT active path!
+			-- Prevents cross-contamination (e.g., hacker player who was hospitalized
+			-- getting a superhero power discovery event).
+			local currentActive = state.ActivePath or (state.Paths and state.Paths.active)
+			if currentActive and currentActive ~= "" and currentActive ~= "superhero" then
+				return false
+			end
+
 			-- SPONTANEOUS ADULT AWAKENING: Trauma/injury can trigger powers in adults
-			-- ═══════════════════════════════════════════════════════════════════════════════
 			if flags.near_death_experience or flags.survived_accident or
 				flags.car_accident or flags.car_crash or flags.was_in_accident or
 				flags.hospitalized or flags.emergency_room or flags.serious_injury or
 				flags.mugged or flags.beaten_up or flags.attacked or
 				flags.struck_by_lightning or flags.traumatic_event then
-				return true, "near_death_adult" -- Let baseChance handle probability
+				return true, "near_death_adult"
 			end
 
 			return false

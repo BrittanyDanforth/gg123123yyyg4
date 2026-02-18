@@ -5071,7 +5071,12 @@ function LifeEvents.buildYearQueue(state, options)
 	-- and ensures proper story progression: discovery → training → missions → crisis.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local superheroEventInjected = false
-	if flags.has_powers then
+	-- CRITICAL FIX: Only inject superhero events if superhero is the ACTIVE PATH!
+	-- BUG: "Powers section active while im in hacker path" -- has_powers flag can be set
+	-- by random discovery events for players on completely different paths.
+	-- Without this check, hacker/double_lives/mafia players get superhero events injected.
+	local currentActivePath = state.ActivePath or (state.Paths and state.Paths.active)
+	if flags.has_powers and currentActivePath == "superhero" then
 		-- Cooldown: Skip superhero injection if we had one recently
 		local lastSuperheroAge = flags.last_superhero_event_age or 0
 		local superheroAge = age
@@ -5212,9 +5217,15 @@ function LifeEvents.buildYearQueue(state, options)
 	-- got special injection priority like superhero/criminal/hacker paths.
 	-- FIX: 60% chance each year to get a Double Lives event if on the path.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local hasDoubleLives = flags.double_lives_path_started or flags.has_secret_identity or
+	-- CRITICAL FIX: Also check that double_lives is the active path!
+	-- Prevents cross-contamination if has_secret_identity was set from old saves
+	-- before the discovery event fix.
+	local isDoubleLivesPath = currentActivePath == "double_lives"
+	local hasDoubleLives = isDoubleLivesPath and (
+		flags.double_lives_path_started or flags.has_secret_identity or
 		flags.corporate_spy or flags.underground_informant or flags.vigilante or
 		flags.fixer or flags.whistleblower or flags.double_agent
+	)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: GUARANTEED recruitment for players who started double lives path!

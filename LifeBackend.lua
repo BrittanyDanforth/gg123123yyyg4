@@ -20429,7 +20429,11 @@ end
 -- CRITICAL FIX: Text variable replacement for dynamic content in events
 -- Replaces placeholders like {{PARTNER_NAME}}, {{PLAYER_NAME}}, {{AGE}}, etc.
 -- ============================================================================
-function LifeBackend:replaceTextVariables(text, state)
+-- bodyTextMode: when true, does contextual name introductions for generated characters.
+-- When false (titles, choices, questions), only replaces {{TEMPLATE}} variables
+-- and established character names (parents, partner, sibling).
+-- This prevents choice buttons like "Tell your boss, Mr. Henderson," bloat.
+function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 	-- CRITICAL FIX: Handle nil state to prevent crashes
 	if not state then
 		return text or ""
@@ -20497,6 +20501,9 @@ function LifeBackend:replaceTextVariables(text, state)
 	if state.CurrentJob then
 		result = result:gsub("{{JOB_NAME}}", state.CurrentJob.name or "your job")
 		result = result:gsub("{{COMPANY}}", state.CurrentJob.company or "your employer")
+	else
+		result = result:gsub("{{JOB_NAME}}", "your old job")
+		result = result:gsub("{{COMPANY}}", "your last employer")
 	end
 
 	-- Mother/Father name replacement
@@ -20531,49 +20538,76 @@ function LifeBackend:replaceTextVariables(text, state)
 		fatherName = extractedNames.dad or "Dad"
 	end
 
-	-- CRITICAL FIX: Friend name lookup with pcall protection
+	-- CRITICAL FIX: Thorough friend name lookup (replaces the shallow scan that was here before).
+	-- Checks best friend role, friend type, friends array -- all in one pass.
+	-- The resolved name is used for ALL friend templates below.
+	local resolvedFriendName = nil
 	if state.Relationships then
 		pcall(function()
 			for relId, rel in pairs(state.Relationships) do
-				if type(rel) == "table" and rel.type == "friend" then
-					result = result:gsub("{{FRIEND_NAME}}", rel.name or "your friend")
-					break
+				if type(rel) == "table" then
+					local relRole = type(rel.role) == "string" and rel.role:lower() or ""
+					local relType = type(rel.type) == "string" and rel.type:lower() or ""
+					if relRole == "best friend" or relRole == "friend" or relType == "friend" then
+						if rel.name and rel.name ~= "" and rel.alive ~= false then
+							resolvedFriendName = rel.name
+							break
+						end
+					end
+				end
+			end
+			if not resolvedFriendName and state.Relationships.friends then
+				for _, friend in ipairs(state.Relationships.friends) do
+					if type(friend) == "table" and friend.name and friend.alive ~= false then
+						resolvedFriendName = friend.name
+						break
+					end
 				end
 			end
 		end)
 	end
+	-- Replace friend templates with actual name or fallback
+	local friendDisplayName = resolvedFriendName or "your friend"
+	result = result:gsub("{{FRIEND_NAME}}", friendDisplayName)
+	result = result:gsub("{friend}", friendDisplayName)
 
-	-- CRITICAL FIX: Always replace placeholders with multiple pattern variations
-	-- This prevents {{FATHER_NAME}} from appearing literally in game text
-	-- Try both escaped and unescaped patterns for maximum compatibility
+	-- Parent name templates: always replace
 	result = result:gsub("{{MOTHER_NAME}}", motherName)
 	result = result:gsub("{{FATHER_NAME}}", fatherName)
-	-- Escaped pattern versions (Lua pattern special chars)
 	result = result:gsub("%%{%%{MOTHER_NAME%%}%%}", motherName)
 	result = result:gsub("%%{%%{FATHER_NAME%%}%%}", fatherName)
-	-- Generic parent terms - word-boundary-safe and NEVER lowercase the name
-	-- BUG FIX: Was doing motherName:lower() which turned "Patricia" -> "patricia"
-	-- making sentences like "your mom is texting" -> "patricia is texting" (wrong case)
-	-- Also need word boundaries to prevent "your mother-in-law" -> "Patrician-law"
-	result = result:gsub("Your mother(%A)", motherName .. "%1")
-	result = result:gsub("Your mother$", motherName)
-	result = result:gsub("your mother(%A)", motherName .. "%1")
-	result = result:gsub("your mother$", motherName)
-	result = result:gsub("Your father(%A)", fatherName .. "%1")
-	result = result:gsub("Your father$", fatherName)
-	result = result:gsub("your father(%A)", fatherName .. "%1")
-	result = result:gsub("your father$", fatherName)
-	result = result:gsub("Your dad(%A)", fatherName .. "%1")
-	result = result:gsub("Your dad$", fatherName)
-	result = result:gsub("your dad(%A)", fatherName .. "%1")
-	result = result:gsub("your dad$", fatherName)
-	result = result:gsub("Your mom(%A)", motherName .. "%1")
-	result = result:gsub("Your mom$", motherName)
-	result = result:gsub("your mom(%A)", motherName .. "%1")
-	result = result:gsub("your mom$", motherName)
+	-- Parent plain-text replacements ("your mom" -> name): BODY TEXT ONLY + TEENS/ADULTS ONLY.
+	-- In choices/titles: "your mom" stays as-is (buttons should be short).
+	-- For children ages 0-12: "your mom" stays as "Mom" in body text too.
+	-- Kids call their parents "Mom" and "Dad", not "Patricia" and "Robert".
+	-- Only teens (13+) and adults get first-name replacement in body text.
+	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
+	if bodyTextMode and age >= 13 then
+		-- Replace compound slash patterns FIRST ("your mom/dad" -> one parent name)
+		result = result:gsub("[Yy]our mom/dad", randomParent)
+		result = result:gsub("[Yy]our dad/mom", randomParent)
+		result = result:gsub("[Yy]our mother/father", randomParent)
+		result = result:gsub("[Yy]our father/mother", randomParent)
+		-- Then replace individual parent terms (word-boundary-safe)
+		result = result:gsub("Your mother(%A)", motherName .. "%1")
+		result = result:gsub("Your mother$", motherName)
+		result = result:gsub("your mother(%A)", motherName .. "%1")
+		result = result:gsub("your mother$", motherName)
+		result = result:gsub("Your father(%A)", fatherName .. "%1")
+		result = result:gsub("Your father$", fatherName)
+		result = result:gsub("your father(%A)", fatherName .. "%1")
+		result = result:gsub("your father$", fatherName)
+		result = result:gsub("Your dad(%A)", fatherName .. "%1")
+		result = result:gsub("Your dad$", fatherName)
+		result = result:gsub("your dad(%A)", fatherName .. "%1")
+		result = result:gsub("your dad$", fatherName)
+		result = result:gsub("Your mom(%A)", motherName .. "%1")
+		result = result:gsub("Your mom$", motherName)
+		result = result:gsub("your mom(%A)", motherName .. "%1")
+		result = result:gsub("your mom$", motherName)
+	end
 
-	-- Fallback for friend name if no friend found
-	result = result:gsub("{{FRIEND_NAME}}", "your friend")
+	-- (Friend fallback already handled above with friendDisplayName)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Support LOWERCASE template formats!
@@ -20581,12 +20615,10 @@ function LifeBackend:replaceTextVariables(text, state)
 	-- Found {partner}, {parent}, {friend}, etc. in event files - need to replace these!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	result = result:gsub("{partner}", partnerName)
-	result = result:gsub("{friend}", "your friend")
+	-- {friend} already replaced above with friendDisplayName
 	result = result:gsub("{father}", fatherName)
 	result = result:gsub("{mother}", motherName)
-	-- Parent randomly picks mom or dad
-	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency
-	local randomParent = (RANDOM:NextNumber() > 0.5) and motherName or fatherName
+	-- Parent randomly picks mom or dad (randomParent declared earlier for compound patterns)
 	result = result:gsub("{parent}", randomParent)
 	result = result:gsub("{parent%.role}", (randomParent == motherName) and "Mom" or "Dad")
 	result = result:gsub("{parent%.name}", randomParent)
@@ -20605,103 +20637,103 @@ function LifeBackend:replaceTextVariables(text, state)
 	-- This extends the same pattern to friend, boss, coworker, sibling.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 
-	-- FRIEND NAME: Replace hardcoded "your friend" with actual friend name
-	-- The friend name was already extracted above (line 20531-20537) for {{FRIEND_NAME}}
-	-- but hardcoded "your friend" in event text was NOT replaced. Fix that here.
-	local resolvedFriendName = nil
-	if state.Relationships then
-		pcall(function()
-			-- Check best friend first (from childhood saga/relationships events)
-			for relId, rel in pairs(state.Relationships) do
-				if type(rel) == "table" then
-					local relRole = type(rel.role) == "string" and rel.role:lower() or ""
-					local relType = type(rel.type) == "string" and rel.type:lower() or ""
-					if relRole == "best friend" or relRole == "friend" or relType == "friend" then
-						if rel.name and rel.name ~= "" and rel.alive ~= false then
-							resolvedFriendName = rel.name
-							break
-						end
-					end
-				end
-			end
-			-- Also check the friends array if it exists
-			if not resolvedFriendName and state.Relationships.friends then
-				for _, friend in ipairs(state.Relationships.friends) do
-					if type(friend) == "table" and friend.name and friend.alive ~= false then
-						resolvedFriendName = friend.name
-						break
-					end
-				end
-			end
-		end)
-	end
-	if resolvedFriendName and resolvedFriendName ~= "your friend" then
-		-- ONLY replace template variables - NOT plain English "your friend"!
-		-- "your friend" is used in too many compound ways in event text:
-		-- "your friend group" (7x), "be your friend" (2x), "your friend nobody can see"
-		-- A simple gsub can't distinguish "your friend said" (safe) from "your friend group" (breaks).
-		-- Template variables like {{FRIEND_NAME}} are always safe to replace.
-		result = result:gsub("{{FRIEND_NAME}}", resolvedFriendName)
-		result = result:gsub("{friend}", resolvedFriendName)
-	end
+	-- (Friend name lookup and template replacement already handled above)
 
 	-- SIBLING NAME: Replace "your sibling"/"your brother"/"your sister" with actual name
-	local resolvedSiblingName = nil
-	local siblingRole = "sibling"
+	-- CRITICAL FIX: Gender-aware replacement! "your brother" must ONLY be replaced
+	-- with a male sibling, "your sister" with a female sibling. Otherwise you get
+	-- "your brother Emily" which is factually wrong.
+	local resolvedSiblingName = nil  -- any sibling (for "your sibling")
+	local resolvedBrotherName = nil  -- male sibling only (for "your brother")
+	local resolvedSisterName = nil   -- female sibling only (for "your sister")
 	if state.Relationships then
 		pcall(function()
-			-- Check direct sibling key
-			for relId, rel in pairs(state.Relationships) do
-				if type(rel) == "table" then
-					local relRole = type(rel.role) == "string" and rel.role:lower() or ""
-					local relType = type(rel.type) == "string" and rel.type:lower() or ""
-					if relRole == "brother" or relRole == "sister" or relRole == "sibling" or relType == "sibling" then
-						if rel.name and rel.name ~= "" and rel.alive ~= false then
-							resolvedSiblingName = rel.name
-							siblingRole = relRole ~= "" and relRole or "sibling"
-							break
-						end
-					end
+			local function checkSibling(rel)
+				if type(rel) ~= "table" or not rel.name or rel.name == "" or rel.alive == false then
+					return
+				end
+				local relRole = type(rel.role) == "string" and rel.role:lower() or ""
+				local relType = type(rel.type) == "string" and rel.type:lower() or ""
+				-- CRITICAL FIX: Use :find() not == for role matching!
+				-- Baby siblings have role "Baby Brother"/"Baby Sister" which becomes
+				-- "baby brother"/"baby sister" after :lower(). Exact == "brother" fails.
+				local isBrother = relRole:find("brother") ~= nil
+				local isSister = relRole:find("sister") ~= nil
+				local isSibling = isBrother or isSister or relRole == "sibling" or relType == "sibling" or relType == "family"
+				if not isSibling then return end
+				if not resolvedSiblingName then
+					resolvedSiblingName = rel.name
+				end
+				if isBrother and not resolvedBrotherName then
+					resolvedBrotherName = rel.name
+				elseif isSister and not resolvedSisterName then
+					resolvedSisterName = rel.name
 				end
 			end
-			-- Check siblings array
-			if not resolvedSiblingName and state.Relationships.siblings then
+			for relId, rel in pairs(state.Relationships) do
+				checkSibling(rel)
+			end
+			-- Also check siblings array
+			if state.Relationships.siblings then
 				for _, sib in ipairs(state.Relationships.siblings) do
-					if type(sib) == "table" and sib.name and sib.alive ~= false then
-						resolvedSiblingName = sib.name
-						siblingRole = sib.role or "sibling"
-						break
-					end
+					checkSibling(sib)
 				end
 			end
 		end)
 	end
+	-- CRITICAL FIX: Filter out placeholder sibling names like "Baby" that were never
+	-- given a real name. "Baby has reached new heights!" makes no sense.
+	local placeholderNames = { ["Baby"] = true, ["baby"] = true, [""] = true }
+	if resolvedSiblingName and placeholderNames[resolvedSiblingName] then
+		resolvedSiblingName = nil
+	end
+	if resolvedBrotherName and placeholderNames[resolvedBrotherName] then
+		resolvedBrotherName = nil
+	end
+	if resolvedSisterName and placeholderNames[resolvedSisterName] then
+		resolvedSisterName = nil
+	end
+
+	-- Template vars: always replace (event authors expect names here)
 	if resolvedSiblingName then
-		-- Word-boundary-safe: prevent "your siblings" -> "Sarahs"
-		result = result:gsub("your sibling(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("your sibling$", resolvedSiblingName)
-		result = result:gsub("Your sibling(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("Your sibling$", resolvedSiblingName)
-		result = result:gsub("your brother(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("your brother$", resolvedSiblingName)
-		result = result:gsub("Your brother(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("Your brother$", resolvedSiblingName)
-		result = result:gsub("your sister(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("your sister$", resolvedSiblingName)
-		result = result:gsub("Your sister(%A)", resolvedSiblingName .. "%1")
-		result = result:gsub("Your sister$", resolvedSiblingName)
 		result = result:gsub("{{SIBLING_NAME}}", resolvedSiblingName)
 	else
 		result = result:gsub("{{SIBLING_NAME}}", "your sibling")
 	end
+	-- Plain-text sibling replacements: BODY TEXT ONLY
+	if bodyTextMode then
+		if resolvedSiblingName then
+			result = result:gsub("your sibling(%A)", resolvedSiblingName .. "%1")
+			result = result:gsub("your sibling$", resolvedSiblingName)
+			result = result:gsub("Your sibling(%A)", resolvedSiblingName .. "%1")
+			result = result:gsub("Your sibling$", resolvedSiblingName)
+		end
+		if resolvedBrotherName then
+			result = result:gsub("your brother(%A)", resolvedBrotherName .. "%1")
+			result = result:gsub("your brother$", resolvedBrotherName)
+			result = result:gsub("Your brother(%A)", resolvedBrotherName .. "%1")
+			result = result:gsub("Your brother$", resolvedBrotherName)
+		end
+		if resolvedSisterName then
+			result = result:gsub("your sister(%A)", resolvedSisterName .. "%1")
+			result = result:gsub("your sister$", resolvedSisterName)
+			result = result:gsub("Your sister(%A)", resolvedSisterName .. "%1")
+			result = result:gsub("Your sister$", resolvedSisterName)
+		end
+	end
 
-	-- BOSS NAME: Persistent generated name tied to current company
-	-- Changes when the player changes jobs (tracked by company name).
-	-- Stored in state.Flags so it persists across age-ups.
+	-- BOSS/COWORKER/NEIGHBOR NAMES: Contextual introduction format.
+	--
+	-- CRITICAL FIX: Names are INTRODUCED with their role on first mention so the
+	-- player knows who they are: "your boss, Mr. Henderson," instead of just
+	-- "Mr. Henderson" appearing from nowhere. After the first mention in the same
+	-- text, subsequent mentions use just the name (since the player now knows).
+	--
+	-- Example: "your boss, Mr. Henderson, caught you slacking" (first mention)
+	-- then later in same text: "Mr. Henderson believed HER" (already introduced)
 	if state.CurrentJob and state.CurrentJob.company then
 		state.Flags = state.Flags or {}
 		local currentCompany = state.CurrentJob.company
-		-- Generate new boss name only when company changes
 		if not state.Flags._bossName or state.Flags._bossCompany ~= currentCompany then
 			local bossNames = {
 				"Mr. Henderson", "Ms. Park", "Mr. Williams", "Ms. Chen", "Mr. Rodriguez",
@@ -20709,20 +20741,10 @@ function LifeBackend:replaceTextVariables(text, state)
 				"Mr. Davis", "Ms. Nakamura", "Mr. Garcia", "Ms. Okafor", "Mr. Petrov",
 				"Ms. Singh", "Mr. Cohen", "Ms. Rossi", "Mr. Ahmed", "Ms. Bergstrom",
 			}
-			-- Use a hash of the company name + player age for deterministic but varied selection
 			local nameIdx = (#currentCompany + (state.Age or 20)) % #bossNames + 1
 			state.Flags._bossName = bossNames[nameIdx]
 			state.Flags._bossCompany = currentCompany
 		end
-		local bossName = state.Flags._bossName or "your boss"
-		-- Word-boundary-safe: prevent "your bossy" -> "Mr. Hendersony"
-		result = result:gsub("your boss(%A)", bossName .. "%1")
-		result = result:gsub("your boss$", bossName)
-		result = result:gsub("Your boss(%A)", bossName .. "%1")
-		result = result:gsub("Your boss$", bossName)
-		result = result:gsub("{{BOSS_NAME}}", bossName)
-
-		-- COWORKER NAME: Same pattern, separate persistent name
 		if not state.Flags._coworkerName or state.Flags._coworkerCompany ~= currentCompany then
 			local coworkerNames = {
 				"Alex", "Jordan", "Casey", "Morgan", "Riley", "Taylor", "Sam", "Chris",
@@ -20732,43 +20754,95 @@ function LifeBackend:replaceTextVariables(text, state)
 			state.Flags._coworkerName = coworkerNames[cwIdx]
 			state.Flags._coworkerCompany = currentCompany
 		end
+		local bossName = state.Flags._bossName or "your boss"
 		local coworkerName = state.Flags._coworkerName or "your coworker"
-		-- Word-boundary-safe
-		result = result:gsub("your coworker(%A)", coworkerName .. "%1")
-		result = result:gsub("your coworker$", coworkerName)
-		result = result:gsub("Your coworker(%A)", coworkerName .. "%1")
-		result = result:gsub("Your coworker$", coworkerName)
-		result = result:gsub("your colleague(%A)", coworkerName .. "%1")
-		result = result:gsub("your colleague$", coworkerName)
-		result = result:gsub("Your colleague(%A)", coworkerName .. "%1")
-		result = result:gsub("Your colleague$", coworkerName)
+
+		-- Template vars: always replace (event authors expect names here)
+		result = result:gsub("{{BOSS_NAME}}", bossName)
 		result = result:gsub("{{COWORKER_NAME}}", coworkerName)
+
+		-- Plain-text contextual intro: BODY TEXT ONLY.
+		-- In choices like "Talk to your boss", keeping "your boss" is clear and short.
+		-- In body text: "your boss, Mr. Henderson, caught you slacking" (introduced!)
+		if bodyTextMode then
+			local bossIntroduced = false
+			result = result:gsub("([Yy]our boss)(%A)", function(match, after)
+				if not bossIntroduced then
+					bossIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. bossName .. ")" .. after
+					else
+						return match .. ", " .. bossName .. "," .. after
+					end
+				else
+					return bossName .. after
+				end
+			end)
+
+			local coworkerIntroduced = false
+			result = result:gsub("([Yy]our coworker)(%A)", function(match, after)
+				if not coworkerIntroduced then
+					coworkerIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. coworkerName .. ")" .. after
+					else
+						return match .. ", " .. coworkerName .. "," .. after
+					end
+				else
+					return coworkerName .. after
+				end
+			end)
+			result = result:gsub("([Yy]our colleague)(%A)", function(match, after)
+				if not coworkerIntroduced then
+					coworkerIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. coworkerName .. ")" .. after
+					else
+						return match .. ", " .. coworkerName .. "," .. after
+					end
+				else
+					return coworkerName .. after
+				end
+			end)
+		end
 	else
 		result = result:gsub("{{BOSS_NAME}}", "your boss")
 		result = result:gsub("{{COWORKER_NAME}}", "your coworker")
 	end
 
-	-- NEIGHBOR NAME: Persistent, only regenerates on move
+	-- NEIGHBOR: Same contextual introduction pattern
 	if state.Flags then
 		local flags = state.Flags
+		local hasMoved = flags.relocated or flags.moved_recently or flags.new_city
+		local currentAge = state.Age or 0
+		if hasMoved and flags._neighborMoveAge ~= currentAge then
+			flags._neighborName = nil
+			flags._neighborMoveAge = currentAge
+		end
 		if not flags._neighborName then
 			local neighborNames = {
-				"the Johnsons", "the Garcias", "the Lees", "the Patels", "the Smiths",
-				"old Mr. Wilson", "Mrs. Kowalski", "the Nguyens", "the Browns", "the Millers",
+				"Mr. Wilson", "Mrs. Kowalski", "Mr. Garcia", "Mrs. Patel", "Mr. Lee",
+				"Mrs. Nguyen", "Mr. Brown", "Mrs. Miller", "Mr. Johnson", "Mrs. Smith",
 			}
 			local nIdx = ((state.Age or 25) + (state.Money or 0) % 17) % #neighborNames + 1
 			flags._neighborName = neighborNames[nIdx]
 		end
 		local neighborName = flags._neighborName
-		-- Word-boundary-safe: prevent "your neighborhood" -> "the Johnsonshood"
-		result = result:gsub("your neighbor(%A)", neighborName .. "%1")
-		result = result:gsub("your neighbor$", neighborName)
-		result = result:gsub("Your neighbor(%A)", neighborName .. "%1")
-		result = result:gsub("Your neighbor$", neighborName)
-		result = result:gsub("your neighbours(%A)", neighborName .. "%1")
-		result = result:gsub("your neighbours$", neighborName)
-		result = result:gsub("Your neighbours(%A)", neighborName .. "%1")
-		result = result:gsub("Your neighbours$", neighborName)
+		if bodyTextMode then
+			local neighborIntroduced = false
+			result = result:gsub("([Yy]our neighbor)(%A)", function(match, after)
+				if not neighborIntroduced then
+					neighborIntroduced = true
+					if after == "," or after == "." or after == ":" or after == ";" then
+						return match .. " (" .. neighborName .. ")" .. after
+					else
+						return match .. ", " .. neighborName .. "," .. after
+					end
+				else
+					return neighborName .. after
+				end
+			end)
+		end
 		result = result:gsub("{{NEIGHBOR_NAME}}", neighborName)
 	else
 		result = result:gsub("{{NEIGHBOR_NAME}}", "your neighbor")
@@ -20882,12 +20956,38 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 
 	-- RULE 3: Skip events that already have dynamic text (already personalized)
 	if type(eventDef.text) == "function" then return processedText end
+	-- Also skip getDynamicText events -- their text is already state-aware
+	-- (e.g., FriendshipDecayEvents: "Marcus confronts you: 'Where were you when I needed you?'")
+	if eventDef.getDynamicText and type(eventDef.getDynamicText) == "function" then return processedText end
+
+	-- RULE 3b: Skip ALL ChildhoodSaga events -- these are multi-year narrative arcs
+	-- with carefully crafted text. Callback events AND the saga events themselves.
+	-- Adding personality flavor on top of "The bigger kid shoves you. Everyone watches."
+	-- would break the immersion.
+	if eventId:find("^callback_") then return processedText end
+	if eventDef._source == "ChildhoodSagaEvents" then return processedText end
+
+	-- RULE 3c: Skip story arc events -- multi-year narrative chains with carefully
+	-- crafted cliffhangers. Adding random personality flavor breaks the narrative flow.
+	-- Uses _source for reliable matching (IDs include life_opportunity_*, promotion_journey_*,
+	-- love_story_*, investment_*, health_journey_* -- too many patterns to enumerate).
+	if eventDef._source == "StoryArcEvents" then return processedText end
+
+	-- RULE 3d: Skip double lives events -- identity-based narrative text.
+	-- "You clock the room. Exits, angles, leverage." clashes with spy/double-agent prose.
+	-- Covers both double_life_* IDs AND mission_* IDs from DoubleLivesEvents module.
+	local eventCategory = eventDef.category or ""
+	if eventId:find("^double_life") or eventDef._source == "DoubleLivesEvents" then
+		return processedText
+	end
 
 	-- RULE 4: Skip if text is already long (mobile readability)
 	if #processedText > 400 then return processedText end
 
-	-- RULE 5: Only fire ~50% of the time for natural variety
-	if RANDOM:NextNumber() > 0.50 then return processedText end
+	-- RULE 5: Only fire ~30% of the time for natural variety.
+	-- 50% was too frequent -- player saw quips on almost every other event,
+	-- making it feel like constant narration instead of occasional inner thoughts.
+	if RANDOM:NextNumber() > 0.30 then return processedText end
 
 	-- Skip very short text (likely a title or already-processed snippet)
 	if #processedText < 30 then return processedText end
@@ -20896,12 +20996,47 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	-- A toddler shouldn't get "Your analytical mind is already working the problem"
 	if (state.Age or 0) < 10 then return processedText end
 
-	-- RULE 8: Skip royalty/mafia/celebrity path events (have their own flavor)
-	local eventCategory = eventDef.category or ""
-	if eventCategory == "royalty" or eventCategory == "mafia" or eventCategory == "celebrity" then
+	-- RULE 8: Skip ALL premium path events (have their own narrative flavor)
+	-- (eventCategory already declared above in Rule 3d)
+	-- CRITICAL FIX: Use _source (module name) AND category for full coverage.
+	-- RoyaltyEvents use categories like "diplomatic"/"ceremonial" NOT "royalty",
+	-- EnforcerEvents use "career_mafia" not "mafia", etc.
+	local eventSource = eventDef._source or ""
+	if eventCategory == "royalty" or eventSource == "RoyaltyEvents" then return processedText end
+	if eventCategory == "mafia" or eventCategory == "career_mafia" or eventSource == "MafiaEvents" or eventSource == "EnforcerEvents" then return processedText end
+	if eventCategory == "celebrity" or eventSource == "CelebrityEvents" then return processedText end
+	if eventCategory == "superhero" or eventCategory:find("superhero_") or eventSource == "SuperheroEvents" then return processedText end
+	-- Also skip specialized career paths with strong narrative identity
+	if eventCategory == "crime_path" or eventSource == "CrimeEmpireEvents" then return processedText end
+	if eventCategory == "career_hacker" or eventSource == "HackerEvents" then return processedText end
+	if eventCategory == "career_racing" or eventSource == "RacingEvents" then return processedText end
+
+	-- RULE 9: Skip deeply emotional/sensitive events where ANY personality quip
+	-- feels tone-deaf and dismissive. "You process this quietly" on "Your parents
+	-- are getting older" is still wrong -- these moments are too heavy for quips.
+	local eventTags = eventDef.tags or {}
+	local tagSet = {}
+	if type(eventTags) == "table" then
+		for _, t in ipairs(eventTags) do tagSet[t] = true end
+	end
+	-- Skip if event has emotional/heavy tags
+	if tagSet["death"] or tagSet["dying"] or tagSet["funeral"] or tagSet["grief"] or
+		tagSet["aging"] or tagSet["parents"] or tagSet["loss"] or tagSet["terminal"] or
+		tagSet["miscarriage"] or tagSet["divorce"] or tagSet["breakup"] or
+		tagSet["abuse"] or tagSet["trauma"] or tagSet["mental_health"] then
 		return processedText
 	end
-	if eventCategory == "superhero" or eventCategory:find("superhero_") then
+	-- Skip family-category events about parents/death (category + ID check)
+	if eventCategory == "family" then
+		if eventId:find("parent") or eventId:find("death") or eventId:find("funeral") or
+			eventId:find("aging") or eventId:find("dying") or eventId:find("grief") then
+			return processedText
+		end
+	end
+	-- Skip any event whose text mentions death/dying/passed away
+	if processedText:find("passed away") or processedText:find("died") or
+		processedText:find("funeral") or processedText:find("diagnosed with cancer") or
+		processedText:find("terminal") then
 		return processedText
 	end
 
@@ -20917,106 +21052,112 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 			name = "brave",
 			flags = { "brave_kid", "stood_up_for_someone", "consistent_courage", "never_backs_down", "tough_kid", "brave", "daredevil" },
 			negative = "But you've faced worse. You always do.",
-			positive = "That courage you've always had is paying off.",
+			negative_variants = { "But you've faced worse. You always do.", "You square your shoulders. You've survived harder.", "Tough? Sure. But you don't scare easy." },
+			positive = "You stand a little taller. This feels right.",
+			positive_variants = { "You stand a little taller. This feels right.", "You let yourself feel proud for once.", "This is what happens when you don't give up." },
 			neutral = "You've never been the type to back down from anything.",
+			neutral_variants = { "You've never been the type to back down from anything.", "You face it head-on. Same as always.", "Whatever happens, you'll deal with it." },
 		},
 		{
 			name = "tech_nerd",
 			flags = { "passionate_coder", "tech_talent", "natural_tinkerer", "coding_interest", "future_developer", "stem_track", "tech_savvy", "coder" },
-			negative = "Your analytical mind is already working the problem.",
-			positive = "Your tech brain spots the opportunity instantly.",
-			neutral = "You run the numbers in your head. Old habit.",
+			negative = "You take a breath and start thinking through your options.",
+			negative_variants = { "You take a breath and start thinking through your options.", "You go quiet. Processing.", "Your mind is already sorting through this." },
+			positive = "You allow yourself a moment to appreciate this.",
+			positive_variants = { "You allow yourself a moment to appreciate this.", "Satisfying. Things worked out exactly right.", "You nod to yourself. This is good." },
+			neutral = "You take it in quietly. Process it on your own time.",
+			neutral_variants = { "You take it in quietly. Process it on your own time.", "You file this away. Something to think about later.", "Interesting. You'll think about this one." },
 		},
 		{
 			name = "athlete",
 			flags = { "natural_athlete", "athletic_talent", "varsity_athlete", "on_sports_team", "competitive_spirit", "sporty", "dedicated_athlete", "passionate_athlete" },
-			negative = "You channel the frustration like you channel pain in training.",
-			positive = "All that discipline is finally paying off.",
-			neutral = "Your competitive instinct kicks in immediately.",
+			negative_variants = { "You dig deep. You've pushed through worse than this.", "You grit your teeth. This isn't how it ends.", "Pain is temporary. You know that better than anyone." },
+			positive_variants = { "You feel strong. Like you can take on anything right now.", "You let yourself enjoy it. Hard work pays off.", "A win is a win. You take it." },
+			neutral_variants = { "You straighten up. Whatever this is, you're ready.", "Deep breath. Stay focused. Just like game day.", "You're on your feet and ready. Always are." },
 		},
 		{
 			name = "creative",
 			flags = { "artistic_prodigy", "creative_talent", "artistic_focus", "artsy_group", "musical_talent", "music_talent", "artistic_interest", "arts_track" },
-			negative = "You'll probably turn this into art later.",
-			positive = "Your creative eye sees the beauty in this moment.",
-			neutral = "Everything is material. Your brain is already composing.",
+			negative_variants = { "You feel it all. Deeply. That's just how you're wired.", "This stings. But at least you feel something real.", "The world goes a little quieter for a moment." },
+			positive_variants = { "Something about this moment feels like it belongs in a story.", "Beautiful. You want to hold onto this feeling.", "You soak it in. Moments like this matter." },
+			neutral_variants = { "You notice the details other people miss. Always have.", "You sit with it for a second. Just absorbing.", "Your mind wanders. What if..." },
 		},
 		{
 			name = "hustler",
 			flags = { "entrepreneurial", "business_minded_kid", "natural_salesperson", "money_motivated", "ambitious", "driven_by_hardship", "natural_leader", "hustle_mindset" },
-			negative = "Already calculating how to turn this around.",
-			positive = "Your hustle mentality got you here. Keep going.",
-			neutral = "You see the angle before anyone else does.",
+			negative_variants = { "Already figuring out how to turn this around.", "Setback? Nah. Setup for a comeback.", "You've been knocked down before. Always got back up." },
+			positive_variants = { "This is what happens when you don't quit.", "Keep moving. Keep building. Always.", "You nod. One more step in the right direction." },
+			neutral_variants = { "You're already three steps ahead in your mind.", "Everything's an opportunity if you look hard enough.", "Your brain never stops. Always planning." },
 		},
 		{
 			name = "class_clown",
 			flags = { "class_clown", "funny_kid", "wild_child", "risk_taker", "social_sharer" },
-			negative = "You crack a joke to cut the tension. Defense mechanism? Maybe.",
-			positive = "You celebrate in the most extra way possible. Classic you.",
-			neutral = "You can't help but find the humor in the situation.",
+			negative_variants = { "You crack a joke to cut the tension. Defense mechanism? Maybe.", "Laugh now, deal with it later. Classic move.", "If you don't laugh, you'll cry. So you laugh." },
+			positive_variants = { "You celebrate in the most extra way possible. Classic you.", "You immediately do a little victory dance. No shame.", "This calls for celebration. You know just how." },
+			neutral_variants = { "You can't help but find the humor in the situation.", "A smirk crosses your face. Life is weird.", "You think of something funny to say. Obviously." },
 		},
 		{
 			name = "bookworm",
 			flags = { "bookworm", "academic_focus", "gifted_reader", "studious", "loves_reading", "nerd_group", "academic_path" },
-			negative = "Your well-read mind remembers something relevant from a book.",
-			positive = "All those late nights studying were worth it.",
-			neutral = "You think about this the way you think about everything -- thoroughly.",
+			negative_variants = { "You've read about moments like this. Doesn't make it easier.", "You wish life had footnotes explaining what to do.", "Knowledge doesn't always equal answers." },
+			positive_variants = { "You quietly savor the moment. You've earned this.", "This is the kind of moment you'll remember.", "Satisfying. Like finishing a really good book." },
+			neutral_variants = { "You think about this the way you think about everything -- thoroughly.", "You consider it carefully. Weigh both sides.", "You make a mental note. Something to reflect on." },
 		},
 		{
 			name = "loner",
 			flags = { "emotionally_withdrawn", "independent_early", "introvert_path", "independent_thinker", "keeps_secrets", "too_cool_for_games" },
-			negative = "You process this alone. Always have.",
-			positive = "You allow yourself a small, private smile. Nobody needs to see it.",
-			neutral = "You observe, file it away, and move on. The usual.",
+			negative_variants = { "You process this alone. Always have.", "You pull back. You need space to think.", "You keep it to yourself. Nobody needs to know." },
+			positive_variants = { "You allow yourself a small, private smile. Nobody needs to see it.", "Good. You keep the feeling to yourself.", "A quiet moment of satisfaction. Just for you." },
+			neutral_variants = { "You observe, file it away, and move on. The usual.", "You watch. You listen. You say nothing.", "You keep your reaction to yourself." },
 		},
 		{
 			name = "social_butterfly",
 			flags = { "social_butterfly", "social_focus", "social_path", "adaptable", "popular_kid", "found_clique" },
-			negative = "Your phone buzzes with concerned texts. People care about you.",
-			positive = "Your group chat is about to explode when you share this news.",
-			neutral = "You immediately think of three people to tell about this.",
+			negative_variants = { "Your phone buzzes with concerned texts. People care about you.", "You reach out to someone. You don't like being alone with this.", "Time to call your people. You need to talk this out." },
+			positive_variants = { "Your group chat is about to explode when you share this news.", "You can't wait to tell everyone about this.", "This is going on social media immediately." },
+			neutral_variants = { "You immediately think of three people to tell about this.", "You wonder what your friends would think.", "Your first instinct is to share. Always is." },
 		},
 		{
 			name = "rebel",
 			flags = { "rebellious", "rebel_group", "sneaks_out", "flexible_morals", "bends_truth", "independent_thinker" },
-			negative = "Rules exist to be broken. You'll find your own way through this.",
-			positive = "You did it your way. Like always.",
-			neutral = "The conventional path never interested you anyway.",
+			negative_variants = { "You'll handle this your own way. You always do.", "Screw the playbook. You'll figure it out.", "Nobody tells you how to deal with this." },
+			positive_variants = { "You did it your way. Like always.", "They said you couldn't. Look at you now.", "Rules are for people who can't think for themselves." },
+			neutral_variants = { "You've never done things the way people expected.", "Normal was never your style anyway.", "You shrug. Whatever happens, happens." },
 		},
 		{
 			name = "caretaker",
 			flags = { "emotionally_mature", "generous_kid", "kind_person", "volunteer", "loyal_friend", "values_loyalty", "strong_morals", "honest_kid" },
-			negative = "Your first thought is how this affects the people you care about.",
-			positive = "Moments like this remind you why being good matters.",
-			neutral = "You check in on the people around you first. Always do.",
+			negative_variants = { "Your first thought is how this affects the people you care about.", "You worry about the people around you. Can't help it.", "Your heart aches for everyone involved." },
+			positive_variants = { "Moments like this remind you why being good matters.", "You feel grateful. For all of it.", "The world could use more of this." },
+			neutral_variants = { "You check in on the people around you first. Always do.", "You hope everyone's okay. That's just who you are.", "Your instinct is to help. Always has been." },
 		},
 		{
 			name = "anxious",
 			flags = { "anxiety_early", "performance_anxiety", "fears_change", "avoids_conflict", "seeks_approval", "cautious_personality", "plays_it_safe" },
-			negative = "Your stomach drops. That familiar knot tightens.",
-			positive = "You exhale. You were so worried this wouldn't work out.",
-			neutral = "You overthink it for a moment. Then catch yourself.",
+			negative_variants = { "Your stomach drops. That familiar knot tightens.", "Your mind immediately goes to the worst case.", "You feel the anxiety creeping in. Deep breaths." },
+			positive_variants = { "You exhale. You were so worried this wouldn't work out.", "Wait, really? Something actually went right?", "You almost don't trust it. But it's real." },
+			neutral_variants = { "You overthink it for a moment. Then catch yourself.", "Your brain starts spiraling, but you pull it back.", "You wonder if you should be worried. Probably not." },
 		},
 		{
 			name = "scrappy",
 			flags = { "knows_poverty", "childhood_poverty", "young_hustler", "responsible_early", "driven_by_hardship", "aggressive_saver" },
-			negative = "You've been through worse. Cereal for dinner. Lights off. This is nothing.",
-			positive = "The kid who ate cereal in the dark would never believe this.",
-			neutral = "Money still makes you pay attention. Old survival instinct.",
+			negative_variants = { "You've been through worse. Cereal for dinner. Lights off. This is nothing.", "You grew up hard. This doesn't scare you.", "Nothing new. You've survived on less." },
+			positive_variants = { "The kid who ate cereal in the dark would never believe this.", "Look how far you've come. From nothing to this.", "You never forget where you started." },
+			neutral_variants = { "You learned early that nothing in life comes free.", "You stay careful. Old habits from growing up rough.", "You appreciate what you have. You know what it's like to have nothing." },
 		},
 		{
 			name = "romantic",
-			flags = { "romantically_active", "has_partner", "sentimental", "emotionally_expressive", "deep_friendship", "vulnerable_with_friends" },
-			negative = "You wish someone was here to just hold your hand right now.",
-			positive = "Your heart is so full it might burst.",
-			neutral = "You feel things deeply. Always have.",
+			flags = { "romantically_active", "sentimental", "emotionally_expressive", "deep_friendship", "vulnerable_with_friends", "romantic_focus" },
+			negative_variants = { "You wish someone was here to just hold your hand right now.", "Your heart aches. You feel everything so intensely.", "Times like this, you just want to be held." },
+			positive_variants = { "Your heart is so full it might burst.", "You want to share this feeling with someone special.", "Moments like this are what life is about." },
+			neutral_variants = { "You feel things deeply. Always have.", "Your heart stirs. You're not sure why.", "Everything hits you a little harder than most people." },
 		},
 		{
 			name = "street_smart",
 			flags = { "criminal", "in_mob", "street_hustler", "flexible_morals", "stole_from_wallet", "manipulative_streak", "strategic_thinker" },
-			negative = "You've seen enough to know when something smells wrong.",
-			positive = "The game plays itself when you know the rules.",
-			neutral = "You clock the room. Exits, angles, leverage. Habit.",
+			negative_variants = { "You've seen enough to know when something's off.", "Your guard goes up. Trust nobody.", "Something about this doesn't sit right." },
+			positive_variants = { "You always land on your feet. Always have.", "Good. You keep your wins close.", "You take what life gives you. No questions." },
+			neutral_variants = { "You read the situation instantly. Instinct.", "You stay sharp. Eyes open. Always.", "You trust your gut. It hasn't failed you yet." },
 		},
 	}
 
@@ -21082,16 +21223,31 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	end
 
 	-- Pick the flavor sentence for this archetype + context
-	local flavorText = bestArchetype[context]
+	-- CRITICAL FIX: Use an ARRAY of variants per context to avoid repetition!
+	-- With only 1 text per context, every event for 70 years shows the same sentence.
+	-- Now each context has 3 variants, randomly picked, so it feels fresh.
+	local contextKey = context .. "_variants"
+	local variants = bestArchetype[contextKey]
+	local flavorText
+	if variants and type(variants) == "table" and #variants > 0 then
+		flavorText = variants[RANDOM:NextInteger(1, #variants)]
+	else
+		flavorText = bestArchetype[context]
+	end
 	if not flavorText or flavorText == "" then
 		flavorText = bestArchetype.neutral
 	end
 	if not flavorText then return processedText end
 
-	-- Append with a natural separator
-	-- Use newline if text ends with punctuation, space otherwise
+	-- Trim trailing whitespace/newlines before appending flavor text.
+	-- Multiline [[...]] strings can have trailing \n which breaks the separator.
+	processedText = processedText:gsub("%s+$", "")
+
+	-- Trim trailing whitespace/newlines (multiline [[...]] strings can end with \n)
+	processedText = processedText:gsub("%s+$", "")
+
 	local lastChar = processedText:sub(-1)
-	local separator = (lastChar == "." or lastChar == "!" or lastChar == "?" or lastChar == '"') and "\n\n" or ". "
+	local separator = (lastChar == "." or lastChar == "!" or lastChar == "?" or lastChar == '"') and "\n" or ". "
 
 	return processedText .. separator .. flavorText
 end
@@ -21140,9 +21296,11 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	end
 
 	-- CRITICAL FIX: Replace text variables with actual names
-	local processedText = self:replaceTextVariables(eventText, state)
-	local processedTitle = self:replaceTextVariables(eventTitle, state)
-	local processedQuestion = self:replaceTextVariables(eventQuestion or "What will you do?", state)
+	-- bodyTextMode=true for event body: does contextual name introductions
+	-- bodyTextMode=false for title/question/choices: only templates + established names
+	local processedText = self:replaceTextVariables(eventText, state, true)
+	local processedTitle = self:replaceTextVariables(eventTitle, state, false)
+	local processedQuestion = self:replaceTextVariables(eventQuestion or "What will you do?", state, false)
 
 	-- RETENTION: Append personality flavor text (safe -- skips premium/milestone events)
 	processedText = self:personalizeEventText(processedText, state, eventDef)
@@ -21181,7 +21339,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	for index, choice in ipairs(choicesList) do
 		local choiceData = {
 			index = index,
-			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
+			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
 			minigame = choice.minigame,
 		}
 
@@ -21313,10 +21471,10 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 	local eventTitle = eventDef.title or "Life Event"
 	local eventQuestion = eventDef.question or "What will you do?"
 
-	-- Replace text variables
-	local processedText = self:replaceTextVariables(eventText, state)
-	local processedTitle = self:replaceTextVariables(eventTitle, state)
-	local processedQuestion = self:replaceTextVariables(eventQuestion, state)
+	-- Replace text variables (bodyTextMode=true only for body text)
+	local processedText = self:replaceTextVariables(eventText, state, true)
+	local processedTitle = self:replaceTextVariables(eventTitle, state, false)
+	local processedQuestion = self:replaceTextVariables(eventQuestion, state, false)
 
 	-- Add retry message to the text
 	processedText = "⚠️ Pick a different option:\n\n" .. processedText
@@ -21355,7 +21513,7 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 
 		local choiceData = {
 			index = index,
-			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state),
+			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
 			minigame = choice.minigame,
 		}
 
@@ -35855,6 +36013,99 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- SHARED HELPER: Clean up all state for a given path
+-- Used by both leaveStoryPath (leave button) and startStoryPath (path switch).
+-- Clears flags, premium states, cooldowns. Does NOT clear ActivePath itself
+-- (caller handles that) and does NOT push state updates (caller handles that too).
+-- ═══════════════════════════════════════════════════════════════════════════════
+function LifeBackend:cleanupPathState(state, pathId)
+	if not state or not pathId then return end
+	
+	state.Flags = state.Flags or {}
+	
+	-- Comprehensive flag cleanup for ALL paths.
+	-- CRITICAL: Must clear ALL flags that getActivePath() fallbacks check!
+	local pathFlagPrefixes = {
+		mafia = {
+			"mafia_path", "mafia_path_active", "mafia_gamepass",
+			"in_mob", "mafia_member", "mob_rank", "mob_respect", "mob_heat",
+			"accepted_mob_offer", "approached_by_mob", "eager_recruit", "initiated",
+			"initiation_completed", "mafia_associate_status", "joined_mob",
+		},
+		celebrity = {
+			"celebrity_path", "fame_career", "pursuing_fame", "is_famous",
+		},
+		royal = {
+			"royal_path", "is_royalty", "royal_family",
+			"royal_by_marriage", "married_to_royalty",
+		},
+		royal_born = {
+			"royal_path", "is_royalty", "royal_family",
+		},
+		political = {
+			"political_path", "political_career", "in_politics", "is_politician",
+			"political_influence", "political_progress",
+			"is_mayor", "is_governor", "is_senator", "is_president",
+			"ran_for_office", "elected",
+		},
+		criminal = {
+			"crime_empire_path", "crime_boss", "crime_reputation", "criminal_progress",
+			"criminal_empire", "crime_lord",
+		},
+		superhero = {
+			"superhero_path", "pursuing_powers", "superhero_aspirant", "has_powers",
+			"power_discovered", "superhero_path_started", "superhero_confirmed",
+			"hero_path", "villain_path", "hero_mindset", "villain_mindset",
+			"powers_path_chosen", "power_type", "power_level", "power_control",
+			"power_progress", "superhero_progress", "training_sessions",
+			"last_superhero_event_age",
+		},
+		double_lives = {
+			"double_lives_path_started", "pursuing_secret_life", "double_lives_aspirant",
+			"interested_in_secret_work", "open_to_recruitment",
+			"has_secret_identity", "corporate_spy", "secret_agent", "undercover_operative",
+			"underground_informant", "vigilante", "fixer", "whistleblower", "double_agent",
+			"mission_xp", "double_lives_progress",
+		},
+		hacker = {
+			"hacker_path_started", "hacker_interest", "hacker_discovered",
+			"hacker_aspirant", "script_kiddie", "hacker_progress",
+			"white_hat", "black_hat", "elite_hacker",
+		},
+	}
+	
+	local flagsToRemove = pathFlagPrefixes[pathId] or {}
+	for _, flagName in ipairs(flagsToRemove) do
+		state.Flags[flagName] = nil
+	end
+	
+	-- Reset premium states
+	if pathId == "mafia" and state.MobState then
+		state.MobState.inMob = false
+		state.MobState.familyId = nil
+		state.MobState.rankIndex = 1
+		state.MobState.respect = 0
+		state.MobState.heat = 0
+	end
+	if (pathId == "royal" or pathId == "royal_born") and state.RoyalState then
+		state.RoyalState.isRoyal = false
+		state.RoyalState.title = nil
+		state.RoyalState.isMonarch = nil
+	end
+	if pathId == "celebrity" then
+		if state.FameState then
+			state.FameState.isFamous = false
+			state.FameState.careerPath = nil
+		end
+		state.Fame = math.max(0, (state.Fame or 0) - 30)
+	end
+	
+	-- Clear path action cooldowns and progress
+	state.PathActionCooldowns = {}
+	state.StoryPathProgress = nil
+end
+
 -- CRITICAL FIX #701: Leave/Abandon a story path (server handler)
 -- BUG: "THE LEAVE BUTTON FOR MAFIA STOPPED WORKING" 
 -- Root cause: This handler never existed! The client's LeavePath remote had nothing to call.
@@ -35887,45 +36138,8 @@ function LifeBackend:leaveStoryPath(player, pathId)
 		end
 	end
 	
-	-- Clear path-specific flags
-	state.Flags = state.Flags or {}
-	local pathFlagPrefixes = {
-		mafia = {"mafia_path", "in_mob", "mafia_member", "mob_rank", "mob_respect", "mob_heat",
-			"accepted_mob_offer", "approached_by_mob", "eager_recruit", "initiated", 
-			"initiation_completed", "mafia_associate_status"},
-		celebrity = {"celebrity_path", "fame_career", "pursuing_fame", "is_famous"},
-		royal = {"royal_path", "is_royalty", "royal_family"},
-		royal_born = {"royal_path", "is_royalty", "royal_family"},
-		crime_empire = {"crime_empire_path", "crime_boss"},
-		superhero = {"superhero_path", "pursuing_powers", "superhero_aspirant", "has_powers",
-			"power_discovered", "superhero_path_started"},
-	}
-	
-	local flagsToRemove = pathFlagPrefixes[pathId] or {}
-	for _, flagName in ipairs(flagsToRemove) do
-		state.Flags[flagName] = nil
-	end
-	
-	-- Reset premium states if leaving that path
-	if pathId == "mafia" and state.MobState then
-		state.MobState.inMob = false
-		state.MobState.familyId = nil
-		state.MobState.rankIndex = 1
-		state.MobState.respect = 0
-		state.MobState.heat = 0
-	end
-	if (pathId == "royal" or pathId == "royal_born") and state.RoyalState then
-		state.RoyalState.isRoyal = false
-	end
-	if pathId == "celebrity" and state.FameState then
-		state.FameState.isFamous = false
-	end
-	
-	-- Clear path action cooldowns
-	state.PathActionCooldowns = {}
-	
-	-- Clear StoryPathProgress
-	state.StoryPathProgress = nil
+	-- Use shared cleanup helper for flags, premium states, cooldowns
+	self:cleanupPathState(state, pathId)
 	
 	print("[LeavePath] Successfully left path:", pathId)
 	
@@ -36003,61 +36217,15 @@ function LifeBackend:startStoryPath(player, pathId)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local oldPathId = state.Paths.active or state.ActivePath
 	if oldPathId and oldPathId ~= pathId then
-		state.Flags = state.Flags or {}
 		-- ═══════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: When switching paths, FULLY DEACTIVATE the old path.
-		-- Previous code only cleared "pursuit" flags but left ALL earned flags active,
-		-- which caused superhero events, endorsement deals, and fame to persist
-		-- even after switching to a completely different path like celebrity/royalty.
-		-- 
-		-- Now we clear EVERYTHING path-specific. The player chose to leave that life.
-		-- They can still have memories (event history) but the FLAGS and STATE that
-		-- drive event selection must be cleared.
+		-- CRITICAL FIX: Clean up old path state using cleanupPathState helper.
+		-- Previous code had INCOMPLETE duplicate flag lists that only handled
+		-- superhero and double_lives. All other paths had no cleanup.
 		-- ═══════════════════════════════════════════════════════════════════════════
-		if oldPathId == "superhero" then
-			-- Clear ALL superhero-related flags
-			local superheroFlags = {
-				"pursuing_powers", "superhero_aspirant", "power_interest", "awaiting_powers",
-				"power_eligible", "superhero_path_started", "has_powers", "power_discovered",
-				"superhero_confirmed", "hero_path", "villain_path", "hero_mindset",
-				"villain_mindset", "self_interest", "powers_path_chosen",
-				"strength_power", "speed_power", "telepathy_power", "flight_power",
-				"invisibility_power", "elemental_power", "healing_power", "tech_power",
-				"power_type", "power_level", "power_control", "power_progress",
-				"superhero_progress", "superhero_stage", "training_sessions",
-				"training_intense", "studied_powers", "power_knowledge",
-				"major_crisis_faced", "crisis_phase", "crisis_approach", "crisis_risk",
-				"world_saved", "world_conquered", "in_hero_team", "has_nemesis",
-				"government_ally", "government_registered", "friend_knows_secret",
-				"trusted_friend", "superhero_fan_met", "defeated_mirror",
-				"rising_threat_complete", "last_superhero_event_age",
-			}
-			for _, flag in ipairs(superheroFlags) do
-				state.Flags[flag] = nil
-			end
-			-- Clear superhero-related pending story arcs
-			if state.PendingStoryArcs then
-				for arcId, _ in pairs(state.PendingStoryArcs) do
-					if arcId:find("crisis") or arcId:find("hero") or arcId:find("threat") then
-						state.PendingStoryArcs[arcId] = nil
-					end
-				end
-			end
-			-- Reset Fame gained from superhero path
-			state.Fame = math.max(0, (state.Fame or 0) - 30) -- Lose some fame from leaving hero life
-		elseif oldPathId == "double_lives" then
-			local doubleLivesFlags = {
-				"pursuing_secret_life", "double_lives_aspirant", "interested_in_secret_work",
-				"open_to_recruitment", "double_lives_path_started", "has_secret_identity",
-				"corporate_spy", "secret_agent", "undercover_operative",
-			}
-			for _, flag in ipairs(doubleLivesFlags) do
-				state.Flags[flag] = nil
-			end
-		end
+		self:cleanupPathState(state, oldPathId)
 		-- Clear the old path from Paths table
-		state.Paths[oldPathId] = nil
-		print("[StartPath] FULLY cleared old path state:", oldPathId, "-> switching to:", pathId)
+		if state.Paths then state.Paths[oldPathId] = nil end
+		print("[StartPath] Cleaned up old path:", oldPathId, "-> switching to:", pathId)
 	end
 	
 	state.Paths[pathId] = 0

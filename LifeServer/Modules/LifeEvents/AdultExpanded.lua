@@ -2848,36 +2848,24 @@ AdultExpanded.events = {
 	
 		choices = {
 			{
-				text = "🏠 Stay where I am - it's fine",
+				text = "🏠 Stay put - I'm happy here",
 				effects = { Happiness = 2 },
 				feedText = "🏠 Stability is underrated. You know your neighbors, your commute, your spots.",
 			},
 			{
-				text = "🏢 Upgrade to a nicer apartment ($800/mo more)",
+				text = "🏢 Upgrade to somewhere nicer",
 				effects = { Happiness = 8 },
 				feedText = "Moving up...",
 				eligibility = function(state)
 					local monthly = (state.CurrentJob and state.CurrentJob.salary or 0) / 12
-					if monthly < 2500 then return false, "💸 Need higher income for this upgrade" end
+					if monthly < 2500 then return false, "💸 Need higher income" end
 					return true
 				end,
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.upgraded_apartment = true
 					state.Flags.nicer_home = true
-					state.HousingState = state.HousingState or {}
-					state.HousingState.quality = "nice"
 					state:AddFeed("🏢 UPGRADED! Nicer place, better neighborhood. Worth every penny!")
-				end,
-			},
-			{
-				text = "🏡 Save for a house down payment",
-				effects = { Happiness = 3, Smarts = 2 },
-				feedText = "🏡 Homeownership is the goal! Cutting back to save that down payment.",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.saving_for_house = true
-					state.Flags.financially_responsible = true
 				end,
 			},
 			{
@@ -2887,44 +2875,20 @@ AdultExpanded.events = {
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.downsized = true
-					state.HousingState = state.HousingState or {}
-					state.HousingState.quality = "basic"
 				end,
 			},
 			{
-				text = "👥 Get a roommate to split costs",
-				effects = { Money = 350 },
-				feedText = "Finding a roommate...",
-				onResolve = function(state)
-					local roll = math.random()
-					state.Flags = state.Flags or {}
-					state.Flags.has_roommates = true
-					if roll < 0.4 then
-						state:ModifyStat("Happiness", 5)
-						state.Flags.good_roommates = true
-						state:AddFeed("👥 Got a great roommate! They're clean, quiet, and actually fun!")
-					elseif roll < 0.75 then
-						state:ModifyStat("Happiness", 1)
-						state:AddFeed("👥 Roommate is... okay. Some issues but saving money.")
-					else
-						state:ModifyStat("Happiness", -8)
-						state.Flags.bad_roommates = true
-						state:AddFeed("👥 NIGHTMARE roommate! Dishes everywhere. Loud at 3AM. Send help.")
-					end
-				end,
-			},
-			{
-				text = "🌆 Move to a new city for adventure!",
+				text = "🌆 Move to a new city!",
 				effects = { Happiness = 5 },
 				feedText = "New city, who dis...",
-				eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2000 for moving costs" end,
+				eligibility = function(state) return (state.Money or 0) >= 2000, "💸 Need $2000" end,
 				onResolve = function(state)
 					state.Money = math.max(0, (state.Money or 0) - 2000)
 					state.Flags = state.Flags or {}
 					state.Flags.city_mover = true
 					state.Flags.adventurous = true
-					local roll = math.random()
-					if roll < 0.5 then
+					state.Flags.relocated = true
+					if math.random() < 0.5 then
 						state:ModifyStat("Happiness", 15)
 						state:AddFeed("🌆 Best decision ever! New city, new opportunities, new YOU!")
 					else
@@ -2934,34 +2898,13 @@ AdultExpanded.events = {
 				end,
 			},
 			{
-				text = "🏚️ Move in with family to save money",
+				text = "🏚️ Move back home with family",
 				effects = { Money = 600, Happiness = -5 },
 				feedText = "🏚️ Swallowing pride and moving back home. Money saved, dignity... uncertain.",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.living_with_family = true
 					state.Flags.moved_back_home = true
-				end,
-			},
-			{
-				text = "🚐 Van life! Live on the road!",
-				effects = { Money = 400, Health = -3 },
-				feedText = "🚐 You bought a van and hit the road! #VanLife",
-				eligibility = function(state) return (state.Money or 0) >= 5000, "💸 Need $5000 for a van" end,
-				onResolve = function(state)
-					state.Money = math.max(0, (state.Money or 0) - 5000)
-					state.Flags = state.Flags or {}
-					state.Flags.van_life = true
-					state.Flags.nomad = true
-					state.Flags.adventurous = true
-					local roll = math.random()
-					if roll < 0.4 then
-						state:ModifyStat("Happiness", 20)
-						state:AddFeed("🚐 FREEDOM! Waking up in new places every day! This is living!")
-					else
-						state:ModifyStat("Happiness", 5)
-						state:AddFeed("🚐 Van life has challenges but the freedom is worth it!")
-					end
 				end,
 			},
 	},
