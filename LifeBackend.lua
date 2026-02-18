@@ -21021,30 +21021,30 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 		{
 			name = "tech_nerd",
 			flags = { "passionate_coder", "tech_talent", "natural_tinkerer", "coding_interest", "future_developer", "stem_track", "tech_savvy", "coder" },
-			negative = "Your analytical mind is already working the problem.",
-			positive = "Your tech brain spots the opportunity instantly.",
-			neutral = "You run the numbers in your head. Old habit.",
+			negative = "You take a breath and start thinking through your options.",
+			positive = "You feel that quiet satisfaction of things clicking into place.",
+			neutral = "You process this quietly, weighing every angle.",
 		},
 		{
 			name = "athlete",
 			flags = { "natural_athlete", "athletic_talent", "varsity_athlete", "on_sports_team", "competitive_spirit", "sporty", "dedicated_athlete", "passionate_athlete" },
-			negative = "You channel the frustration like you channel pain in training.",
+			negative = "You dig deep. You've pushed through worse than this.",
 			positive = "All that discipline is finally paying off.",
-			neutral = "Your competitive instinct kicks in immediately.",
+			neutral = "You straighten up. Whatever this is, you're ready.",
 		},
 		{
 			name = "creative",
 			flags = { "artistic_prodigy", "creative_talent", "artistic_focus", "artsy_group", "musical_talent", "music_talent", "artistic_interest", "arts_track" },
-			negative = "You'll probably turn this into art later.",
-			positive = "Your creative eye sees the beauty in this moment.",
-			neutral = "Everything is material. Your brain is already composing.",
+			negative = "You feel it all. Deeply. That's just how you're wired.",
+			positive = "Something about this moment feels like it belongs in a story.",
+			neutral = "You notice the details other people miss. Always have.",
 		},
 		{
 			name = "hustler",
 			flags = { "entrepreneurial", "business_minded_kid", "natural_salesperson", "money_motivated", "ambitious", "driven_by_hardship", "natural_leader", "hustle_mindset" },
-			negative = "Already calculating how to turn this around.",
+			negative = "Already figuring out how to turn this around.",
 			positive = "Your hustle mentality got you here. Keep going.",
-			neutral = "You see the angle before anyone else does.",
+			neutral = "You're already three steps ahead in your mind.",
 		},
 		{
 			name = "class_clown",
@@ -21056,8 +21056,8 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 		{
 			name = "bookworm",
 			flags = { "bookworm", "academic_focus", "gifted_reader", "studious", "loves_reading", "nerd_group", "academic_path" },
-			negative = "Your well-read mind remembers something relevant from a book.",
-			positive = "All those late nights studying were worth it.",
+			negative = "You've read about moments like this. Doesn't make it easier.",
+			positive = "You quietly savor the moment. You've earned this.",
 			neutral = "You think about this the way you think about everything -- thoroughly.",
 		},
 		{
@@ -21077,9 +21077,9 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 		{
 			name = "rebel",
 			flags = { "rebellious", "rebel_group", "sneaks_out", "flexible_morals", "bends_truth", "independent_thinker" },
-			negative = "Rules exist to be broken. You'll find your own way through this.",
+			negative = "You'll handle this your own way. You always do.",
 			positive = "You did it your way. Like always.",
-			neutral = "The conventional path never interested you anyway.",
+			neutral = "You've never done things the way people expected.",
 		},
 		{
 			name = "caretaker",
@@ -21100,7 +21100,7 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 			flags = { "knows_poverty", "childhood_poverty", "young_hustler", "responsible_early", "driven_by_hardship", "aggressive_saver" },
 			negative = "You've been through worse. Cereal for dinner. Lights off. This is nothing.",
 			positive = "The kid who ate cereal in the dark would never believe this.",
-			neutral = "Money still makes you pay attention. Old survival instinct.",
+			neutral = "You learned early that nothing in life comes free.",
 		},
 		{
 			name = "romantic",
@@ -21115,9 +21115,9 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 		{
 			name = "street_smart",
 			flags = { "criminal", "in_mob", "street_hustler", "flexible_morals", "stole_from_wallet", "manipulative_streak", "strategic_thinker" },
-			negative = "You've seen enough to know when something smells wrong.",
-			positive = "The game plays itself when you know the rules.",
-			neutral = "You clock the room. Exits, angles, leverage. Habit.",
+			negative = "You've seen enough to know when something's off.",
+			positive = "You always land on your feet. Always have.",
+			neutral = "You read the situation instantly. Instinct.",
 		},
 	}
 
