@@ -3128,11 +3128,14 @@ function LifeBackend:validateFameState(state)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════
-	-- Fame flags without FameState
-	-- ═══════════════════════════════════════════════════════════════════════
+	-- Fame flags without FameState - restore FameState instead of clearing flag
 	if flags.fame_career and not state.FameState then
-		-- Don't warn, just fix silently
-		flags.fame_career = nil
+		state.FameState = {
+			fame = state.Fame or 0,
+			careerPath = "aspiring",
+			socialFollowers = 100,
+			totalVideos = 0,
+		}
 		fixes = fixes + 1
 	end
 
@@ -9407,30 +9410,26 @@ local ActivityCatalog = {
 		oneTime = true,
 	},
 	community_college = {
-		stats = { Smarts = 8, Happiness = 5 },
-		feed = "enrolled in community college!",
+		stats = {},
+		feed = "reviewing enrollment options...",
 		cost = 0,
 		requiresAge = 18,
 		requiresFlag = "has_ged_or_diploma",
 		blockedByFlag = "in_college",
-		setFlags = { in_college = true, community_college = true },
 		isEnrollmentPopup = true,
 		enrollmentProgram = "community",
 		skipCompletionTracking = true,
-		oneTime = true,
 	},
 	university = {
-		stats = { Smarts = 10, Happiness = 6 },
-		feed = "enrolled in university! 4-year degree program!",
+		stats = {},
+		feed = "reviewing enrollment options...",
 		cost = 0,
 		requiresAge = 18,
 		requiresFlag = "has_ged_or_diploma",
 		blockedByFlag = "in_university",
-		setFlags = { in_university = true, in_college = true },
 		isEnrollmentPopup = true,
 		enrollmentProgram = "bachelor",
 		skipCompletionTracking = true,
-		oneTime = true,
 	},
 	trade_school = {
 		stats = { Smarts = 6, Happiness = 5 },
@@ -12257,7 +12256,7 @@ local StoryPaths = {
 		description = "Become a world-famous icon.",
 		color = C and C.Amber or Color3.fromRGB(245, 158, 11),
 		minAge = 14,
-		requirements = { looks = 50 },
+		requirements = { looks = 30 },
 		stages = { "aspiring", "influencer", "rising_star", "celebrity", "icon" },
 	},
 	-- CRITICAL FIX: Stages MUST match StoryPathStageThresholds!
@@ -26178,6 +26177,27 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		self:addMoney(state, -actualCost)
 	end
 
+	if activity.isEnrollmentPopup then
+		local programId = activity.enrollmentProgram or "bachelor"
+		local enrollOptions = self:getEnrollmentOptions(player, programId)
+		if not enrollOptions or not enrollOptions.success then
+			return enrollOptions or { success = false, message = "Unable to enroll right now." }
+		end
+
+		self.remotes.ShowEnrollmentPopup:FireClient(player, enrollOptions)
+
+		return {
+			success = true,
+			message = "Choose your major and how you'll pay...",
+			showEnrollmentPopup = true,
+			enrollmentOptions = enrollOptions,
+			feedText = "📋 Reviewing enrollment options...",
+			showResult = true,
+			wasSuccess = true,
+			suppressFeedUpdate = true,
+		}
+	end
+
 	local deltas = shallowCopy(activity.stats or {})
 	-- Only apply bonus multiplier for non-choice activities (choice already has specific values)
 	if bonus and not choiceId then
@@ -26244,26 +26264,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	local resultMessage = ""
 	local gotCaught = false
 
-	if activity.isEnrollmentPopup then
-		local programId = activity.enrollmentProgram or "bachelor"
-		local enrollOptions = self:getEnrollmentOptions(player, programId)
-		if not enrollOptions or not enrollOptions.success then
-			return enrollOptions or { success = false, message = "Unable to enroll right now." }
-		end
-
-		self.remotes.ShowEnrollmentPopup:FireClient(player, enrollOptions)
-
-		return {
-			success = true,
-			message = "Choose your major and how you'll pay...",
-			showEnrollmentPopup = true,
-			enrollmentOptions = enrollOptions,
-			feedText = "📋 Reviewing enrollment options...",
-			showResult = true,
-			wasSuccess = true,
-			suppressFeedUpdate = true,
-		}
-	elseif isEducationActivity then
+	if isEducationActivity then
 		local enrollResult = self:enrollEducation(player, activity.educationProgram, { skipPush = true })
 		if not enrollResult or not enrollResult.success then
 			return enrollResult or { success = false, message = "Unable to enroll right now." }
