@@ -20501,6 +20501,9 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 	if state.CurrentJob then
 		result = result:gsub("{{JOB_NAME}}", state.CurrentJob.name or "your job")
 		result = result:gsub("{{COMPANY}}", state.CurrentJob.company or "your employer")
+	else
+		result = result:gsub("{{JOB_NAME}}", "your old job")
+		result = result:gsub("{{COMPANY}}", "your last employer")
 	end
 
 	-- Mother/Father name replacement
@@ -20651,16 +20654,19 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 				end
 				local relRole = type(rel.role) == "string" and rel.role:lower() or ""
 				local relType = type(rel.type) == "string" and rel.type:lower() or ""
-				local isSibling = relRole == "brother" or relRole == "sister" or relRole == "sibling" or relType == "sibling"
+				-- CRITICAL FIX: Use :find() not == for role matching!
+				-- Baby siblings have role "Baby Brother"/"Baby Sister" which becomes
+				-- "baby brother"/"baby sister" after :lower(). Exact == "brother" fails.
+				local isBrother = relRole:find("brother") ~= nil
+				local isSister = relRole:find("sister") ~= nil
+				local isSibling = isBrother or isSister or relRole == "sibling" or relType == "sibling" or relType == "family"
 				if not isSibling then return end
-				-- Track the first sibling of any gender
 				if not resolvedSiblingName then
 					resolvedSiblingName = rel.name
 				end
-				-- Track gender-specific siblings
-				if relRole == "brother" and not resolvedBrotherName then
+				if isBrother and not resolvedBrotherName then
 					resolvedBrotherName = rel.name
-				elseif relRole == "sister" and not resolvedSisterName then
+				elseif isSister and not resolvedSisterName then
 					resolvedSisterName = rel.name
 				end
 			end
@@ -21046,109 +21052,112 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 			name = "brave",
 			flags = { "brave_kid", "stood_up_for_someone", "consistent_courage", "never_backs_down", "tough_kid", "brave", "daredevil" },
 			negative = "But you've faced worse. You always do.",
+			negative_variants = { "But you've faced worse. You always do.", "You square your shoulders. You've survived harder.", "Tough? Sure. But you don't scare easy." },
 			positive = "You stand a little taller. This feels right.",
+			positive_variants = { "You stand a little taller. This feels right.", "You let yourself feel proud for once.", "This is what happens when you don't give up." },
 			neutral = "You've never been the type to back down from anything.",
+			neutral_variants = { "You've never been the type to back down from anything.", "You face it head-on. Same as always.", "Whatever happens, you'll deal with it." },
 		},
 		{
 			name = "tech_nerd",
 			flags = { "passionate_coder", "tech_talent", "natural_tinkerer", "coding_interest", "future_developer", "stem_track", "tech_savvy", "coder" },
 			negative = "You take a breath and start thinking through your options.",
+			negative_variants = { "You take a breath and start thinking through your options.", "You go quiet. Processing.", "Your mind is already sorting through this." },
 			positive = "You allow yourself a moment to appreciate this.",
+			positive_variants = { "You allow yourself a moment to appreciate this.", "Satisfying. Things worked out exactly right.", "You nod to yourself. This is good." },
 			neutral = "You take it in quietly. Process it on your own time.",
+			neutral_variants = { "You take it in quietly. Process it on your own time.", "You file this away. Something to think about later.", "Interesting. You'll think about this one." },
 		},
 		{
 			name = "athlete",
 			flags = { "natural_athlete", "athletic_talent", "varsity_athlete", "on_sports_team", "competitive_spirit", "sporty", "dedicated_athlete", "passionate_athlete" },
-			negative = "You dig deep. You've pushed through worse than this.",
-			positive = "You feel strong. Like you can take on anything right now.",
-			neutral = "You straighten up. Whatever this is, you're ready.",
+			negative_variants = { "You dig deep. You've pushed through worse than this.", "You grit your teeth. This isn't how it ends.", "Pain is temporary. You know that better than anyone." },
+			positive_variants = { "You feel strong. Like you can take on anything right now.", "You let yourself enjoy it. Hard work pays off.", "A win is a win. You take it." },
+			neutral_variants = { "You straighten up. Whatever this is, you're ready.", "Deep breath. Stay focused. Just like game day.", "You're on your feet and ready. Always are." },
 		},
 		{
 			name = "creative",
 			flags = { "artistic_prodigy", "creative_talent", "artistic_focus", "artsy_group", "musical_talent", "music_talent", "artistic_interest", "arts_track" },
-			negative = "You feel it all. Deeply. That's just how you're wired.",
-			positive = "Something about this moment feels like it belongs in a story.",
-			neutral = "You notice the details other people miss. Always have.",
+			negative_variants = { "You feel it all. Deeply. That's just how you're wired.", "This stings. But at least you feel something real.", "The world goes a little quieter for a moment." },
+			positive_variants = { "Something about this moment feels like it belongs in a story.", "Beautiful. You want to hold onto this feeling.", "You soak it in. Moments like this matter." },
+			neutral_variants = { "You notice the details other people miss. Always have.", "You sit with it for a second. Just absorbing.", "Your mind wanders. What if..." },
 		},
 		{
 			name = "hustler",
 			flags = { "entrepreneurial", "business_minded_kid", "natural_salesperson", "money_motivated", "ambitious", "driven_by_hardship", "natural_leader", "hustle_mindset" },
-			negative = "Already figuring out how to turn this around.",
-			positive = "Good things come to those who grind. This proves it.",
-			neutral = "You're already three steps ahead in your mind.",
+			negative_variants = { "Already figuring out how to turn this around.", "Setback? Nah. Setup for a comeback.", "You've been knocked down before. Always got back up." },
+			positive_variants = { "This is what happens when you don't quit.", "Keep moving. Keep building. Always.", "You nod. One more step in the right direction." },
+			neutral_variants = { "You're already three steps ahead in your mind.", "Everything's an opportunity if you look hard enough.", "Your brain never stops. Always planning." },
 		},
 		{
 			name = "class_clown",
 			flags = { "class_clown", "funny_kid", "wild_child", "risk_taker", "social_sharer" },
-			negative = "You crack a joke to cut the tension. Defense mechanism? Maybe.",
-			positive = "You celebrate in the most extra way possible. Classic you.",
-			neutral = "You can't help but find the humor in the situation.",
+			negative_variants = { "You crack a joke to cut the tension. Defense mechanism? Maybe.", "Laugh now, deal with it later. Classic move.", "If you don't laugh, you'll cry. So you laugh." },
+			positive_variants = { "You celebrate in the most extra way possible. Classic you.", "You immediately do a little victory dance. No shame.", "This calls for celebration. You know just how." },
+			neutral_variants = { "You can't help but find the humor in the situation.", "A smirk crosses your face. Life is weird.", "You think of something funny to say. Obviously." },
 		},
 		{
 			name = "bookworm",
 			flags = { "bookworm", "academic_focus", "gifted_reader", "studious", "loves_reading", "nerd_group", "academic_path" },
-			negative = "You've read about moments like this. Doesn't make it easier.",
-			positive = "You quietly savor the moment. You've earned this.",
-			neutral = "You think about this the way you think about everything -- thoroughly.",
+			negative_variants = { "You've read about moments like this. Doesn't make it easier.", "You wish life had footnotes explaining what to do.", "Knowledge doesn't always equal answers." },
+			positive_variants = { "You quietly savor the moment. You've earned this.", "This is the kind of moment you'll remember.", "Satisfying. Like finishing a really good book." },
+			neutral_variants = { "You think about this the way you think about everything -- thoroughly.", "You consider it carefully. Weigh both sides.", "You make a mental note. Something to reflect on." },
 		},
 		{
 			name = "loner",
 			flags = { "emotionally_withdrawn", "independent_early", "introvert_path", "independent_thinker", "keeps_secrets", "too_cool_for_games" },
-			negative = "You process this alone. Always have.",
-			positive = "You allow yourself a small, private smile. Nobody needs to see it.",
-			neutral = "You observe, file it away, and move on. The usual.",
+			negative_variants = { "You process this alone. Always have.", "You pull back. You need space to think.", "You keep it to yourself. Nobody needs to know." },
+			positive_variants = { "You allow yourself a small, private smile. Nobody needs to see it.", "Good. You keep the feeling to yourself.", "A quiet moment of satisfaction. Just for you." },
+			neutral_variants = { "You observe, file it away, and move on. The usual.", "You watch. You listen. You say nothing.", "You keep your reaction to yourself." },
 		},
 		{
 			name = "social_butterfly",
 			flags = { "social_butterfly", "social_focus", "social_path", "adaptable", "popular_kid", "found_clique" },
-			negative = "Your phone buzzes with concerned texts. People care about you.",
-			positive = "Your group chat is about to explode when you share this news.",
-			neutral = "You immediately think of three people to tell about this.",
+			negative_variants = { "Your phone buzzes with concerned texts. People care about you.", "You reach out to someone. You don't like being alone with this.", "Time to call your people. You need to talk this out." },
+			positive_variants = { "Your group chat is about to explode when you share this news.", "You can't wait to tell everyone about this.", "This is going on social media immediately." },
+			neutral_variants = { "You immediately think of three people to tell about this.", "You wonder what your friends would think.", "Your first instinct is to share. Always is." },
 		},
 		{
 			name = "rebel",
 			flags = { "rebellious", "rebel_group", "sneaks_out", "flexible_morals", "bends_truth", "independent_thinker" },
-			negative = "You'll handle this your own way. You always do.",
-			positive = "You did it your way. Like always.",
-			neutral = "You've never done things the way people expected.",
+			negative_variants = { "You'll handle this your own way. You always do.", "Screw the playbook. You'll figure it out.", "Nobody tells you how to deal with this." },
+			positive_variants = { "You did it your way. Like always.", "They said you couldn't. Look at you now.", "Rules are for people who can't think for themselves." },
+			neutral_variants = { "You've never done things the way people expected.", "Normal was never your style anyway.", "You shrug. Whatever happens, happens." },
 		},
 		{
 			name = "caretaker",
 			flags = { "emotionally_mature", "generous_kid", "kind_person", "volunteer", "loyal_friend", "values_loyalty", "strong_morals", "honest_kid" },
-			negative = "Your first thought is how this affects the people you care about.",
-			positive = "Moments like this remind you why being good matters.",
-			neutral = "You check in on the people around you first. Always do.",
+			negative_variants = { "Your first thought is how this affects the people you care about.", "You worry about the people around you. Can't help it.", "Your heart aches for everyone involved." },
+			positive_variants = { "Moments like this remind you why being good matters.", "You feel grateful. For all of it.", "The world could use more of this." },
+			neutral_variants = { "You check in on the people around you first. Always do.", "You hope everyone's okay. That's just who you are.", "Your instinct is to help. Always has been." },
 		},
 		{
 			name = "anxious",
 			flags = { "anxiety_early", "performance_anxiety", "fears_change", "avoids_conflict", "seeks_approval", "cautious_personality", "plays_it_safe" },
-			negative = "Your stomach drops. That familiar knot tightens.",
-			positive = "You exhale. You were so worried this wouldn't work out.",
-			neutral = "You overthink it for a moment. Then catch yourself.",
+			negative_variants = { "Your stomach drops. That familiar knot tightens.", "Your mind immediately goes to the worst case.", "You feel the anxiety creeping in. Deep breaths." },
+			positive_variants = { "You exhale. You were so worried this wouldn't work out.", "Wait, really? Something actually went right?", "You almost don't trust it. But it's real." },
+			neutral_variants = { "You overthink it for a moment. Then catch yourself.", "Your brain starts spiraling, but you pull it back.", "You wonder if you should be worried. Probably not." },
 		},
 		{
 			name = "scrappy",
 			flags = { "knows_poverty", "childhood_poverty", "young_hustler", "responsible_early", "driven_by_hardship", "aggressive_saver" },
-			negative = "You've been through worse. Cereal for dinner. Lights off. This is nothing.",
-			positive = "The kid who ate cereal in the dark would never believe this.",
-			neutral = "You learned early that nothing in life comes free.",
+			negative_variants = { "You've been through worse. Cereal for dinner. Lights off. This is nothing.", "You grew up hard. This doesn't scare you.", "Nothing new. You've survived on less." },
+			positive_variants = { "The kid who ate cereal in the dark would never believe this.", "Look how far you've come. From nothing to this.", "You never forget where you started." },
+			neutral_variants = { "You learned early that nothing in life comes free.", "You stay careful. Old habits from growing up rough.", "You appreciate what you have. You know what it's like to have nothing." },
 		},
 		{
 			name = "romantic",
-			-- CRITICAL FIX: Removed "has_partner" -- that's a SYSTEM flag set automatically
-			-- when ANY player enters a relationship. Nearly every adult has it.
-			-- Personality archetypes must ONLY use flags set by PLAYER CHOICES.
 			flags = { "romantically_active", "sentimental", "emotionally_expressive", "deep_friendship", "vulnerable_with_friends", "romantic_focus" },
-			negative = "You wish someone was here to just hold your hand right now.",
-			positive = "Your heart is so full it might burst.",
-			neutral = "You feel things deeply. Always have.",
+			negative_variants = { "You wish someone was here to just hold your hand right now.", "Your heart aches. You feel everything so intensely.", "Times like this, you just want to be held." },
+			positive_variants = { "Your heart is so full it might burst.", "You want to share this feeling with someone special.", "Moments like this are what life is about." },
+			neutral_variants = { "You feel things deeply. Always have.", "Your heart stirs. You're not sure why.", "Everything hits you a little harder than most people." },
 		},
 		{
 			name = "street_smart",
 			flags = { "criminal", "in_mob", "street_hustler", "flexible_morals", "stole_from_wallet", "manipulative_streak", "strategic_thinker" },
-			negative = "You've seen enough to know when something's off.",
-			positive = "You always land on your feet. Always have.",
-			neutral = "You read the situation instantly. Instinct.",
+			negative_variants = { "You've seen enough to know when something's off.", "Your guard goes up. Trust nobody.", "Something about this doesn't sit right." },
+			positive_variants = { "You always land on your feet. Always have.", "Good. You keep your wins close.", "You take what life gives you. No questions." },
+			neutral_variants = { "You read the situation instantly. Instinct.", "You stay sharp. Eyes open. Always.", "You trust your gut. It hasn't failed you yet." },
 		},
 	}
 
@@ -21214,15 +21223,29 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	end
 
 	-- Pick the flavor sentence for this archetype + context
-	local flavorText = bestArchetype[context]
+	-- CRITICAL FIX: Use an ARRAY of variants per context to avoid repetition!
+	-- With only 1 text per context, every event for 70 years shows the same sentence.
+	-- Now each context has 3 variants, randomly picked, so it feels fresh.
+	local contextKey = context .. "_variants"
+	local variants = bestArchetype[contextKey]
+	local flavorText
+	if variants and type(variants) == "table" and #variants > 0 then
+		flavorText = variants[RANDOM:NextInteger(1, #variants)]
+	else
+		flavorText = bestArchetype[context]
+	end
 	if not flavorText or flavorText == "" then
 		flavorText = bestArchetype.neutral
 	end
 	if not flavorText then return processedText end
 
-	-- Append with a natural separator
-	-- Single newline for visual separation without a big paragraph gap.
-	-- "\n\n" created too much whitespace on mobile, making it look disconnected.
+	-- Trim trailing whitespace/newlines before appending flavor text.
+	-- Multiline [[...]] strings can have trailing \n which breaks the separator.
+	processedText = processedText:gsub("%s+$", "")
+
+	-- Trim trailing whitespace/newlines (multiline [[...]] strings can end with \n)
+	processedText = processedText:gsub("%s+$", "")
+
 	local lastChar = processedText:sub(-1)
 	local separator = (lastChar == "." or lastChar == "!" or lastChar == "?" or lastChar == '"') and "\n" or ". "
 
