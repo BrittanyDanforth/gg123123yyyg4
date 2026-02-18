@@ -323,6 +323,14 @@ local function applyFameEffect(state, fameEffect)
 	local fameChange = type(fameEffect) == "number" and fameEffect or (fameEffect.fame or 0)
 	state.Fame = math.clamp((state.Fame or 0) + fameChange, 0, 100)
 	
+	-- Also update celebrity_progress for path progression (icon stage needs 120)
+	if fameChange > 0 then
+		state.Flags = state.Flags or {}
+		if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + fameChange)
+		end
+	end
+	
 	if type(fameEffect) == "table" then
 		if fameEffect.followers then
 			fameState.followers = (fameState.followers or 0) + fameEffect.followers
@@ -517,6 +525,11 @@ local function applyChoiceEffects(state, choice, isSuccess)
 	-- Handle fameGain shorthand (common in celebrity events)
 	if choice.fameGain then
 		state.Fame = math.clamp((state.Fame or 0) + choice.fameGain, 0, 100)
+		-- Also update celebrity_progress for path progression (uncapped to 120 for icon stage)
+		state.Flags = state.Flags or {}
+		if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.fameGain)
+		end
 	end
 	if isSuccess == false and choice.failFameLoss then
 		state.Fame = math.clamp((state.Fame or 0) - choice.failFameLoss, 0, 100)

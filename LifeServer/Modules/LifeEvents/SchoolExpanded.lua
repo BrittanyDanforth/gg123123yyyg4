@@ -1872,7 +1872,14 @@ SchoolExpanded.events = {
 		id = "school_history_trivia",
 		title = "📜 History Pop Quiz!",
 		emoji = "📜",
-		text = "Your history teacher decides to do something fun - a trivia competition! Teams of 2, winner gets extra credit.\n\nThe final question is directed at YOUR team:\n\n'In what year did the Declaration of Independence get signed?'",
+		text = function(state)
+			local age = state.Age or 12
+			if age <= 12 then
+				return "Your teacher splits the class into teams for a fun history game!\n\nYour team gets the final question:\n\n'Which ocean did Christopher Columbus sail across to reach the Americas?'\n\n💡 Hint: It's the one between Europe and America!"
+			else
+				return "Your history teacher decides to do something fun - a trivia competition! Teams of 2, winner gets extra credit.\n\nThe final question is directed at YOUR team:\n\n'The Declaration of Independence was signed on July 4th of what year?'\n\n💡 Hint: Think 17-something... it was in the 1700s!"
+			end
+		end,
 		question = "What's your answer?",
 		minAge = 10, maxAge = 17,
 		baseChance = 0.35,
@@ -1880,19 +1887,36 @@ SchoolExpanded.events = {
 		category = "school",
 		tags = { "school", "interactive", "history", "challenge" },
 		blockedByFlags = { in_prison = true, dropped_out = true },
-		choices = {
-			{ index = 1, text = "1776! 🇺🇸", effects = { Smarts = 8, Happiness = 12 },
-				setFlags = { history_buff = true, good_at_trivia = true },
-				feedText = "📜 CORRECT! July 4th, 1776! Your team wins! Extra credit AND bragging rights! The teacher high-fives you!" },
-			{ index = 2, text = "1789?", effects = { Smarts = 3, Happiness = -3 },
-				feedText = "📜 That's when the Constitution was ratified, not the Declaration! Close era though. Runner-up!" },
-			{ index = 3, text = "1492?", effects = { Smarts = -2, Happiness = -5 },
-				setFlags = { needs_to_study = true },
-				feedText = "📜 That's when Columbus sailed! Way off. Your teammate gives you a LOOK. Maybe study the textbook tonight?" },
-			{ index = 4, text = "Whisper to teammate: 'Do you know?'", effects = { Smarts = 4, Happiness = 5 },
-				setFlags = { team_player = true },
-				feedText = "📜 Your teammate whispers back '1776!' and you shout it out. CORRECT! Teamwork makes the dream work!" },
-		},
+		choices = function(state)
+			local age = state.Age or 12
+			if age <= 12 then
+				return {
+					{ text = "The Atlantic Ocean! 🌊", effects = { Smarts = 8, Happiness = 12 },
+						setFlags = { history_buff = true, good_at_trivia = true },
+						feedText = "📜 CORRECT! The Atlantic Ocean! Your team wins extra credit! High-fives all around! ⭐" },
+					{ text = "The Pacific Ocean?", effects = { Smarts = 4, Happiness = 3 },
+						feedText = "📜 Not quite - the Pacific is on the OTHER side! But good try, your team got runner-up!" },
+					{ text = "The Indian Ocean?", effects = { Smarts = 3, Happiness = 2 },
+						feedText = "📜 Nope, that's near India and Africa! The answer was the Atlantic. Now you'll remember!" },
+					{ text = "Ask your teammate for help!", effects = { Smarts = 5, Happiness = 8 },
+						setFlags = { team_player = true },
+						feedText = "📜 Your teammate whispers 'Atlantic!' and you shout it out. CORRECT! Teamwork for the win!" },
+				}
+			else
+				return {
+					{ text = "1776! 🇺🇸", effects = { Smarts = 8, Happiness = 12 },
+						setFlags = { history_buff = true, good_at_trivia = true },
+						feedText = "📜 CORRECT! July 4th, 1776! Your team wins! Extra credit AND bragging rights! The teacher high-fives you!" },
+					{ text = "1789?", effects = { Smarts = 4, Happiness = 2 },
+						feedText = "📜 Close! That's when the Constitution was ratified, not the Declaration! But the teacher gives you partial credit for knowing the era." },
+					{ text = "1812?", effects = { Smarts = 3, Happiness = 1 },
+						feedText = "📜 That's the War of 1812! The Declaration was earlier - 1776. But hey, at least you knew it was the 1800s... wait, 1700s. You'll get it next time!" },
+					{ text = "Whisper to teammate: 'Do you know?'", effects = { Smarts = 5, Happiness = 8 },
+						setFlags = { team_player = true },
+						feedText = "📜 Your teammate whispers back '1776!' and you shout it out. CORRECT! Teamwork makes the dream work!" },
+				}
+			end
+		end,
 	},
 	{
 		id = "school_science_quiz",

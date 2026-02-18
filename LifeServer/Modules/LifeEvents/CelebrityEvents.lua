@@ -4831,11 +4831,13 @@ local ExclusivePremiumCelebrityEvents = {
 				fameGain = 20,
 				feedText = "You struck while the iron was hot! Brand deals pouring in!",
 				onResolve = function(state)
-					-- CRITICAL FIX: Ensure numbers for math.min
 					local currentFame = tonumber(state.Fame) or 0
 					state.Fame = math.min(100, currentFame + 20)
 					state.Flags = state.Flags or {}
 					state.Flags.viral_celebrity = true
+					if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+						state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 20)
+					end
 					if state.AddFeed then
 						state:AddFeed("🔥 VIRAL! Your follower count exploded overnight! You're trending everywhere!")
 					end
@@ -4908,15 +4910,17 @@ local ExclusivePremiumCelebrityEvents = {
 				feedText = "You made headlines! Everyone is talking!",
 				onResolve = function(state)
 					local roll = math.random()
+					state.Flags = state.Flags or {}
 					if roll < 0.5 then
-						-- CRITICAL FIX: Ensure numbers for math.min
 						local currentFame = tonumber(state.Fame) or 0
 						state.Fame = math.min(100, currentFame + 20)
+						if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+							state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 20)
+						end
 						if state.AddFeed then
 							state:AddFeed("🎤 Your statement resonated! You're being called a voice of a generation!")
 						end
 					else
-						state.Flags = state.Flags or {}
 						state.Flags.controversial_statement = true
 						if state.AddFeed then
 							state:AddFeed("🎤 Polarizing! Half love you, half hate you. Engagement through the roof!")
@@ -4949,7 +4953,12 @@ local ExclusivePremiumCelebrityEvents = {
 		isCelebrityOnly = true,
 		conditions = { 
 			requiresFlags = { celebrity_career_chosen = true },
-			custom = function(state) return (state.Fame or 0) >= 40 end
+			custom = function(state)
+				local flags = state.Flags or {}
+				local progress = flags.celebrity_progress or state.Fame or 0
+				local stage = flags.celebrity_stage or 1
+				return progress >= 80 and stage >= 4
+			end
 		},
 		choices = {
 			{
@@ -4967,12 +4976,14 @@ local ExclusivePremiumCelebrityEvents = {
 					local roll = math.random()
 					if roll < 0.4 then
 						state.Money = (state.Money or 0) + 15000000
-						-- CRITICAL FIX: Ensure numbers for math.min
 						local currentFame = tonumber(state.Fame) or 0
 						state.Fame = math.min(100, currentFame + 15)
 						state.Flags = state.Flags or {}
 						state.Flags.brand_ambassador = true
 						state.Flags.mega_deal = true
+						if state.Flags.fame_career or state.Flags.celebrity_career_chosen then
+							state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 15)
+						end
 						if state.AddFeed then
 							state:AddFeed("💎 LEGENDARY NEGOTIATION! $15 MILLION! You're an icon!")
 						end
@@ -5008,7 +5019,11 @@ local ExclusivePremiumCelebrityEvents = {
 		isCelebrityOnly = true,
 		conditions = { 
 			requiresFlags = { celebrity_career_chosen = true },
-			custom = function(state) return (state.Fame or 0) >= 50 end
+			custom = function(state)
+				local flags = state.Flags or {}
+				local progress = flags.celebrity_progress or state.Fame or 0
+				return progress >= 50 and (flags.celebrity_stage or 1) >= 3
+			end
 		},
 		choices = {
 			{
@@ -5226,11 +5241,12 @@ local ExclusivePremiumCelebrityEvents = {
 		},
 		choices = {
 			{
-				text = "Go all out! Party like a celebrity! 🎉",
+				text = "Go all out! Party like a celebrity! 🎉 ($25K)",
 				effects = { Happiness = 30, Health = -5, Money = -25000 },
 				fameGain = 15,
 				setFlags = { party_celebrity = true },
 				feedText = "BEST NIGHT EVER! The photos are EVERYWHERE!",
+				eligibility = function(state) return (state.Money or 0) >= 25000, "💸 Need $25K for the party" end,
 			},
 			{
 				text = "Network strategically 🤝",
