@@ -2205,7 +2205,7 @@ function GamepassSystem:canProgressFameCareer(lifeState)
 	local careerPath = fameState.careerPath
 	local currentStage = fameState.currentStage
 	
-	if not careerPath then
+	if not careerPath or type(careerPath) ~= "string" then
 		return false, "No career path selected"
 	end
 	

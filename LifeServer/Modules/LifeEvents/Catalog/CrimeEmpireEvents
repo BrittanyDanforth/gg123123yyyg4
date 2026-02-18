@@ -43,7 +43,7 @@ local function isBlockedByPremiumPath(state)
 		end
 	end
 	if flags.fame_career and not flags.crime_famous then
-		if state.FameState and state.FameState.careerPath then
+		if state.FameState and type(state.FameState.careerPath) == "string" then
 			local careerPath = state.FameState.careerPath:lower()
 			if not (careerPath:find("crime") or careerPath:find("mob")) then
 				return true

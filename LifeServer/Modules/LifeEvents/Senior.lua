@@ -50,7 +50,7 @@ Senior.events = {
         minAge = 60, maxAge = 70,
         oneTime = true,
         requiresFlags = { employed = true },
-        blockedByFlags = { retired = true, in_prison = true },
+        blockedByFlags = { retired = true, in_prison = true, fame_career = true, in_mob = true, is_royalty = true },
         
         stage = STAGE,
         ageBand = "senior_early",

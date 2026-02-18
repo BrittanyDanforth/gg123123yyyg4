@@ -16,17 +16,19 @@ local DATA_STORE_NAME = "BitLifePlayerData_v1"
 local playerDataStore = nil
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- GLOBAL LEADERBOARD SYSTEM
--- User complaint: "leaderboard inside progressscreen dosent work... its not a LOCAL LEADERBOARD 
--- ITS FOR EVERYBODY WHO PLAYS GAME ETC BRUH THE RICHEST SOME1 GOT BRUH?? AND OLDEST"
--- Uses OrderedDataStore to track global records across ALL players!
+-- GLOBAL LEADERBOARD SYSTEM v2 - COMPLETE OVERHAUL
+-- FIXES: Stale data, only-on-death updates, duplicate entries, month-old entries
+-- NOW: Updates LIVE on every age-up, uses UserId as key (one entry per player),
+--      fresh DataStore names to clear all stale v1 data.
 -- ═══════════════════════════════════════════════════════════════════════════════
-local LEADERBOARD_RICHEST = "BitLife_Leaderboard_Richest_v1"
-local LEADERBOARD_OLDEST = "BitLife_Leaderboard_Oldest_v1"
+local LEADERBOARD_RICHEST = "BitLife_Richest_v2"
+local LEADERBOARD_OLDEST = "BitLife_Oldest_v2"
 local richestLeaderboard = nil
 local oldestLeaderboard = nil
 
--- Initialize OrderedDataStores for global leaderboards
+local LEADERBOARD_UPDATE_INTERVAL = 30
+local lastLeaderboardWriteTime = {}
+
 local function initLeaderboards()
 	if not richestLeaderboard then
 		local success1, store1 = pcall(function()
@@ -34,7 +36,7 @@ local function initLeaderboards()
 		end)
 		if success1 then
 			richestLeaderboard = store1
-			print("[LifeBackend] Richest leaderboard initialized")
+			print("[LifeBackend] Richest leaderboard initialized (v2)")
 		else
 			warn("[LifeBackend] Failed to init richest leaderboard:", store1)
 		end
@@ -46,7 +48,7 @@ local function initLeaderboards()
 		end)
 		if success2 then
 			oldestLeaderboard = store2
-			print("[LifeBackend] Oldest leaderboard initialized")
+			print("[LifeBackend] Oldest leaderboard initialized (v2)")
 		else
 			warn("[LifeBackend] Failed to init oldest leaderboard:", store2)
 		end
@@ -62,36 +64,34 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 local playerNameCache = {}
 
--- Get player name with caching
 local function getCachedPlayerName(userId)
 	if not userId then return "Unknown" end
 	
-	-- Check cache first
 	if playerNameCache[userId] then
 		return playerNameCache[userId]
 	end
 	
-	-- Check if player is currently online (fastest lookup)
 	local player = Players:GetPlayerByUserId(userId)
 	if player then
 		playerNameCache[userId] = player.Name
 		return player.Name
 	end
 	
-	-- Try GetNameFromUserIdAsync with pcall
-	local success, name = pcall(function()
-		return Players:GetNameFromUserIdAsync(userId)
+	-- Use a temporary placeholder and resolve async in background
+	-- This prevents GetNameFromUserIdAsync from blocking leaderboard fetches
+	local placeholder = "Player" .. tostring(userId):sub(-6)
+	playerNameCache[userId] = placeholder
+	
+	task.spawn(function()
+		local success, name = pcall(function()
+			return Players:GetNameFromUserIdAsync(userId)
+		end)
+		if success and name and name ~= "" then
+			playerNameCache[userId] = name
+		end
 	end)
 	
-	if success and name and name ~= "" then
-		playerNameCache[userId] = name
-		return name
-	end
-	
-	-- Fallback: Use a display name based on userId
-	local fallbackName = "Player_" .. tostring(userId):sub(-4)
-	playerNameCache[userId] = fallbackName
-	return fallbackName
+	return placeholder
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -109,82 +109,78 @@ local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
 local lastLeaderboardFetch = 0
 local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
 
--- Invalidate cache when new data is written (called after successful SetAsync)
 local function invalidateLeaderboardCache(leaderboardType)
 	if leaderboardType == "richest" or leaderboardType == "both" then
 		leaderboardCache.richest.dirty = true
-		leaderboardCache.richest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated richest leaderboard cache")
+		leaderboardCache.richest.timestamp = 0
 	end
 	if leaderboardType == "oldest" or leaderboardType == "both" then
 		leaderboardCache.oldest.dirty = true
-		leaderboardCache.oldest.timestamp = 0 -- Force refresh on next fetch
-		print("[LifeBackend] 🔄 Invalidated oldest leaderboard cache")
+		leaderboardCache.oldest.timestamp = 0
 	end
 end
 
--- Update global leaderboard when a player's life ends
--- This is the ONLY place leaderboard writes happen (centralized, on death only)
-local function updateGlobalLeaderboards(player, lifeName, age, netWorth)
-	-- CRITICAL FIX #20: Nil safety check for player parameter!
-	-- BUG: If player is nil, accessing player.UserId would error and break the game
+-- Update global leaderboard for a player (LIVE - called on age-up AND death)
+-- Uses UserId as key so each player has exactly ONE entry (their current stats)
+-- Set forceWrite=true to bypass throttle (used on death for final score)
+local function updateGlobalLeaderboards(player, lifeName, age, netWorth, forceWrite)
 	if not player or not player.UserId then
-		warn("[LifeBackend] ❌ Cannot update leaderboards - player is nil or has no UserId!")
 		return
 	end
 	
 	local richest, oldest = initLeaderboards()
 	if not richest or not oldest then 
-		warn("[LifeBackend] ❌ Leaderboard stores not initialized!")
 		return 
 	end
 
-	-- Create unique key: UserId_timestamp to allow multiple entries per player
-	local timestamp = os.time()
-	local entryKey = tostring(player.UserId) .. "_" .. tostring(timestamp)
+	local now = os.time()
+	local userId = player.UserId
 	
-	-- CRITICAL: Cache player name NOW while they're online
-	-- This ensures future leaderboard fetches can display their name
-	if player and player.UserId and player.Name then
-		playerNameCache[player.UserId] = player.Name
+	if not forceWrite then
+		local lastWrite = lastLeaderboardWriteTime[userId] or 0
+		if (now - lastWrite) < LEADERBOARD_UPDATE_INTERVAL then
+			return
+		end
+	end
+	lastLeaderboardWriteTime[userId] = now
+
+	-- Key is just the UserId string - one entry per player, always their latest stats
+	local entryKey = tostring(userId)
+	
+	if player.Name then
+		playerNameCache[userId] = player.Name
 	end
 
-	print("[LifeBackend] 📊 Updating leaderboards for", player.Name, "- Age:", age, "Money:", netWorth)
-	
 	local wroteRichest = false
 	local wroteOldest = false
 
-	-- Update richest leaderboard (lowered threshold to $100 so more people appear)
-	if netWorth >= 100 then
+	-- OrderedDataStore only supports positive integers, and values up to 2^63
+	-- For net worth: clamp to prevent negatives, floor to integer
+	local safeNetWorth = math.max(0, math.floor(netWorth or 0))
+	
+	if safeNetWorth >= 100 then
 		local success1, err1 = pcall(function()
-			richest:SetAsync(entryKey, math.floor(netWorth))
+			richest:SetAsync(entryKey, safeNetWorth)
 		end)
 		if success1 then
-			print("[LifeBackend] ✅ Updated richest leaderboard:", player.Name, "$" .. netWorth)
 			wroteRichest = true
 		else
-			warn("[LifeBackend] ❌ Failed to update richest leaderboard:", err1)
+			warn("[LifeBackend] ❌ Richest leaderboard write failed:", err1)
 		end
-	else
-		print("[LifeBackend] ⏭️ Skipped richest (net worth < $100):", netWorth)
 	end
 
-	-- Update oldest leaderboard (lowered threshold to age 5 so more people appear)
-	if age >= 5 then
+	local safeAge = math.max(0, math.floor(age or 0))
+	if safeAge >= 5 then
 		local success2, err2 = pcall(function()
-			oldest:SetAsync(entryKey, age)
+			oldest:SetAsync(entryKey, safeAge)
 		end)
 		if success2 then
-			print("[LifeBackend] ✅ Updated oldest leaderboard:", player.Name, "age", age)
 			wroteOldest = true
 		else
-			warn("[LifeBackend] ❌ Failed to update oldest leaderboard:", err2)
+			warn("[LifeBackend] ❌ Oldest leaderboard write failed:", err2)
 		end
-	else
-		print("[LifeBackend] ⏭️ Skipped oldest (age < 5):", age)
 	end
 	
-	-- CRITICAL: Invalidate cache after successful writes so next fetch gets fresh data
 	if wroteRichest then
 		invalidateLeaderboardCache("richest")
 	end
@@ -209,16 +205,11 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		and #cache.data > 0
 	
 	if cacheValid then
-		print("[LifeBackend] 📊 Returning cached", leaderboardType, "leaderboard (" .. #cache.data .. " entries)")
 		return cache.data
 	end
 	
-	-- Cache is invalid (dirty, expired, or empty) - need to fetch
-	-- But respect global cooldown to prevent spam
 	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
-		-- Too soon to fetch again, return stale cache if available
 		if cache and #cache.data > 0 then
-			print("[LifeBackend] ⏳ Cooldown active, returning stale cache for", leaderboardType)
 			return cache.data
 		end
 		return {}
@@ -245,13 +236,10 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		end)
 
 		if dataSuccess and data and #data > 0 then
-			-- SUCCESS with actual data - update cache
-			print("[LifeBackend] 📊 Fetched", #data, "entries for", leaderboardType, "leaderboard from DataStore")
 			for rank, entry in ipairs(data) do
-				local keyParts = string.split(entry.key, "_")
-				local userId = tonumber(keyParts[1])
+				-- v2 keys are just the UserId string
+				local userId = tonumber(entry.key)
 				
-				-- Use cached name lookup (fast, won't spam API)
 				local playerName = getCachedPlayerName(userId)
 
 				table.insert(results, {
@@ -1760,7 +1748,7 @@ local function atomicJobTransition(state, newJob, source)
 		elseif jobId:find("streamer") then
 			state.FameState.careerPath = "streamer"
 		elseif jobId:find("influencer") then
-			state.FameState.careerPath = state.Flags.celebrity_current_stage or "aspiring"
+			state.FameState.careerPath = "influencer"
 		else
 			state.FameState.careerPath = "content_creator"
 		end
@@ -3081,17 +3069,43 @@ function LifeBackend:validateFameState(state)
 	if state.FameState then
 		local fameState = state.FameState
 
-		-- Fix boolean careerPath (was being set to `true` instead of a stage string)
-		if fameState.careerPath == true then
-			fameState.careerPath = flags.celebrity_current_stage or "aspiring"
+		-- Fix boolean/non-string careerPath (was being set to `true` instead of a stage string)
+		if fameState.careerPath and type(fameState.careerPath) ~= "string" then
+			local inferred = nil
+			if flags.is_actor or flags.acting_career then inferred = "actor"
+			elseif flags.is_musician or flags.music_career then inferred = "musician"
+			elseif flags.is_rapper or flags.rapper_career then inferred = "rapper"
+			elseif flags.is_streamer or flags.streaming_career then inferred = "streamer"
+			elseif flags.is_athlete or flags.sports_career then inferred = "athlete"
+			elseif flags.is_model or flags.modeling_career then inferred = "model"
+			elseif flags.is_influencer or flags.content_creator then inferred = "influencer"
+			end
+			if not inferred and state.CurrentJob then
+				local jid = (state.CurrentJob.id or ""):lower()
+				if jid:find("actor") or jid:find("acting") then inferred = "actor"
+				elseif jid:find("rapper") then inferred = "rapper"
+				elseif jid:find("musician") or jid:find("singer") then inferred = "musician"
+				elseif jid:find("streamer") then inferred = "streamer"
+				elseif jid:find("influencer") or jid:find("content") then inferred = "influencer"
+				elseif jid:find("athlete") or jid:find("sports") then inferred = "athlete"
+				end
+			end
+			fameState.careerPath = inferred or "content_creator"
 			fixes = fixes + 1
 		end
 
 		-- Must have career path to have subscribers/followers
 		if not fameState.careerPath then
 			if flags.fame_career then
-				-- Player has fame career flag but no careerPath - restore it
-				fameState.careerPath = flags.celebrity_current_stage or "aspiring"
+				local inferred = nil
+				if flags.is_actor or flags.acting_career then inferred = "actor"
+				elseif flags.is_musician or flags.music_career then inferred = "musician"
+				elseif flags.is_rapper or flags.rapper_career then inferred = "rapper"
+				elseif flags.is_streamer or flags.streaming_career then inferred = "streamer"
+				elseif flags.is_athlete or flags.sports_career then inferred = "athlete"
+				elseif flags.is_influencer or flags.content_creator then inferred = "influencer"
+				end
+				fameState.careerPath = inferred or "content_creator"
 				fixes = fixes + 1
 			elseif (fameState.subscribers or 0) > 0 or (fameState.followers or 0) > 0 then
 				-- Ghost fame state - clear silently (no warn spam)
@@ -3564,10 +3578,27 @@ function LifeBackend:reconcileEventChains(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.fame_career and not state.FameState then
 		-- FameState missing but flag exists - RESTORE FameState instead of clearing flag
-		-- The player chose this path; preserve their career by rebuilding state
+		-- Infer careerPath from flags (careerPath is the career TYPE, not the stage name)
+		local inferredPath = nil
+		if flags.is_actor or flags.acting_career then inferredPath = "actor"
+		elseif flags.is_musician or flags.music_career then inferredPath = "musician"
+		elseif flags.is_rapper or flags.rapper_career then inferredPath = "rapper"
+		elseif flags.is_streamer or flags.streaming_career then inferredPath = "streamer"
+		elseif flags.is_athlete or flags.sports_career then inferredPath = "athlete"
+		elseif flags.is_influencer or flags.content_creator then inferredPath = "influencer"
+		end
+		if not inferredPath and state.CurrentJob then
+			local jid = (state.CurrentJob.id or ""):lower()
+			if jid:find("actor") then inferredPath = "actor"
+			elseif jid:find("rapper") then inferredPath = "rapper"
+			elseif jid:find("musician") or jid:find("singer") then inferredPath = "musician"
+			elseif jid:find("streamer") then inferredPath = "streamer"
+			elseif jid:find("influencer") or jid:find("content") then inferredPath = "influencer"
+			end
+		end
 		state.FameState = {
 			fame = state.Fame or 0,
-			careerPath = flags.celebrity_current_stage or "aspiring",
+			careerPath = inferredPath or "content_creator",
 			socialFollowers = 100,
 			totalVideos = flags.total_videos_posted or 0,
 			pursuing = true,
@@ -7021,8 +7052,8 @@ local function generateObituary(state, deathInfo)
 		table.insert(lines, string.format("At the time of death, %s was working as a %s at %s.", 
 			pronoun:lower(), state.CurrentJob.name, state.CurrentJob.company or "a local company"))
 	elseif flags.fame_career and state.FameState then
-		local careerPath = state.FameState.careerPath or "content creator"
-		table.insert(lines, string.format("At the time of death, %s was a famous %s.", pronoun:lower(), tostring(careerPath)))
+		local careerPath = (type(state.FameState.careerPath) == "string" and state.FameState.careerPath) or "content creator"
+		table.insert(lines, string.format("At the time of death, %s was a famous %s.", pronoun:lower(), careerPath))
 	elseif flags.retired then
 		table.insert(lines, string.format("%s was enjoying %s retirement.", pronoun, possessive))
 	elseif flags.in_mob then
@@ -14411,7 +14442,7 @@ function LifeBackend:setupRemotes()
 		-- BUG: "LifeBackend:153: attempt to call a nil value" (39 errors) was crashing the game
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local leaderboardOk, leaderboardErr = pcall(function()
-			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+			updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth, true)
 		end)
 		if not leaderboardOk then
 			warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(leaderboardErr))
@@ -16380,6 +16411,7 @@ function LifeBackend:onPlayerRemoving(player)
 	-- Now clear the state
 	self.playerStates[player] = nil
 	self.pendingEvents[player.UserId] = nil
+	lastLeaderboardWriteTime[player.UserId] = nil
 	-- CRITICAL FIX: Also clear pending minigame events to prevent memory leak
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
@@ -20384,7 +20416,7 @@ function LifeBackend:processDeathCleanup(state, player)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if player then
 			local lbOk, lbErr = pcall(function()
-				updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth)
+				updateGlobalLeaderboards(player, state.Name or "Unknown", state.Age or 0, actualNetWorth, true)
 			end)
 			if not lbOk then
 				warn("[LifeBackend] ⚠️ Leaderboard update failed (non-fatal):", tostring(lbErr))
@@ -24684,6 +24716,15 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 			canContinueAsKid = canContinueAsKid,
 			continueAsKidData = continueAsKidData,
 		}
+	end
+
+	-- Live leaderboard update on every age-up (throttled internally)
+	-- Players appear on the leaderboard while ALIVE, not just after death
+	if player and player.UserId and state and not (deathInfo and deathInfo.died) then
+		local netWorth = computeNetWorth(state)
+		task.spawn(function()
+			pcall(updateGlobalLeaderboards, player, state.Name or "Unknown", state.Age or 0, netWorth)
+		end)
 	end
 
 	self:pushState(player, feedText, resultData)
@@ -37597,10 +37638,14 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			progressGained = action.fame
 			currentProgress = currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
-			state.Fame = (state.Fame or 0) + action.fame
+			state.Fame = math.min(100, (state.Fame or 0) + action.fame)
 			-- Also update FameState
 			state.FameState = state.FameState or {}
 			state.FameState.fame = (state.FameState.fame or 0) + action.fame
+			-- Sync celebrity_progress for UI consistency
+			if pathId == "celebrity" then
+				state.Flags.celebrity_progress = currentProgress
+			end
 		end
 		if action.followers then
 			state.FameState = state.FameState or {}
@@ -38122,14 +38167,17 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	-- Path completion
 	if pathComplete then
-		-- CRITICAL FIX: Add null safety for path.name - path could be nil if pathId not in StoryPaths
 		local pathDisplayName = (path and path.name) or pathId or "Unknown"
 		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(pathDisplayName) .. " PATH!"
 		title = "🏆 PATH COMPLETE!"
 		emoji = "🏆"
-		-- Clear active path
-		state.Paths.active = nil
-		state.ActivePath = nil
+		-- Only clear active path for one-and-done paths (criminal, political)
+		-- Celebrity/mafia/royal players continue living that life after max rank
+		local keepActivePaths = { celebrity = true, mafia = true, royal = true, royal_born = true, superhero = true }
+		if not keepActivePaths[pathId] then
+			state.Paths.active = nil
+			state.ActivePath = nil
+		end
 	end
 
 	-- Add to feed

@@ -1249,7 +1249,8 @@ local function canEventTrigger(event, state)
 		end
 		-- CRITICAL FIX #69: Must actually have a fame career to get career events
 		-- General fame events (paparazzi, fans) just need some fame
-		local playerCareerPath = state.FameState and state.FameState.careerPath
+		local rawCareerPath = state.FameState and state.FameState.careerPath
+		local playerCareerPath = (type(rawCareerPath) == "string") and rawCareerPath or nil
 		local hasActiveFameCareer = flags.fame_career or flags.career_actor 
 			or flags.career_musician or flags.career_influencer or flags.career_athlete
 			or playerCareerPath
@@ -1658,11 +1659,11 @@ local function canEventTrigger(event, state)
 			end
 		end
 		
-		-- Also check FameState for career path
-		if not isInCareerPath and state.FameState then
-			local fameCareer = (state.FameState.careerPath or ""):lower()
-			isInCareerPath = fameCareer == careerPath or fameCareer:find(careerPath)
-		end
+	-- Also check FameState for career path
+	if not isInCareerPath and state.FameState and type(state.FameState.careerPath) == "string" then
+		local fameCareer = state.FameState.careerPath:lower()
+		isInCareerPath = fameCareer == careerPath or fameCareer:find(careerPath)
+	end
 		
 		-- Also check flags for pursuing specific paths
 		if not isInCareerPath and flags then
@@ -8333,7 +8334,10 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				outcome.moneyChange = choice.successMoney
 			end
 			if choice.successFame then
-				state.Fame = math.min(100, (state.Fame or 0) + choice.successFame) -- CRITICAL FIX: Cap fame at 100
+				state.Fame = math.min(100, (state.Fame or 0) + choice.successFame)
+				if choice.successFame > 0 and state.Flags and state.Flags.fame_career then
+					state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.successFame)
+				end
 			end
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Handle successEffects for stat changes on success
@@ -8410,6 +8414,9 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			end
 			if choice.failFame then
 				state.Fame = math.max(0, (state.Fame or 0) + choice.failFame)
+				if choice.failFame > 0 and state.Flags and state.Flags.fame_career then
+					state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.failFame)
+				end
 			end
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Handle failEffects for stat changes on failure
@@ -8782,18 +8789,30 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if choice.fameEffect then
 		local fEffect = choice.fameEffect
+		local fameChange = 0
 		if type(fEffect) == "number" then
-			-- Simple fame change
+			fameChange = fEffect
 			state.Fame = math.clamp((state.Fame or 0) + fEffect, 0, 100)
 		else
-			-- Object with fame and followers
 			if fEffect.fame then
+				fameChange = fEffect.fame
 				state.Fame = math.clamp((state.Fame or 0) + fEffect.fame, 0, 100)
 			end
 			if fEffect.followers then
 				state.FameState = state.FameState or {}
 				state.FameState.followers = (state.FameState.followers or 0) + fEffect.followers
 			end
+		end
+		if fameChange > 0 and state.Flags and state.Flags.fame_career then
+			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + fameChange)
+		end
+	end
+	
+	-- Process fameGain on choices (celebrity events use this extensively)
+	if choice.fameGain and type(choice.fameGain) == "number" and choice.fameGain > 0 then
+		state.Fame = math.min(100, (state.Fame or 0) + choice.fameGain)
+		if state.Flags and state.Flags.fame_career then
+			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.fameGain)
 		end
 	end
 	
