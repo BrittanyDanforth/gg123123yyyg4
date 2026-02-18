@@ -8334,7 +8334,10 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				outcome.moneyChange = choice.successMoney
 			end
 			if choice.successFame then
-				state.Fame = math.min(100, (state.Fame or 0) + choice.successFame) -- CRITICAL FIX: Cap fame at 100
+				state.Fame = math.min(100, (state.Fame or 0) + choice.successFame)
+				if choice.successFame > 0 and state.Flags and state.Flags.fame_career then
+					state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.successFame)
+				end
 			end
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Handle successEffects for stat changes on success
@@ -8411,6 +8414,9 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			end
 			if choice.failFame then
 				state.Fame = math.max(0, (state.Fame or 0) + choice.failFame)
+				if choice.failFame > 0 and state.Flags and state.Flags.fame_career then
+					state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.failFame)
+				end
 			end
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: Handle failEffects for stat changes on failure
@@ -8783,18 +8789,30 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if choice.fameEffect then
 		local fEffect = choice.fameEffect
+		local fameChange = 0
 		if type(fEffect) == "number" then
-			-- Simple fame change
+			fameChange = fEffect
 			state.Fame = math.clamp((state.Fame or 0) + fEffect, 0, 100)
 		else
-			-- Object with fame and followers
 			if fEffect.fame then
+				fameChange = fEffect.fame
 				state.Fame = math.clamp((state.Fame or 0) + fEffect.fame, 0, 100)
 			end
 			if fEffect.followers then
 				state.FameState = state.FameState or {}
 				state.FameState.followers = (state.FameState.followers or 0) + fEffect.followers
 			end
+		end
+		if fameChange > 0 and state.Flags and state.Flags.fame_career then
+			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + fameChange)
+		end
+	end
+	
+	-- Process fameGain on choices (celebrity events use this extensively)
+	if choice.fameGain and type(choice.fameGain) == "number" and choice.fameGain > 0 then
+		state.Fame = math.min(100, (state.Fame or 0) + choice.fameGain)
+		if state.Flags and state.Flags.fame_career then
+			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.fameGain)
 		end
 	end
 	
