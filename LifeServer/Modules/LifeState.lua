@@ -351,43 +351,43 @@ function LifeState:AdvanceAge()
 		end
 	end
 	
-	-- Age 18: Auto-graduate high school if player hasn't already via event
-	-- This ensures EVERYONE gets high school education by 18
-	-- CRITICAL FIX: Don't auto-graduate if player is in jail - they need to finish later
-	-- CRITICAL FIX #806: Don't overwrite college enrollment! Only auto-graduate if STILL in high school
+	-- Age 18: Set up graduation flags but DON'T auto-graduate yet!
+	-- The high_school_graduation EVENT should handle the actual graduation at 17-18.
+	-- Auto-graduation was firing BEFORE events, setting graduated_high_school=true,
+	-- which BLOCKED the graduation event from triggering (eligibility check failed).
 	if self.Age == 18 then
-		if not self.InJail then
-			-- CRITICAL FIX #806: Check if player has ALREADY enrolled in higher education via event
-			-- If EducationData.Level is bachelor/community/trade/etc., DON'T overwrite it!
-			local currentLevel = self.EducationData and self.EducationData.Level or "none"
-			local isHigherEd = currentLevel == "bachelor" or currentLevel == "community" or currentLevel == "trade" 
-				or currentLevel == "master" or currentLevel == "phd" or currentLevel == "law" or currentLevel == "medical"
-			local hasCollegeFlags = self.Flags.in_college or self.Flags.college_student or self.Flags.enrolled_college
-			
-			-- Only auto-graduate if NOT in higher education and NOT already graduated
-			if not isHigherEd and not hasCollegeFlags and not self.Flags.graduated_high_school then
-				if self.Education == "none" or (self.EducationData.Status == "enrolled" and 
-					(currentLevel == "high_school" or currentLevel == "middle_school" or currentLevel == "elementary" or currentLevel == nil or currentLevel == "none")) then
-					self.Education = "high_school"
-					self.EducationData.Status = "completed"
-					self.EducationData.Level = "high_school"
-					self.Flags.graduated_high_school = true
-					self.Flags.high_school_graduate = true
-					self.Flags.has_diploma = true
-					self.Flags.has_ged_or_diploma = true
-					self.Flags.in_high_school = nil
-					if not self.PendingFeed then
-						self.PendingFeed = "You automatically graduated from high school!"
-					end
-				end
-			end
-		else
-			-- Player is in jail at 18 - mark that they missed graduation
+		if self.InJail then
 			self.Flags.missed_graduation = true
 			self.EducationData.Status = "suspended"
 			if not self.PendingFeed then
 				self.PendingFeed = "You couldn't attend graduation because you're in prison."
 			end
+		end
+		-- At 18, just ensure has_ged_or_diploma is set for enrollment access
+		-- but don't set graduated_high_school - let the event do that
+		if not self.Flags.graduated_high_school and not self.InJail then
+			self.Flags.has_ged_or_diploma = true
+			self.Flags.has_diploma = true
+		end
+	end
+	
+	-- Age 19+: FALLBACK auto-graduation if the event somehow never fired
+	-- This ensures nobody gets permanently stuck without a diploma
+	if self.Age == 19 and not self.Flags.graduated_high_school and not self.InJail then
+		local currentLevel = self.EducationData and self.EducationData.Level or "none"
+		local isHigherEd = currentLevel == "bachelor" or currentLevel == "community" or currentLevel == "trade" 
+			or currentLevel == "master" or currentLevel == "phd" or currentLevel == "law" or currentLevel == "medical"
+		local hasCollegeFlags = self.Flags.in_college or self.Flags.college_student or self.Flags.enrolled_college
+		
+		if not isHigherEd and not hasCollegeFlags then
+			self.Education = "high_school"
+			self.EducationData.Status = "completed"
+			self.EducationData.Level = "high_school"
+			self.Flags.graduated_high_school = true
+			self.Flags.high_school_graduate = true
+			self.Flags.has_diploma = true
+			self.Flags.has_ged_or_diploma = true
+			self.Flags.in_high_school = nil
 		end
 	end
 	
