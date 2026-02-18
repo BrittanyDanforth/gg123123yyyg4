@@ -1665,7 +1665,7 @@ Adult.events = {
 		baseChance = 0.45, -- CRITICAL FIX #704: Increased from 0.2 for more career drama
 		cooldown = 5, -- CRITICAL FIX #705: Reduced from 5 for more variety
 		requiresJob = true, -- Only trigger if you have a job
-		blockedByFlags = { in_prison = true, incarcerated = true, fame_career = true, is_royalty = true },
+		blockedByFlags = { in_prison = true, incarcerated = true, fame_career = true, is_royalty = true, in_mob = true },
 		-- CRITICAL FIX: Random layoff outcome - you don't choose if you get laid off
 		choices = {
 			{
