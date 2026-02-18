@@ -1760,7 +1760,7 @@ local function atomicJobTransition(state, newJob, source)
 		elseif jobId:find("streamer") then
 			state.FameState.careerPath = "streamer"
 		elseif jobId:find("influencer") then
-			state.FameState.careerPath = state.Flags.celebrity_current_stage or "aspiring"
+			state.FameState.careerPath = "influencer"
 		else
 			state.FameState.careerPath = "content_creator"
 		end
@@ -3590,10 +3590,27 @@ function LifeBackend:reconcileEventChains(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.fame_career and not state.FameState then
 		-- FameState missing but flag exists - RESTORE FameState instead of clearing flag
-		-- The player chose this path; preserve their career by rebuilding state
+		-- Infer careerPath from flags (careerPath is the career TYPE, not the stage name)
+		local inferredPath = nil
+		if flags.is_actor or flags.acting_career then inferredPath = "actor"
+		elseif flags.is_musician or flags.music_career then inferredPath = "musician"
+		elseif flags.is_rapper or flags.rapper_career then inferredPath = "rapper"
+		elseif flags.is_streamer or flags.streaming_career then inferredPath = "streamer"
+		elseif flags.is_athlete or flags.sports_career then inferredPath = "athlete"
+		elseif flags.is_influencer or flags.content_creator then inferredPath = "influencer"
+		end
+		if not inferredPath and state.CurrentJob then
+			local jid = (state.CurrentJob.id or ""):lower()
+			if jid:find("actor") then inferredPath = "actor"
+			elseif jid:find("rapper") then inferredPath = "rapper"
+			elseif jid:find("musician") or jid:find("singer") then inferredPath = "musician"
+			elseif jid:find("streamer") then inferredPath = "streamer"
+			elseif jid:find("influencer") or jid:find("content") then inferredPath = "influencer"
+			end
+		end
 		state.FameState = {
 			fame = state.Fame or 0,
-			careerPath = flags.celebrity_current_stage or "aspiring",
+			careerPath = inferredPath or "content_creator",
 			socialFollowers = 100,
 			totalVideos = flags.total_videos_posted or 0,
 			pursuing = true,
