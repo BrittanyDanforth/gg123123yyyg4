@@ -48,6 +48,11 @@ events[#events + 1] = {
 			return false, "Royalty cannot be evicted - royal treasury"
 		end
 		
+		-- Fame career players with active careers shouldn't get evicted
+		if flags.fame_career and state.CurrentJob then
+			return false, "Fame career with active job"
+		end
+		
 		-- CRITICAL CHECK 1: Must be old enough to have established independent living
 		if age < 21 then return false, "Too young to be evicted from own place" end
 		

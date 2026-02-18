@@ -36703,6 +36703,8 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.pursuing_fame = true
 		state.Flags.celebrity_aspirant = true
 		state.Flags.interested_in_fame = true
+		state.Flags.celebrity_gamepass = true
+		state.Flags.celebrity_career_chosen = true
 		-- CRITICAL FIX: Set flags needed for Fame tab to appear in ActivitiesScreen!
 		state.Flags.fame_career = true
 		-- CRITICAL FIX #PROGRESSION-7: Do NOT set content_creator flag!
