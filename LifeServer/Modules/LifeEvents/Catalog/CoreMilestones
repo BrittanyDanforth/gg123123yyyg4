@@ -1231,6 +1231,7 @@ local events = {
 		maxAge = 70,
 		oneTime = true,
 		requiresJob = true,
+		blockedByFlags = { fame_career = true, in_mob = true },
 		choices = {
 			{
 				index = 1,

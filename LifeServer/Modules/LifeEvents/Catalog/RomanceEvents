@@ -1815,7 +1815,7 @@ local events = {
 			local resolution = (state.Flags and state.Flags.rivalry_resolution) or "fight"
 			
 			if resolution == "fight" and state.Flags and state.Flags.rivalry_won_fight then
-				return "After your fight with " .. rival .. ", things have changed. Word got around about what happened. People either respect you or fear you now. " .. rival .. " has been keeping their distance."
+				return "You won the fight against " .. rival .. " and EVERYONE knows it. Word spread fast - you stood your ground and came out on top. " .. rival .. " has been avoiding you ever since. People respect you more than ever."
 			elseif resolution == "fight" then
 				return rival .. " has been gloating about beating you. But something unexpected is happening - people are rallying BEHIND you. 'They fought dirty,' everyone says."
 			elseif resolution == "exposure" and state.Flags and state.Flags.rivalry_exposed then
@@ -1848,16 +1848,18 @@ local events = {
 			local firstChoice
 			if wonFight then
 				firstChoice = {
-					text = "😎 Walk away proud - you already won this",
-					effects = { Happiness = 20 },
-					feedText = "Victory is sweet.",
+					text = "😎 Walk away proud - you already won this fight",
+					effects = { Happiness = 25, Health = 5 },
+					feedText = "You won. Everyone knows it.",
 					onResolve = function(s)
 						s.Flags = s.Flags or {}
 						s.Flags.rivalry_active = nil
 						s.Flags.rivalry_won = true
+						s.Flags.rivalry_won_decisively = true
 						s.Flags.enemies_defeated = (s.Flags.enemies_defeated or 0) + 1
+						s.Flags.street_cred = (s.Flags.street_cred or 0) + 15
 						if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
-						s:AddFeed("😎 You beat " .. rival .. " fair and square. Everyone knows it. They keep their distance now. Enemies defeated: " .. (s.Flags.enemies_defeated or 1))
+						s:AddFeed("😎 VICTORY! You beat " .. rival .. " and walked away with your head held high. People respect you. " .. rival .. " won't mess with you again. Enemies defeated: " .. (s.Flags.enemies_defeated or 1))
 					end,
 				}
 			elseif lostFight then
