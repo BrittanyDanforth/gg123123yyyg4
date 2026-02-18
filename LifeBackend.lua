@@ -20978,8 +20978,10 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	-- RULE 4: Skip if text is already long (mobile readability)
 	if #processedText > 400 then return processedText end
 
-	-- RULE 5: Only fire ~50% of the time for natural variety
-	if RANDOM:NextNumber() > 0.50 then return processedText end
+	-- RULE 5: Only fire ~30% of the time for natural variety.
+	-- 50% was too frequent -- player saw quips on almost every other event,
+	-- making it feel like constant narration instead of occasional inner thoughts.
+	if RANDOM:NextNumber() > 0.30 then return processedText end
 
 	-- Skip very short text (likely a title or already-processed snippet)
 	if #processedText < 30 then return processedText end
@@ -21003,6 +21005,35 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	if eventCategory == "career_hacker" or eventSource == "HackerEvents" then return processedText end
 	if eventCategory == "career_racing" or eventSource == "RacingEvents" then return processedText end
 
+	-- RULE 9: Skip deeply emotional/sensitive events where ANY personality quip
+	-- feels tone-deaf and dismissive. "You process this quietly" on "Your parents
+	-- are getting older" is still wrong -- these moments are too heavy for quips.
+	local eventTags = eventDef.tags or {}
+	local tagSet = {}
+	if type(eventTags) == "table" then
+		for _, t in ipairs(eventTags) do tagSet[t] = true end
+	end
+	-- Skip if event has emotional/heavy tags
+	if tagSet["death"] or tagSet["dying"] or tagSet["funeral"] or tagSet["grief"] or
+		tagSet["aging"] or tagSet["parents"] or tagSet["loss"] or tagSet["terminal"] or
+		tagSet["miscarriage"] or tagSet["divorce"] or tagSet["breakup"] or
+		tagSet["abuse"] or tagSet["trauma"] or tagSet["mental_health"] then
+		return processedText
+	end
+	-- Skip family-category events about parents/death (category + ID check)
+	if eventCategory == "family" then
+		if eventId:find("parent") or eventId:find("death") or eventId:find("funeral") or
+			eventId:find("aging") or eventId:find("dying") or eventId:find("grief") then
+			return processedText
+		end
+	end
+	-- Skip any event whose text mentions death/dying/passed away
+	if processedText:find("passed away") or processedText:find("died") or
+		processedText:find("funeral") or processedText:find("diagnosed with cancer") or
+		processedText:find("terminal") then
+		return processedText
+	end
+
 	local flags = state.Flags or {}
 
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -21015,21 +21046,21 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 			name = "brave",
 			flags = { "brave_kid", "stood_up_for_someone", "consistent_courage", "never_backs_down", "tough_kid", "brave", "daredevil" },
 			negative = "But you've faced worse. You always do.",
-			positive = "That courage you've always had is paying off.",
+			positive = "You stand a little taller. This feels right.",
 			neutral = "You've never been the type to back down from anything.",
 		},
 		{
 			name = "tech_nerd",
 			flags = { "passionate_coder", "tech_talent", "natural_tinkerer", "coding_interest", "future_developer", "stem_track", "tech_savvy", "coder" },
 			negative = "You take a breath and start thinking through your options.",
-			positive = "You feel that quiet satisfaction of things clicking into place.",
-			neutral = "You process this quietly, weighing every angle.",
+			positive = "You allow yourself a moment to appreciate this.",
+			neutral = "You take it in quietly. Process it on your own time.",
 		},
 		{
 			name = "athlete",
 			flags = { "natural_athlete", "athletic_talent", "varsity_athlete", "on_sports_team", "competitive_spirit", "sporty", "dedicated_athlete", "passionate_athlete" },
 			negative = "You dig deep. You've pushed through worse than this.",
-			positive = "All that discipline is finally paying off.",
+			positive = "You feel strong. Like you can take on anything right now.",
 			neutral = "You straighten up. Whatever this is, you're ready.",
 		},
 		{
@@ -21043,7 +21074,7 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 			name = "hustler",
 			flags = { "entrepreneurial", "business_minded_kid", "natural_salesperson", "money_motivated", "ambitious", "driven_by_hardship", "natural_leader", "hustle_mindset" },
 			negative = "Already figuring out how to turn this around.",
-			positive = "Your hustle mentality got you here. Keep going.",
+			positive = "Good things come to those who grind. This proves it.",
 			neutral = "You're already three steps ahead in your mind.",
 		},
 		{
