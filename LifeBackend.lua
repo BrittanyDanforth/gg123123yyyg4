@@ -25872,6 +25872,26 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 					or state.Flags.has_own_place
 					or state.Flags.owns_home
 					or (state.Assets and state.Assets.Properties and #state.Assets.Properties > 0)
+			elseif activity.requiresFlag == "has_ged_or_diploma" then
+				hasRequiredFlag = state.Flags.has_ged_or_diploma
+					or state.Flags.graduated_high_school
+					or state.Flags.high_school_graduate
+					or state.Flags.has_diploma
+					or state.Flags.has_ged
+				if hasRequiredFlag then
+					state.Flags.has_ged_or_diploma = true
+				end
+			elseif activity.requiresFlag == "has_degree" then
+				hasRequiredFlag = state.Flags.has_degree
+					or state.Flags.has_bachelors
+					or state.Flags.college_graduate
+					or state.Flags.has_associates
+					or state.Flags.has_masters
+					or state.Flags.has_mba
+					or state.Flags.has_phd
+				if hasRequiredFlag then
+					state.Flags.has_degree = true
+				end
 			end
 		end
 
@@ -36392,7 +36412,7 @@ function LifeBackend:verifyPathUnlockedJob(state, jobId, pathId)
 		local mobState = state.MobState or {}
 		progress = mobState.respect or flags.mafia_progress or 0
 	elseif pathId == "celebrity" then
-		progress = state.Fame or flags.celebrity_progress or 0
+		progress = flags.celebrity_progress or state.Fame or 0
 	elseif pathId == "royal" or pathId == "royal_born" then
 		-- CRITICAL FIX #32: Add royal path progress checking
 		progress = flags.royal_favor or flags.royal_progress or 0
