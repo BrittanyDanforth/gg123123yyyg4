@@ -1841,8 +1841,77 @@ local events = {
 		blockedByFlags = { in_prison = true },
 		choices = function(state)
 			local rival = (state.Flags and state.Flags.rival_name) or "your rival"
-			return {
-				{
+			local wonFight = state.Flags and state.Flags.rivalry_won_fight
+			local lostFight = state.Flags and state.Flags.rivalry_lost_fight
+			local resolution = (state.Flags and state.Flags.rivalry_resolution) or "fight"
+
+			local firstChoice
+			if wonFight then
+				firstChoice = {
+					text = "😎 Walk away proud - you already won this",
+					effects = { Happiness = 20 },
+					feedText = "Victory is sweet.",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_active = nil
+						s.Flags.rivalry_won = true
+						s.Flags.enemies_defeated = (s.Flags.enemies_defeated or 0) + 1
+						if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+						s:AddFeed("😎 You beat " .. rival .. " fair and square. Everyone knows it. They keep their distance now. Enemies defeated: " .. (s.Flags.enemies_defeated or 1))
+					end,
+				}
+			elseif lostFight then
+				firstChoice = {
+					text = "💪 Demand a rematch - you're not done",
+					effects = { Happiness = -3, Health = -5 },
+					feedText = "Round two...",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						local roll = math.random(1, 100)
+						if roll <= 50 then
+							s.Flags.rivalry_active = nil
+							s.Flags.rivalry_won = true
+							s.Flags.enemies_defeated = (s.Flags.enemies_defeated or 0) + 1
+							if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+							s:AddFeed("💪 Rematch WON! You beat " .. rival .. " this time! Redemption never felt so sweet.")
+						else
+							s.Flags.rivalry_active = nil
+							s.Flags.rivalry_lost = true
+							if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+							s:AddFeed("💪 Lost again to " .. rival .. "... Sometimes you have to accept defeat and move on.")
+						end
+					end,
+				}
+			elseif resolution == "exposure" and state.Flags and state.Flags.rivalry_exposed then
+				firstChoice = {
+					text = "😎 Enjoy the sweet justice - they're canceled",
+					effects = { Happiness = 20 },
+					feedText = "Justice served.",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_active = nil
+						s.Flags.rivalry_won = true
+						s.Flags.enemies_defeated = (s.Flags.enemies_defeated or 0) + 1
+						if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+						s:AddFeed("😎 " .. rival .. " is completely canceled. Your exposé destroyed them. Sweet justice!")
+					end,
+				}
+			elseif resolution == "authority" and state.Flags and state.Flags.rivalry_authority_helped then
+				firstChoice = {
+					text = "⚖️ The system worked - justice was served",
+					effects = { Happiness = 15, Smarts = 2 },
+					feedText = "Proper justice.",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.rivalry_active = nil
+						s.Flags.rivalry_won = true
+						s.Flags.enemies_defeated = (s.Flags.enemies_defeated or 0) + 1
+						if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
+						s:AddFeed("⚖️ " .. rival .. " got what they deserved through proper channels. The right way to handle it.")
+					end,
+				}
+			else
+				firstChoice = {
 					text = "🏆 Declare victory - you came out on top",
 					effects = { Happiness = 15 },
 					feedText = "You won this war!",
@@ -1854,7 +1923,11 @@ local events = {
 						if s.PendingStoryArcs then s.PendingStoryArcs["rivalry_arc"] = nil end
 						s:AddFeed("🏆 RIVALRY WON! " .. rival .. " is no longer a threat. You came out stronger. Enemies defeated: " .. (s.Flags.enemies_defeated or 1))
 					end,
-				},
+				}
+			end
+
+			return {
+				firstChoice,
 				{
 					text = "🤝 Bury the hatchet - offer a truce",
 					effects = { Happiness = 8, Smarts = 3 },
