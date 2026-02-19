@@ -31620,12 +31620,57 @@ function LifeBackend:getCareerInfo(player)
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
 
-	-- CRITICAL FIX #6: Get next promotion job info for client display
+	-- CRITICAL FIX: Get next promotion using the SAME best-track logic as handlePromotion
+	-- Previously used PromotionMap (flat lookup) which gave wrong results for jobs
+	-- appearing in multiple tracks (e.g., tech_lead → software_architect vs cto)
 	local nextJobId = nil
 	local nextJobName = nil
 	local nextJobSalary = nil
 	if state.CurrentJob and state.CurrentJob.id then
-		nextJobId = getNextPromotionJob(state.CurrentJob.id)
+		local currentJobId = state.CurrentJob.id
+		local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
+		local categoryToTracks = {
+			entry = { "entry", "entry_service", "entry_food", "office" },
+			service = { "entry_service", "service_food" },
+			office = { "office", "hr" },
+			tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
+			medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
+			law = { "legal", "legal_gov" },
+			legal = { "legal", "legal_gov" },
+			finance = { "finance_banking", "finance_invest" },
+			creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
+			government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
+			education = { "education_school", "education_university" },
+			science = { "science" },
+			sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
+			military = { "military_enlisted", "military_officer" },
+			esports = { "esports" },
+			racing = { "racing" },
+			hacker = { "hacker_whitehat", "hacker_blackhat" },
+			criminal = { "criminal_street", "criminal_crew", "mafia_family" },
+			entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+			celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+			trades = { "trades_electric", "trades_plumb", "trades_construct" },
+			mafia = { "mafia_family" },
+		}
+		local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
+		local bestTrackIndex = -1
+		local bestNextJobId = nil
+		for _, trackName in ipairs(allowedTracks) do
+			local trackJobs = CareerTracks[trackName]
+			if trackJobs then
+				for i, jobId in ipairs(trackJobs) do
+					if jobId == currentJobId and i > bestTrackIndex then
+						bestTrackIndex = i
+						bestNextJobId = trackJobs[i + 1]
+					end
+				end
+			end
+		end
+		if not bestNextJobId then
+			bestNextJobId = getNextPromotionJob(currentJobId)
+		end
+		nextJobId = bestNextJobId
 		if nextJobId and JobCatalog[nextJobId] then
 			local nextJob = JobCatalog[nextJobId]
 			nextJobName = nextJob.name

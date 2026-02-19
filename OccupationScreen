@@ -7490,13 +7490,15 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	local raises = self:getRaises()
 	local serverJob = self:getCurrentJobData()
 
-	-- CRITICAL FIX #3: Use CareerPaths to show promotion even if server doesn't specify
-	local nextJobId = getNextPromotion(job.id)
-	local hasPromotion = (serverJob and serverJob.promotesTo) or (nextJobId ~= nil)
+	-- Use server's promotion info first (uses same best-track logic as actual promotion)
+	-- Fall back to client-side CareerPaths if server data not available
+	local nextJobId = (serverJob and serverJob.promotesTo) or getNextPromotion(job.id)
+	local hasPromotion = nextJobId ~= nil
 
-	-- Find next job name for display
 	local nextJobName = nil
-	if nextJobId then
+	if serverJob and serverJob.promotesToName then
+		nextJobName = serverJob.promotesToName
+	elseif nextJobId then
 		local nextJob = self:findJobById(nextJobId)
 		nextJobName = nextJob and nextJob.name or nil
 	end
