@@ -2568,6 +2568,27 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
+local function isLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r > 200 and g > 200 and b > 200
+end
+
+local function isGrayLightText(color)
+	local r, g, b = color.R * 255, color.G * 255, color.B * 255
+	return r >= 140 and r <= 200 and g >= 150 and g <= 200 and b >= 160 and b <= 210
+end
+
+local function matchDarkColor(color)
+	local r, g, b = math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5)
+	local function near(a, b) return math.abs(a - b) <= 5 end
+	if near(r, 55) and near(g, 65) and near(b, 81) then return "CardAlt" end
+	if near(r, 45) and near(g, 55) and near(b, 72) then return "Card" end
+	if near(r, 31) and near(g, 41) and near(b, 55) then return "Surface" end
+	if near(r, 17) and near(g, 24) and near(b, 39) then return "Bg" end
+	if r < 80 and g < 90 and b < 110 then return "Bg" end
+	return nil
+end
+
 -- Helper: Apply current theme state (BOTH directions)
 function MafiaScreen:applyTheme()
 	self:setDarkMode(self.isDarkMode)
@@ -2606,33 +2627,40 @@ function MafiaScreen:setDarkMode(enabled)
 				end
 			end
 			
-			if not skipElement then
-				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
-					local bg = child.BackgroundColor3
+		if not skipElement then
+			if (child:IsA("Frame") or child:IsA("TextButton")) and child.BackgroundTransparency < 0.5 then
+				local bg = child.BackgroundColor3
+				if enabled then
 					if isWhitish(bg) then
 						child.BackgroundColor3 = colors.Card
 					elseif isLightGray(bg) then
-						child.BackgroundColor3 = colors.Surface
+						child.BackgroundColor3 = child:IsA("TextButton") and colors.CardAlt or colors.Surface
 					end
-				end
-				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
-					local bg = child.BackgroundColor3
-					if isWhitish(bg) then
-						child.BackgroundColor3 = colors.Card
-					elseif isLightGray(bg) then
-						child.BackgroundColor3 = colors.CardAlt
+				else
+					local darkMatch = matchDarkColor(bg)
+					if darkMatch then
+						child.BackgroundColor3 = colors[darkMatch]
 					end
 				end
 			end
-			
-			if child:IsA("TextLabel") or child:IsA("TextButton") then
-				local tc = child.TextColor3
+		end
+		
+		if child:IsA("TextLabel") or child:IsA("TextButton") then
+			local tc = child.TextColor3
+			if enabled then
 				if isDarkText(tc) then
 					child.TextColor3 = colors.TextPrimary
 				elseif isMediumGrayText(tc) then
 					child.TextColor3 = colors.TextSecondary
 				end
+			else
+				if isLightText(tc) then
+					child.TextColor3 = colors.TextPrimary
+				elseif isGrayLightText(tc) then
+					child.TextColor3 = colors.TextSecondary
+				end
 			end
+		end
 			
 			if child:IsA("ScrollingFrame") then
 				child.ScrollBarImageColor3 = colors.Border
