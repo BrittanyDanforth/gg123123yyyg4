@@ -3043,7 +3043,7 @@ function LifeBackend:enforceOneOccupation(state)
 		end
 
 		-- Can't work in prison (expected behavior - job cleared on incarceration)
-		if state.InJail then
+		if state.InJail and state.CurrentJob then
 			if not state.CurrentJob.isPrisonJob then
 				-- CRITICAL FIX: Reduced from warn - this is normal when going to jail
 				flags.was_employed_before_jail = true
