@@ -422,16 +422,20 @@ local events = {
 		minAge = 17,
 		maxAge = 22,
 		oneTime = true,
-		-- CRITICAL FIX: Set graduation flags on any choice
 		onComplete = function(state, choice, eventDef, outcome)
-			state.Education = state.Education or "high_school"
+			state.Education = "high_school"
 			state.Flags = state.Flags or {}
 			state.Flags.graduated_high_school = true
 			state.Flags.high_school_graduate = true
 			state.Flags.has_diploma = true
 			state.Flags.has_ged_or_diploma = true
 			state.Flags.in_high_school = nil
+			state.Flags.in_school = nil
 			state.Flags.missed_graduation = nil
+			state.EducationData = state.EducationData or {}
+			state.EducationData.Status = "completed"
+			state.EducationData.Level = "high_school"
+			state.EducationData.Progress = 100
 		end,
 		-- CRITICAL FIX: Dynamic choices based on player's financial situation
 	-- User complaint: "WHY DOES IT SAY PAY TUITION IF YOU CAN WHEN I CANT AFFORD IT"
