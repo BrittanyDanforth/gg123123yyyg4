@@ -420,7 +420,7 @@ local events = {
 		category = "milestone",
 		weight = 100,  -- CRITICAL FIX: Maximum weight to ensure priority
 		minAge = 17,
-		maxAge = 19,
+		maxAge = 22,
 		oneTime = true,
 		-- CRITICAL FIX: Set graduation flags on any choice
 		onComplete = function(state, choice, eventDef, outcome)

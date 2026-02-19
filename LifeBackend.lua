@@ -3711,6 +3711,14 @@ function LifeBackend:reconcileEventChains(state)
 			flags.has_diploma = true
 			flags.has_ged_or_diploma = true
 			flags.in_high_school = nil
+			state.Education = state.Education or "high_school"
+			if state.Education == "none" then state.Education = "high_school" end
+			if state.EducationData and state.EducationData.Status == "enrolled" 
+				and (state.EducationData.Level == "high_school" or state.EducationData.Level == "" or not state.EducationData.Level) then
+				state.EducationData.Status = "completed"
+				state.EducationData.Level = "high_school"
+				state.EducationData.Progress = 100
+			end
 		end
 		flags.in_school = nil
 		fixes = fixes + 1
@@ -3904,6 +3912,41 @@ function LifeBackend:validateEducationSystem(state)
 			warn("[LifeBackend] 🔧 EDUCATION FIX: Force-graduated stuck player (age " .. age .. ") from high school")
 			fixes = fixes + 1
 		end
+	end
+
+	-- CRITICAL FIX: Catch high school students stuck at 100% "Currently Enrolled" at age 19+
+	-- Root cause: reconcileEventChains sets graduated_high_school=true but doesn't update
+	-- EducationData.Status from "enrolled" to "completed". The graduation event sees the flag
+	-- and won't fire, updateEducationProgress won't auto-graduate HS, and AdvanceAge's age 19
+	-- fallback sees graduated_high_school=true and skips. Player is permanently stuck.
+	if age >= 19 and edu.Status == "enrolled" and (edu.Level == "high_school" or edu.Level == "" or not edu.Level) then
+		local isHigherEd = edu.Level == "bachelor" or edu.Level == "community" or edu.Level == "trade"
+			or edu.Level == "master" or edu.Level == "phd" or edu.Level == "law" or edu.Level == "medical"
+		if not isHigherEd and not flags.dropped_out_high_school then
+			warn("[LifeBackend] 🔧 EDUCATION FIX: HS enrolled at age " .. age .. " with Status=enrolled - forcing graduation")
+			edu.Status = "completed"
+			edu.Level = "high_school"
+			edu.Progress = 100
+			state.Education = "high_school"
+			flags.graduated_high_school = true
+			flags.high_school_graduate = true
+			flags.has_diploma = true
+			flags.has_ged_or_diploma = true
+			flags.in_school = nil
+			flags.in_high_school = nil
+			fixes = fixes + 1
+		end
+	end
+
+	-- If player has graduated_high_school but EducationData still says "enrolled" for HS, fix it
+	if flags.graduated_high_school and edu.Status == "enrolled" 
+		and (edu.Level == "high_school" or edu.Level == "" or not edu.Level) then
+		edu.Status = "completed"
+		edu.Level = "high_school"
+		edu.Progress = 100
+		state.Education = state.Education or "high_school"
+		if state.Education == "none" then state.Education = "high_school" end
+		fixes = fixes + 1
 	end
 
 	-- Children under 5 can't be in school
@@ -17100,19 +17143,21 @@ function LifeBackend:updateEducationProgress(state)
 				eduData.Level = level
 			end
 
-			-- HIGH SCHOOL: Don't auto-graduate here! Let the graduation EVENT handle it.
-			-- The event gives the player choices (university/trade/job/gap year) and triggers
-			-- the enrollment popup. Auto-graduating here sets graduated_high_school=true which
-			-- BLOCKS the graduation event from firing.
+			-- HIGH SCHOOL: At ages 17-18, let the graduation EVENT handle it (gives
+			-- college/trade/job choices). At age 19+, the event clearly failed to fire
+			-- so auto-graduate to prevent being stuck at 100% "Currently Enrolled" forever.
 			if level == "high_school" then
-				-- Don't auto-graduate high school here! The graduation EVENT handles it.
-				-- The event gives college/trade/job choices and triggers enrollment popup.
-				-- Auto-graduating sets graduated_high_school=true which blocks the event.
 				state.Flags = state.Flags or {}
 				state.Flags.ready_to_graduate_hs = true
 				state.Flags.has_diploma = true
 				state.Flags.has_ged_or_diploma = true
-				return -- EXIT: Don't fall through to the graduation code below
+				
+				local age = state.Age or 0
+				if age <= 18 then
+					return -- Let the graduation event handle it at 17-18
+				end
+				-- Age 19+: graduation event missed, force-graduate now
+				warn("[LifeBackend] EDUCATION FIX: Force-graduating stuck HS student at age " .. age)
 			end
 
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")
