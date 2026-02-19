@@ -5115,21 +5115,20 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	-- due to the education sync bug. Sanity-check the level against the player's age.
 	if isEnrolled and enrolledLevel then
 		local loweredLevel = enrolledLevel:lower()
-		-- Sanity check: pre-high-school levels shouldn't show for adults
 		local isPreHighSchool = (loweredLevel == "elementary" or loweredLevel == "middle_school" 
 			or loweredLevel == "preschool" or loweredLevel == "kindergarten")
 		if isPreHighSchool and age >= 18 then
-			-- This is clearly wrong data - don't show "In Elementary School" for an adult
-			-- Fall through to the age-based fallback below
+			-- Clearly wrong data for an adult - fall through to age-based fallback
 		elseif isPreHighSchool and age >= 14 then
-			-- Should be in high school by now, not elementary/middle
 			return "📚 In High School"
 		elseif isPreHighSchool and age >= 11 then
 			return "📚 In Middle School"
-		elseif EducationDisplayNames[loweredLevel] then
-			return "📚 " .. EducationDisplayNames[loweredLevel]
+		elseif loweredLevel == "high_school" then
+			return "📚 In High School"
 		elseif enrolledInstitution then
-			return "📚 " .. enrolledInstitution
+			return "📚 Studying at " .. enrolledInstitution
+		elseif EducationDisplayNames[loweredLevel] then
+			return "📚 Studying: " .. EducationDisplayNames[loweredLevel]
 		end
 	end
 
@@ -7490,13 +7489,15 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	local raises = self:getRaises()
 	local serverJob = self:getCurrentJobData()
 
-	-- CRITICAL FIX #3: Use CareerPaths to show promotion even if server doesn't specify
-	local nextJobId = getNextPromotion(job.id)
-	local hasPromotion = (serverJob and serverJob.promotesTo) or (nextJobId ~= nil)
+	-- Use server's promotion info first (uses same best-track logic as actual promotion)
+	-- Fall back to client-side CareerPaths if server data not available
+	local nextJobId = (serverJob and serverJob.promotesTo) or getNextPromotion(job.id)
+	local hasPromotion = nextJobId ~= nil
 
-	-- Find next job name for display
 	local nextJobName = nil
-	if nextJobId then
+	if serverJob and serverJob.promotesToName then
+		nextJobName = serverJob.promotesToName
+	elseif nextJobId then
 		local nextJob = self:findJobById(nextJobId)
 		nextJobName = nextJob and nextJob.name or nil
 	end
@@ -13251,16 +13252,16 @@ end
 -- Without these, switching from dark mode back to light mode doesn't work!
 -- ═══════════════════════════════════════════════════════════════════════════════
 
--- Helper: Check if color is "dark background" (used in dark mode)
-local function isDarkBackground(color)
-	local r, g, b = color.R * 255, color.G * 255, color.B * 255
-	return r < 80 and g < 90 and b < 110
-end
-
--- Helper: Check if color is "dark surface/card" (Gray700-Gray800 range in dark mode)
-local function isDarkSurface(color)
-	local r, g, b = color.R * 255, color.G * 255, color.B * 255
-	return r >= 30 and r <= 80 and g >= 40 and g <= 90 and b >= 50 and b <= 110
+-- Map dark mode colors back to their correct light equivalents
+local function matchDarkColor(color)
+	local r, g, b = math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5)
+	local function near(a, b) return math.abs(a - b) <= 5 end
+	if near(r, 55) and near(g, 65) and near(b, 81) then return "CardAlt" end
+	if near(r, 45) and near(g, 55) and near(b, 72) then return "Card" end
+	if near(r, 31) and near(g, 41) and near(b, 55) then return "Surface" end
+	if near(r, 17) and near(g, 24) and near(b, 39) then return "Bg" end
+	if r < 80 and g < 90 and b < 110 then return "Bg" end
+	return nil
 end
 
 -- Helper: Check if color is "light text" (used in dark mode)
@@ -13275,11 +13276,9 @@ local function isGrayLightText(color)
 	return r >= 140 and r <= 200 and g >= 150 and g <= 200 and b >= 160 and b <= 210
 end
 
--- Helper: Apply current theme state
+-- Helper: Apply current theme state (BOTH directions)
 function OccupationScreen:applyTheme()
-	if self.isDarkMode then
-		self:setDarkMode(true)
-	end
+	self:setDarkMode(self.isDarkMode)
 end
 
 -- Helper: Auto-apply theme to newly created elements
@@ -13361,45 +13360,23 @@ function OccupationScreen:setDarkMode(enabled)
 				end
 			end
 			
-			if not skipElement then
-				if child:IsA("Frame") and child.BackgroundTransparency < 0.5 then
-					local bg = child.BackgroundColor3
-					if enabled then
-						-- Going TO dark mode: convert light colors to dark
-						if isWhitish(bg) then
-							child.BackgroundColor3 = colors.Card
-						elseif isLightGray(bg) then
-							child.BackgroundColor3 = colors.Surface
-						end
-					else
-						-- Going TO light mode: convert dark colors to light
-						if isDarkBackground(bg) then
-							child.BackgroundColor3 = colors.Bg
-						elseif isDarkSurface(bg) then
-							child.BackgroundColor3 = colors.Card
-						end
+		if not skipElement then
+			if (child:IsA("Frame") or child:IsA("TextButton")) and child.BackgroundTransparency < 0.5 then
+				local bg = child.BackgroundColor3
+				if enabled then
+					if isWhitish(bg) then
+						child.BackgroundColor3 = colors.Card
+					elseif isLightGray(bg) then
+						child.BackgroundColor3 = child:IsA("TextButton") and colors.CardAlt or colors.Surface
 					end
-				end
-				
-				if child:IsA("TextButton") and child.BackgroundTransparency < 0.5 then
-					local bg = child.BackgroundColor3
-					if enabled then
-						-- Going TO dark mode: convert light colors to dark
-						if isWhitish(bg) then
-							child.BackgroundColor3 = colors.Card
-						elseif isLightGray(bg) then
-							child.BackgroundColor3 = colors.CardAlt
-						end
-					else
-						-- Going TO light mode: convert dark colors to light
-						if isDarkBackground(bg) then
-							child.BackgroundColor3 = colors.Card
-						elseif isDarkSurface(bg) then
-							child.BackgroundColor3 = colors.Card
-						end
+				else
+					local darkMatch = matchDarkColor(bg)
+					if darkMatch then
+						child.BackgroundColor3 = colors[darkMatch]
 					end
 				end
 			end
+		end
 			
 			if child:IsA("TextLabel") or child:IsA("TextButton") then
 				local tc = child.TextColor3

@@ -1830,9 +1830,9 @@ SchoolExpanded.events = {
 		text = function(state)
 			local age = state.Age or 10
 			if age <= 12 then
-				return "It's the school Spelling Bee! You've made it to the final round. The judge clears their throat:\n\n'Your word is... NECESSARY.'\n\nThe auditorium goes silent. Your palms are sweaty."
+				return "It's the school Spelling Bee! You've made it to the final round. The judge clears their throat:\n'Your word is... NECESSARY.'\nThe auditorium goes silent. Your palms are sweaty."
 			else
-				return "English class vocabulary quiz! The teacher is doing rapid-fire spelling:\n\n'Quick! Spell BUREAUCRACY.'\n\nEveryone's watching. No pressure."
+				return "English class vocabulary quiz! The teacher is doing rapid-fire spelling:\n'Quick! Spell BUREAUCRACY.'\nEveryone's watching. No pressure."
 			end
 		end,
 		question = "How do you spell it?",
@@ -1875,9 +1875,9 @@ SchoolExpanded.events = {
 		text = function(state)
 			local age = state.Age or 12
 			if age <= 12 then
-				return "Your teacher splits the class into teams for a fun history game!\n\nYour team gets the final question:\n\n'Which ocean did Christopher Columbus sail across to reach the Americas?'\n\n💡 Hint: It's the one between Europe and America!"
+				return "Your teacher splits the class into teams for a fun history game!\nYour team gets the final question:\n'Which ocean did Christopher Columbus sail across to reach the Americas?'\n💡 Hint: It's the one between Europe and America!"
 			else
-				return "Your history teacher decides to do something fun - a trivia competition! Teams of 2, winner gets extra credit.\n\nThe final question is directed at YOUR team:\n\n'The Declaration of Independence was signed on July 4th of what year?'\n\n💡 Hint: Think 17-something... it was in the 1700s!"
+				return "Your history teacher does something fun - a trivia competition! Teams of 2, winner gets extra credit.\nThe final question is directed at YOUR team:\n'The Declaration of Independence was signed on July 4th of what year?'\n💡 Hint: Think 17-something... it was in the 1700s!"
 			end
 		end,
 		question = "What's your answer?",
@@ -1927,7 +1927,7 @@ SchoolExpanded.events = {
 			if age <= 12 then
 				return "Science class! The teacher holds up a magnet near some paperclips.\n\n'Who can tell me - what is this invisible force called that makes the paperclips stick to the magnet?'"
 			else
-				return "Chemistry class. The teacher points to the periodic table:\n\n'What element has the symbol Au and is used to make jewelry?'\n\nBonus points if you know WHY it's Au and not Go."
+				return "Chemistry class. The teacher points to the periodic table:\n'What element has the symbol Au and is used to make jewelry?'\nBonus points if you know WHY it's Au and not Go."
 			end
 		end,
 		question = "What's the answer?",

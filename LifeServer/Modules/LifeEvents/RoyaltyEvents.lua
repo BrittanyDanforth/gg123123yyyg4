@@ -5735,9 +5735,9 @@ RoyaltyEvents.RoyalEducationEvents = {
 				return "A momentous day for the royal family! " .. title .. " has completed their exceptional education - whether through private tutors at the palace, exclusive day schools, or the finest academies in the land. The kingdom celebrates as you prepare for the next chapter of your royal life. What path will you choose?"
 			end
 		end,
-		-- CRITICAL FIX: Same age range as high_school_graduation so royalty doesn't miss out
+		-- Extended range: if graduation event failed at 17-19 (jail, etc.), keep trying
 		minAge = 17,
-		maxAge = 19,
+		maxAge = 22,
 		oneTime = true,
 		isRoyalOnly = true,
 		isMilestone = true,

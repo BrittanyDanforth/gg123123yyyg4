@@ -579,15 +579,22 @@ Milestones.events = {
 			local hasScholarship = flags.has_scholarship or flags.full_scholarship or flags.academic_scholarship
 			local hadLoans = (state.EducationData and state.EducationData.Debt and state.EducationData.Debt > 0)
 			local institutionName = (state.EducationData and state.EducationData.Institution) or "the university"
+			local degreeName = (state.EducationData and state.EducationData.Degree) or "Bachelor's Degree"
+			
+			-- Never show "High School" for a college graduation
+			local instLower = institutionName:lower()
+			if instLower:find("high school") or instLower:find("elementary") or instLower:find("middle school") then
+				institutionName = "the university"
+			end
 			
 			if isRoyal then
-				return string.format("The royal family watched proudly as you received your diploma from %s! Press coverage was extensive. You've proven that royalty can excel academically.", institutionName)
+				return string.format("The royal family watched proudly as you received your %s from %s! Press coverage was extensive. You've proven that royalty can excel academically.", degreeName, institutionName)
 			elseif hasScholarship then
-				return string.format("Your academic excellence paid off! You graduated from %s debt-free thanks to your scholarship. Your hard work and dedication were recognized.", institutionName)
+				return string.format("Your academic excellence paid off! You graduated from %s debt-free thanks to your scholarship. Your hard work and dedication were recognized. %s earned!", institutionName, degreeName)
 			elseif hadLoans then
-				return string.format("You did it! Four years at %s and a degree in your hands. Yes, there's student debt, but your education was worth it. Time to start your career!", institutionName)
+				return string.format("You did it! Years of studying at %s and a %s in your hands. Yes, there's student debt, but your education was worth it. Time to start your career!", institutionName, degreeName)
 			else
-				return string.format("Graduation day at %s! Four years of hard work, late nights, and growth. You made it! Bachelor's degree earned. The future awaits.", institutionName)
+				return string.format("Graduation day at %s! Years of hard work, late nights, and growth. You made it! %s earned. The future awaits.", institutionName, degreeName)
 			end
 		end,
 		question = "How do you feel about graduating?",
@@ -606,63 +613,63 @@ Milestones.events = {
 		eligibility = function(state)
 			local flags = state.Flags or {}
 
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Cannot graduate while in jail!
-			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
-			-- ═══════════════════════════════════════════════════════════════════════════════
 			if state.InJail or flags.in_prison or flags.incarcerated then
 				return false, "Cannot graduate while incarcerated"
 			end
 			
-			-- CRITICAL FIX: Cannot graduate if education is suspended!
-			-- User bug: Education was suspended for jail but graduation event still triggered
 			local eduData = state.EducationData or {}
 			if eduData.Status == "suspended" then
 				return false, "Education is suspended"
 			end
 			
-			-- CRITICAL FIX: Cannot graduate if education_suspended_by_jail flag is set
 			if flags.education_suspended_by_jail then
 				return false, "Education suspended due to incarceration"
 			end
 
-			-- CRITICAL FIX: Royalty should NOT get this generic graduation event!
 			if flags.is_royalty or flags.born_royal or flags.royalty or flags.royal_family then
 				return false, "Royalty has royal-specific graduation"
 			end
 
-			-- CRITICAL FIX: Check for ready_to_graduate flag for BACHELOR specifically
-			-- Community college has its own event now
-			if flags.ready_to_graduate then
-				if flags.graduation_level == "bachelor" then
-					return true -- Ready for bachelor's graduation
-				elseif flags.graduation_level == "community" then
-					return false, "Community college uses different event"
+			-- Already graduated from college? Don't fire again
+			if flags.college_graduate or flags.has_bachelors or flags.college_grad then
+				return false, "Already graduated from college"
+			end
+
+			-- Must have actually been enrolled in a college-level program
+			-- college_bound flag alone isn't enough - they might have never enrolled
+			local level = eduData.Level or ""
+			local levelLower = level:lower()
+			local isCollegeLevel = levelLower == "bachelor" or levelLower == "community" 
+				or levelLower == "trade" or levelLower == "bootcamp"
+			local hasCollegeHistory = flags.in_college or flags.college_student 
+				or flags.university_student or flags.enrolled_college
+
+			if not isCollegeLevel and not hasCollegeHistory then
+				-- Check DegreesEarned as final fallback
+				local hasDegree = state.DegreesEarned and #state.DegreesEarned > 0
+				if not hasDegree then
+					return false, "Never actually enrolled in college"
 				end
 			end
 
-			-- Must have college enrollment flags (for 4-year university)
-			if not flags.college_bound and not flags.in_college and not flags.college_student then
-				return false, "Not in college"
-			end
-
-			-- Check EducationData for bachelor level
-			local level = eduData.Level or ""
-			if level == "community" then
+			if levelLower == "community" then
 				return false, "Community college uses different event"
 			end
 
-			local progress = eduData.Progress or 0
-			-- Check if Progress reached 100
-			if progress >= 100 then
+			-- Check if actually completed via EducationData
+			if eduData.Status == "completed" and isCollegeLevel and levelLower ~= "high_school" then
 				return true
 			end
 
-			-- If enrolled, check time
+			local progress = eduData.Progress or 0
+			if progress >= 100 and isCollegeLevel then
+				return true
+			end
+
 			local enrolledAge = eduData.EnrollmentAge
 			local duration = eduData.Duration or 4
 			local currentAge = state.Age or 0
-			if enrolledAge then
+			if enrolledAge and isCollegeLevel then
 				local yearsInSchool = currentAge - enrolledAge
 				if yearsInSchool < duration then
 					return false, string.format("Still in college (%d/%d years)", yearsInSchool, duration)
@@ -670,12 +677,11 @@ Milestones.events = {
 				return true
 			end
 
-			-- Fallback for 4-year degree
 			if currentAge < 22 then
 				return false, "Too early to graduate"
 			end
 
-			return true
+			return false, "No college enrollment data"
 		end,
 
 		-- META

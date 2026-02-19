@@ -28,6 +28,7 @@ local oldestLeaderboard = nil
 
 local LEADERBOARD_UPDATE_INTERVAL = 30
 local lastLeaderboardWriteTime = {}
+local highestAgeWritten = {}
 
 local function initLeaderboards()
 	if not richestLeaderboard then
@@ -106,8 +107,8 @@ local leaderboardCache = {
 	oldest = { data = {}, timestamp = 0, dirty = false },
 }
 local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
-local lastLeaderboardFetch = 0
-local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
+local lastLeaderboardFetchByType = { richest = 0, oldest = 0 }
+local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between fetches PER TYPE
 
 local function invalidateLeaderboardCache(leaderboardType)
 	if leaderboardType == "richest" or leaderboardType == "both" then
@@ -170,12 +171,14 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth, forceWr
 	end
 
 	local safeAge = math.max(0, math.floor(age or 0))
-	if safeAge >= 5 then
+	local previousHighest = highestAgeWritten[userId] or 0
+	if safeAge >= 5 and safeAge > previousHighest then
 		local success2, err2 = pcall(function()
 			oldest:SetAsync(entryKey, safeAge)
 		end)
 		if success2 then
 			wroteOldest = true
+			highestAgeWritten[userId] = safeAge
 		else
 			warn("[LifeBackend] ❌ Oldest leaderboard write failed:", err2)
 		end
@@ -208,13 +211,14 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		return cache.data
 	end
 	
-	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
+	local lastFetchForType = lastLeaderboardFetchByType[leaderboardType] or 0
+	if (now - lastFetchForType) < LEADERBOARD_FETCH_COOLDOWN then
 		if cache and #cache.data > 0 then
 			return cache.data
 		end
 		return {}
 	end
-	lastLeaderboardFetch = now
+	lastLeaderboardFetchByType[leaderboardType] = now
 	
 	local richest, oldest = initLeaderboards()
 	local store = leaderboardType == "richest" and richest or oldest
@@ -3039,7 +3043,7 @@ function LifeBackend:enforceOneOccupation(state)
 		end
 
 		-- Can't work in prison (expected behavior - job cleared on incarceration)
-		if state.InJail then
+		if state.InJail and state.CurrentJob then
 			if not state.CurrentJob.isPrisonJob then
 				-- CRITICAL FIX: Reduced from warn - this is normal when going to jail
 				flags.was_employed_before_jail = true
@@ -3707,6 +3711,14 @@ function LifeBackend:reconcileEventChains(state)
 			flags.has_diploma = true
 			flags.has_ged_or_diploma = true
 			flags.in_high_school = nil
+			state.Education = state.Education or "high_school"
+			if state.Education == "none" then state.Education = "high_school" end
+			if state.EducationData and state.EducationData.Status == "enrolled" 
+				and (state.EducationData.Level == "high_school" or state.EducationData.Level == "" or not state.EducationData.Level) then
+				state.EducationData.Status = "completed"
+				state.EducationData.Level = "high_school"
+				state.EducationData.Progress = 100
+			end
 		end
 		flags.in_school = nil
 		fixes = fixes + 1
@@ -3900,6 +3912,41 @@ function LifeBackend:validateEducationSystem(state)
 			warn("[LifeBackend] 🔧 EDUCATION FIX: Force-graduated stuck player (age " .. age .. ") from high school")
 			fixes = fixes + 1
 		end
+	end
+
+	-- CRITICAL FIX: Catch high school students stuck at 100% "Currently Enrolled" at age 19+
+	-- Root cause: reconcileEventChains sets graduated_high_school=true but doesn't update
+	-- EducationData.Status from "enrolled" to "completed". The graduation event sees the flag
+	-- and won't fire, updateEducationProgress won't auto-graduate HS, and AdvanceAge's age 19
+	-- fallback sees graduated_high_school=true and skips. Player is permanently stuck.
+	if age >= 19 and edu.Status == "enrolled" and (edu.Level == "high_school" or edu.Level == "" or not edu.Level) then
+		local isHigherEd = edu.Level == "bachelor" or edu.Level == "community" or edu.Level == "trade"
+			or edu.Level == "master" or edu.Level == "phd" or edu.Level == "law" or edu.Level == "medical"
+		if not isHigherEd and not flags.dropped_out_high_school then
+			warn("[LifeBackend] 🔧 EDUCATION FIX: HS enrolled at age " .. age .. " with Status=enrolled - forcing graduation")
+			edu.Status = "completed"
+			edu.Level = "high_school"
+			edu.Progress = 100
+			state.Education = "high_school"
+			flags.graduated_high_school = true
+			flags.high_school_graduate = true
+			flags.has_diploma = true
+			flags.has_ged_or_diploma = true
+			flags.in_school = nil
+			flags.in_high_school = nil
+			fixes = fixes + 1
+		end
+	end
+
+	-- If player has graduated_high_school but EducationData still says "enrolled" for HS, fix it
+	if flags.graduated_high_school and edu.Status == "enrolled" 
+		and (edu.Level == "high_school" or edu.Level == "" or not edu.Level) then
+		edu.Status = "completed"
+		edu.Level = "high_school"
+		edu.Progress = 100
+		state.Education = state.Education or "high_school"
+		if state.Education == "none" then state.Education = "high_school" end
+		fixes = fixes + 1
 	end
 
 	-- Children under 5 can't be in school
@@ -16419,6 +16466,7 @@ function LifeBackend:onPlayerRemoving(player)
 	self.playerStates[player] = nil
 	self.pendingEvents[player.UserId] = nil
 	lastLeaderboardWriteTime[player.UserId] = nil
+	highestAgeWritten[player.UserId] = nil
 	-- CRITICAL FIX: Also clear pending minigame events to prevent memory leak
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
@@ -17095,19 +17143,21 @@ function LifeBackend:updateEducationProgress(state)
 				eduData.Level = level
 			end
 
-			-- HIGH SCHOOL: Don't auto-graduate here! Let the graduation EVENT handle it.
-			-- The event gives the player choices (university/trade/job/gap year) and triggers
-			-- the enrollment popup. Auto-graduating here sets graduated_high_school=true which
-			-- BLOCKS the graduation event from firing.
+			-- HIGH SCHOOL: At ages 17-18, let the graduation EVENT handle it (gives
+			-- college/trade/job choices). At age 19+, the event clearly failed to fire
+			-- so auto-graduate to prevent being stuck at 100% "Currently Enrolled" forever.
 			if level == "high_school" then
-				-- Don't auto-graduate high school here! The graduation EVENT handles it.
-				-- The event gives college/trade/job choices and triggers enrollment popup.
-				-- Auto-graduating sets graduated_high_school=true which blocks the event.
 				state.Flags = state.Flags or {}
 				state.Flags.ready_to_graduate_hs = true
 				state.Flags.has_diploma = true
 				state.Flags.has_ged_or_diploma = true
-				return -- EXIT: Don't fall through to the graduation code below
+				
+				local age = state.Age or 0
+				if age <= 18 then
+					return -- Let the graduation event handle it at 17-18
+				end
+				-- Age 19+: graduation event missed, force-graduate now
+				warn("[LifeBackend] EDUCATION FIX: Force-graduating stuck HS student at age " .. age)
 			end
 
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")
@@ -31615,12 +31665,57 @@ function LifeBackend:getCareerInfo(player)
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
 
-	-- CRITICAL FIX #6: Get next promotion job info for client display
+	-- CRITICAL FIX: Get next promotion using the SAME best-track logic as handlePromotion
+	-- Previously used PromotionMap (flat lookup) which gave wrong results for jobs
+	-- appearing in multiple tracks (e.g., tech_lead → software_architect vs cto)
 	local nextJobId = nil
 	local nextJobName = nil
 	local nextJobSalary = nil
 	if state.CurrentJob and state.CurrentJob.id then
-		nextJobId = getNextPromotionJob(state.CurrentJob.id)
+		local currentJobId = state.CurrentJob.id
+		local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
+		local categoryToTracks = {
+			entry = { "entry", "entry_service", "entry_food", "office" },
+			service = { "entry_service", "service_food" },
+			office = { "office", "hr" },
+			tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
+			medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
+			law = { "legal", "legal_gov" },
+			legal = { "legal", "legal_gov" },
+			finance = { "finance_banking", "finance_invest" },
+			creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
+			government = { "gov_police", "gov_fire", "gov_politics", "gov_federal" },
+			education = { "education_school", "education_university" },
+			science = { "science" },
+			sports = { "sports_player", "sports_coach", "sports_nba", "sports_nfl", "sports_mlb" },
+			military = { "military_enlisted", "military_officer" },
+			esports = { "esports" },
+			racing = { "racing" },
+			hacker = { "hacker_whitehat", "hacker_blackhat" },
+			criminal = { "criminal_street", "criminal_crew", "mafia_family" },
+			entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+			celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
+			trades = { "trades_electric", "trades_plumb", "trades_construct" },
+			mafia = { "mafia_family" },
+		}
+		local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
+		local bestTrackIndex = -1
+		local bestNextJobId = nil
+		for _, trackName in ipairs(allowedTracks) do
+			local trackJobs = CareerTracks[trackName]
+			if trackJobs then
+				for i, jobId in ipairs(trackJobs) do
+					if jobId == currentJobId and i > bestTrackIndex then
+						bestTrackIndex = i
+						bestNextJobId = trackJobs[i + 1]
+					end
+				end
+			end
+		end
+		if not bestNextJobId then
+			bestNextJobId = getNextPromotionJob(currentJobId)
+		end
+		nextJobId = bestNextJobId
 		if nextJobId and JobCatalog[nextJobId] then
 			local nextJob = JobCatalog[nextJobId]
 			nextJobName = nextJob.name

@@ -4541,7 +4541,13 @@ local function buildEventModal()
 	EventUI.bodyScroll.BorderSizePixel = 0
 	EventUI.bodyScroll.LayoutOrder = 1
 	EventUI.bodyScroll.ZIndex = 65
+	EventUI.bodyScroll.ClipsDescendants = true
 	EventUI.bodyScroll.Parent = bodySection
+	-- Cap body text height on mobile so choices always remain visible
+	local bodyMaxHeight = Device.IS_TINY_PHONE and 110 or (Device.IS_SMALL_PHONE and 140 or (Device.IS_MOBILE and 180 or 999))
+	local bodySizeConstraint = Instance.new("UISizeConstraint")
+	bodySizeConstraint.MaxSize = Vector2.new(math.huge, bodyMaxHeight)
+	bodySizeConstraint.Parent = EventUI.bodyScroll
 
 	-- CRITICAL FIX: Increased body text size 30% for better readability on mobile/tablet
 	local eventBodyTextSize = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 18 or textSize(22))  -- Was 14/16/18
@@ -6144,10 +6150,13 @@ showEvent = function(payload)
 		local bodyText = GamepassCache._s(payload.text)
 		
 		-- CRITICAL FIX: Collapse multiple newlines to prevent giant gaps in event cards!
-		-- BUG: Double Lives events use [[...]] multiline strings which create \n\n gaps
-		-- that push cards off screen. Collapse any 3+ newlines to just 2 (one blank line).
 		bodyText = bodyText:gsub("\n\n\n+", "\n\n") -- Collapse 3+ newlines to 2
-		-- Also trim leading/trailing whitespace
+		-- On mobile, further collapse \n\n to \n to save vertical space
+		-- Each blank line wastes ~16-20px which is critical on small screens
+		if Device.IS_MOBILE then
+			bodyText = bodyText:gsub("\n\n", "\n")
+		end
+		-- Trim leading/trailing whitespace
 		bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
 		
 		local textLen = #bodyText
@@ -6271,11 +6280,19 @@ showEvent = function(payload)
 		local paddingAndMargins = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80))
 		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
 		
-		-- Better body height estimation based on text length and line height
+		-- Better body height estimation based on text length, newlines, and line height
 		local charsPerLine = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 35 or 45)
 		local lineHeightPx = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or 26)
-		local estimatedLines = math.ceil(textLen / charsPerLine)
-		local estimatedBodyHeight = math.min(150, estimatedLines * lineHeightPx)
+		-- Count forced line breaks from \n (each creates a new line)
+		local newlineCount = 0
+		for _ in bodyText:gmatch("\n") do newlineCount = newlineCount + 1 end
+		-- Split text by newlines and estimate wrap lines for each segment
+		local estimatedLines = 0
+		for segment in (bodyText .. "\n"):gmatch("(.-)\n") do
+			estimatedLines = estimatedLines + math.max(1, math.ceil(#segment / charsPerLine))
+		end
+		local maxBodyHeight = Device.IS_TINY_PHONE and 120 or (Device.IS_SMALL_PHONE and 140 or 160)
+		local estimatedBodyHeight = math.min(maxBodyHeight, estimatedLines * lineHeightPx)
 		
 		local estimatedButtonsHeight = (baseButtonHeight + baseSpacing) * totalButtons
 		local estimatedTotalHeight = fixedContentHeight + estimatedBodyHeight + estimatedButtonsHeight
