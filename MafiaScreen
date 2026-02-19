@@ -2568,11 +2568,9 @@ local function isMediumGrayText(color)
 	return r >= 75 and r <= 160 and g >= 80 and g <= 170 and b >= 90 and b <= 180
 end
 
--- Helper: Apply current theme state
+-- Helper: Apply current theme state (BOTH directions)
 function MafiaScreen:applyTheme()
-	if self.isDarkMode then
-		self:setDarkMode(true)
-	end
+	self:setDarkMode(self.isDarkMode)
 end
 
 -- Helper: Auto-apply theme to newly created elements
