@@ -28,6 +28,7 @@ local oldestLeaderboard = nil
 
 local LEADERBOARD_UPDATE_INTERVAL = 30
 local lastLeaderboardWriteTime = {}
+local highestAgeWritten = {}
 
 local function initLeaderboards()
 	if not richestLeaderboard then
@@ -106,8 +107,8 @@ local leaderboardCache = {
 	oldest = { data = {}, timestamp = 0, dirty = false },
 }
 local LEADERBOARD_CACHE_DURATION = 60 -- Cache for 60 seconds
-local lastLeaderboardFetch = 0
-local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between ANY fetch
+local lastLeaderboardFetchByType = { richest = 0, oldest = 0 }
+local LEADERBOARD_FETCH_COOLDOWN = 5 -- Minimum 5 seconds between fetches PER TYPE
 
 local function invalidateLeaderboardCache(leaderboardType)
 	if leaderboardType == "richest" or leaderboardType == "both" then
@@ -170,12 +171,14 @@ local function updateGlobalLeaderboards(player, lifeName, age, netWorth, forceWr
 	end
 
 	local safeAge = math.max(0, math.floor(age or 0))
-	if safeAge >= 5 then
+	local previousHighest = highestAgeWritten[userId] or 0
+	if safeAge >= 5 and safeAge > previousHighest then
 		local success2, err2 = pcall(function()
 			oldest:SetAsync(entryKey, safeAge)
 		end)
 		if success2 then
 			wroteOldest = true
+			highestAgeWritten[userId] = safeAge
 		else
 			warn("[LifeBackend] ❌ Oldest leaderboard write failed:", err2)
 		end
@@ -208,13 +211,14 @@ local function fetchGlobalLeaderboard(leaderboardType, limit)
 		return cache.data
 	end
 	
-	if (now - lastLeaderboardFetch) < LEADERBOARD_FETCH_COOLDOWN then
+	local lastFetchForType = lastLeaderboardFetchByType[leaderboardType] or 0
+	if (now - lastFetchForType) < LEADERBOARD_FETCH_COOLDOWN then
 		if cache and #cache.data > 0 then
 			return cache.data
 		end
 		return {}
 	end
-	lastLeaderboardFetch = now
+	lastLeaderboardFetchByType[leaderboardType] = now
 	
 	local richest, oldest = initLeaderboards()
 	local store = leaderboardType == "richest" and richest or oldest
@@ -16419,6 +16423,7 @@ function LifeBackend:onPlayerRemoving(player)
 	self.playerStates[player] = nil
 	self.pendingEvents[player.UserId] = nil
 	lastLeaderboardWriteTime[player.UserId] = nil
+	highestAgeWritten[player.UserId] = nil
 	-- CRITICAL FIX: Also clear pending minigame events to prevent memory leak
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
