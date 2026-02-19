@@ -5115,21 +5115,20 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	-- due to the education sync bug. Sanity-check the level against the player's age.
 	if isEnrolled and enrolledLevel then
 		local loweredLevel = enrolledLevel:lower()
-		-- Sanity check: pre-high-school levels shouldn't show for adults
 		local isPreHighSchool = (loweredLevel == "elementary" or loweredLevel == "middle_school" 
 			or loweredLevel == "preschool" or loweredLevel == "kindergarten")
 		if isPreHighSchool and age >= 18 then
-			-- This is clearly wrong data - don't show "In Elementary School" for an adult
-			-- Fall through to the age-based fallback below
+			-- Clearly wrong data for an adult - fall through to age-based fallback
 		elseif isPreHighSchool and age >= 14 then
-			-- Should be in high school by now, not elementary/middle
 			return "📚 In High School"
 		elseif isPreHighSchool and age >= 11 then
 			return "📚 In Middle School"
-		elseif EducationDisplayNames[loweredLevel] then
-			return "📚 " .. EducationDisplayNames[loweredLevel]
+		elseif loweredLevel == "high_school" then
+			return "📚 In High School"
 		elseif enrolledInstitution then
-			return "📚 " .. enrolledInstitution
+			return "📚 Studying at " .. enrolledInstitution
+		elseif EducationDisplayNames[loweredLevel] then
+			return "📚 Studying: " .. EducationDisplayNames[loweredLevel]
 		end
 	end
 
