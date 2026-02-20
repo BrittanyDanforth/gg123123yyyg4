@@ -908,55 +908,22 @@ SchoolExpanded.events = {
 		},
 	},
 	{
-		-- CRITICAL FIX: Renamed from "college_graduation" to avoid duplicate ID conflict
-		-- Milestones.lua has a more complete version
+		-- DISABLED: Milestones.lua "college_graduation" is the canonical version.
+		-- This duplicate was firing instead and leaving EducationData stuck as "enrolled"
+		-- because it never set Status="completed" or cleared enrollment flags.
 		id = "college_graduation_simple",
 		title = "College Graduation",
 		emoji = "🎓",
 		text = "You made it! Graduation day!",
 		question = "How does graduation feel?",
 		minAge = 21, maxAge = 26,
-		baseChance = 0.5,
-		cooldown = 4,
 		oneTime = true,
-		stage = "adult",
-		ageBand = "young_adult",
 		category = "milestone",
-		tags = { "graduation", "college", "milestone" },
-		requiresFlags = { college_bound = true },
-		-- CRITICAL FIX #CS-3: Cannot graduate college while in prison!
-		blockedByFlags = { in_prison = true, incarcerated = true },
-		
+		eligibility = function(state)
+			return false, "Use Milestones college_graduation instead"
+		end,
 		choices = {
-			{
-				text = "Walk across the stage",
-				effects = {},
-				feedText = "Receiving your diploma...",
-				onResolve = function(state)
-					local smarts = (state.Stats and state.Stats.Smarts) or 50
-					local roll = math.random()
-					
-					if roll < 0.30 then
-						state:ModifyStat("Happiness", 15)
-						state:ModifyStat("Smarts", 5)
-						state.Flags = state.Flags or {}
-						state.Flags.honors_graduate = true
-						state:AddFeed("🎓 Graduated top of your class! Highest Honors!")
-					elseif roll < 0.80 then
-						state:ModifyStat("Happiness", 12)
-						state:ModifyStat("Smarts", 3)
-						state.Flags = state.Flags or {}
-						state.Flags.college_graduate = true
-						state:AddFeed("🎓 GRADUATE! Degree in hand! Proud moment!")
-					else
-						state:ModifyStat("Happiness", 8)
-						state.Flags = state.Flags or {}
-						state.Flags.college_graduate = true
-						state:AddFeed("🎓 Barely made it but still counts! Degree is degree!")
-					end
-				end,
-			},
-			{ text = "Skip ceremony", effects = { Happiness = 5, Smarts = 3 }, setFlags = { college_graduate = true }, feedText = "🎓 Got degree in mail. Ceremonies are performative." },
+			{ text = "Celebrate", effects = { Happiness = 5 }, feedText = "🎓 You graduated!" },
 		},
 	},
 

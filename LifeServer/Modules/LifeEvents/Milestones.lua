@@ -656,6 +656,11 @@ Milestones.events = {
 				return false, "Community college uses different event"
 			end
 
+			-- Trade school and bootcamp are NOT college degrees
+			if levelLower == "trade" or levelLower == "bootcamp" then
+				return false, "Trade/bootcamp uses auto-graduation"
+			end
+
 			-- Check if actually completed via EducationData
 			if eduData.Status == "completed" and isCollegeLevel and levelLower ~= "high_school" then
 				return true
