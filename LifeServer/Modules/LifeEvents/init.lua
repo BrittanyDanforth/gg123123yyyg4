@@ -1976,6 +1976,7 @@ local function canEventTrigger(event, state)
 			superhero_government = 5,  -- Government interactions are rare
 			superhero_mission_chain = 3, -- Mission chains every 3 years
 			superhero_legacy = 10,     -- Legacy events are once-in-a-lifetime
+			superhero_reputation = 3,  -- Reputation events every 3 years
 			-- Life category cooldowns - CRITICAL FIX #920-930: Increased to reduce spam
 			family = 4,           -- CRITICAL FIX: At least 4 years between family events (was 3)
 			romance = 4,          -- CRITICAL FIX: At least 4 years between romance events (was 3)
