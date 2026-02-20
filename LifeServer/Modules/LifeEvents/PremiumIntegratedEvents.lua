@@ -707,34 +707,7 @@ PremiumIntegratedEvents.events = {
 					state.Flags.getting_married = nil
 				end,
 			},
-			-- 🦸 SUPERHERO PREMIUM OPTION
-			{
-				text = "🦸 [Superhero] The most EPIC wedding ever!",
-				effects = { Happiness = 25, Fame = 10 },
-				requiresGamepass = "SUPERHERO",
-				gamepassEmoji = "🦸",
-				feedText = "🦸 Your wedding was UNREAL! Something special happened during the ceremony that left everyone speechless. A moment nobody will ever forget!",
-				setFlags = { married = true, has_partner = true, superhero_wedding = true, engaged = false },
-				onResolve = function(state)
-					if state.Relationships and state.Relationships.partner then
-						state.Relationships.spouse = state.Relationships.partner
-						state.Relationships.spouse.type = "spouse"
-						state.Relationships.partner = nil
-					elseif state.Relationships then
-						for key, rel in pairs(state.Relationships) do
-							if type(rel) == "table" and (rel.type == "romantic" or rel.type == "partner" or rel.type == "fiance") then
-								rel.type = "spouse"
-								state.Relationships.spouse = rel
-								if key ~= "spouse" then state.Relationships[key] = nil end
-								break
-							end
-						end
-					end
-					state.Flags = state.Flags or {}
-					state.Flags.engaged = nil
-					state.Flags.getting_married = nil
-				end,
-			},
+		
 		},
 	},
 	{
@@ -1077,15 +1050,7 @@ PremiumIntegratedEvents.events = {
 				gamepassEmoji = "⚡",
 				feedText = "⚡ God Mode! Time froze. You casually walked away untouched.",
 			},
-			-- 🦸 SUPERHERO PREMIUM OPTION
-			{
-				text = "🦸 [Superhero] Something inside you SNAPS!",
-				effects = { Happiness = 25, Health = 5 },
-				requiresGamepass = "SUPERHERO",
-				gamepassEmoji = "🦸",
-				feedText = "🦸 In the moment of danger, something AWAKENED inside you! The robber stumbled back in terror and fled. What just happened?!",
-				setFlags = { near_death_experience = true, power_interest = true, traumatic_event = true },
-			},
+		
 		},
 	},
 	{
@@ -1238,15 +1203,7 @@ PremiumIntegratedEvents.events = {
 				gamepassEmoji = "👑",
 				feedText = "👑 Your royal presence made it THE event of the season!",
 			},
-			-- 🦸 SUPERHERO PREMIUM OPTION
-			{
-				text = "🦸 [Superhero] Everyone stares - something's different about you",
-				effects = { Happiness = 18, Fame = 8 },
-				requiresGamepass = "SUPERHERO",
-				gamepassEmoji = "🦸",
-				feedText = "🦸 You walked in and the whole room noticed. There's an energy around you that people can FEEL. Something special is brewing inside you...",
-				setFlags = { mysterious_presence = true, power_interest = true },
-			},
+		
 		},
 	},
 	{
@@ -1416,15 +1373,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "👑 Perhaps royalty runs in your blood...",
 				setFlags = { royal_aspirations = true },
 			},
-			-- 🦸 SUPERHERO PREMIUM OPTION
-			{
-				text = "🦸 [Superhero] I want SUPERPOWERS!",
-				effects = { Happiness = 12 },
-				requiresGamepass = "SUPERHERO",
-				gamepassEmoji = "🦸",
-				feedText = "🦸 Discover hidden powers, fight villains (or become one!), build a team, and save the world!",
-				setFlags = { superhero_dreams = true, power_interest = true },
-			},
+		
 		},
 	},
 	{
@@ -4602,10 +4551,10 @@ PremiumIntegratedEvents.events = {
 				onResolve = function(state)
 					local smarts = (state.Stats and state.Stats.Smarts) or 50
 					if math.random(1, 100) <= (30 + math.floor(smarts / 3)) then
-						safeAddFeed(state, "⛓️ You talked them down! Smooth talker. They'll leave you alone... for now.")
+						safeAddFeed(state, "⛓️ Smooth talking! They backed off... for now.")
 						safeModifyStat(state, "Happiness", 5)
 					else
-						safeAddFeed(state, "⛓️ They didn't buy it. You took a beating. Rough day.")
+						safeAddFeed(state, "⛓️ They didn't buy it. Took a beating.")
 						safeModifyStat(state, "Health", -15)
 						safeModifyStat(state, "Happiness", -10)
 					end
@@ -4614,49 +4563,42 @@ PremiumIntegratedEvents.events = {
 			{
 				text = "Fight back!",
 				effects = {},
-				feedText = "Fighting...",
+				feedText = "Throwing hands...",
 				onResolve = function(state)
 					if math.random(1, 100) <= 35 then
-						safeAddFeed(state, "⛓️ You fought HARD! They backed off. You earned some respect.")
+						safeAddFeed(state, "⛓️ You WON! They backed off. Respect earned!")
 						safeModifyStat(state, "Happiness", 10)
 						safeModifyStat(state, "Health", -10)
 						ensureFlags(state)
 						state.Flags.prison_respect = true
 					else
-						safeAddFeed(state, "⛓️ Outnumbered and outmatched. You're hurt bad. Infirmary time.")
+						safeAddFeed(state, "⛓️ Outnumbered. Infirmary time.")
 						safeModifyStat(state, "Health", -25)
 						safeModifyStat(state, "Happiness", -15)
 					end
 				end,
 			},
 			{
-				text = "Call for the guards",
-				effects = { Happiness = -8 },
-				feedText = "⛓️ The guards intervened but now you're labeled a snitch. That might make things worse...",
-				setFlags = { prison_snitch = true },
-			},
-			{
-				text = "🔫 [Mafia] Your crew steps in",
+				text = "🔫 [Mafia] Your crew handles it",
 				effects = { Happiness = 12 },
 				requiresGamepass = "MAFIA",
-				requiresFlags = { in_mob = true },
 				gamepassEmoji = "🔫",
-				feedText = "🔫 Your family has people everywhere - even in prison. They handled it. Nobody touches you.",
+				feedText = "🔫 The family has people inside. Nobody touches you.",
 			},
 			{
-				text = "🦸 [Superhero] Your powers activate!",
+				text = "🦸 [Superhero] Your body reacts on its own!",
 				effects = { Happiness = 20, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 In the moment of danger, your body reacted on its own! You moved impossibly fast and they all missed. They stared in shock. 'What ARE you?!'",
+				feedText = "🦸 You moved impossibly fast! They all missed! 'What ARE you?!' they gasped. Maybe you have hidden powers...",
 				setFlags = { prison_powers_shown = true, power_interest = true },
 			},
 			{
-				text = "⚡ [God Mode] They suddenly change their minds",
+				text = "⚡ [God Mode] They change their minds",
 				effects = { Happiness = 15 },
 				requiresGamepass = "GOD_MODE",
 				gamepassEmoji = "⚡",
-				feedText = "⚡ They suddenly stopped, looked confused, and walked away. God Mode works everywhere!",
+				feedText = "⚡ They suddenly stopped and walked away. Weird!",
 			},
 		},
 	},
