@@ -2037,6 +2037,25 @@ function LifeBackend:validateStateConsistency(state)
 		if flags.superhero_stage ~= nil and type(flags.superhero_stage) ~= "number" then
 			flags.superhero_stage = 1
 		end
+		-- Fix premium superhero numeric flags
+		if flags.nemesis_encounters ~= nil and type(flags.nemesis_encounters) ~= "number" then
+			flags.nemesis_encounters = 0
+		end
+		if flags.nemesis_rivalry_intensity ~= nil and type(flags.nemesis_rivalry_intensity) ~= "number" then
+			flags.nemesis_rivalry_intensity = 50
+		end
+		if flags.corruption_level ~= nil and type(flags.corruption_level) ~= "number" then
+			flags.corruption_level = 0
+		end
+		if flags.redemption_level ~= nil and type(flags.redemption_level) ~= "number" then
+			flags.redemption_level = 0
+		end
+		if flags.team_size ~= nil and type(flags.team_size) ~= "number" then
+			flags.team_size = 0
+		end
+		if flags.hq_level ~= nil and type(flags.hq_level) ~= "number" then
+			flags.hq_level = 1
+		end
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Retroactive hero_path/villain_path recovery on data load
 		-- BUG: modifyAlignment() had threshold of 30 but initial hero choice only gave +20
@@ -5308,6 +5327,7 @@ local EventEngine = LifeEvents.EventEngine
 local GodModeSystem = require(ModulesFolder:WaitForChild("GodModeSystem"))
 local RoyaltyEvents = nil
 local CelebrityEvents = nil
+local SuperheroPremiumEvents = nil
 
 -- CRITICAL FIX #48: Load TimeMachine for snapshot saving
 local TimeMachine = nil
@@ -5321,6 +5341,9 @@ pcall(function()
 end)
 pcall(function()
 	CelebrityEvents = require(LifeEventsFolder:WaitForChild("CelebrityEvents"))
+end)
+pcall(function()
+	SuperheroPremiumEvents = require(LifeEventsFolder:WaitForChild("SuperheroPremiumEvents"))
 end)
 
 -- CRITICAL FIX: Prison activity events for generating events while incarcerated
@@ -10892,6 +10915,48 @@ local ActivityCatalog = {
 		powersEffect = { power_progress = 5 },
 		setFlags = { has_lair = true },
 	},
+	-- Premium hero activities (Superhero gamepass)
+	upgrade_headquarters = {
+		stats = { Happiness = 10, Smarts = 3 },
+		feed = "upgraded your headquarters! (+3 progress)",
+		cost = 50000,
+		requiresAge = 20,
+		requiresFlag = "has_headquarters",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 2,
+		powersEffect = { power_progress = 3 },
+	},
+	nemesis_investigation = {
+		stats = { Smarts = 5, Happiness = 5 },
+		feed = "investigated your nemesis's plans! (+4 progress)",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "has_nemesis",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 1,
+		powersEffect = { power_progress = 4 },
+		setFlags = { nemesis_intel = true },
+	},
+	team_training = {
+		stats = { Happiness = 8, Health = -3 },
+		feed = "trained with your team! (+4 progress)",
+		cost = 0,
+		requiresAge = 18,
+		requiresFlag = "has_team",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 1,
+		powersEffect = { power_progress = 4, power_level = 1 },
+	},
+	power_evolution_training = {
+		stats = { Happiness = 5, Health = -5 },
+		feed = "pushed your powers to their absolute limit! (+6 progress)",
+		cost = 0,
+		requiresAge = 20,
+		requiresFlag = "has_powers",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 2,
+		powersEffect = { power_progress = 6, power_level = 2 },
+	},
 	-- Neutral powers activities
 	secret_identity = {
 		stats = { Smarts = 3 },
@@ -12382,6 +12447,9 @@ local StoryPaths = {
 		minAge = 8, -- Can discover powers as a child
 		requirements = {}, -- No requirements - powers are discovered
 		stages = { "awakening", "training", "rising", "renowned", "legendary" },
+		hasGamepassExpansion = true,
+		expansionGamepassKey = "SUPERHERO",
+		expansionDescription = "5x more content with the Superhero gamepass: exclusive powers, nemesis system, team HQ, corruption/redemption arcs, power evolution, and world-ending crises!",
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DOUBLE LIVES/SECRET IDENTITY PATH
@@ -12881,6 +12949,51 @@ local StoryPathActions = {
 			successText = "The crowds cheered! Your public image is growing.",
 			setFlags = { public_figure = true },
 			maxUsesPerYear = 2,
+		},
+		-- Premium story path actions (Superhero gamepass)
+		confront_nemesis = {
+			stats = { Happiness = 10, Health = -8 },
+			power_progress = 6,
+			fame = 6,
+			risk = 35,
+			successText = "You confronted your nemesis and came out on top! They'll be back though...",
+			failText = "Your nemesis got the better of you this time. Train harder!",
+			setFlags = { nemesis_confronted = true },
+			requiresFlags = { has_nemesis = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 1,
+		},
+		upgrade_hq = {
+			cost = 50000,
+			stats = { Happiness = 8 },
+			power_progress = 3,
+			successText = "Your headquarters has been upgraded! New equipment, better defenses.",
+			setFlags = { hq_upgraded = true },
+			requiresFlags = { has_headquarters = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 1,
+		},
+		team_mission = {
+			stats = { Happiness = 12, Health = -5 },
+			power_progress = 5,
+			fame = 5,
+			risk = 25,
+			successText = "Your team completed the mission successfully! Teamwork makes the dream work!",
+			failText = "The mission hit some snags. Your team needs more training.",
+			setFlags = { team_mission_completed = true },
+			requiresFlags = { has_team = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 2,
+		},
+		push_limits = {
+			stats = { Happiness = 5, Health = -10 },
+			power_progress = 8,
+			risk = 20,
+			successText = "You pushed your powers further than ever before! You can feel them EVOLVING!",
+			failText = "Pushing too hard caused a power surge! You need rest.",
+			setFlags = { pushed_limits = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 1,
 		},
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -22448,6 +22561,18 @@ function LifeBackend:handleAgeUp(player)
 	-- CRITICAL FIX #2: Process yearly ROYALTY updates (popularity, succession, duties)
 	-- Without this, royal players never advanced to King, never got jubilees, etc.!
 	-- ════════════════════════════════════════════════════════════════════════════
+	-- Premium superhero yearly processing (sidekick growth, nemesis escalation, HQ maintenance, team morale)
+	if SuperheroPremiumEvents and state.Flags and state.Flags.has_powers and state.Flags.superhero_gamepass then
+		local shEvents = SuperheroPremiumEvents.processYearlySuperheroUpdates(state)
+		if shEvents and #shEvents > 0 then
+			for _, ev in ipairs(shEvents) do
+				if ev.message then
+					appendFeed(state, ev.message)
+				end
+			end
+		end
+	end
+
 	if RoyaltyEvents and state.RoyalState and state.RoyalState.isRoyal then
 		local royalEvents = RoyaltyEvents.processYearlyRoyalUpdates(state)
 		if royalEvents and #royalEvents > 0 then
@@ -25965,6 +26090,22 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				helpfulMessage = "You must be engaged first! Propose to your partner."
 			end
 			return { success = false, message = helpfulMessage }
+		end
+	end
+
+	-- Gamepass-gated activities: require a specific gamepass flag
+	if activity.requiresGamepassFlag then
+		local hasGpFlag = state.Flags and state.Flags[activity.requiresGamepassFlag]
+		local hasGpOwnership = state.GamepassOwnership and state.GamepassOwnership[activity.requiresGamepassFlag:gsub("_gamepass$", "")]
+		if not hasGpFlag and not hasGpOwnership then
+			local gpNameMap = {
+				superhero_gamepass = "Superhero",
+				royalty_gamepass = "Royalty",
+				mafia_gamepass = "Organized Crime",
+				celebrity_gamepass = "Fame Package",
+			}
+			local gpName = gpNameMap[activity.requiresGamepassFlag] or "Premium"
+			return { success = false, message = "🔒 This activity requires the " .. gpName .. " gamepass!" }
 		end
 	end
 
@@ -37462,6 +37603,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		-- Double Lives - all limited
 		gather_intel = 3, secret_mission = 2, maintain_cover = 3,
 		recruit_contact = 1, deep_cover_op = 1, sell_secrets = 1,
+		-- Superhero premium actions - limited
+		confront_nemesis = 1, upgrade_hq = 1, team_mission = 2, push_limits = 1,
 	}
 	if highImpactActions[actionId] then
 		maxUsesPerYear = highImpactActions[actionId]
@@ -37480,6 +37623,16 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	-- Increment usage counter
 	cooldownData.usesThisYear = cooldownData.usesThisYear + 1
 	state.PathActionCooldowns[cooldownKey] = cooldownData
+
+	-- Check gamepass requirement for premium story path actions
+	if action.requiresGamepass then
+		local gpFlag = state.Flags and state.Flags[action.requiresGamepass]
+		local gpKey = action.requiresGamepass:gsub("_gamepass$", "")
+		local gpOwnership = state.GamepassOwnership and state.GamepassOwnership[gpKey]
+		if not gpFlag and not gpOwnership then
+			return { success = false, message = "🔒 This action requires a premium gamepass!" }
+		end
+	end
 
 	-- Check required flags
 	if action.requiresFlags then

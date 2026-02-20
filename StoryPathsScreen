@@ -418,6 +418,10 @@ local Paths = {
 		colorDark = Color3.fromRGB(88, 28, 135),
 		minAge = 8, -- Can discover powers as a child
 		requirements = {}, -- No requirements - powers are discovered through events
+		hasGamepassExpansion = true,
+		expansionGamepassKey = "SUPERHERO",
+		expansionGamepassName = "Superhero Pass",
+		expansionDescription = "5x more content! Exclusive powers, nemesis system, team HQ, corruption arcs, power evolution & world crises!",
 		stages = {
 			{ id = "awakening", name = "Awakening", emoji = "✨", description = "Your powers are just emerging" },
 			{ id = "training", name = "In Training", emoji = "🎯", description = "Learning to control your abilities" },
@@ -436,6 +440,11 @@ local Paths = {
 			{ id = "intimidate_city", name = "Intimidate City", emoji = "💀", effect = "+Fear (Villain)", villainOnly = true },
 			{ id = "secret_identity", name = "Maintain Secret Identity", emoji = "🎭", effect = "+Safety" },
 			{ id = "public_appearance", name = "Public Appearance", emoji = "📸", effect = "+Fame" },
+			-- Premium actions (Superhero gamepass)
+			{ id = "confront_nemesis", name = "Confront Nemesis", emoji = "⚔️", effect = "+Progress +Fame", premium = true, requiresFlag = "has_nemesis" },
+			{ id = "upgrade_hq", name = "Upgrade HQ", emoji = "🏗️", effect = "+Base Level", premium = true, requiresFlag = "has_headquarters" },
+			{ id = "team_mission", name = "Team Mission", emoji = "🦸‍♂️", effect = "+Progress +Fame", premium = true, requiresFlag = "has_team" },
+			{ id = "push_limits", name = "Push Limits", emoji = "🔥", effect = "+Power Evolution", premium = true, risk = 20 },
 		}
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -526,6 +535,7 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 		MAFIA = 1626238769,
 		ROYALTY = 1626378001,
 		CELEBRITY = 1626461980,
+		SUPERHERO = 1721447490,
 	}
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -2404,6 +2414,13 @@ function StoryPathsScreen:showPathModal(path)
 	local descText = path.description
 	if path.isPremium then
 		descText = descText .. "\n\nRequires " .. (path.gamepassName or "Premium Pass") .. " to unlock."
+	elseif path.hasGamepassExpansion and path.expansionGamepassKey then
+		local ownsExpansion = self:checkGamepassOwnership(path.expansionGamepassKey)
+		if not ownsExpansion then
+			descText = descText .. "\n\n🦸 " .. (path.expansionDescription or "Get the gamepass for 5x more content!")
+		else
+			descText = descText .. "\n\n⭐ Superhero Pass ACTIVE - All premium content unlocked!"
+		end
 	end
 	modal.messageLabel.Text = descText
 
@@ -2553,9 +2570,19 @@ function StoryPathsScreen:showPathActions(path)
 	actionsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	actionsLayout.Parent = actionsScroll
 
-	-- Create action buttons
-	for i, action in ipairs(path.actions) do
-		self:createActionCard(actionsScroll, path, action, i)
+	-- Create action buttons (filter hero/villain-only actions based on player path)
+	local flags = self.playerState and self.playerState.Flags or {}
+	local isHero = flags.hero_path or flags.is_hero or flags.hero_mindset
+	local isVillain = flags.villain_path or flags.is_villain or flags.villain_mindset
+	local orderIdx = 0
+	for _, action in ipairs(path.actions) do
+		local show = true
+		if action.heroOnly and not isHero then show = false end
+		if action.villainOnly and not isVillain then show = false end
+		if show then
+			orderIdx = orderIdx + 1
+			self:createActionCard(actionsScroll, path, action, orderIdx)
+		end
 	end
 
 	-- Animate in
@@ -2589,15 +2616,30 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 	local cost = action.cost or 0
 	local canDo = money >= cost
 
+	-- Check premium action gating
+	local isPremiumAction = action.premium == true
+	local ownsExpansion = true
+	if isPremiumAction and path.expansionGamepassKey then
+		ownsExpansion = self:checkGamepassOwnership(path.expansionGamepassKey)
+	end
+	local isLocked = isPremiumAction and not ownsExpansion
+
+	-- Check flag requirements for actions that need specific flags
+	local hasRequiredFlag = true
+	if action.requiresFlag and not isLocked then
+		local flags = self.playerState and self.playerState.Flags or {}
+		hasRequiredFlag = flags[action.requiresFlag] == true
+	end
+
 	local card = Instance.new("Frame")
 	card.Name = action.id
 	card.Size = UDim2.new(1, 0, 0, 70)
-	card.BackgroundColor3 = C.White
+	card.BackgroundColor3 = isLocked and C.Gray100 or C.White
 	card.LayoutOrder = order
 	card.ZIndex = 97
 	card.Parent = parent
 	UI.corner(card, 14)
-	UI.stroke(card, 1, 0.88, C.Gray200)
+	UI.stroke(card, 1, 0.88, isLocked and C.Gray300 or C.Gray200)
 
 	-- Emoji
 	local emojiLabel = Instance.new("TextLabel")
@@ -2606,31 +2648,36 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 	emojiLabel.BackgroundTransparency = 1
 	emojiLabel.Font = F.Body
 	emojiLabel.TextSize = 28
-	emojiLabel.Text = action.emoji
+	emojiLabel.Text = isLocked and "🔒" or action.emoji
 	emojiLabel.ZIndex = 98
 	emojiLabel.Parent = card
 
-	-- Name (CRITICAL FIX: Added truncation to prevent overflow)
+	-- Name
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(0.5, -80, 0, 22)  -- Adjusted width
+	nameLabel.Size = UDim2.new(0.5, -80, 0, 22)
 	nameLabel.Position = UDim2.new(0, 64, 0, 10)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Font = F.Title
-	nameLabel.TextSize = 14  -- Slightly smaller for longer names
-	nameLabel.TextColor3 = C.Gray900
+	nameLabel.TextSize = 14
+	nameLabel.TextColor3 = isLocked and C.Gray400 or C.Gray900
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	nameLabel.Text = action.name
+	nameLabel.Text = action.name .. (isPremiumAction and ownsExpansion and " ⭐" or "")
 	nameLabel.ZIndex = 98
 	nameLabel.Parent = card
 
 	-- Effect/cost badge
-	local badgeText = action.effect .. (cost > 0 and " • $" .. UI.formatMoney(cost):gsub("%$", "") or "") .. (action.risk and " • Risk " .. action.risk .. "%" or "")
-	local badgeBg = action.risk and C.RedPale or cost > 0 and C.AmberPale or path.colorPale
-	local badgeColor = action.risk and C.RedDark or cost > 0 and C.AmberDark or path.colorDark
+	local badgeText
+	if isLocked then
+		badgeText = "🦸 Requires Superhero Pass"
+	else
+		badgeText = action.effect .. (cost > 0 and " • $" .. UI.formatMoney(cost):gsub("%$", "") or "") .. (action.risk and " • Risk " .. action.risk .. "%" or "")
+	end
+	local badgeBg = isLocked and C.PurplePale or (action.risk and C.RedPale or cost > 0 and C.AmberPale or path.colorPale)
+	local badgeColor = isLocked and C.PurpleDark or (action.risk and C.RedDark or cost > 0 and C.AmberDark or path.colorDark)
 
 	local badge = Instance.new("Frame")
-	badge.Size = UDim2.new(0, math.clamp(#badgeText * 6.5 + 16, 80, 180), 0, 24)
+	badge.Size = UDim2.new(0, math.clamp(#badgeText * 6.5 + 16, 80, 200), 0, 24)
 	badge.Position = UDim2.new(0, 64, 0, 36)
 	badge.BackgroundColor3 = badgeBg
 	badge.ZIndex = 98
@@ -2649,20 +2696,36 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 
 	-- Action button
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(0, 60, 0, 40)
+	btn.Size = UDim2.new(0, 70, 0, 40)
 	btn.AnchorPoint = Vector2.new(1, 0.5)
 	btn.Position = UDim2.new(1, -10, 0.5, 0)
-	btn.BackgroundColor3 = canDo and path.color or C.Gray300
 	btn.Font = F.Button
-	btn.TextSize = 13
-	btn.TextColor3 = canDo and C.White or C.Gray500
-	btn.Text = canDo and "Do" or "No $"
+	btn.TextSize = 12
 	btn.AutoButtonColor = false
 	btn.ZIndex = 98
 	btn.Parent = card
 	UI.corner(btn, 10)
 
-	if canDo then
+	if isLocked then
+		btn.BackgroundColor3 = Color3.fromRGB(138, 43, 226)
+		btn.TextColor3 = C.White
+		btn.Text = "Unlock"
+		btn.MouseButton1Click:Connect(function()
+			self:showGamepassPrompt(
+				path.expansionGamepassKey,
+				"Unlock Superhero Pass",
+				(path.expansionDescription or "Unlock premium superhero content!") .. "\n\nGet exclusive powers, nemesis system, team HQ, and more!",
+				path.color
+			)
+		end)
+	elseif not hasRequiredFlag then
+		btn.BackgroundColor3 = C.Gray300
+		btn.TextColor3 = C.Gray500
+		btn.Text = "Locked"
+	elseif canDo then
+		btn.BackgroundColor3 = path.color
+		btn.TextColor3 = C.White
+		btn.Text = "Do"
 		btn.MouseEnter:Connect(function()
 			UI.tween(btn, TweenInfo.new(0.1), { BackgroundColor3 = path.colorDark })
 		end)
@@ -2675,6 +2738,10 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 				self:doPathAction(path.id, action.id)
 			end)
 		end)
+	else
+		btn.BackgroundColor3 = C.Gray300
+		btn.TextColor3 = C.Gray500
+		btn.Text = "No $"
 	end
 end
 
@@ -3022,6 +3089,7 @@ function StoryPathsScreen:showGamepassPrompt(gamepassKey, title, description, pa
 	if gamepassKey == "MAFIA" then iconEmoji = "🔫"
 	elseif gamepassKey == "CELEBRITY" then iconEmoji = "⭐"
 	elseif gamepassKey == "ROYALTY" then iconEmoji = "👑"
+	elseif gamepassKey == "SUPERHERO" then iconEmoji = "🦸"
 	end
 
 	local iconLabel = Instance.new("TextLabel")
@@ -3092,7 +3160,7 @@ function StoryPathsScreen:showGamepassPrompt(gamepassKey, title, description, pa
 	buyBtn.Font = F.Button
 	buyBtn.TextSize = btnTextSz
 	buyBtn.TextColor3 = C.White
-	buyBtn.Text = "👑 Unlock " .. (gamepassKey == "MAFIA" and "Mafia" or gamepassKey == "CELEBRITY" and "Celebrity" or gamepassKey == "ROYALTY" and "Royalty" or "Premium") .. " Pass"
+	buyBtn.Text = "👑 Unlock " .. (gamepassKey == "MAFIA" and "Mafia" or gamepassKey == "CELEBRITY" and "Celebrity" or gamepassKey == "ROYALTY" and "Royalty" or gamepassKey == "SUPERHERO" and "Superhero" or "Premium") .. " Pass"
 	buyBtn.AutoButtonColor = false
 	buyBtn.ZIndex = 204
 	buyBtn.Parent = inner
