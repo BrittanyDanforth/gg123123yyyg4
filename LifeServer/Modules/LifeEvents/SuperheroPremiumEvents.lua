@@ -336,7 +336,9 @@ SuperheroPremiumEvents.GovernmentEvents = {
 			if not hasSuperheroGamepass(state) then return false end
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 3) then return false end
-			if state.Flags and state.Flags.registration_decided then return false end
+			if not state.Flags then return false end
+			if state.Flags.registration_decided then return false end
+			if not (isHeroPath(state) or isVillainPath(state)) then return false end
 			return true
 		end,
 
@@ -412,7 +414,9 @@ SuperheroPremiumEvents.GovernmentEvents = {
 			if not hasSuperheroGamepass(state) then return false end
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 4) then return false end
-			if state.Flags and state.Flags.government_task_force then return false end
+			if not state.Flags then return false end
+			if state.Flags.government_task_force then return false end
+			if not (isHeroPath(state) or isVillainPath(state)) then return false end
 			return true
 		end,
 
@@ -515,8 +519,12 @@ SuperheroPremiumEvents.MissionChainEvents = {
 					s.Flags = s.Flags or {}
 					s.Flags.underground_contact = true
 					s.Flags.network_rank = 1
-					s.Flags.has_team = true
-					s.Flags.team_size = safeNumFlag(s, "team_size", 0) + 3
+					if not s.Flags.has_team then
+						s.Flags.has_team = true
+						s.Flags.team_size = 3
+					else
+						s.Flags.team_size = safeNumFlag(s, "team_size", 0) + 2
+					end
 					modifyAlignment(s, isHeroPath(s) and 10 or -10)
 					safeAddFeed(s, "🤝 You joined the underground network! They call themselves 'The Circuit.' You've been given a rank, a codename, and access to resources you never knew existed. The powered community has your back now.")
 				end,

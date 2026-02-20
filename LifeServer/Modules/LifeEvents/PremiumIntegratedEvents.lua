@@ -4380,7 +4380,9 @@ PremiumIntegratedEvents.events = {
 		tags = { "powers", "superhero", "upgrade" },
 		eligibility = function(state)
 			if not state or not state.Flags then return false end
-			return state.Flags.has_powers == true
+			if not state.Flags.has_powers then return false end
+			if not state.Flags.first_alignment_choice then return false end
+			return safeNumFlag(state, "power_progress", 0) >= 5
 		end,
 		blockedByFlags = { in_prison = true },
 

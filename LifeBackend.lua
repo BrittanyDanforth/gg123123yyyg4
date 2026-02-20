@@ -22562,7 +22562,8 @@ function LifeBackend:handleAgeUp(player)
 	-- Without this, royal players never advanced to King, never got jubilees, etc.!
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- Premium superhero yearly processing (sidekick growth, nemesis escalation, HQ maintenance, team morale)
-	if SuperheroPremiumEvents and state.Flags and state.Flags.has_powers and state.Flags.superhero_gamepass then
+	local hasShGamepass = state.Flags and (state.Flags.superhero_gamepass == true) or (state.GamepassOwnership and state.GamepassOwnership.superhero == true)
+	if SuperheroPremiumEvents and state.Flags and state.Flags.has_powers and hasShGamepass then
 		local shEvents = SuperheroPremiumEvents.processYearlySuperheroUpdates(state)
 		if shEvents and #shEvents > 0 then
 			for _, ev in ipairs(shEvents) do

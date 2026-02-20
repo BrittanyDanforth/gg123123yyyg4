@@ -444,7 +444,7 @@ local Paths = {
 			{ id = "confront_nemesis", name = "Confront Nemesis", emoji = "⚔️", effect = "+Progress +Fame", premium = true, requiresFlag = "has_nemesis" },
 			{ id = "upgrade_hq", name = "Upgrade HQ", emoji = "🏗️", effect = "+Base Level", premium = true, requiresFlag = "has_headquarters" },
 			{ id = "team_mission", name = "Team Mission", emoji = "🦸‍♂️", effect = "+Progress +Fame", premium = true, requiresFlag = "has_team" },
-			{ id = "push_limits", name = "Push Limits", emoji = "🔥", effect = "+Power Evolution", premium = true, risk = 20 },
+			{ id = "push_limits", name = "Push Limits", emoji = "🔥", effect = "+Power Evolution", premium = true, risk = 20, requiresFlag = "has_powers" },
 		}
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
