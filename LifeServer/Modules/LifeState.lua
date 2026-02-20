@@ -338,15 +338,14 @@ function LifeState:AdvanceAge()
 	end
 	
 	-- Age 14: Start high school (still no diploma yet!)
-	-- CRITICAL FIX: Only set up high school if not already enrolled (event may have handled this)
 	if self.Age == 14 and self.Education == "none" then
-		-- Only initialize if not already set up by the Teen event
 		if not self.EducationData.Institution or self.EducationData.Institution == "Middle School" then
 			self.EducationData.Institution = "High School"
 			self.EducationData.Level = "high_school"
 			self.EducationData.Status = "enrolled"
-			self.EducationData.Duration = 4 -- High school takes 4 years (ages 14-18)
-			self.EducationData.Progress = self.EducationData.Progress or 0 -- Don't reset if already has progress
+			self.EducationData.Duration = 4
+			self.EducationData.Progress = self.EducationData.Progress or 0
+			self.Flags.in_school = nil
 			self.Flags.in_high_school = true
 		end
 	end

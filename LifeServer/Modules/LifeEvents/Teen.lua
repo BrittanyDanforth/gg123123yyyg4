@@ -34,15 +34,24 @@ Teen.events = {
 		isMilestone = true,
 		-- Set education status when entering high school
 		onComplete = function(state)
-			state.EducationData = state.EducationData or {}
-			state.EducationData.Status = "enrolled"
-			state.EducationData.Institution = "High School"
-			state.EducationData.Level = "high_school"
-			state.EducationData.Duration = 4 -- CRITICAL: High school takes 4 years (ages 14-18)
-			state.EducationData.Progress = 0 -- Start at 0% progress
 			state.Flags = state.Flags or {}
-			state.Flags.in_high_school = true
 			state.Flags.is_teenager = true
+
+			-- Only set up HS enrollment if not already in high school
+			-- (AdvanceAge at age 14 handles the primary setup; this is a backup)
+			local edu = state.EducationData or {}
+			if edu.Level ~= "high_school" and (state.Age or 0) >= 14 then
+				state.EducationData = state.EducationData or {}
+				state.EducationData.Status = "enrolled"
+				state.EducationData.Institution = "High School"
+				state.EducationData.Level = "high_school"
+				state.EducationData.Duration = 4
+				state.Flags.in_school = nil
+				state.Flags.in_high_school = true
+			elseif edu.Level == "high_school" then
+				state.Flags.in_school = nil
+				state.Flags.in_high_school = true
+			end
 		end,
 		choices = {
 			{
