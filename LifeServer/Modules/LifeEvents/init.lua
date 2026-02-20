@@ -1121,6 +1121,7 @@ local function canEventTrigger(event, state)
 			MAFIA = "mafia_gamepass",
 			CELEBRITY = "celebrity_gamepass",
 			ROYALTY = "royalty_gamepass",
+			SUPERHERO = "superhero_gamepass",
 			TIME_MACHINE = "time_machine_gamepass",
 			BOSS_MODE = "boss_mode_gamepass",
 			BITIZENSHIP = "bitizen",
@@ -8237,6 +8238,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			MAFIA = "mafia_gamepass",
 			CELEBRITY = "celebrity_gamepass",
 			ROYALTY = "royalty_gamepass",
+			SUPERHERO = "superhero_gamepass",
 			TIME_MACHINE = "time_machine_gamepass",
 		}
 		local gamepassToOwnership = {
@@ -8244,6 +8246,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			MAFIA = "mafia",
 			CELEBRITY = "celebrity",
 			ROYALTY = "royalty",
+			SUPERHERO = "superhero",
 			TIME_MACHINE = "timeMachine",
 		}
 		
@@ -8258,6 +8261,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				MAFIA = "Mafia",
 				CELEBRITY = "Celebrity",
 				ROYALTY = "Royalty",
+				SUPERHERO = "Superhero",
 				TIME_MACHINE = "Time Machine",
 			}
 			local gamepassName = gamepassNames[gamepassKey] or gamepassKey
