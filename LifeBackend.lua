@@ -3696,10 +3696,13 @@ function LifeBackend:reconcileEventChains(state)
 	-- SCHOOL/EDUCATION CHAIN RECONCILIATION
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.in_college and age < 18 then
-		-- Can't be in college under 18 (unless genius/prodigy)
 		if not flags.child_prodigy then
 			flags.in_college = nil
-			flags.in_school = true
+			if age >= 14 then
+				flags.in_high_school = true
+			else
+				flags.in_school = true
+			end
 			fixes = fixes + 1
 		end
 	end

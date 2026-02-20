@@ -18,6 +18,21 @@ local function clone(tbl)
 	return result
 end
 
+-- Evaluate event.choices when it is a function, returning a plain table.
+-- Caches the result back onto event.choices so callers see a table afterwards.
+local function resolveChoices(event, state)
+	local choices = event.choices
+	if type(choices) == "function" then
+		local ok, evaluated = pcall(choices, state)
+		if ok and type(evaluated) == "table" then
+			event.choices = evaluated
+			return evaluated
+		end
+		return nil
+	end
+	return choices
+end
+
 function EventEngine.normalizeEvent(event)
 	if not event.id then
 		error("Events require id")
@@ -724,8 +739,10 @@ end
 -- Adds _ineligibleReason to ineligible choices so UI can show why
 -- ═══════════════════════════════════════════════════════════════════════════════
 function EventEngine.filterEligibleChoices(event, state)
-	if not event or not event.choices then return event end
-	
+	if not event then return event end
+	resolveChoices(event, state)
+	if not event.choices or type(event.choices) ~= "table" then return event end
+
 	for i, choice in ipairs(event.choices) do
 		local eligible, reason = EventEngine.isChoiceEligible(choice, state)
 		choice._eligible = eligible
@@ -922,7 +939,8 @@ end
 -- Full pipeline execution
 function EventEngine.Pipeline.execute(event, choiceIndex, state)
 	-- Step 1: Validate
-	local choice = event.choices[choiceIndex]
+	resolveChoices(event, state)
+	local choice = event.choices and event.choices[choiceIndex]
 	if not choice then
 		return { success = false, error = "Invalid choice" }
 	end
@@ -966,14 +984,9 @@ function EventEngine.Pipeline.execute(event, choiceIndex, state)
 end
 
 function EventEngine.completeEvent(event, choiceIndex, state)
-	local choices = event.choices
-	if type(choices) == "function" then
-		local ok, evaluated = pcall(choices, state)
-		if ok and type(evaluated) == "table" then
-			choices = evaluated
-		else
-			return nil, "Failed to evaluate dynamic choices"
-		end
+	local choices = resolveChoices(event, state)
+	if not choices then
+		return nil, "Failed to evaluate dynamic choices"
 	end
 
 	local choice = choices[choiceIndex]
@@ -2069,7 +2082,8 @@ function EventEngine.executeEventPipeline(event, choiceIndex, state, options)
 		warnings = {},
 	}
 	
-	-- Step 1: Validate choice
+	-- Step 1: Validate choice (evaluate dynamic choices if needed)
+	resolveChoices(event, state)
 	local choice = event.choices and event.choices[choiceIndex]
 	if not choice then
 		table.insert(result.errors, "Invalid choice index: " .. tostring(choiceIndex))
