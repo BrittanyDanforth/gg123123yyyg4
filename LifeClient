@@ -213,7 +213,7 @@ local MAX_SCREEN_RETRIES = 3
 local minigamesInstance, pendingMinigameEventId, pendingMinigameChoiceIndex
 -- CRITICAL FIX #421: Cache ALL gamepass statuses to prevent reset on purchase
 -- CRITICAL FIX: Consolidated into table to reduce local register usage
-local GamepassCache = { godMode = false, royalty = false, mafia = false, celebrity = false, timeMachine = false }
+local GamepassCache = { godMode = false, royalty = false, mafia = false, celebrity = false, timeMachine = false, superhero = false }
 
 -- CRITICAL: safeStr stored on GamepassCache to avoid Lua 200-local-variable limit!
 -- The file is already at the limit. Using 'local function safeStr' would push it over,
@@ -290,6 +290,7 @@ local GAMEPASS_IDS = {
 	MAFIA = 1626238769,
 	CELEBRITY = 1626461980,
 	TIME_MACHINE = 1630681215,
+	SUPERHERO = 1721447490,
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -328,6 +329,8 @@ local function promptGamepassDirect(gamepassKey)
 	elseif gamepassKey == "MAFIA" and GamepassCache.mafia then
 		return false
 	elseif gamepassKey == "CELEBRITY" and GamepassCache.celebrity then
+		return false
+	elseif gamepassKey == "SUPERHERO" and GamepassCache.superhero then
 		return false
 	elseif gamepassKey == "TIME_MACHINE" and GamepassCache.timeMachine then
 		return false
@@ -438,6 +441,9 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 	elseif gamePassId == GAMEPASS_IDS.CELEBRITY then
 		GamepassCache.celebrity = true
 		print("[LifeClient] Celebrity gamepass purchased - immediately enabling!")
+	elseif gamePassId == GAMEPASS_IDS.SUPERHERO then
+		GamepassCache.superhero = true
+		print("[LifeClient] Superhero gamepass purchased - immediately enabling!")
 	elseif gamePassId == GAMEPASS_IDS.TIME_MACHINE then
 		GamepassCache.timeMachine = true
 		print("[LifeClient] Time Machine gamepass purchased - immediately enabling!")
@@ -507,6 +513,8 @@ if GamepassPurchased then
 			GamepassCache.mafia = true
 		elseif gamepassKey == "CELEBRITY" then
 			GamepassCache.celebrity = true
+		elseif gamepassKey == "SUPERHERO" then
+			GamepassCache.superhero = true
 		elseif gamepassKey == "TIME_MACHINE" then
 			GamepassCache.timeMachine = true
 		end
@@ -6572,6 +6580,10 @@ showEvent = function(payload)
 					btnColor = Color3.fromRGB(239, 68, 68)  -- Red for god mode
 					btnDarkColor = Color3.fromRGB(220, 38, 38)
 					strokeColor = Color3.fromRGB(252, 165, 165)
+				elseif gp == "SUPERHERO" then
+					btnColor = Color3.fromRGB(37, 99, 235)  -- Blue for superhero
+					btnDarkColor = Color3.fromRGB(29, 78, 216)
+					strokeColor = Color3.fromRGB(96, 165, 250)
 				else
 					btnColor = Color3.fromRGB(168, 85, 247)  -- Default purple for other premium
 					btnDarkColor = Color3.fromRGB(147, 51, 234)
@@ -6635,11 +6647,11 @@ showEvent = function(payload)
 				elseif gp == "MAFIA" then ownsPass = GamepassCache.mafia
 				elseif gp == "CELEBRITY" then ownsPass = GamepassCache.celebrity
 				elseif gp == "ROYALTY" then ownsPass = GamepassCache.royalty
+				elseif gp == "SUPERHERO" then ownsPass = GamepassCache.superhero
 				elseif gp == "TIME_MACHINE" then ownsPass = GamepassCache.timeMachine
 				end
 				
 				if not ownsPass then
-					-- Show lock icon to indicate they need to purchase
 					btn.Text = "🔒 " .. choice.text
 				end
 			end
@@ -6745,6 +6757,8 @@ showEvent = function(payload)
 						ownsPass = GamepassCache.celebrity
 					elseif gamepassKey == "ROYALTY" then
 						ownsPass = GamepassCache.royalty
+					elseif gamepassKey == "SUPERHERO" then
+						ownsPass = GamepassCache.superhero
 					elseif gamepassKey == "TIME_MACHINE" then
 						ownsPass = GamepassCache.timeMachine
 					end

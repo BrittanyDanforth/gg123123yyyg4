@@ -1994,12 +1994,12 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Give a speech so powerful it moves EVERYONE!",
-				effects = { Happiness = 20, Fame = 10 },
+				text = "🦸 [Superhero] Reveal yourself to the WORLD!",
+				effects = { Happiness = 25, Fame = 15 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Your words hit different - almost like they had a POWER behind them. The crowd was hypnotized. Standing ovation!",
-				setFlags = { powerful_speaker = true },
+				feedText = "🦸 You stepped up and showed the crowd something IMPOSSIBLE. Jaws dropped. Phones came out. The video went VIRAL. The world knows you exist now!",
+				setFlags = { public_reveal = true, power_interest = true },
 			},
 		},
 	},
@@ -4864,17 +4864,29 @@ PremiumIntegratedEvents.events = {
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- POST-PROCESSOR: Auto-wrap events with >5 choices using rotation system
--- This runs at module load time and wraps static choice arrays into functions
--- that dynamically select which premium choices to show based on rotation.
--- Events that already use choices=function are left untouched.
+-- POST-PROCESSOR: Wrap SPECIFIC events with rotation system.
+-- ONLY events where premium choices were restored (previously removed to fit
+-- the 5-choice mobile limit) get rotation. Other events stay untouched.
 -- ═══════════════════════════════════════════════════════════════════════════════
+local ROTATION_EVENTS = {
+	premium_dream_big = true,
+	premium_career_day_dream = true,
+	premium_magic_wish = true,
+	premium_special_opportunity = true,
+	premium_dream_wedding = true,
+	premium_mugged = true,
+	premium_exclusive_party = true,
+	premium_teen_future = true,
+}
+
 for _, event in ipairs(PremiumIntegratedEvents.events) do
-	local choices = event.choices
-	if type(choices) == "table" and #choices > MAX_CHOICES then
-		local frozenChoices = choices
-		event.choices = function(state)
-			return applyChoiceRotation(frozenChoices, state)
+	if ROTATION_EVENTS[event.id] then
+		local choices = event.choices
+		if type(choices) == "table" and #choices > MAX_CHOICES then
+			local frozenChoices = choices
+			event.choices = function(state)
+				return applyChoiceRotation(frozenChoices, state)
+			end
 		end
 	end
 end
