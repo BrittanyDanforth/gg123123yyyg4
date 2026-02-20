@@ -388,7 +388,7 @@ SuperheroPremiumEvents.GovernmentEvents = {
 			if isHero then
 				return "The Department of Defense has been watching your heroics. They want to recruit you for a classified task force of powered individuals. Government resources, military backing, international authority. But you'd answer to them."
 			else
-				return "A shadowy government agent has made you an offer: work for a black-ops division. They'll clear your criminal record and pay handsomely. But you'd be their weapon."
+				return "A mysterious government agent has made you an offer: work for a secret division. They'll erase your past and pay extremely well. But you'd answer to THEM."
 			end
 		end,
 		question = "Join the government's powered task force?",

@@ -76,6 +76,15 @@ local function ensureFlags(state)
 	state.Flags = state.Flags or {}
 end
 
+-- Safe numeric flag getter (handles boolean corruption)
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
 PremiumIntegratedEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- LIFE CRISIS EVENTS - God Mode Integration
@@ -4344,6 +4353,213 @@ PremiumIntegratedEvents.events = {
 				requiresGamepass = "GOD_MODE",
 				gamepassEmoji = "⚡",
 				feedText = "⚡ God Mode! Saw exactly which stocks would moon! Made $50K!",
+			},
+		},
+	},
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- SUPERHERO INTEGRATION EVENTS - Upsell for free superhero players
+	-- These show up for players with powers who DON'T have the gamepass
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "premium_power_surge",
+		title = "⚡ Strange Power Surge!",
+		emoji = "⚡",
+		textVariants = {
+			"Your powers just did something WEIRD. For a split second, you felt a completely different ability - like there's MORE inside you waiting to come out.",
+			"During training, your powers glitched. Instead of your normal ability, something ELSE happened. Something bigger. Something you've never felt before.",
+			"You had a dream about your powers. In the dream, you could do things you NEVER could before - control time, warp reality, command shadows. It felt so REAL.",
+			"A strange sensation washes over you. Your powers are GROWING. You can feel untapped potential deep inside, like there's a whole other level you haven't reached yet.",
+		},
+		text = "Something inside you is changing. Your powers feel like they're on the edge of EVOLVING into something incredible.",
+		question = "What do you do about this power surge?",
+		minAge = 10, maxAge = 99,
+		baseChance = 0.5,
+		cooldown = 5,
+		stage = STAGE,
+		category = "superhero",
+		tags = { "powers", "superhero", "upgrade" },
+		eligibility = function(state)
+			if not state or not state.Flags then return false end
+			return state.Flags.has_powers == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				text = "🧘 Meditate and try to understand it",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "Meditating on your powers...",
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 2)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					state.Flags.felt_power_surge = true
+					safeAddFeed(state, "🧘 You meditated deeply. The surge faded, but you feel slightly stronger. There's definitely more potential inside you...")
+				end,
+			},
+			{
+				text = "💪 Push through it - train harder!",
+				effects = { Health = -3, Happiness = 8 },
+				feedText = "Training through the surge...",
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 3)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
+					safeAddFeed(state, "💪 You trained hard through the surge! Your powers stabilized at a slightly higher level. But you KNOW there's WAY more potential locked inside!")
+				end,
+			},
+			{
+				text = "🦸 [Superhero Pass] Unlock your TRUE potential!",
+				effects = { Happiness = 25 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 Your TRUE power is awakening! Exclusive powers, nemesis system, team HQ, and world-shaking events are now available!",
+				setFlags = { power_surge_unlocked = true, premium_power_path = true },
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 10)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					safeAddFeed(state, "🦸 You've unlocked your TRUE potential! New powers, nemesis system, team recruitment, and epic world events are now part of your story!")
+				end,
+			},
+		},
+	},
+	{
+		id = "premium_hero_rival_appears",
+		title = "😈 A Rival Appears!",
+		emoji = "😈",
+		textVariants = {
+			"Someone with powers JUST like yours has been spotted in the city. But they're using their abilities for the OPPOSITE of what you believe in. This could get intense.",
+			"News reports are talking about a new powered individual. They're powerful, they're dangerous, and they seem to be targeting areas YOU protect.",
+			"You feel it before you see them - another powered person, watching you from across the city. They smile. It's not a friendly smile.",
+		},
+		text = "A powerful rival has appeared. They have abilities that mirror yours, but they stand for everything you oppose.",
+		question = "A rival is emerging. What do you do?",
+		minAge = 14, maxAge = 99,
+		baseChance = 0.4,
+		cooldown = 8,
+		oneTime = true,
+		stage = STAGE,
+		category = "superhero",
+		tags = { "powers", "superhero", "nemesis", "rival" },
+		eligibility = function(state)
+			if not state or not state.Flags then return false end
+			if not state.Flags.has_powers then return false end
+			if state.Flags.has_nemesis then return false end
+			return safeNumFlag(state, "power_progress", 0) >= 15
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				text = "🔍 Investigate who they are",
+				effects = { Smarts = 5, Happiness = 3 },
+				feedText = "Investigating the rival...",
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.rival_awareness = true
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 2)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					safeAddFeed(state, "🔍 You did some digging. This rival is REAL and they're getting stronger. You need to be ready for when you finally meet face to face.")
+				end,
+			},
+			{
+				text = "💪 Train harder - I need to be ready",
+				effects = { Health = -5, Happiness = 5 },
+				feedText = "Preparing for the confrontation...",
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 4)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
+					state.Flags.rival_awareness = true
+					safeAddFeed(state, "💪 You trained like your life depends on it - because it might. When you meet this rival, you'll be READY.")
+				end,
+			},
+			{
+				text = "🦸 [Superhero Pass] Unlock the Nemesis System!",
+				effects = { Happiness = 20 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 Nemesis system unlocked! A deep, recurring rivalry with escalating encounters, connected events, and epic showdowns!",
+				setFlags = { rival_awareness = true },
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 5)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					state.Flags.nemesis_system_teased = true
+					safeAddFeed(state, "🦸 The nemesis system is unlocked! Your rival will become a RECURRING enemy with escalating encounters, personal stakes, and epic showdowns that shape your entire story!")
+				end,
+			},
+		},
+	},
+	{
+		id = "premium_team_opportunity",
+		title = "🦸‍♂️ Powered People Unite!",
+		emoji = "🦸‍♂️",
+		text = function(state)
+			local flags = state and state.Flags or {}
+			if flags.hero_path or flags.is_hero then
+				return "Other heroes have been watching your work. They're impressed. A group of powered individuals wants to form a TEAM with you as a founding member. Together, you could protect the entire region!"
+			elseif flags.villain_path or flags.is_villain then
+				return "Other powered criminals have noticed your operations. They want to form an ALLIANCE. Together, you could control the entire city. No hero could stop you."
+			else
+				return "Other powered people have reached out. They want to form a group - whether for good or for personal gain, having allies with powers changes EVERYTHING."
+			end
+		end,
+		question = "Other powered people want to join forces with you!",
+		minAge = 16, maxAge = 99,
+		baseChance = 0.4,
+		cooldown = 10,
+		oneTime = true,
+		stage = STAGE,
+		category = "superhero",
+		tags = { "powers", "superhero", "team" },
+		eligibility = function(state)
+			if not state or not state.Flags then return false end
+			if not state.Flags.has_powers then return false end
+			if state.Flags.has_team then return false end
+			return safeNumFlag(state, "power_progress", 0) >= 35
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				text = "🤝 Meet with them - see what they want",
+				effects = { Happiness = 8, Smarts = 3 },
+				feedText = "Meeting potential allies...",
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.met_other_powered = true
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 3)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					safeAddFeed(state, "🤝 You met with them. They're legit - real powers, real skills. Having a team could change everything. But can you trust them?")
+				end,
+			},
+			{
+				text = "❌ I work alone - always have, always will",
+				effects = { Happiness = -3 },
+				setFlags = { lone_wolf = true },
+				feedText = "Staying solo...",
+				onResolve = function(state)
+					safeAddFeed(state, "❌ You turned them down. Some are disappointed, others respect it. You fly solo. For now.")
+				end,
+			},
+			{
+				text = "🦸 [Superhero Pass] Build your DREAM TEAM!",
+				effects = { Happiness = 20 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 Team system unlocked! Recruit members, build a headquarters, run team missions, and take on threats no single hero could handle!",
+				setFlags = { met_other_powered = true },
+				onResolve = function(state)
+					ensureFlags(state)
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 5)
+					state.Flags.superhero_progress = state.Flags.power_progress
+					state.Flags.team_system_teased = true
+					safeAddFeed(state, "🦸 Team system unlocked! Recruit powered allies, build a headquarters, and take on team missions together. You're not alone anymore!")
+				end,
 			},
 		},
 	},
