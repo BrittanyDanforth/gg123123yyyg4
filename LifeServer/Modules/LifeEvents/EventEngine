@@ -502,11 +502,17 @@ local function applyChoiceEffects(state, choice, isSuccess)
 		end
 	end
 	
-	-- CRITICAL FIX: Handle setFlags shorthand (many events use this)
 	if choice.setFlags then
 		state.Flags = state.Flags or {}
 		for flag, value in pairs(choice.setFlags) do
 			state.Flags[flag] = value
+		end
+	end
+
+	if choice.clearFlags then
+		state.Flags = state.Flags or {}
+		for flag, _ in pairs(choice.clearFlags) do
+			state.Flags[flag] = nil
 		end
 	end
 	
@@ -1000,9 +1006,7 @@ function EventEngine.completeEvent(event, choiceIndex, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local eligible, reason = EventEngine.isChoiceEligible(choice, state)
 	if not eligible then
-		warn(string.format("[EventEngine] Choice eligibility failed: %s choice: %d reason: %s", 
-			event.id or "unknown", choiceIndex, reason or "unknown"))
-		return nil, reason or "You can't select this choice right now."
+		return { failed = true, failReason = reason or "You can't select this choice right now." }
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════

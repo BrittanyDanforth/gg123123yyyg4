@@ -21430,13 +21430,16 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 
 	local state = self:getState(player)
 
+	-- Run preProcess hook if the event defines one (e.g. dynamic pricing by age)
+	if eventDef.preProcess and type(eventDef.preProcess) == "function" then
+		local ok, err = pcall(eventDef.preProcess, state, eventDef)
+		if not ok then
+			warn("[LifeBackend] preProcess error for event " .. tostring(eventDef.id) .. ": " .. tostring(err))
+		end
+	end
+
 	local eventId = (eventDef.id or "event") .. "_" .. HttpService:GenerateGUID(false)
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #13: Apply text variations for replayability!
-	-- User feedback: "every single life is the same exact stuff"
-	-- Each playthrough should have different phrasing of events
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	local eventText = eventDef.text
 	local eventTitle = eventDef.title
 	local eventQuestion = eventDef.question
@@ -24826,44 +24829,6 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	end
 
 	debugPrint(string.format("Resolving event %s for %s with choice #%d", eventId or "unknown", player.Name, choiceIndex))
-	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- EXTENSIVE DEBUG: Log choice resolution details
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	print("╔═══════════════════════════════════════════════════════════════════════════════╗")
-	print("║ [CHOICE RESOLUTION DEBUG] 📥 PROCESSING CHOICE ON SERVER")
-	print("╠═══════════════════════════════════════════════════════════════════════════════╣")
-	print("║ Player:", player.Name, "| Event:", eventId or "?")
-	print("║ Choice Index:", choiceIndex, "| Choice Text:", choice.text or "?")
-	-- CRITICAL FIX: Safely resolve title - some events use function() for dynamic titles
-	local debugTitle = eventDef.title or "?"
-	if type(debugTitle) == "function" then
-		local ok, resolved = pcall(debugTitle, state)
-		debugTitle = ok and tostring(resolved) or "(dynamic title)"
-	end
-	print("║ Event Title:", debugTitle, "| Event ID:", eventDef.id or "?")
-	if choice.effects then
-		print("║ Choice Effects:")
-		for k, v in pairs(choice.effects) do
-			print("║   ", k, "=", v)
-		end
-	end
-	if choice.setFlags then
-		print("║ SetFlags:")
-		for k, v in pairs(choice.setFlags) do
-			print("║   ", k, "=", tostring(v))
-		end
-	end
-	if choice.clearFlags then
-		print("║ ClearFlags:")
-		for k, _ in pairs(choice.clearFlags) do
-			print("║   ", k)
-		end
-	end
-	if choice.onResolve then
-		print("║ Has onResolve handler: YES")
-	end
-	print("╚═══════════════════════════════════════════════════════════════════════════════╝")
 
 	local state = self:getState(player)
 	if not state then
@@ -25092,21 +25057,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		state.Flags = state.Flags or {}
 
-		-- Apply setFlags
 		if choice.setFlags then
-			print("[FLAG DEBUG] 🚩 Setting flags from choice:")
 			for flagName, flagValue in pairs(choice.setFlags) do
 				state.Flags[flagName] = flagValue
-				print("[FLAG DEBUG]   ✅ SET:", flagName, "=", tostring(flagValue))
 			end
 		end
 
-		-- Apply clearFlags (remove flags)
 		if choice.clearFlags then
-			print("[FLAG DEBUG] 🚩 Clearing flags from choice:")
 			for flagName, _ in pairs(choice.clearFlags) do
 				state.Flags[flagName] = nil
-				print("[FLAG DEBUG]   ❌ CLEARED:", flagName)
 			end
 		end
 
@@ -25212,59 +25171,16 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- This ensures custom logic (like freeing from prison) actually runs
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if eventDef.onComplete and type(eventDef.onComplete) == "function" then
-			print("[FLAG DEBUG] 🎓 Running eventDef.onComplete for event:", eventDef.id)
-			local flagsBefore = {}
-			for k, v in pairs(state.Flags or {}) do flagsBefore[k] = v end
-			
-			local success, err = pcall(function()
-				eventDef.onComplete(state, choice, eventDef, {})
-			end)
+			local success, err = pcall(eventDef.onComplete, state, choice, eventDef, {})
 			if not success then
 				warn("[LifeBackend] onComplete handler error:", err)
-			else
-				-- Log flags that changed from onComplete
-				print("[FLAG DEBUG] 🎓 onComplete finished. Checking for flag changes...")
-				for k, v in pairs(state.Flags or {}) do
-					if not flagsBefore[k] then
-						print("[FLAG DEBUG]   ✅ NEW FLAG (onComplete):", k, "=", tostring(v))
-					elseif flagsBefore[k] ~= v then
-						print("[FLAG DEBUG]   🔄 CHANGED (onComplete):", k, "=", tostring(v))
-					end
-				end
-			end
-		else
-			-- CRITICAL BUG FIX #1: Log when onComplete is missing (helps debug graduation issues)
-			if eventDef.id and eventDef.id:find("graduation") then
-				warn("[LifeBackend] ⚠️ GRADUATION EVENT has no onComplete handler! eventDef.id:", eventDef.id)
 			end
 		end
 
-		-- Also support choice-level onResolve in else branch
 		if choice.onResolve and type(choice.onResolve) == "function" then
-			print("[FLAG DEBUG] 🔧 Running choice.onResolve handler...")
-			local flagsBefore = {}
-			for k, v in pairs(state.Flags or {}) do flagsBefore[k] = v end
-			
-			local success, err = pcall(function()
-				choice.onResolve(state, choice, eventDef, {})
-			end)
+			local success, err = pcall(choice.onResolve, state, choice, eventDef, {})
 			if not success then
-				warn("[LifeBackend] choice.onResolve handler error:", err)
-			else
-				-- Log flags that changed
-				print("[FLAG DEBUG] 🔧 onResolve complete. Checking for flag changes...")
-				for k, v in pairs(state.Flags or {}) do
-					if not flagsBefore[k] then
-						print("[FLAG DEBUG]   ✅ NEW FLAG:", k, "=", tostring(v))
-					elseif flagsBefore[k] ~= v then
-						print("[FLAG DEBUG]   🔄 CHANGED:", k, "=", tostring(v), "(was", tostring(flagsBefore[k])..")")
-					end
-				end
-				for k, v in pairs(flagsBefore) do
-					if not state.Flags[k] then
-						print("[FLAG DEBUG]   ❌ REMOVED:", k)
-					end
-				end
+				warn("[LifeBackend] onResolve handler error:", err)
 			end
 		end
 	end
