@@ -5327,6 +5327,7 @@ local EventEngine = LifeEvents.EventEngine
 local GodModeSystem = require(ModulesFolder:WaitForChild("GodModeSystem"))
 local RoyaltyEvents = nil
 local CelebrityEvents = nil
+local SuperheroPremiumEvents = nil
 
 -- CRITICAL FIX #48: Load TimeMachine for snapshot saving
 local TimeMachine = nil
@@ -5340,6 +5341,9 @@ pcall(function()
 end)
 pcall(function()
 	CelebrityEvents = require(LifeEventsFolder:WaitForChild("CelebrityEvents"))
+end)
+pcall(function()
+	SuperheroPremiumEvents = require(LifeEventsFolder:WaitForChild("SuperheroPremiumEvents"))
 end)
 
 -- CRITICAL FIX: Prison activity events for generating events while incarcerated
@@ -22557,6 +22561,18 @@ function LifeBackend:handleAgeUp(player)
 	-- CRITICAL FIX #2: Process yearly ROYALTY updates (popularity, succession, duties)
 	-- Without this, royal players never advanced to King, never got jubilees, etc.!
 	-- ════════════════════════════════════════════════════════════════════════════
+	-- Premium superhero yearly processing (sidekick growth, nemesis escalation, HQ maintenance, team morale)
+	if SuperheroPremiumEvents and state.Flags and state.Flags.has_powers and state.Flags.superhero_gamepass then
+		local shEvents = SuperheroPremiumEvents.processYearlySuperheroUpdates(state)
+		if shEvents and #shEvents > 0 then
+			for _, ev in ipairs(shEvents) do
+				if ev.message then
+					appendFeed(state, ev.message)
+				end
+			end
+		end
+	end
+
 	if RoyaltyEvents and state.RoyalState and state.RoyalState.isRoyal then
 		local royalEvents = RoyaltyEvents.processYearlyRoyalUpdates(state)
 		if royalEvents and #royalEvents > 0 then
