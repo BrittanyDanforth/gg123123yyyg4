@@ -87,6 +87,15 @@ local function getPowerEmoji(powerType)
 	return emojis[powerType] or "✨"
 end
 
+local function safeAddFeed(state, msg)
+	if not state or not msg then return end
+	if state.AddFeed then
+		state:AddFeed(msg)
+	else
+		state.PendingFeed = msg
+	end
+end
+
 local function requiresStage(state, minStage)
 	if not state or not state.Flags then return false end
 	local currentStage = state.Flags.superhero_stage or 0
@@ -105,20 +114,21 @@ local function requiresStage(state, minStage)
 end
 
 local function modifyAlignment(state, amount)
+	if not state then return end
 	state.Flags = state.Flags or {}
-	local currentHero = state.Flags.hero_alignment
-	local currentVillain = state.Flags.villain_alignment
-	if type(currentHero) ~= "number" then currentHero = 0 end
-	if type(currentVillain) ~= "number" then currentVillain = 0 end
+	local currentHero = safeNumFlag(state, "hero_alignment", 0)
+	local currentVillain = safeNumFlag(state, "villain_alignment", 0)
 	if amount > 0 then
 		state.Flags.hero_alignment = currentHero + amount
-	else
+	elseif amount < 0 then
 		state.Flags.villain_alignment = currentVillain + math.abs(amount)
 	end
 	local progressGain = math.ceil(math.abs(amount) / 5)
 	state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + progressGain
 	state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + progressGain
-	local alignment = (state.Flags.hero_alignment or 0) - (state.Flags.villain_alignment or 0)
+	local heroVal = safeNumFlag(state, "hero_alignment", 0)
+	local villainVal = safeNumFlag(state, "villain_alignment", 0)
+	local alignment = heroVal - villainVal
 	if alignment >= 20 then
 		state.Flags.hero_path = true
 		state.Flags.is_hero = true
@@ -187,7 +197,7 @@ SuperheroPremiumEvents.SidekickEvents = {
 						s.Flags.sidekick_skill = 10
 						s.Flags.mentor = true
 						modifyAlignment(s, isHero and 15 or -10)
-						s:AddFeed(powerEmoji .. " You took " .. sidekickName .. " under your wing! They're eager, raw, and look up to you with absolute trust. Time to shape the next generation of " .. (isHero and "heroes" or "powered individuals") .. "!")
+						safeAddFeed(s, powerEmoji .. " You took " .. sidekickName .. " under your wing! They're eager, raw, and look up to you with absolute trust. Time to shape the next generation of " .. (isHero and "heroes" or "powered individuals") .. "!")
 					end,
 				},
 				{
@@ -198,7 +208,7 @@ SuperheroPremiumEvents.SidekickEvents = {
 						s.Flags = s.Flags or {}
 						s.Flags.guided_young_hero = true
 						modifyAlignment(s, 5)
-						s:AddFeed("🏫 You helped them find a safe place to develop their powers. You didn't take them on as a sidekick, but you made sure they had a chance. Sometimes that's enough.")
+						safeAddFeed(s, "🏫 You helped them find a safe place to develop their powers. You didn't take them on as a sidekick, but you made sure they had a chance. Sometimes that's enough.")
 					end,
 				},
 				{
@@ -211,9 +221,9 @@ SuperheroPremiumEvents.SidekickEvents = {
 						local roll = math.random(1, 100)
 						if roll <= 30 then
 							s.Flags.sidekick_went_villain = true
-							s:AddFeed("❌ You walked away. Three months later, that kid made headlines - as a VILLAIN. They fell in with the wrong crowd. Could you have prevented that?")
+							safeAddFeed(s, "❌ You walked away. Three months later, that kid made headlines - as a VILLAIN. They fell in with the wrong crowd. Could you have prevented that?")
 						else
-							s:AddFeed("❌ You walked away. It's not your responsibility. You can barely handle your own life. Right? ...Right?")
+							safeAddFeed(s, "❌ You walked away. It's not your responsibility. You can barely handle your own life. Right? ...Right?")
 						end
 					end,
 				},
@@ -240,11 +250,11 @@ SuperheroPremiumEvents.SidekickEvents = {
 
 		eligibility = function(state)
 			if not hasSuperheroGamepass(state) then return false end
-			if not state.Flags then return false end
+			if not state or not state.Flags then return false end
 			if not state.Flags.has_sidekick then return false end
 			if state.Flags.sidekick_betrayed then return false end
 			local loyalty = safeNumFlag(state, "sidekick_loyalty", 80)
-			return loyalty < 40 or math.random(1, 100) <= 15
+			return loyalty < 40
 		end,
 
 		choices = {
@@ -260,11 +270,11 @@ SuperheroPremiumEvents.SidekickEvents = {
 						s.Flags.sidekick_loyalty = 90
 						s.Flags.sidekick_returned = true
 						modifyAlignment(s, 15)
-						s:AddFeed("💔 You forgave them. They broke down crying. 'I'm so sorry,' they whispered. Your mercy changed them forever. They're more loyal now than they ever were before.")
+						safeAddFeed(s, "💔 You forgave them. They broke down crying. 'I'm so sorry,' they whispered. Your mercy changed them forever. They're more loyal now than they ever were before.")
 					else
 						s.Flags.sidekick_betrayed = true
 						s.Flags.has_sidekick = nil
-						s:AddFeed("💔 You tried to forgive, but they took your mercy as weakness. They're gone for good. The lesson: trust is a gamble.")
+						safeAddFeed(s, "💔 You tried to forgive, but they took your mercy as weakness. They're gone for good. The lesson: trust is a gamble.")
 					end
 				end,
 			},
@@ -278,7 +288,7 @@ SuperheroPremiumEvents.SidekickEvents = {
 					s.Flags.has_sidekick = nil
 					s.Flags.sidekick_betrayed = true
 					s.Flags.sidekick_cut_off = true
-					s:AddFeed("😤 You cut them off. Changed your base codes, moved locations, severed all contact. They're dead to you. The partnership is OVER.")
+					safeAddFeed(s, "😤 You cut them off. Changed your base codes, moved locations, severed all contact. They're dead to you. The partnership is OVER.")
 				end,
 			},
 			{
@@ -293,7 +303,7 @@ SuperheroPremiumEvents.SidekickEvents = {
 					s.Flags.sidekick_betrayed = true
 					s.Flags.hunting_former_ally = true
 					modifyAlignment(s, -20)
-					s:AddFeed("⚔️ They know your identity, your plans, your weaknesses. You can't let that information walk around freely. The hunt begins. Former student. Current target.")
+					safeAddFeed(s, "⚔️ They know your identity, your plans, your weaknesses. You can't let that information walk around freely. The hunt begins. Former student. Current target.")
 				end,
 			},
 		},
@@ -341,7 +351,7 @@ SuperheroPremiumEvents.GovernmentEvents = {
 					s.Flags.identity_public = true
 					s.Fame = math.min(100, (s.Fame or 0) + 15)
 					modifyAlignment(s, 10)
-					s:AddFeed("✅ You registered. Your identity is now on file. The government sees you as an ally. Some powered people see you as a traitor. But you believe in accountability. The public trusts you more than ever.")
+					safeAddFeed(s, "✅ You registered. Your identity is now on file. The government sees you as an ally. Some powered people see you as a traitor. But you believe in accountability. The public trusts you more than ever.")
 				end,
 			},
 			{
@@ -354,7 +364,7 @@ SuperheroPremiumEvents.GovernmentEvents = {
 					s.Flags.underground_hero = true
 					s.Flags.wanted_by_government = true
 					modifyAlignment(s, isHeroPath(s) and 5 or -5)
-					s:AddFeed("❌ You refused to register. Now you're technically a fugitive. But you stood up for what you believe in. The underground powered community sees you as a LEADER. The government sees you as a problem.")
+					safeAddFeed(s, "❌ You refused to register. Now you're technically a fugitive. But you stood up for what you believe in. The underground powered community sees you as a LEADER. The government sees you as a problem.")
 				end,
 			},
 			{
@@ -369,11 +379,11 @@ SuperheroPremiumEvents.GovernmentEvents = {
 						s.Flags.government_compromise = true
 						s.Flags.powered_ambassador = true
 						s.Fame = math.min(100, (s.Fame or 0) + 20)
-						s:AddFeed("🤝 You proposed a compromise: voluntary registration with identity protections. The government accepted! You're now the official liaison between powered people and the government. A bridge between two worlds.")
+						safeAddFeed(s, "🤝 You proposed a compromise: voluntary registration with identity protections. The government accepted! You're now the official liaison between powered people and the government. A bridge between two worlds.")
 					else
 						s.Flags.compromise_failed = true
 						s.Flags.wanted_by_government = true
-						s:AddFeed("🤝 You tried to negotiate, but the government wasn't interested in compromise. 'Register or face consequences.' Now you're in a difficult position.")
+						safeAddFeed(s, "🤝 You tried to negotiate, but the government wasn't interested in compromise. 'Register or face consequences.' Now you're in a difficult position.")
 					end
 				end,
 			},
@@ -420,7 +430,7 @@ SuperheroPremiumEvents.GovernmentEvents = {
 					s.Money = (s.Money or 0) + 100000
 					s.Fame = math.min(100, (s.Fame or 0) + 10)
 					modifyAlignment(s, isHeroPath(s) and 10 or 5)
-					s:AddFeed("🎖️ You joined the government task force! Top-secret clearance, government resources, and a team of powered operatives. You're now officially a national asset. The missions are dangerous, but the resources are unmatched.")
+					safeAddFeed(s, "🎖️ You joined the government task force! Top-secret clearance, government resources, and a team of powered operatives. You're now officially a national asset. The missions are dangerous, but the resources are unmatched.")
 				end,
 			},
 			{
@@ -431,7 +441,7 @@ SuperheroPremiumEvents.GovernmentEvents = {
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					modifyAlignment(s, isHeroPath(s) and 5 or -5)
-					s:AddFeed("🚫 You declined. 'I appreciate the offer, but I work better solo.' The agent wasn't happy. 'We'll be watching,' they said. You're on their radar now - for better or worse.")
+					safeAddFeed(s, "🚫 You declined. 'I appreciate the offer, but I work better solo.' The agent wasn't happy. 'We'll be watching,' they said. You're on their radar now - for better or worse.")
 				end,
 			},
 			{
@@ -445,7 +455,7 @@ SuperheroPremiumEvents.GovernmentEvents = {
 					s.Flags.has_government_clearance = true
 					s.Flags.double_agent = true
 					s.Money = (s.Money or 0) + 100000
-					s:AddFeed("🕵️ You joined... but you're playing both sides. Government clearance, classified intel, and you're feeding information back to the powered community. The most dangerous game. If they find out, it's treason.")
+					safeAddFeed(s, "🕵️ You joined... but you're playing both sides. Government clearance, classified intel, and you're feeding information back to the powered community. The most dangerous game. If they find out, it's treason.")
 				end,
 			},
 		},
@@ -493,7 +503,7 @@ SuperheroPremiumEvents.MissionChainEvents = {
 					s.Flags.underground_contact = true
 					s.Flags.network_intel = 1
 					s.Flags.pending_network_mission = true
-					s:AddFeed("🔍 You followed the trail carefully. Dead drops, encrypted communications, hidden meeting points. The network is REAL - and it's bigger than you imagined. Hundreds of powered individuals, organized. Now you need to decide: are they allies or threats?")
+					safeAddFeed(s, "🔍 You followed the trail carefully. Dead drops, encrypted communications, hidden meeting points. The network is REAL - and it's bigger than you imagined. Hundreds of powered individuals, organized. Now you need to decide: are they allies or threats?")
 				end,
 			},
 			{
@@ -508,7 +518,7 @@ SuperheroPremiumEvents.MissionChainEvents = {
 					s.Flags.has_team = true
 					s.Flags.team_size = safeNumFlag(s, "team_size", 0) + 3
 					modifyAlignment(s, isHeroPath(s) and 10 or -10)
-					s:AddFeed("🤝 You joined the underground network! They call themselves 'The Circuit.' You've been given a rank, a codename, and access to resources you never knew existed. The powered community has your back now.")
+					safeAddFeed(s, "🤝 You joined the underground network! They call themselves 'The Circuit.' You've been given a rank, a codename, and access to resources you never knew existed. The powered community has your back now.")
 				end,
 			},
 			{
@@ -522,10 +532,10 @@ SuperheroPremiumEvents.MissionChainEvents = {
 					modifyAlignment(s, 5)
 					local roll = math.random(1, 100)
 					if roll <= 60 then
-						s:AddFeed("🚫 You reported the network. The government made arrests, but the core leadership escaped. Now they know someone snitched. If they find out it was you... you've made powerful enemies.")
+						safeAddFeed(s, "🚫 You reported the network. The government made arrests, but the core leadership escaped. Now they know someone snitched. If they find out it was you... you've made powerful enemies.")
 						s.Flags.network_enemy = true
 					else
-						s:AddFeed("🚫 You reported the network, but the government bungled the operation. Nothing happened. Now the network knows someone tried to expose them, and the government thinks you gave them bad intel. Lose-lose.")
+						safeAddFeed(s, "🚫 You reported the network, but the government bungled the operation. Nothing happened. Now the network knows someone tried to expose them, and the government thinks you gave them bad intel. Lose-lose.")
 					end
 				end,
 			},
@@ -535,7 +545,7 @@ SuperheroPremiumEvents.MissionChainEvents = {
 				setFlags = { underground_network_decided = true, ignored_network = true },
 				feedText = "Walking away...",
 				onResolve = function(s)
-					s:AddFeed("❌ You ignored the invitation. Life goes on. But the network is still out there, growing. And they'll remember that you chose not to be part of it.")
+					safeAddFeed(s, "❌ You ignored the invitation. Life goes on. But the network is still out there, growing. And they'll remember that you chose not to be part of it.")
 				end,
 			},
 		},
@@ -585,11 +595,11 @@ SuperheroPremiumEvents.MissionChainEvents = {
 							s.Money = (s.Money or 0) + math.random(20000, 80000)
 							modifyAlignment(s, isHeroPath(s) and 20 or 10)
 							s.Fame = math.min(100, (s.Fame or 0) + 10)
-							s:AddFeed(powerEmoji .. " You stormed the lab and FREED every prisoner! The scientists fled. The evidence is secured. These people owe you their lives. You're a true " .. (isHeroPath(s) and "hero" or "liberator") .. "!")
+							safeAddFeed(s, powerEmoji .. " You stormed the lab and FREED every prisoner! The scientists fled. The evidence is secured. These people owe you their lives. You're a true " .. (isHeroPath(s) and "hero" or "liberator") .. "!")
 						else
 							s.Flags.lab_assault_failed = true
 							if s.ModifyStat then s:ModifyStat("Health", -20) end
-							s:AddFeed(powerEmoji .. " The lab had defenses you didn't expect - power dampeners! You barely escaped. The prisoners are still trapped. You need a better plan.")
+							safeAddFeed(s, powerEmoji .. " The lab had defenses you didn't expect - power dampeners! You barely escaped. The prisoners are still trapped. You need a better plan.")
 						end
 					end,
 				},
@@ -601,7 +611,7 @@ SuperheroPremiumEvents.MissionChainEvents = {
 						s.Flags = s.Flags or {}
 						s.Flags.lab_intel = true
 						s.Flags.network_intel = safeNumFlag(s, "network_intel", 0) + 1
-						s:AddFeed("🕵️ You infiltrated the lab disguised as a new hire. What you found was horrifying - dozens of powered people in containment. You copied the files, mapped the layout, and got out. Now you have everything you need for a PERFECT rescue mission.")
+						safeAddFeed(s, "🕵️ You infiltrated the lab disguised as a new hire. What you found was horrifying - dozens of powered people in containment. You copied the files, mapped the layout, and got out. Now you have everything you need for a PERFECT rescue mission.")
 					end,
 				},
 				{
@@ -613,7 +623,7 @@ SuperheroPremiumEvents.MissionChainEvents = {
 						s.Flags.lab_exposed = true
 						s.Fame = math.min(100, (s.Fame or 0) + 15)
 						modifyAlignment(s, 10)
-						s:AddFeed("📱 You leaked everything to the press. The story exploded worldwide. '#FreePoweredPeople' trended for a week. The government was forced to shut down the lab. The prisoners were freed. But the people behind it? They're still out there.")
+						safeAddFeed(s, "📱 You leaked everything to the press. The story exploded worldwide. '#FreePoweredPeople' trended for a week. The government was forced to shut down the lab. The prisoners were freed. But the people behind it? They're still out there.")
 					end,
 				},
 			}
@@ -673,7 +683,7 @@ SuperheroPremiumEvents.LegacyEvents = {
 						s.Flags.successor_name = sidekickName
 						s.Fame = 100
 						modifyAlignment(s, isHero and 15 or -5)
-						s:AddFeed("🌟 You passed the torch to " .. sidekickName .. ". They've grown from a scared kid into a " .. (isHero and "magnificent hero" or "formidable power") .. ". Your legacy lives on through them. The next generation is ready.")
+						safeAddFeed(s, "🌟 You passed the torch to " .. sidekickName .. ". They've grown from a scared kid into a " .. (isHero and "magnificent hero" or "formidable power") .. ". Your legacy lives on through them. The next generation is ready.")
 					end,
 				})
 			end
@@ -689,7 +699,7 @@ SuperheroPremiumEvents.LegacyEvents = {
 					s.Flags.legacy_type = "academy"
 					s.Fame = 100
 					modifyAlignment(s, 20)
-					s:AddFeed("🏫 You founded an academy for powered individuals! A place where young people with abilities can learn, grow, and choose their path. Your legacy isn't just what you did - it's everyone you helped become who THEY are.")
+					safeAddFeed(s, "🏫 You founded an academy for powered individuals! A place where young people with abilities can learn, grow, and choose their path. Your legacy isn't just what you did - it's everyone you helped become who THEY are.")
 				end,
 			})
 
@@ -702,7 +712,7 @@ SuperheroPremiumEvents.LegacyEvents = {
 					s.Flags = s.Flags or {}
 					s.Flags.legacy_type = "memoir"
 					s.Fame = 100
-					s:AddFeed("📖 Your memoir became the best-selling book of all time. Every powered person who reads it sees themselves in your story. Your words will guide heroes and villains for centuries.")
+					safeAddFeed(s, "📖 Your memoir became the best-selling book of all time. Every powered person who reads it sees themselves in your story. Your words will guide heroes and villains for centuries.")
 				end,
 			})
 
@@ -717,7 +727,7 @@ SuperheroPremiumEvents.LegacyEvents = {
 						s.Flags.legacy_type = "peace"
 						s.Fame = 100
 						modifyAlignment(s, 25)
-						s:AddFeed("🛡️ You spent your final years as a diplomat, building bridges between powered and non-powered communities. The world you leave behind is one where EVERYONE is accepted. The greatest heroic act wasn't fighting villains - it was fighting fear.")
+						safeAddFeed(s, "🛡️ You spent your final years as a diplomat, building bridges between powered and non-powered communities. The world you leave behind is one where EVERYONE is accepted. The greatest heroic act wasn't fighting villains - it was fighting fear.")
 					end,
 				})
 			else
@@ -731,7 +741,7 @@ SuperheroPremiumEvents.LegacyEvents = {
 						s.Flags.legacy_type = "empire"
 						s.Fame = 100
 						modifyAlignment(s, -20)
-						s:AddFeed("👑 Your empire will outlast you. The systems you built, the networks you created, the fear you instilled - they're self-sustaining now. Even after you're gone, the world will remember your name. And tremble.")
+						safeAddFeed(s, "👑 Your empire will outlast you. The systems you built, the networks you created, the fear you instilled - they're self-sustaining now. Even after you're gone, the world will remember your name. And tremble.")
 					end,
 				})
 			end
@@ -746,54 +756,72 @@ SuperheroPremiumEvents.LegacyEvents = {
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 function SuperheroPremiumEvents.processYearlySuperheroUpdates(state)
-	if not state or not state.Flags then return {} end
+	if not state then return {} end
+	state.Flags = state.Flags or {}
 	if not hasSuperheroGamepass(state) then return {} end
 	if not hasPowers(state) then return {} end
 
 	local events = {}
 	local flags = state.Flags
 
-	-- Sidekick skill growth
-	if flags.has_sidekick then
+	-- Sidekick skill growth (only if sidekick exists and hasn't been betrayed)
+	if flags.has_sidekick and not flags.sidekick_betrayed then
 		local skill = safeNumFlag(state, "sidekick_skill", 10)
 		local loyalty = safeNumFlag(state, "sidekick_loyalty", 80)
-		flags.sidekick_skill = math.min(100, skill + RANDOM:NextInteger(3, 8))
-		if loyalty > 60 then
-			flags.sidekick_loyalty = math.min(100, loyalty + RANDOM:NextInteger(0, 3))
+		flags.sidekick_skill = math.min(100, skill + RANDOM:NextInteger(2, 6))
+		if loyalty > 50 then
+			flags.sidekick_loyalty = math.min(100, loyalty + RANDOM:NextInteger(0, 2))
+		elseif loyalty > 20 then
+			flags.sidekick_loyalty = math.max(0, loyalty - RANDOM:NextInteger(1, 5))
 		else
-			flags.sidekick_loyalty = math.max(0, loyalty - RANDOM:NextInteger(2, 8))
+			flags.sidekick_loyalty = math.max(0, loyalty - RANDOM:NextInteger(3, 8))
 		end
 	end
 
-	-- Nemesis rivalry escalation
-	if flags.has_nemesis then
+	-- Nemesis rivalry escalation (intensity grows each year)
+	if flags.has_nemesis and not flags.nemesis_redeemed then
 		local intensity = safeNumFlag(state, "nemesis_rivalry_intensity", 50)
-		if intensity > 0 then
-			flags.nemesis_rivalry_intensity = math.min(100, intensity + RANDOM:NextInteger(1, 5))
+		local encounters = safeNumFlag(state, "nemesis_encounters", 0)
+		if intensity > 0 and intensity < 100 then
+			local growth = RANDOM:NextInteger(1, 3 + math.min(encounters, 5))
+			flags.nemesis_rivalry_intensity = math.min(100, intensity + growth)
 		end
 	end
 
-	-- HQ maintenance
-	if flags.has_headquarters and flags.hq_type ~= "home_base" then
-		local maintenanceCost = 0
-		if flags.hq_type == "watchtower" then maintenanceCost = 25000
-		elseif flags.hq_type == "bunker" then maintenanceCost = 10000
-		elseif flags.hq_type == "island_lair" then maintenanceCost = 50000
-		elseif flags.hq_type == "factory_lair" then maintenanceCost = 15000
-		end
-		if maintenanceCost > 0 and state.Money and state.Money >= maintenanceCost then
-			state.Money = state.Money - maintenanceCost
+	-- HQ maintenance (deducted silently - not an event, just upkeep)
+	if flags.has_headquarters and flags.hq_type and flags.hq_type ~= "home_base" then
+		local maintenanceCosts = {
+			watchtower = 25000, bunker = 10000,
+			island_lair = 50000, factory_lair = 15000,
+		}
+		local cost = maintenanceCosts[flags.hq_type] or 0
+		if cost > 0 then
+			local money = state.Money or 0
+			if money >= cost then
+				state.Money = money - cost
+			else
+				-- Can't afford maintenance - HQ degrades
+				local level = safeNumFlag(state, "hq_level", 1)
+				if level > 0 then
+					flags.hq_level = level - 1
+					table.insert(events, {
+						message = "🏗️ You couldn't afford HQ maintenance ($" .. cost .. "). Your base is deteriorating!",
+					})
+				end
+			end
 		end
 	end
 
-	-- Team morale check
+	-- Team morale check (low chance of autonomous mission success)
 	if flags.has_team then
 		local teamSize = safeNumFlag(state, "team_size", 0)
-		if teamSize > 0 and RANDOM:NextInteger(1, 100) <= 10 then
+		if teamSize > 0 and RANDOM:NextInteger(1, 100) <= (5 + teamSize * 2) then
+			local progress = safeNumFlag(state, "power_progress", 0)
+			flags.power_progress = math.min(100, progress + 2)
+			flags.superhero_progress = flags.power_progress
 			table.insert(events, {
-				message = "🦸‍♂️ Your team completed a successful mission on their own! They're growing stronger.",
+				message = "🦸‍♂️ Your team completed a mission on their own! They're getting stronger.",
 			})
-			flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 2)
 		end
 	end
 

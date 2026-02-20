@@ -4410,17 +4410,17 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero Pass] Unlock your TRUE potential!",
+				text = "🦸 [Superhero] Unlock TRUE power!",
 				effects = { Happiness = 25 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Your TRUE power is awakening! Exclusive powers, nemesis system, team HQ, and world-shaking events are now available!",
+				feedText = "🦸 TRUE power unlocked! Exclusive abilities and epic events await!",
 				setFlags = { power_surge_unlocked = true, premium_power_path = true },
 				onResolve = function(state)
 					ensureFlags(state)
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 10)
 					state.Flags.superhero_progress = state.Flags.power_progress
-					safeAddFeed(state, "🦸 You've unlocked your TRUE potential! New powers, nemesis system, team recruitment, and epic world events are now part of your story!")
+					safeAddFeed(state, "🦸 You've unlocked your TRUE potential! Exclusive powers, nemesis system, and epic events are now part of your story!")
 				end,
 			},
 		},
@@ -4478,18 +4478,18 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero Pass] Unlock the Nemesis System!",
+				text = "🦸 [Superhero] Get a Nemesis!",
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Nemesis system unlocked! A deep, recurring rivalry with escalating encounters, connected events, and epic showdowns!",
+				feedText = "🦸 Nemesis system unlocked! Epic recurring rivalry awaits!",
 				setFlags = { rival_awareness = true },
 				onResolve = function(state)
 					ensureFlags(state)
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 5)
 					state.Flags.superhero_progress = state.Flags.power_progress
 					state.Flags.nemesis_system_teased = true
-					safeAddFeed(state, "🦸 The nemesis system is unlocked! Your rival will become a RECURRING enemy with escalating encounters, personal stakes, and epic showdowns that shape your entire story!")
+					safeAddFeed(state, "🦸 Nemesis system unlocked! Your rival will become a recurring enemy with epic showdowns!")
 				end,
 			},
 		},
@@ -4547,18 +4547,18 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero Pass] Build your DREAM TEAM!",
+				text = "🦸 [Superhero] Build a Team!",
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Team system unlocked! Recruit members, build a headquarters, run team missions, and take on threats no single hero could handle!",
+				feedText = "🦸 Team system unlocked! Recruit allies and build a HQ!",
 				setFlags = { met_other_powered = true },
 				onResolve = function(state)
 					ensureFlags(state)
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 5)
 					state.Flags.superhero_progress = state.Flags.power_progress
 					state.Flags.team_system_teased = true
-					safeAddFeed(state, "🦸 Team system unlocked! Recruit powered allies, build a headquarters, and take on team missions together. You're not alone anymore!")
+					safeAddFeed(state, "🦸 Team system unlocked! Recruit allies and build a headquarters!")
 				end,
 			},
 		},

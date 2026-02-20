@@ -2570,9 +2570,19 @@ function StoryPathsScreen:showPathActions(path)
 	actionsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	actionsLayout.Parent = actionsScroll
 
-	-- Create action buttons
-	for i, action in ipairs(path.actions) do
-		self:createActionCard(actionsScroll, path, action, i)
+	-- Create action buttons (filter hero/villain-only actions based on player path)
+	local flags = self.playerState and self.playerState.Flags or {}
+	local isHero = flags.hero_path or flags.is_hero or flags.hero_mindset
+	local isVillain = flags.villain_path or flags.is_villain or flags.villain_mindset
+	local orderIdx = 0
+	for _, action in ipairs(path.actions) do
+		local show = true
+		if action.heroOnly and not isHero then show = false end
+		if action.villainOnly and not isVillain then show = false end
+		if show then
+			orderIdx = orderIdx + 1
+			self:createActionCard(actionsScroll, path, action, orderIdx)
+		end
 	end
 
 	-- Animate in
