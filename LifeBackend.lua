@@ -17092,8 +17092,7 @@ function LifeBackend:updateEducationProgress(state)
 				eduData.Level = level
 			end
 
-			-- HIGH SCHOOL: At ages 17-18, let the graduation EVENT handle it (gives
-			-- college/trade/job choices). At age 19+, auto-graduate.
+			-- HIGH SCHOOL: defer to graduation event at 17-18, auto-graduate at 19+
 			if level == "high_school" then
 				state.Flags = state.Flags or {}
 				state.Flags.ready_to_graduate_hs = true
@@ -17104,6 +17103,27 @@ function LifeBackend:updateEducationProgress(state)
 				if age <= 18 then
 					return
 				end
+			end
+
+			-- COLLEGE / GRAD SCHOOL: signal readiness and let the graduation EVENT
+			-- fire first (it gives the player choices like "go to grad school",
+			-- "enter workforce", etc.).  Only auto-graduate as a fallback on the
+			-- SECOND year at 100% (ready_to_graduate was already set last year).
+			local isHigherEd = level == "bachelor" or level == "community" or level == "trade"
+				or level == "master" or level == "phd" or level == "law" or level == "medical"
+				or level == "business" or level == "bootcamp" or level == "associate"
+				or level == "doctorate" or level == "mba"
+			if isHigherEd then
+				state.Flags = state.Flags or {}
+				if not state.Flags.ready_to_graduate then
+					-- First year at 100%: signal readiness, let the event handle it
+					state.Flags.ready_to_graduate = true
+					state.Flags.graduation_level = level
+					state.Flags.graduation_institution = eduData.Institution
+					state.Flags.graduation_degree = eduData.Degree
+					return
+				end
+				-- Second year at 100% (event didn't fire): fall through to auto-graduate
 			end
 
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")

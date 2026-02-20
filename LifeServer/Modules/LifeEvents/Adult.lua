@@ -333,11 +333,17 @@ Adult.events = {
 		-- Was only checking college_bound but user could have in_college, enrolled_college, etc.
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.college_bound or state.Flags.in_college or 
-			       state.Flags.enrolled_college or state.Flags.college_student or
-			       (state.EducationData and state.EducationData.Status == "enrolled")
+			-- Must actually be in college/university, not just HS "enrolled"
+			local edu = state.EducationData or {}
+			local isCollegeLevel = edu.Level == "bachelor" or edu.Level == "community"
+				or edu.Level == "associate" or edu.Level == "master" or edu.Level == "phd"
+				or edu.Level == "law" or edu.Level == "medical" or edu.Level == "trade"
+				or edu.Level == "business" or edu.Level == "bootcamp"
+			local inCollegeByFlag = state.Flags.college_bound or state.Flags.in_college
+				or state.Flags.enrolled_college or state.Flags.college_student
+			return inCollegeByFlag or (edu.Status == "enrolled" and isCollegeLevel)
 		end,
-		cooldown = 5, -- CRITICAL FIX: Increased from 1 to prevent spam
+		cooldown = 5,
 
 		-- META
 		stage = STAGE,
@@ -347,14 +353,20 @@ Adult.events = {
 		tags = { "college", "lifestyle" },
 		careerTags = { "business" },
 
-		-- CRITICAL FIX #517: Ensure player is enrolled in college when this fires
 		onComplete = function(state)
-			state.EducationData = state.EducationData or {}
-			state.EducationData.Status = "enrolled"
-			state.EducationData.Institution = state.EducationData.Institution or "University"
-			state.EducationData.Level = state.EducationData.Level or "bachelor"
-			state.EducationData.Duration = state.EducationData.Duration or 4
-			state.EducationData.Progress = state.EducationData.Progress or 0
+			local edu = state.EducationData or {}
+			-- Only reinforce college enrollment if already in a college-level program
+			local isCollegeLevel = edu.Level == "bachelor" or edu.Level == "community"
+				or edu.Level == "associate" or edu.Level == "master" or edu.Level == "phd"
+				or edu.Level == "law" or edu.Level == "medical" or edu.Level == "trade"
+			if isCollegeLevel or edu.Status ~= "enrolled" then
+				state.EducationData = state.EducationData or {}
+				state.EducationData.Status = state.EducationData.Status or "enrolled"
+				state.EducationData.Institution = state.EducationData.Institution or "University"
+				state.EducationData.Level = state.EducationData.Level or "bachelor"
+				state.EducationData.Duration = state.EducationData.Duration or 4
+				state.EducationData.Progress = state.EducationData.Progress or 0
+			end
 
 			state.Flags = state.Flags or {}
 			state.Flags.in_college = true
