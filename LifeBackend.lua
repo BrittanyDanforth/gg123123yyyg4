@@ -2037,6 +2037,25 @@ function LifeBackend:validateStateConsistency(state)
 		if flags.superhero_stage ~= nil and type(flags.superhero_stage) ~= "number" then
 			flags.superhero_stage = 1
 		end
+		-- Fix premium superhero numeric flags
+		if flags.nemesis_encounters ~= nil and type(flags.nemesis_encounters) ~= "number" then
+			flags.nemesis_encounters = 0
+		end
+		if flags.nemesis_rivalry_intensity ~= nil and type(flags.nemesis_rivalry_intensity) ~= "number" then
+			flags.nemesis_rivalry_intensity = 50
+		end
+		if flags.corruption_level ~= nil and type(flags.corruption_level) ~= "number" then
+			flags.corruption_level = 0
+		end
+		if flags.redemption_level ~= nil and type(flags.redemption_level) ~= "number" then
+			flags.redemption_level = 0
+		end
+		if flags.team_size ~= nil and type(flags.team_size) ~= "number" then
+			flags.team_size = 0
+		end
+		if flags.hq_level ~= nil and type(flags.hq_level) ~= "number" then
+			flags.hq_level = 1
+		end
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Retroactive hero_path/villain_path recovery on data load
 		-- BUG: modifyAlignment() had threshold of 30 but initial hero choice only gave +20
@@ -10892,6 +10911,48 @@ local ActivityCatalog = {
 		powersEffect = { power_progress = 5 },
 		setFlags = { has_lair = true },
 	},
+	-- Premium hero activities (Superhero gamepass)
+	upgrade_headquarters = {
+		stats = { Happiness = 10, Smarts = 3 },
+		feed = "upgraded your headquarters! (+3 progress)",
+		cost = 50000,
+		requiresAge = 20,
+		requiresFlag = "has_headquarters",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 2,
+		powersEffect = { power_progress = 3 },
+	},
+	nemesis_investigation = {
+		stats = { Smarts = 5, Happiness = 5 },
+		feed = "investigated your nemesis's plans! (+4 progress)",
+		cost = 0,
+		requiresAge = 16,
+		requiresFlag = "has_nemesis",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 1,
+		powersEffect = { power_progress = 4 },
+		setFlags = { nemesis_intel = true },
+	},
+	team_training = {
+		stats = { Happiness = 8, Health = -3 },
+		feed = "trained with your team! (+4 progress)",
+		cost = 0,
+		requiresAge = 18,
+		requiresFlag = "has_team",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 1,
+		powersEffect = { power_progress = 4, power_level = 1 },
+	},
+	power_evolution_training = {
+		stats = { Happiness = 5, Health = -5 },
+		feed = "pushed your powers to their absolute limit! (+6 progress)",
+		cost = 0,
+		requiresAge = 20,
+		requiresFlag = "has_powers",
+		requiresGamepassFlag = "superhero_gamepass",
+		cooldownYears = 2,
+		powersEffect = { power_progress = 6, power_level = 2 },
+	},
 	-- Neutral powers activities
 	secret_identity = {
 		stats = { Smarts = 3 },
@@ -12382,6 +12443,9 @@ local StoryPaths = {
 		minAge = 8, -- Can discover powers as a child
 		requirements = {}, -- No requirements - powers are discovered
 		stages = { "awakening", "training", "rising", "renowned", "legendary" },
+		hasGamepassExpansion = true,
+		expansionGamepassKey = "SUPERHERO",
+		expansionDescription = "5x more content with the Superhero gamepass: exclusive powers, nemesis system, team HQ, corruption/redemption arcs, power evolution, and world-ending crises!",
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DOUBLE LIVES/SECRET IDENTITY PATH
@@ -25965,6 +26029,22 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				helpfulMessage = "You must be engaged first! Propose to your partner."
 			end
 			return { success = false, message = helpfulMessage }
+		end
+	end
+
+	-- Gamepass-gated activities: require a specific gamepass flag
+	if activity.requiresGamepassFlag then
+		local hasGpFlag = state.Flags and state.Flags[activity.requiresGamepassFlag]
+		local hasGpOwnership = state.GamepassOwnership and state.GamepassOwnership[activity.requiresGamepassFlag:gsub("_gamepass$", "")]
+		if not hasGpFlag and not hasGpOwnership then
+			local gpNameMap = {
+				superhero_gamepass = "Superhero",
+				royalty_gamepass = "Royalty",
+				mafia_gamepass = "Organized Crime",
+				celebrity_gamepass = "Fame Package",
+			}
+			local gpName = gpNameMap[activity.requiresGamepassFlag] or "Premium"
+			return { success = false, message = "🔒 This activity requires the " .. gpName .. " gamepass!" }
 		end
 	end
 
