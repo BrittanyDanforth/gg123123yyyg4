@@ -1121,6 +1121,7 @@ local function canEventTrigger(event, state)
 			MAFIA = "mafia_gamepass",
 			CELEBRITY = "celebrity_gamepass",
 			ROYALTY = "royalty_gamepass",
+			SUPERHERO = "superhero_gamepass",
 			TIME_MACHINE = "time_machine_gamepass",
 			BOSS_MODE = "boss_mode_gamepass",
 			BITIZENSHIP = "bitizen",
@@ -1976,6 +1977,7 @@ local function canEventTrigger(event, state)
 			superhero_government = 5,  -- Government interactions are rare
 			superhero_mission_chain = 3, -- Mission chains every 3 years
 			superhero_legacy = 10,     -- Legacy events are once-in-a-lifetime
+			superhero_reputation = 3,  -- Reputation events every 3 years
 			-- Life category cooldowns - CRITICAL FIX #920-930: Increased to reduce spam
 			family = 4,           -- CRITICAL FIX: At least 4 years between family events (was 3)
 			romance = 4,          -- CRITICAL FIX: At least 4 years between romance events (was 3)
@@ -8236,6 +8238,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			MAFIA = "mafia_gamepass",
 			CELEBRITY = "celebrity_gamepass",
 			ROYALTY = "royalty_gamepass",
+			SUPERHERO = "superhero_gamepass",
 			TIME_MACHINE = "time_machine_gamepass",
 		}
 		local gamepassToOwnership = {
@@ -8243,6 +8246,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 			MAFIA = "mafia",
 			CELEBRITY = "celebrity",
 			ROYALTY = "royalty",
+			SUPERHERO = "superhero",
 			TIME_MACHINE = "timeMachine",
 		}
 		
@@ -8257,6 +8261,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				MAFIA = "Mafia",
 				CELEBRITY = "Celebrity",
 				ROYALTY = "Royalty",
+				SUPERHERO = "Superhero",
 				TIME_MACHINE = "Time Machine",
 			}
 			local gamepassName = gamepassNames[gamepassKey] or gamepassKey

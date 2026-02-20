@@ -143,6 +143,386 @@ local function modifyAlignment(state, amount)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- TEEN POWER TRAINING EVENTS (ages 13-17, premium exclusive training montage)
+-- ═══════════════════════════════════════════════════════════════════════════════
+SuperheroPremiumEvents.TeenTrainingEvents = {
+	{
+		id = "premium_training_montage",
+		title = "🎯 Intense Training Week!",
+		emoji = "🎯",
+		textVariants = {
+			"You locked yourself in the basement for a WEEK and did nothing but train. School can wait - this is MORE important.",
+			"You found a secret spot in the woods where nobody goes. Time to REALLY push your limits without anyone watching.",
+			"You've been sneaking out every night to train. Your parents think you're sleeping, but you're getting STRONGER.",
+			"A YouTube video (well, the powered-people version) showed a training technique that could DOUBLE your power. Time to try it!",
+		},
+		text = "You've been training harder than ever. Your powers are growing faster with these premium techniques!",
+		question = "How do you train this week?",
+		category = "superhero_training",
+		weight = 20,
+		minAge = 13,
+		maxAge = 19,
+		cooldown = 2,
+
+		eligibility = function(state)
+			if not hasSuperheroGamepass(state) then return false end
+			if not hasPowers(state) then return false end
+			return requiresStage(state, 2)
+		end,
+
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			local powerEmoji = getPowerEmoji(powerType)
+			local isHero = isHeroPath(state)
+			local isVillain = isVillainPath(state)
+
+			local choices = {
+				{
+					text = powerEmoji .. " Push your power to the MAX!",
+					effects = { Happiness = 10, Health = -5 },
+					feedText = "Intense training session!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						local progress = safeNumFlag(s, "power_progress", 0)
+						s.Flags.power_progress = math.min(100, progress + 5)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						s.Flags.training_sessions = safeNumFlag(s, "training_sessions", 0) + 1
+						local roll = math.random(1, 100)
+						if roll <= 20 then
+							safeAddFeed(s, powerEmoji .. " BREAKTHROUGH! You discovered a new way to use your powers! Progress jumped way up!")
+							s.Flags.power_progress = math.min(100, s.Flags.power_progress + 3)
+							s.Flags.superhero_progress = s.Flags.power_progress
+						else
+							safeAddFeed(s, powerEmoji .. " Hard training session! You can feel your powers getting stronger!")
+						end
+					end,
+				},
+				{
+					text = "🧪 Experiment with your power in creative ways",
+					effects = { Happiness = 12, Smarts = 5 },
+					feedText = "Creative power experiments!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 4)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						s.Flags.creative_power_use = true
+						s.Flags.training_sessions = safeNumFlag(s, "training_sessions", 0) + 1
+						safeAddFeed(s, "🧪 You found a totally new way to use your powers! Nobody else has thought of this!")
+					end,
+				},
+			}
+
+			if isHero then
+				table.insert(choices, {
+					text = "🏋️ Train by helping people around town",
+					effects = { Happiness = 15 },
+					feedText = "Training while helping others!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 3)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						modifyAlignment(s, 5)
+						safeAddFeed(s, "🏋️ You helped move furniture for neighbors, rescued a cat from a tree, and stopped a bike thief - all great practice!")
+					end,
+				})
+			elseif isVillain then
+				table.insert(choices, {
+					text = "😈 Train by testing your power on obstacles",
+					effects = { Happiness = 15 },
+					feedText = "Destructive training!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 3)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						modifyAlignment(s, -5)
+						safeAddFeed(s, "😈 You destroyed abandoned cars, crumbled concrete walls, and shattered windows. Your power is SCARY now!")
+					end,
+				})
+			end
+
+			return choices
+		end,
+	},
+	{
+		id = "premium_power_combo_discovery",
+		title = "💥 Power Combo Discovered!",
+		emoji = "💥",
+		textVariants = {
+			"While training, you accidentally combined your power with something in the environment. The result was INCREDIBLE.",
+			"You were goofing around with your powers and discovered something amazing - your power interacts with certain materials in unexpected ways!",
+			"A science class taught you something that made you think... What if you applied that principle to your powers? The result blew your mind!",
+		},
+		text = "You've discovered that your power can do something NOBODY expected. A combo technique that changes everything!",
+		question = "What kind of power combo did you discover?",
+		category = "superhero_training",
+		weight = 18,
+		minAge = 14,
+		maxAge = 25,
+		oneTime = true,
+		isMilestone = true,
+
+		eligibility = function(state)
+			if not hasSuperheroGamepass(state) then return false end
+			if not hasPowers(state) then return false end
+			if not requiresStage(state, 3) then return false end
+			if state.Flags and state.Flags.power_combo_discovered then return false end
+			return true
+		end,
+
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			local powerEmoji = getPowerEmoji(powerType)
+			local combos = {
+				strength = { text = "💪 Ground Slam - punch the ground to create shockwaves!", name = "Ground Slam" },
+				speed = { text = "⚡ Speed Mirage - move so fast you leave afterimages!", name = "Speed Mirage" },
+				telepathy = { text = "🧠 Mind Shield - create a psychic barrier no one can break!", name = "Mind Shield" },
+				flight = { text = "🦅 Sonic Boom - fly so fast you break the sound barrier!", name = "Sonic Boom" },
+				invisibility = { text = "👻 Phantom Strike - attack while invisible!", name = "Phantom Strike" },
+				elemental = { text = "🔥 Element Storm - combine ALL your elements at once!", name = "Element Storm" },
+				healing = { text = "💚 Life Pulse - heal everyone in a 50-foot radius!", name = "Life Pulse" },
+				tech = { text = "🤖 Nano Swarm - your tech splits into a swarm of tiny bots!", name = "Nano Swarm" },
+				time_manipulation = { text = "⏳ Time Loop - trap someone in a repeating 5-second loop!", name = "Time Loop" },
+				reality_warp = { text = "🌀 Pocket Dimension - create your own mini-universe!", name = "Pocket Dimension" },
+				shadow = { text = "🌑 Shadow Army - create shadow clones that fight for you!", name = "Shadow Army" },
+				cosmic = { text = "🌌 Nova Blast - channel the energy of a STAR!", name = "Nova Blast" },
+			}
+			local combo = combos[powerType] or { text = "✨ Discover a unique combo move!", name = "Unique Combo" }
+
+			return {
+				{
+					text = powerEmoji .. " " .. combo.text,
+					effects = { Happiness = 20, Smarts = 5 },
+					feedText = "New combo move discovered!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.power_combo_discovered = true
+						s.Flags.power_combo_name = combo.name
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 8)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						safeAddFeed(s, powerEmoji .. " You discovered " .. combo.name .. "! This changes EVERYTHING! Your enemies won't know what hit them!")
+					end,
+				},
+				{
+					text = "🎯 Practice it until it's PERFECT",
+					effects = { Happiness = 15, Health = -3 },
+					feedText = "Mastering the combo!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.power_combo_discovered = true
+						s.Flags.power_combo_name = combo.name
+						s.Flags.power_combo_mastered = true
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 10)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						safeAddFeed(s, "🎯 You practiced " .. combo.name .. " until it was FLAWLESS! You can do it in your sleep now!")
+					end,
+				},
+				{
+					text = "📱 Show it off on social media!",
+					effects = { Happiness = 18 },
+					feedText = "The video went VIRAL!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.power_combo_discovered = true
+						s.Flags.power_combo_name = combo.name
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 6)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						s.Fame = math.min(100, (s.Fame or 0) + 10)
+						safeAddFeed(s, "📱 Your " .. combo.name .. " video got 10 MILLION views! Everyone's talking about your new move!")
+					end,
+				},
+			}
+		end,
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- REPUTATION / PUBLIC EVENTS (premium exclusive encounters)
+-- ═══════════════════════════════════════════════════════════════════════════════
+SuperheroPremiumEvents.ReputationEvents = {
+	{
+		id = "premium_fan_encounter",
+		title = "🤩 Your Biggest Fan!",
+		emoji = "🤩",
+		textVariants = {
+			"A kid ran up to you on the street with wide eyes. 'OH MY GOD! You're " .. "my FAVORITE! Can I get a selfie?!' They're wearing a homemade version of your outfit!",
+			"Someone made a FAN ACCOUNT about you on social media. It has 50,000 followers. They post about your every heroic deed (or villainous scheme).",
+			"You got REAL fan mail! Someone sent a letter saying you inspired them to be brave. It's the best feeling ever.",
+		},
+		text = "You have a superfan! Someone out there IDOLIZES you. This is what it feels like to make an impact.",
+		question = "How do you handle your biggest fan?",
+		category = "superhero_reputation",
+		weight = 18,
+		minAge = 14,
+		maxAge = 99,
+		cooldown = 4,
+
+		eligibility = function(state)
+			if not hasSuperheroGamepass(state) then return false end
+			if not hasPowers(state) then return false end
+			if not requiresStage(state, 3) then return false end
+			return isHeroPath(state) or isVillainPath(state)
+		end,
+
+		choices = function(state)
+			local isHero = isHeroPath(state)
+			if isHero then
+				return {
+					{
+						text = "🤝 Meet them and take the selfie!",
+						effects = { Happiness = 15 },
+						feedText = "Meeting a fan!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Fame = math.min(100, (s.Fame or 0) + 5)
+							s.Flags.has_fans = true
+							safeAddFeed(s, "🤝 You met your biggest fan! Their face LIT UP. They said you inspired them to help others. This is why you do what you do!")
+						end,
+					},
+					{
+						text = "📸 Do an interview about your mission",
+						effects = { Happiness = 10, Smarts = 3 },
+						feedText = "Spreading the message!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Fame = math.min(100, (s.Fame or 0) + 8)
+							s.Flags.public_speaker = true
+							modifyAlignment(s, 5)
+							safeAddFeed(s, "📸 The interview went viral! People are inspired by your story. You're not just a hero - you're a ROLE MODEL!")
+						end,
+					},
+				}
+			else
+				return {
+					{
+						text = "😈 Use their loyalty - recruit them",
+						effects = { Happiness = 10 },
+						feedText = "Gaining a follower!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.has_followers = true
+							s.Flags.cult_of_personality = true
+							modifyAlignment(s, -5)
+							safeAddFeed(s, "😈 Your fan worships you. They'll do anything you say. Having loyal followers is USEFUL for a villain.")
+						end,
+					},
+					{
+						text = "💀 Ignore them - I don't need fans, I need FEAR",
+						effects = { Happiness = 5 },
+						feedText = "Maintaining your image...",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							modifyAlignment(s, -3)
+							safeAddFeed(s, "💀 You walked past without a word. They looked crushed. Good. Villains don't do autographs.")
+						end,
+					},
+				}
+			end
+		end,
+	},
+	{
+		id = "premium_costume_upgrade",
+		title = "👔 Costume Upgrade!",
+		emoji = "👔",
+		textVariants = {
+			"Your current look is... well, it's getting old. Time for an UPGRADE!",
+			"Someone on social media roasted your outfit. 'Looking like a discount halloween costume!' Time to step up your game.",
+			"A designer who specializes in powered-people outfits reached out. They want to create your SIGNATURE LOOK.",
+		},
+		text = "Your image matters. A proper costume or look could make you iconic. Every great hero (or villain) has a signature style!",
+		question = "What's your new look?",
+		category = "superhero_reputation",
+		weight = 16,
+		minAge = 14,
+		maxAge = 99,
+		oneTime = true,
+
+		eligibility = function(state)
+			if not hasSuperheroGamepass(state) then return false end
+			if not hasPowers(state) then return false end
+			if not requiresStage(state, 2) then return false end
+			if state.Flags and state.Flags.costume_chosen then return false end
+			return isHeroPath(state) or isVillainPath(state)
+		end,
+
+		choices = function(state)
+			local isHero = isHeroPath(state)
+
+			if isHero then
+				return {
+					{
+						text = "🦸 Classic hero look - bright colors, cape, mask!",
+						effects = { Happiness = 15 },
+						setFlags = { costume_chosen = true, costume_style = "classic" },
+						feedText = "Classic hero outfit!",
+						onResolve = function(s)
+							s.Fame = math.min(100, (s.Fame or 0) + 5)
+							safeAddFeed(s, "🦸 You look INCREDIBLE! Bright colors, flowing cape, domino mask. Classic hero vibes. People cheer when they see you coming!")
+						end,
+					},
+					{
+						text = "🥷 Sleek stealth suit - dark, tactical, modern",
+						effects = { Happiness = 12, Smarts = 3 },
+						setFlags = { costume_chosen = true, costume_style = "stealth" },
+						feedText = "Stealth suit activated!",
+						onResolve = function(s)
+							s.Fame = math.min(100, (s.Fame or 0) + 3)
+							safeAddFeed(s, "🥷 Your new stealth suit is SICK! Dark, tactical, high-tech. You move through the shadows like a ghost. Criminals never see you coming!")
+						end,
+					},
+					{
+						text = "⚡ Tech-enhanced armor - built-in gadgets!",
+						effects = { Happiness = 15, Smarts = 5 },
+						setFlags = { costume_chosen = true, costume_style = "tech" },
+						feedText = "High-tech armor!",
+						onResolve = function(s)
+							s.Flags = s.Flags or {}
+							s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 3)
+							s.Flags.superhero_progress = s.Flags.power_progress
+							s.Fame = math.min(100, (s.Fame or 0) + 5)
+							safeAddFeed(s, "⚡ Your tech armor is AMAZING! HUD display, comms system, power amplifiers. You look like you stepped out of a movie!")
+						end,
+					},
+				}
+			else
+				return {
+					{
+						text = "🖤 Menacing dark look - all black, intimidating",
+						effects = { Happiness = 15 },
+						setFlags = { costume_chosen = true, costume_style = "dark" },
+						feedText = "Intimidating new look!",
+						onResolve = function(s)
+							s.Fame = math.min(100, (s.Fame or 0) + 5)
+							safeAddFeed(s, "🖤 Your new look is TERRIFYING! All black, sharp edges, glowing eyes. People cross the street when they see you. Perfect.")
+						end,
+					},
+					{
+						text = "👑 Royal villain style - expensive, commanding",
+						effects = { Happiness = 15 },
+						setFlags = { costume_chosen = true, costume_style = "royal_villain" },
+						feedText = "Regal villain look!",
+						onResolve = function(s)
+							s.Fame = math.min(100, (s.Fame or 0) + 5)
+							safeAddFeed(s, "👑 You look like a KING. Expensive fabrics, gold accents, commanding presence. You don't just look powerful - you look like you OWN the world.")
+						end,
+					},
+					{
+						text = "😈 Chaotic style - unpredictable, wild, scary",
+						effects = { Happiness = 12 },
+						setFlags = { costume_chosen = true, costume_style = "chaotic" },
+						feedText = "Chaotic new look!",
+						onResolve = function(s)
+							s.Fame = math.min(100, (s.Fame or 0) + 3)
+							modifyAlignment(s, -3)
+							safeAddFeed(s, "😈 Your new style is WILD! Unpredictable, ever-changing, covered in symbols. People can't tell if you're a villain or a force of nature. That's the point.")
+						end,
+					},
+				}
+			end
+		end,
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- SIDEKICK / MENTORING EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
 SuperheroPremiumEvents.SidekickEvents = {
@@ -336,7 +716,9 @@ SuperheroPremiumEvents.GovernmentEvents = {
 			if not hasSuperheroGamepass(state) then return false end
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 3) then return false end
-			if state.Flags and state.Flags.registration_decided then return false end
+			if not state.Flags then return false end
+			if state.Flags.registration_decided then return false end
+			if not (isHeroPath(state) or isVillainPath(state)) then return false end
 			return true
 		end,
 
@@ -412,7 +794,9 @@ SuperheroPremiumEvents.GovernmentEvents = {
 			if not hasSuperheroGamepass(state) then return false end
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 4) then return false end
-			if state.Flags and state.Flags.government_task_force then return false end
+			if not state.Flags then return false end
+			if state.Flags.government_task_force then return false end
+			if not (isHeroPath(state) or isVillainPath(state)) then return false end
 			return true
 		end,
 
@@ -515,8 +899,12 @@ SuperheroPremiumEvents.MissionChainEvents = {
 					s.Flags = s.Flags or {}
 					s.Flags.underground_contact = true
 					s.Flags.network_rank = 1
-					s.Flags.has_team = true
-					s.Flags.team_size = safeNumFlag(s, "team_size", 0) + 3
+					if not s.Flags.has_team then
+						s.Flags.has_team = true
+						s.Flags.team_size = 3
+					else
+						s.Flags.team_size = safeNumFlag(s, "team_size", 0) + 2
+					end
 					modifyAlignment(s, isHeroPath(s) and 10 or -10)
 					safeAddFeed(s, "🤝 You joined the underground network! They call themselves 'The Circuit.' You've been given a rank, a codename, and access to resources you never knew existed. The powered community has your back now.")
 				end,
@@ -841,6 +1229,8 @@ local function addEvents(eventTable)
 	end
 end
 
+addEvents(SuperheroPremiumEvents.TeenTrainingEvents)
+addEvents(SuperheroPremiumEvents.ReputationEvents)
 addEvents(SuperheroPremiumEvents.SidekickEvents)
 addEvents(SuperheroPremiumEvents.GovernmentEvents)
 addEvents(SuperheroPremiumEvents.MissionChainEvents)

@@ -444,7 +444,7 @@ local Paths = {
 			{ id = "confront_nemesis", name = "Confront Nemesis", emoji = "⚔️", effect = "+Progress +Fame", premium = true, requiresFlag = "has_nemesis" },
 			{ id = "upgrade_hq", name = "Upgrade HQ", emoji = "🏗️", effect = "+Base Level", premium = true, requiresFlag = "has_headquarters" },
 			{ id = "team_mission", name = "Team Mission", emoji = "🦸‍♂️", effect = "+Progress +Fame", premium = true, requiresFlag = "has_team" },
-			{ id = "push_limits", name = "Push Limits", emoji = "🔥", effect = "+Power Evolution", premium = true, risk = 20 },
+			{ id = "push_limits", name = "Push Limits", emoji = "🔥", effect = "+Power Evolution", premium = true, risk = 20, requiresFlag = "has_powers" },
 		}
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -863,8 +863,12 @@ function StoryPathsScreen:getPathProgress(pathId)
 		-- Royal: Use royal_favor flag
 		return flags.royal_favor or flags.royal_progress or 0
 	elseif pathId == "superhero" then
-		-- Superhero: Use power_progress flag
-		return flags.power_progress or flags.superhero_progress or 0
+		-- Superhero: Use power_progress flag (type-safe for boolean corruption)
+		local pp = flags.power_progress
+		if type(pp) == "number" then return pp end
+		local sp = flags.superhero_progress
+		if type(sp) == "number" then return sp end
+		return 0
 	elseif pathId == "double_lives" then
 		-- Double Lives: Use mission_xp or double_lives_progress
 		return flags.mission_xp or flags.double_lives_progress or 0
