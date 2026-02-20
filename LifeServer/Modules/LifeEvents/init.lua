@@ -1965,6 +1965,11 @@ local function canEventTrigger(event, state)
 			superhero_mission = 3,     -- At least 3 years between mission events
 			superhero_nemesis = 4,     -- At least 4 years between nemesis events
 			superhero_identity = 3,    -- At least 3 years between identity events
+			superhero_corruption = 5,  -- At least 5 years between corruption temptation events
+			superhero_redemption = 5,  -- At least 5 years between redemption events
+			superhero_evolution = 8,   -- Power evolution is once-in-a-lifetime
+			superhero_team = 3,        -- At least 3 years between team events
+			superhero_world_crisis = 8, -- World crises are rare and epic
 			-- Life category cooldowns - CRITICAL FIX #920-930: Increased to reduce spam
 			family = 4,           -- CRITICAL FIX: At least 4 years between family events (was 3)
 			romance = 4,          -- CRITICAL FIX: At least 4 years between romance events (was 3)

@@ -12946,6 +12946,51 @@ local StoryPathActions = {
 			setFlags = { public_figure = true },
 			maxUsesPerYear = 2,
 		},
+		-- Premium story path actions (Superhero gamepass)
+		confront_nemesis = {
+			stats = { Happiness = 10, Health = -8 },
+			power_progress = 6,
+			fame = 6,
+			risk = 35,
+			successText = "You confronted your nemesis and came out on top! They'll be back though...",
+			failText = "Your nemesis got the better of you this time. Train harder!",
+			setFlags = { nemesis_confronted = true },
+			requiresFlags = { has_nemesis = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 1,
+		},
+		upgrade_hq = {
+			cost = 50000,
+			stats = { Happiness = 8 },
+			power_progress = 3,
+			successText = "Your headquarters has been upgraded! New equipment, better defenses.",
+			setFlags = { hq_upgraded = true },
+			requiresFlags = { has_headquarters = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 1,
+		},
+		team_mission = {
+			stats = { Happiness = 12, Health = -5 },
+			power_progress = 5,
+			fame = 5,
+			risk = 25,
+			successText = "Your team completed the mission successfully! Teamwork makes the dream work!",
+			failText = "The mission hit some snags. Your team needs more training.",
+			setFlags = { team_mission_completed = true },
+			requiresFlags = { has_team = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 2,
+		},
+		push_limits = {
+			stats = { Happiness = 5, Health = -10 },
+			power_progress = 8,
+			risk = 20,
+			successText = "You pushed your powers further than ever before! You can feel them EVOLVING!",
+			failText = "Pushing too hard caused a power surge! You need rest.",
+			setFlags = { pushed_limits = true },
+			requiresGamepass = "superhero_gamepass",
+			maxUsesPerYear = 1,
+		},
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Double Lives path had NO actions at all!
@@ -37542,6 +37587,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		-- Double Lives - all limited
 		gather_intel = 3, secret_mission = 2, maintain_cover = 3,
 		recruit_contact = 1, deep_cover_op = 1, sell_secrets = 1,
+		-- Superhero premium actions - limited
+		confront_nemesis = 1, upgrade_hq = 1, team_mission = 2, push_limits = 1,
 	}
 	if highImpactActions[actionId] then
 		maxUsesPerYear = highImpactActions[actionId]
@@ -37560,6 +37607,16 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	-- Increment usage counter
 	cooldownData.usesThisYear = cooldownData.usesThisYear + 1
 	state.PathActionCooldowns[cooldownKey] = cooldownData
+
+	-- Check gamepass requirement for premium story path actions
+	if action.requiresGamepass then
+		local gpFlag = state.Flags and state.Flags[action.requiresGamepass]
+		local gpKey = action.requiresGamepass:gsub("_gamepass$", "")
+		local gpOwnership = state.GamepassOwnership and state.GamepassOwnership[gpKey]
+		if not gpFlag and not gpOwnership then
+			return { success = false, message = "🔒 This action requires a premium gamepass!" }
+		end
+	end
 
 	-- Check required flags
 	if action.requiresFlags then
