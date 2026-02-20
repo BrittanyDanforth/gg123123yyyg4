@@ -795,42 +795,29 @@ PremiumIntegratedEvents.events = {
 		
 		choices = {
 			{
-				text = "Play it safe - stability",
+				text = "Play it safe - focus on stability",
 				effects = { Happiness = 5, Smarts = 2 },
 				setFlags = { chose_stability = true },
-				feedText = "Safe choice. Comfort and security.",
+				feedText = "Safe and steady. Nothing wrong with that!",
 			},
 			{
-				text = "Take a risk - adventure",
+				text = "Take a BIG risk! 🎲",
 				effects = {},
 				feedText = "Rolling the dice on life...",
 				onResolve = function(state)
 					local roll = math.random()
 					if roll < 0.35 then
 						state.Money = (state.Money or 0) + math.random(10000, 50000)
-						state:ModifyStat("Happiness", 20)
-						state:AddFeed("🔀 THE RISK PAID OFF! Life changed for the better!")
-						state.Flags = state.Flags or {}
+						safeModifyStat(state, "Happiness", 20)
+						safeAddFeed(state, "🔀 THE RISK PAID OFF! Life changed!")
+						ensureFlags(state)
 						state.Flags.risk_taker_success = true
-					elseif roll < 0.65 then
-						state:ModifyStat("Happiness", 5)
-						state:AddFeed("🔀 It worked out okay. Not amazing but no regrets.")
 					else
-						-- CRITICAL FIX: Prevent negative money
 						state.Money = math.max(0, (state.Money or 0) - math.random(1000, 5000))
-						state:ModifyStat("Happiness", -10)
-						state:AddFeed("🔀 The risk didn't pay off. Lesson learned the hard way.")
+						safeModifyStat(state, "Happiness", -5)
+						safeAddFeed(state, "🔀 Didn't quite work out. Lesson learned.")
 					end
 				end,
-			},
-			{
-				-- CRITICAL FIX: Removed negative "(lower income)" text - just say follow passion!
-				-- User feedback: "dont have it saying (lower income)"
-				text = "Follow your passion 💜",
-				effects = { Happiness = 15, Health = 3 },
-				setFlags = { passion_follower = true, chose_passion_over_money = true },
-				feedText = "💜 Money isn't everything. Doing what you LOVE! Living your dream!",
-				-- No eligibility - anyone can choose passion over money
 			},
 			-- 🔫 MAFIA PREMIUM OPTION
 			{
@@ -1084,35 +1071,18 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "Use public defender",
+				text = "Defend yourself (risky!)",
 				effects = {},
-				feedText = "Getting public defender...",
-				onResolve = function(state)
-					local roll = math.random()
-					if roll < 0.40 then
-						state:ModifyStat("Happiness", 10)
-						state:AddFeed("⚖️ Won with public defender! Lucky!")
-					else
-						state:ModifyStat("Happiness", -8)
-						state:AddFeed("⚖️ Lost the case. Should've gotten a better lawyer.")
-					end
-				end,
-			},
-			{
-				text = "Represent yourself",
-				effects = {},
-				feedText = "Being your own lawyer...",
+				feedText = "Going to trial...",
 				onResolve = function(state)
 					local smarts = (state.Stats and state.Stats.Smarts) or 50
-					local roll = math.random() + (smarts / 200)
-					if roll > 0.7 then
-						state:ModifyStat("Happiness", 20)
-						state:ModifyStat("Smarts", 5)
-						state:AddFeed("⚖️ WON representing yourself! Impressive!")
+					if math.random() + (smarts / 200) > 0.6 then
+						safeModifyStat(state, "Happiness", 15)
+						safeAddFeed(state, "⚖️ WON the case! Not bad!")
 					else
-						state:ModifyStat("Happiness", -15)
-						state.Money = math.max(0, (state.Money or 0) - math.random(2000, 10000))
-						state:AddFeed("⚖️ Lost badly. Should've gotten a lawyer.")
+						safeModifyStat(state, "Happiness", -10)
+						state.Money = math.max(0, (state.Money or 0) - math.random(2000, 8000))
+						safeAddFeed(state, "⚖️ Lost the case. Expensive lesson.")
 					end
 				end,
 			},
@@ -1396,47 +1366,22 @@ PremiumIntegratedEvents.events = {
 				feedText = "The adults handled it. Bully got in trouble.",
 			},
 			{
-				text = "Stand up to them verbally",
+				text = "Stand up to them!",
 				effects = {},
 				feedText = "Confronting the bully...",
 				onResolve = function(state)
 					local smarts = (state.Stats and state.Stats.Smarts) or 50
-					local roll = math.random() + (smarts / 200)
-					if roll > 0.5 then
-						state:ModifyStat("Happiness", 10)
-						state.Flags = state.Flags or {}
+					if math.random() + (smarts / 200) > 0.5 then
+						safeModifyStat(state, "Happiness", 10)
+						ensureFlags(state)
 						state.Flags.stood_up_to_bully = true
-						state:AddFeed("😠 They backed down! You feel POWERFUL!")
+						safeAddFeed(state, "😠 They backed down! Respect!")
 					else
-						state:ModifyStat("Happiness", -8)
-						state:AddFeed("😠 Made it worse. They're targeting you more now.")
+						safeModifyStat(state, "Happiness", -8)
+						safeModifyStat(state, "Health", -10)
+						safeAddFeed(state, "😠 Got roughed up. Ouch.")
 					end
 				end,
-			},
-			{
-				text = "Get physical",
-				effects = {},
-				feedText = "Throwing punches...",
-				onResolve = function(state)
-					local health = (state.Stats and state.Stats.Health) or 50
-					local roll = math.random() + (health / 200)
-					if roll > 0.6 then
-						state:ModifyStat("Happiness", 12)
-						state:ModifyStat("Health", -5)
-						state.Flags = state.Flags or {}
-						state.Flags.won_fight = true
-						state:AddFeed("😠 You WON the fight! Respect earned!")
-					else
-						state:ModifyStat("Happiness", -10)
-						state:ModifyStat("Health", -15)
-						state:AddFeed("😠 Got beat up. Painful lesson.")
-					end
-				end,
-			},
-			{
-				text = "Just avoid them",
-				effects = { Happiness = -5 },
-				feedText = "Taking alternate routes everywhere. Living in fear.",
 			},
 			-- 🔫 MAFIA PREMIUM OPTION
 			{
@@ -1886,29 +1831,21 @@ PremiumIntegratedEvents.events = {
 		
 		choices = {
 			{
-				-- CRITICAL FIX: Show price!
-				text = "Plan a surprise dinner ($200)",
-				effects = { Money = -200, Happiness = 10 },
-				feedText = "The surprise dinner was perfect! Your partner loved it.",
-				eligibility = function(state) return (state.Money or 0) >= 200, "💸 Need $200 for dinner" end,
+				text = "Surprise dinner date ($200)",
+				effects = { Money = -200, Happiness = 12 },
+				feedText = "💕 The surprise dinner was perfect! Your partner loved it!",
+				eligibility = function(state) return (state.Money or 0) >= 200, "Need $200" end,
 			},
 			{
-				text = "Write a heartfelt letter",
+				text = "Write a heartfelt letter (free!)",
 				effects = { Happiness = 8 },
-				feedText = "Words from the heart. Your partner was moved to tears.",
+				feedText = "💕 Words from the heart. Your partner was moved to tears.",
 			},
 			{
-				-- CRITICAL FIX: Show price and add eligibility check!
-				text = "Plan a romantic trip ($3,000)",
+				text = "Plan an epic trip ($3,000)",
 				effects = { Money = -3000, Happiness = 20 },
 				feedText = "💕 The trip was AMAZING! Memories for a lifetime!",
-				eligibility = function(state) return (state.Money or 0) >= 3000, "💸 Need $3,000 for the trip" end,
-			},
-			{
-				-- CRITICAL FIX: Add a FREE alternative so players aren't stuck!
-				text = "Plan a special local date",
-				effects = { Happiness = 10 },
-				feedText = "💕 Stayed local but made it special. It's the thought that counts.",
+				eligibility = function(state) return (state.Money or 0) >= 3000, "Need $3,000" end,
 			},
 			-- ⭐ CELEBRITY PREMIUM OPTION
 			{
@@ -1983,37 +1920,17 @@ PremiumIntegratedEvents.events = {
 		
 		choices = {
 			{
-				text = "💰 Being rich and famous",
-				effects = { Happiness = 5 },
-				setFlags = { dreams_of_fame = true, dream_big_complete = true },
-				feedText = "You dream of mansions, limos, and millions of adoring fans!",
-			},
-			{
-				text = "❤️ Helping people",
+				text = "💰 Being rich and successful!",
 				effects = { Happiness = 5, Smarts = 2 },
-				setFlags = { dreams_of_helping = true, dream_big_complete = true },
-				feedText = "You want to make a difference in the world!",
+				setFlags = { dreams_of_fame = true, dreams_of_adventure = true, dream_big_complete = true },
+				feedText = "You dream of mansions, fast cars, and the good life!",
 			},
 			{
-				text = "🌍 Going on adventures",
-				effects = { Happiness = 8 },
-				setFlags = { dreams_of_adventure = true, dream_big_complete = true },
-				feedText = "The world is your oyster! Adventure awaits!",
+				text = "❤️ Helping people and making a difference!",
+				effects = { Happiness = 8, Health = 2 },
+				setFlags = { dreams_of_helping = true, dreams_of_science = true, dream_big_complete = true },
+				feedText = "You want to change the world for the better!",
 			},
-			{
-				text = "🔬 Becoming a genius scientist",
-				effects = { Happiness = 5, Smarts = 5 },
-				setFlags = { dreams_of_science = true, dream_big_complete = true },
-				feedText = "You dream of laboratories, discoveries, and Nobel Prizes!",
-			},
-			{
-				text = "🏆 Being a sports champion",
-				effects = { Happiness = 5, Health = 3 },
-				setFlags = { dreams_of_sports = true, dream_big_complete = true },
-				feedText = "You imagine gold medals, roaring crowds, and victory!",
-			},
-			-- GAMEPASS OPTIONS
-			-- CRITICAL FIX: Premium choices set primary_wish_type AND dream_big_complete
 			{
 				text = "⭐ [Celebrity] Be a famous superstar!",
 				effects = { Happiness = 15, Fame = 5 },
@@ -2032,25 +1949,6 @@ PremiumIntegratedEvents.events = {
 					state.Flags.royal_fantasies = nil
 					state.Flags.power_wish = nil
 					state.Flags.fascinated_by_power = nil
-				end,
-			},
-			{
-				text = "🔫 [Mafia] Running the underground...",
-				effects = { Happiness = 10 },
-				requiresGamepass = "MAFIA",
-				gamepassEmoji = "🔫",
-				feedText = "🔫 You're fascinated by crime movies and gangster stories...",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.mob_fascination = true
-					state.Flags.power_wish = true
-					state.Flags.primary_wish_type = "mafia"
-					state.Flags.dream_big_complete = true
-					-- Clear conflicting wishes
-					state.Flags.palace_wish = nil
-					state.Flags.royal_fantasies = nil
-					state.Flags.fame_wish = nil
-					state.Flags.star_dreams = nil
 				end,
 			},
 			{
@@ -2140,62 +2038,30 @@ PremiumIntegratedEvents.events = {
 		
 		choices = {
 			{
-				text = "📚 Focus on school and career",
-				effects = { Smarts = 5, Happiness = 3 },
-				setFlags = { studious_teen = true, turning_point_complete = true },
-				feedText = "Education is the key! You buckle down and study hard.",
+				text = "📚 Focus on school and self-improvement",
+				effects = { Smarts = 5, Health = 3, Happiness = 3 },
+				setFlags = { studious_teen = true, self_improver = true, turning_point_complete = true },
+				feedText = "You buckle down - studying, working out, becoming your best self!",
 			},
 			{
-				text = "🎉 Live in the moment - enjoy being young!",
-				effects = { Happiness = 10, Health = 3 },
-				setFlags = { enjoying_youth = true, turning_point_complete = true },
-				feedText = "YOLO! These are the best years of your life!",
-			},
-		{
-			text = "💵 Start working and save money",
-			effects = { Money = 1500 },
-			setFlags = { young_earner = true, turning_point_complete = true, has_part_time_job = true },
-			feedText = "You get a part-time job. First paycheck feels AMAZING!",
-			-- CRITICAL FIX #801: Actually give the player a job!
-			-- User complaint: "it said part-time job but I didn't get"
-			onResolve = function(state)
-				state.Flags = state.Flags or {}
-				state.Flags.employed = true
-				state.Flags.has_part_time_job = true
-				state.Flags.first_job = true
-				state.Flags.young_earner = true
-				-- Set actual job
-				state.CurrentJob = state.CurrentJob or {
-					id = "part_time_retail",
-					name = "Retail Associate (Part-Time)",
-					category = "service",
-					salary = 15000,
-					isPartTime = true,
-					yearsInJob = 0,
-				}
-				-- Add to job history
-				state.JobHistory = state.JobHistory or {}
-				table.insert(state.JobHistory, {
-					id = "part_time_retail",
-					name = "Retail Associate (Part-Time)",
-					startAge = state.Age,
-				})
-				if state.AddFeed then
-					state:AddFeed("💵 You got hired at a retail store! $15k/year part-time!")
-				end
-			end,
-		},
-			{
-				text = "💪 Work on self-improvement",
-				effects = { Health = 5, Looks = 3, Smarts = 2 },
-				setFlags = { self_improver = true, turning_point_complete = true },
-				feedText = "You hit the gym, read more books, and work on becoming your best self!",
-			},
-			{
-				text = "🎨 Pursue your creative passions",
-				effects = { Happiness = 8, Fame = 2 },
-				setFlags = { creative_teen = true, turning_point_complete = true },
-				feedText = "Art, music, writing - you dedicate yourself to your craft!",
+				text = "💵 Get a job and start earning!",
+				effects = { Money = 1500, Happiness = 8 },
+				setFlags = { young_earner = true, turning_point_complete = true, has_part_time_job = true },
+				feedText = "First paycheck feels AMAZING! You're making your own money!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.employed = true
+					state.Flags.has_part_time_job = true
+					state.Flags.first_job = true
+					state.CurrentJob = state.CurrentJob or {
+						id = "part_time_retail",
+						name = "Retail Associate (Part-Time)",
+						category = "service",
+						salary = 15000,
+						isPartTime = true,
+						yearsInJob = 0,
+					}
+				end,
 			},
 			-- GAMEPASS OPTIONS
 			{
@@ -2326,27 +2192,6 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🔫 [Mafia] Join the family business...",
-				effects = { Money = 25000, Happiness = 10 },
-				requiresGamepass = "MAFIA",
-				gamepassEmoji = "🔫",
-				feedText = "🔫 You're in! Welcome to the family. Now the REAL money starts rolling in!",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.in_mob = true
-					state.Flags.premium_opportunity_shown = true
-					state.Flags.chose_mafia_path = true
-					state.Flags.primary_wish_type = "mafia" -- CRITICAL: Set to prevent conflicts
-					-- Initialize mob state
-					state.MobState = state.MobState or {}
-					state.MobState.inMob = true
-					state.MobState.familyName = "La Famiglia"
-					state.MobState.rankLevel = 1
-					state.MobState.rankName = "Associate"
-					state.MobState.respect = 10
-				end,
-			},
-			{
 				text = "👑 [Royalty] Discover your royal lineage!",
 				effects = { Fame = 20, Happiness = 20 },
 				requiresGamepass = "ROYALTY",
@@ -2360,14 +2205,6 @@ PremiumIntegratedEvents.events = {
 					state.Flags.chose_royalty_path = true
 					state.Flags.primary_wish_type = "royalty" -- CRITICAL: Set to prevent conflicts
 				end,
-			},
-			{
-				text = "⚡ [God Mode] Use your power to seize this moment!",
-				effects = { Money = 50000, Happiness = 20, Health = 20 },
-				requiresGamepass = "GOD_MODE",
-				gamepassEmoji = "⚡",
-				setFlags = { premium_opportunity_shown = true },
-				feedText = "⚡ God Mode activated! You seized the opportunity with supernatural force!",
 			},
 			{
 				text = "🦸 [Superhero] A strange energy is building inside you!",
@@ -2419,31 +2256,17 @@ PremiumIntegratedEvents.events = {
 		
 		choices = {
 			{
-				text = "Doctor - helping people get better!",
-				effects = { Smarts = 3, Happiness = 5 },
-				setFlags = { dreams_medical = true, curious_about_science = true },
-				feedText = "🩺 You put on a toy stethoscope. 'Say ahhh!' Your parents are proud of your caring heart!",
+				text = "🩺 A doctor or astronaut!",
+				effects = { Smarts = 3, Happiness = 6 },
+				setFlags = { dreams_medical = true, dreams_space = true, big_imagination = true },
+				feedText = "🩺🚀 You dream of helping people AND exploring space! The world needs smart people like you!",
 			},
 			{
-				text = "Astronaut - going to space!",
-				effects = { Happiness = 8, Smarts = 2 },
-				setFlags = { dreams_space = true, big_imagination = true },
-				feedText = "🚀 '3... 2... 1... LIFTOFF!' You zoom around pretending to float in zero gravity!",
+				text = "🚒 A firefighter or athlete!",
+				effects = { Health = 3, Happiness = 7 },
+				setFlags = { dreams_hero = true, brave_spirit = true, creative_spirit = true },
+				feedText = "🚒 You pretend to rescue people and run really fast! Everyone claps!",
 			},
-			{
-				text = "Firefighter - being a hero!",
-				effects = { Health = 3, Happiness = 6 },
-				setFlags = { dreams_hero = true, brave_spirit = true },
-				feedText = "🚒 You slide down an imaginary pole. 'To the rescue!' Everyone claps!",
-			},
-			{
-				text = "Artist - making beautiful things!",
-				effects = { Happiness = 7, Looks = 1 },
-				setFlags = { creative_spirit = true, artistic_interest = true },
-				feedText = "🎨 You draw your dream life - it's colorful and full of possibility!",
-			},
-			-- PREMIUM TEASERS (Show what's possible with gamepasses!)
-			-- CRITICAL FIX: Premium choices now set primary_wish_type to prevent conflicts
 			{
 				text = "⭐ [Celebrity] A famous movie star!",
 				effects = { Happiness = 12, Fame = 8, Looks = 2 },
@@ -2461,24 +2284,6 @@ PremiumIntegratedEvents.events = {
 					state.Flags.royal_fantasies = nil
 					state.Flags.power_wish = nil
 					state.Flags.fascinated_by_power = nil
-				end,
-			},
-			{
-				text = "🔫 [Mafia] A mysterious powerful boss...",
-				effects = { Happiness = 10, Smarts = 3 },
-				requiresGamepass = "MAFIA",
-				gamepassEmoji = "🔫",
-				feedText = "🔫 You've been watching too many movies... but the idea of being powerful is exciting!",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					-- Set primary wish type and specific flag
-					state.Flags.fascinated_by_power = true
-					state.Flags.primary_wish_type = "mafia"
-					-- Clear conflicting wishes
-					state.Flags.palace_wish = nil
-					state.Flags.royal_fantasies = nil
-					state.Flags.fame_wish = nil
-					state.Flags.star_dreams = nil
 				end,
 			},
 			{
@@ -2544,16 +2349,10 @@ PremiumIntegratedEvents.events = {
 		
 	choices = {
 		{
-			text = "For my family to be healthy!",
-			effects = { Happiness = 6, Health = 3 },
+			text = "For my family to be happy and healthy!",
+			effects = { Happiness = 6, Health = 3, Smarts = 2 },
 			setFlags = { wished_family = true, caring_heart = true },
-			feedText = "🎂 Such a sweet wish! Your parents are touched when you finally tell them years later.",
-		},
-		{
-			text = "To be super smart!",
-			effects = { Smarts = 5, Happiness = 5 },
-			setFlags = { wished_intelligence = true },
-			feedText = "🎂 Knowledge is power! Maybe this wish will help in school!",
+			feedText = "🎂 The sweetest wish! Your parents would be so proud!",
 		},
 		{
 			text = "For a puppy!",
@@ -2579,24 +2378,6 @@ PremiumIntegratedEvents.events = {
 					state.Flags.royal_fantasies = nil
 					state.Flags.power_wish = nil
 					state.Flags.fascinated_by_power = nil
-				end,
-			},
-			{
-				text = "🔫 [Mafia] For unlimited power!",
-				effects = { Happiness = 10, Smarts = 4 },
-				requiresGamepass = "MAFIA",
-				gamepassEmoji = "🔫",
-				feedText = "🔫 An... interesting wish for a kid. You've been watching those crime shows with dad!",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					-- Set primary wish type and specific flag
-					state.Flags.power_wish = true
-					state.Flags.primary_wish_type = "mafia"
-					-- Clear conflicting wishes
-					state.Flags.palace_wish = nil
-					state.Flags.royal_fantasies = nil
-					state.Flags.fame_wish = nil
-					state.Flags.star_dreams = nil
 				end,
 			},
 			{
