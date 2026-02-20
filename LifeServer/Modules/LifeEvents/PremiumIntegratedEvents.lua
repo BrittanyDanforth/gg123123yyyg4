@@ -152,23 +152,35 @@ local function applyChoiceRotation(allChoices, state)
 		end
 	end
 
-	local ownedCount = 0
-	for _, gp in ipairs(premiumOrder) do
-		if playerOwnsGamepass(state, gp) then
-			addGP(gp)
-			ownedCount = ownedCount + 1
-		end
-	end
-
-	local countSelected = function()
+	local function countSelected()
 		local n = 0
 		for _ in pairs(selectedGPs) do n = n + 1 end
 		return n
 	end
 
-	local nonPriority = {}
+	local ownedGPs = {}
+	local unownedGPs = {}
 	for _, gp in ipairs(premiumOrder) do
-		if not selectedGPs[gp] then
+		if playerOwnsGamepass(state, gp) then
+			table.insert(ownedGPs, gp)
+		else
+			table.insert(unownedGPs, gp)
+		end
+	end
+
+	if #ownedGPs <= maxPremium and #unownedGPs == 0 then
+		for _, gp in ipairs(ownedGPs) do addGP(gp) end
+	elseif #ownedGPs > maxPremium then
+		local startIdx = age % #ownedGPs
+		for i = 1, maxPremium do
+			local idx = ((startIdx + i - 1) % #ownedGPs) + 1
+			addGP(ownedGPs[idx])
+		end
+	else
+		for _, gp in ipairs(ownedGPs) do addGP(gp) end
+
+		local nonPriority = {}
+		for _, gp in ipairs(unownedGPs) do
 			local isPriority = false
 			for _, p in ipairs(PRIORITY_GAMEPASSES) do
 				if gp == p then isPriority = true; break end
@@ -177,30 +189,30 @@ local function applyChoiceRotation(allChoices, state)
 				table.insert(nonPriority, gp)
 			end
 		end
-	end
 
-	local reserveForRotation = #nonPriority > 0 and 1 or 0
-	local priorityCap = maxPremium - reserveForRotation
+		local reserveForRotation = #nonPriority > 0 and 1 or 0
+		local priorityCap = maxPremium - reserveForRotation
 
-	for _, gp in ipairs(PRIORITY_GAMEPASSES) do
-		if countSelected() < priorityCap and premiumByGP[gp] then
-			addGP(gp)
+		for _, gp in ipairs(PRIORITY_GAMEPASSES) do
+			if countSelected() < priorityCap and premiumByGP[gp] then
+				addGP(gp)
+			end
 		end
-	end
 
-	local rotating = {}
-	for _, gp in ipairs(premiumOrder) do
-		if not selectedGPs[gp] then
-			table.insert(rotating, gp)
+		local rotating = {}
+		for _, gp in ipairs(premiumOrder) do
+			if not selectedGPs[gp] then
+				table.insert(rotating, gp)
+			end
 		end
-	end
 
-	if countSelected() < maxPremium and #rotating > 0 then
-		local slotsLeft = maxPremium - countSelected()
-		local startIdx = age % #rotating
-		for i = 1, math.min(slotsLeft, #rotating) do
-			local idx = ((startIdx + i - 1) % #rotating) + 1
-			addGP(rotating[idx])
+		if countSelected() < maxPremium and #rotating > 0 then
+			local slotsLeft = maxPremium - countSelected()
+			local startIdx = age % #rotating
+			for i = 1, math.min(slotsLeft, #rotating) do
+				local idx = ((startIdx + i - 1) % #rotating) + 1
+				addGP(rotating[idx])
+			end
 		end
 	end
 
@@ -1581,12 +1593,12 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Use your secret powers!",
+				text = "🦸 [Superhero] Something SNAPS inside you!",
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 You used your powers! The bully ran away screaming! Nobody messes with YOU!",
-				setFlags = { used_powers_against_bully = true },
+				feedText = "🦸 You felt a SURGE of energy! The bully's eyes went wide and they backed away fast. What just happened?!",
+				setFlags = { bully_power_awakening = true, power_interest = true },
 			},
 		},
 	},
