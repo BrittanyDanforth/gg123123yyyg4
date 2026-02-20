@@ -966,7 +966,17 @@ function EventEngine.Pipeline.execute(event, choiceIndex, state)
 end
 
 function EventEngine.completeEvent(event, choiceIndex, state)
-	local choice = event.choices[choiceIndex]
+	local choices = event.choices
+	if type(choices) == "function" then
+		local ok, evaluated = pcall(choices, state)
+		if ok and type(evaluated) == "table" then
+			choices = evaluated
+		else
+			return nil, "Failed to evaluate dynamic choices"
+		end
+	end
+
+	local choice = choices[choiceIndex]
 	if not choice then
 		return nil, "Invalid choice"
 	end

@@ -3704,22 +3704,10 @@ function LifeBackend:reconcileEventChains(state)
 		end
 	end
 
-	if flags.in_school and age >= 18 then
-		if not flags.dropped_out then
-			flags.graduated_high_school = true
-			flags.high_school_graduate = true
-			flags.has_diploma = true
-			flags.has_ged_or_diploma = true
-			flags.in_high_school = nil
-			state.Education = state.Education or "high_school"
-			if state.Education == "none" then state.Education = "high_school" end
-			if state.EducationData and state.EducationData.Status == "enrolled" 
-				and (state.EducationData.Level == "high_school" or state.EducationData.Level == "" or not state.EducationData.Level) then
-				state.EducationData.Status = "completed"
-				state.EducationData.Level = "high_school"
-				state.EducationData.Progress = 100
-			end
-		end
+	-- Stale in_school flag from pre-HS enrollment (should have been cleared at 14).
+	-- Just clear the flag; do NOT set graduated_high_school here — that would block
+	-- the graduation event from firing and prevent the player from choosing college.
+	if flags.in_school and age >= 14 then
 		flags.in_school = nil
 		fixes = fixes + 1
 	end
@@ -3887,43 +3875,21 @@ function LifeBackend:validateEducationSystem(state)
 	state.EducationData = state.EducationData or {}
 	local edu = state.EducationData
 
-	-- CRITICAL FIX: Clear pre-high-school values from state.Education
-	-- BUG: The education sync code at line ~30710 was copying "elementary" to state.Education,
-	-- which broke LifeState:AdvanceAge() school transitions (they check Education == "none").
-	-- This caused players to be permanently stuck in elementary school at age 27+.
+	-- Clear pre-high-school values from state.Education so AdvanceAge transitions work
 	if state.Education == "elementary" or state.Education == "middle_school" 
 		or state.Education == "preschool" or state.Education == "kindergarten" then
-		warn("[LifeBackend] 🔧 EDUCATION FIX: Clearing pre-high-school state.Education (was: " .. tostring(state.Education) .. ") for age " .. age)
 		state.Education = "none"
 		fixes = fixes + 1
-		
-		-- If player is 18+ and stuck, force graduate them from high school
-		if age >= 18 and not flags.dropped_out_high_school then
-			state.Education = "high_school"
-			edu.Status = "completed"
-			edu.Level = "high_school"
-			edu.Institution = "High School"
-			flags.graduated_high_school = true
-			flags.high_school_graduate = true
-			flags.has_diploma = true
-			flags.has_ged_or_diploma = true
-			flags.in_school = nil
-			flags.in_high_school = nil
-			warn("[LifeBackend] 🔧 EDUCATION FIX: Force-graduated stuck player (age " .. age .. ") from high school")
-			fixes = fixes + 1
-		end
 	end
 
-	-- CRITICAL FIX: Catch high school students stuck at 100% "Currently Enrolled" at age 19+
-	-- Root cause: reconcileEventChains sets graduated_high_school=true but doesn't update
-	-- EducationData.Status from "enrolled" to "completed". The graduation event sees the flag
-	-- and won't fire, updateEducationProgress won't auto-graduate HS, and AdvanceAge's age 19
-	-- fallback sees graduated_high_school=true and skips. Player is permanently stuck.
-	if age >= 19 and edu.Status == "enrolled" and (edu.Level == "high_school" or edu.Level == "" or not edu.Level) then
+	-- Unified HS graduation fallback for age 19+:
+	-- If the graduation event never properly fired (or was lost), ensure HS is completed.
+	if age >= 19 and not flags.dropped_out_high_school then
+		local hsLevel = (edu.Level == "high_school" or edu.Level == "" or not edu.Level)
 		local isHigherEd = edu.Level == "bachelor" or edu.Level == "community" or edu.Level == "trade"
 			or edu.Level == "master" or edu.Level == "phd" or edu.Level == "law" or edu.Level == "medical"
-		if not isHigherEd and not flags.dropped_out_high_school then
-			warn("[LifeBackend] 🔧 EDUCATION FIX: HS enrolled at age " .. age .. " with Status=enrolled - forcing graduation")
+
+		if not isHigherEd and hsLevel and edu.Status == "enrolled" then
 			edu.Status = "completed"
 			edu.Level = "high_school"
 			edu.Progress = 100
@@ -3936,17 +3902,15 @@ function LifeBackend:validateEducationSystem(state)
 			flags.in_high_school = nil
 			fixes = fixes + 1
 		end
-	end
 
-	-- If player has graduated_high_school but EducationData still says "enrolled" for HS, fix it
-	if flags.graduated_high_school and edu.Status == "enrolled" 
-		and (edu.Level == "high_school" or edu.Level == "" or not edu.Level) then
-		edu.Status = "completed"
-		edu.Level = "high_school"
-		edu.Progress = 100
-		state.Education = state.Education or "high_school"
-		if state.Education == "none" then state.Education = "high_school" end
-		fixes = fixes + 1
+		-- Sync: if flags say graduated but EducationData disagrees, fix EducationData
+		if flags.graduated_high_school and edu.Status == "enrolled" and hsLevel then
+			edu.Status = "completed"
+			edu.Level = "high_school"
+			edu.Progress = 100
+			if state.Education == "none" or not state.Education then state.Education = "high_school" end
+			fixes = fixes + 1
+		end
 	end
 
 	-- Children under 5 can't be in school
@@ -17072,22 +17036,10 @@ function LifeBackend:updateEducationProgress(state)
 		return -- Education is suspended, no progress this year
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- EDUCATION FIX #3: Detect and fix "stuck" education
-	-- If player has been "enrolled" for way too long, force graduation
-	-- This prevents education from being permanently stuck
-	-- 
-	-- CRITICAL FIX: EXCLUDE elementary and middle school from this check!
-	-- Elementary/middle school are NOT "stuck" - they're supposed to last many years
-	-- and have their own automatic progression handled in LifeState:AdvanceAge()
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Detect education enrolled for way too long and force progress to 100.
+	-- Excludes pre-high-school and royal early education (they have their own progression).
 	if eduData and eduData.Status == "enrolled" and eduData.Level then
 		local level = eduData.Level or ""
-
-		-- CRITICAL: Don't apply "stuck" detection to pre-high-school levels!
-		-- Elementary (ages 5-11) and middle school (ages 11-14) are supposed to be long
-		-- Only check for "stuck" on college-level education (bachelor, associate, trade, etc.)
-		-- CRITICAL FIX: Also exclude royal early education levels (palace tutors, prep school)
 		local isPreHighSchool = (
 			level == "elementary" or
 				level == "middle_school" or
@@ -17103,21 +17055,17 @@ function LifeBackend:updateEducationProgress(state)
 			local duration = eduData.Duration or 4
 			local progress = eduData.Progress or 0
 			local expectedYears = math.ceil(duration)
-			if expectedYears < 1 then expectedYears = 4 end -- Safety: at least 4 years expected
+			if expectedYears < 1 then expectedYears = 4 end
 
-			-- Track enrollment start age if not set
-			-- BACKWARDS COMPATIBILITY: Check both EnrollmentAge and enrolledAge (legacy field name)
 			local enrollAge = eduData.EnrollmentAge or eduData.enrolledAge
 			if not enrollAge then
 				enrollAge = state.Age or 18
-				eduData.EnrollmentAge = enrollAge -- Store with consistent name
+				eduData.EnrollmentAge = enrollAge
 			end
 
-			-- If enrolled for 2x the expected duration, force graduation
 			local yearsEnrolled = (state.Age or 18) - enrollAge
 			if yearsEnrolled > (expectedYears * 2) and progress < 100 then
-				warn("[LifeBackend] EDUCATION FIX: Forcing graduation for stuck " .. level .. " education after " .. yearsEnrolled .. " years")
-				eduData.Progress = 100 -- Force complete
+				eduData.Progress = 100
 			end
 		end
 	end
@@ -17128,13 +17076,11 @@ function LifeBackend:updateEducationProgress(state)
 		local duration = eduData.Duration
 		if not duration or duration <= 0 then
 			duration = 4 -- Default to 4 years if not set properly
-			eduData.Duration = duration -- EDUCATION FIX: Store fixed duration
+			eduData.Duration = duration
 		end
 		local progressPerYear = 100 / duration
 		eduData.Progress = clamp((eduData.Progress or 0) + progressPerYear, 0, 100)
 
-		-- EDUCATION FIX #5: FORCE GRADUATION when progress hits or exceeds 100%
-		-- Bug: "Education stuck at 100%" - sometimes graduation wasn't triggering
 		if eduData.Progress >= 100 then
 			local level = eduData.Level or ""
 
@@ -17144,8 +17090,7 @@ function LifeBackend:updateEducationProgress(state)
 			end
 
 			-- HIGH SCHOOL: At ages 17-18, let the graduation EVENT handle it (gives
-			-- college/trade/job choices). At age 19+, the event clearly failed to fire
-			-- so auto-graduate to prevent being stuck at 100% "Currently Enrolled" forever.
+			-- college/trade/job choices). At age 19+, auto-graduate.
 			if level == "high_school" then
 				state.Flags = state.Flags or {}
 				state.Flags.ready_to_graduate_hs = true
@@ -17154,10 +17099,8 @@ function LifeBackend:updateEducationProgress(state)
 				
 				local age = state.Age or 0
 				if age <= 18 then
-					return -- Let the graduation event handle it at 17-18
+					return
 				end
-				-- Age 19+: graduation event missed, force-graduate now
-				warn("[LifeBackend] EDUCATION FIX: Force-graduating stuck HS student at age " .. age)
 			end
 
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")
@@ -17172,10 +17115,6 @@ function LifeBackend:updateEducationProgress(state)
 				eduData.Status = "completed"
 				state.Education = eduData.Level
 
-				-- ═══════════════════════════════════════════════════════════════════════════════
-				-- EDUCATION FIX #1: Store the completed level for reference
-				-- This helps track what education was actually completed
-				-- ═══════════════════════════════════════════════════════════════════════════════
 				eduData.CompletedLevel = eduData.Level
 				eduData.CompletedOn = state.Age
 
@@ -17305,15 +17244,7 @@ function LifeBackend:updateEducationProgress(state)
 					state.Flags.expert_in_field = true
 				end
 
-				-- ═══════════════════════════════════════════════════════════════════════════════
-				-- EDUCATION FIX #2: COMPREHENSIVE enrollment flag clearing upon graduation
-				-- BUG: These flags were not being cleared, causing:
-				-- 1. "College Dorm Room" appearing in properties after graduation
-				-- 2. "Education getting stuck" because enrollment flags blocked re-enrollment
-				-- 3. "Forcing degrees" because system thought you were still enrolled
-				-- ═══════════════════════════════════════════════════════════════════════════════
-
-				-- Clear ALL enrollment flags - not just college/university
+				-- Clear ALL enrollment flags upon graduation
 				state.Flags.in_college = nil
 				state.Flags.in_university = nil
 				state.Flags.college_student = nil
@@ -24822,7 +24753,8 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		return
 	end
 
-	-- CRITICAL FIX: Handle dynamic choices (choices can be a function in some events)
+	-- Evaluate dynamic choices (choices can be a function in some events) and
+	-- REPLACE eventDef.choices so downstream code (EventEngine) sees a table.
 	local choices = eventDef.choices
 	if type(choices) == "function" then
 		local state = self:getState(player)
@@ -24833,6 +24765,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			warn("[LifeBackend] Failed to evaluate dynamic choices for event:", eventDef.id)
 			choices = {}
 		end
+		eventDef.choices = choices
 	end
 	choices = choices or {}
 
@@ -31760,52 +31693,40 @@ function LifeBackend:getEducationInfo(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local educationLevel = state.Education
 	
-	-- FALLBACK 1: Use EducationData.Level if state.Education is nil/none
-	-- CRITICAL FIX: Do NOT copy pre-high-school levels (elementary, middle_school) to state.Education!
-	-- BUG: Copying "elementary" to state.Education broke the automatic school progression system.
-	-- LifeState:AdvanceAge() checks self.Education == "none" to trigger age 11/14/18 transitions.
-	-- If state.Education = "elementary", those checks fail and the player gets PERMANENTLY STUCK
-	-- in elementary school (even at age 27+). Pre-high-school education is tracked via
-	-- EducationData.Level only - state.Education should stay "none" until actual graduation.
+	-- Derive educationLevel for display from multiple sources. Only sync to
+	-- state.Education for post-high-school levels (pre-HS stays "none" so
+	-- AdvanceAge transitions keep working).
 	if (not educationLevel or educationLevel == "none" or educationLevel == "") and edu.Level then
 		local preHighSchoolLevels = {
 			elementary = true, middle_school = true, preschool = true, 
 			kindergarten = true, royal_private = true, prep_school = true,
 		}
 		if not preHighSchoolLevels[edu.Level] then
-			-- Only sync post-high-school education levels to state.Education
 			educationLevel = edu.Level
 			state.Education = educationLevel
-			print("[EDU_FIX] 🔧 Fixed state.Education from EducationData.Level:", educationLevel)
 		else
-			-- Pre-high-school: use the level for display but DON'T set state.Education
 			educationLevel = edu.Level
-			-- state.Education stays "none" to preserve auto-progression
-			print("[EDU_FIX] ℹ️ Pre-high-school level:", edu.Level, "- NOT setting state.Education (preserving auto-progression)")
 		end
 	end
 	
-	-- FALLBACK 2: Derive from education flags if still missing
 	if not educationLevel or educationLevel == "none" or educationLevel == "" then
 		if flags.graduated_high_school or flags.high_school_graduate or flags.has_diploma then
 			educationLevel = "high_school"
 			state.Education = "high_school"
-			print("[EDU_FIX] 🔧 Fixed state.Education from graduation flags: high_school")
 		elseif flags.in_high_school then
 			educationLevel = "in_high_school"
 		end
 	end
 	
-	-- FALLBACK 3: If enrolled in something, derive level from enrollment
 	if edu.Status == "enrolled" or edu.Status == "suspended" then
 		if flags.in_college or flags.college_student then
 			if not educationLevel or educationLevel == "none" then
-				educationLevel = "high_school"  -- Must have graduated HS to be in college
+				educationLevel = "high_school"
 				state.Education = "high_school"
 			end
 		elseif flags.in_trade_school or flags.trade_school_student then
 			if not educationLevel or educationLevel == "none" then
-				educationLevel = "high_school"  -- Must have graduated HS for trade school
+				educationLevel = "high_school"
 				state.Education = "high_school"
 			end
 		end
@@ -32044,7 +31965,6 @@ function LifeBackend:enrollEducation(player, programId, options)
 		Debt = totalDebt,
 		LoanAmount = loanNeeded,
 		Description = program.description,  -- Store description for UI
-		-- EDUCATION FIX #4: Track enrollment age for stuck detection
 		EnrollmentAge = state.Age or 18,
 		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
 	}
