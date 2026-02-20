@@ -34,6 +34,7 @@ local GAMEPASS_IDS = {
 	MAFIA = 1626238769,        -- Join the Mafia gamepass
 	CELEBRITY = 1626461980,    -- Celebrity/Fame gamepass
 	TIME_MACHINE = 1630681215, -- Time Machine gamepass (unlimited rewinds)
+	SUPERHERO = 1721447490,    -- Superhero/Villain expanded gamepass
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ⚠️ CRITICAL WARNING: These gamepasses have ID=0 and CANNOT BE PURCHASED!
@@ -298,6 +299,65 @@ GamepassSystem.Gamepasses = {
 		},
 	},
 	
+	-- ═══════════════════════════════════════════════════════════════════════
+	-- SUPERHERO GAMEPASS - Expanded hero/villain life paths
+	-- ═══════════════════════════════════════════════════════════════════════
+	SUPERHERO = {
+		id = GAMEPASS_IDS.SUPERHERO,
+		name = "Superhero",
+		emoji = "🦸",
+		description = "Unlock the full Superhero & Villain experience! Deeper progression, exclusive powers, connected missions, nemesis arcs, team dynamics, and world-changing events.",
+		price = 299,
+		category = "lifestyle",
+		features = {
+			"5x more hero/villain content",
+			"Exclusive power types (Time Manipulation, Reality Warp, Shadow, Cosmic)",
+			"Nemesis system - a recurring villain/hero rival",
+			"Team recruitment & headquarters",
+			"World-threatening crisis arcs",
+			"Secret identity drama & exposure events",
+			"Corruption/Redemption deep story arcs",
+			"Legendary showdowns & final battles",
+			"Sidekick mentoring & betrayal events",
+			"Government agency interactions (hunted or allied)",
+			"Power evolution & ultimate form",
+			"Villain empire or Hero legacy endings",
+			"Connected multi-event mission chains",
+			"Premium power combos & synergies",
+			"Exclusive costumes & alter-ego names",
+		},
+		basePowerTypes = {
+			{ id = "strength", name = "Super Strength", emoji = "💪" },
+			{ id = "speed", name = "Super Speed", emoji = "⚡" },
+			{ id = "telepathy", name = "Mind Powers", emoji = "🧠" },
+			{ id = "flight", name = "Flight", emoji = "🦅" },
+			{ id = "invisibility", name = "Invisibility", emoji = "👻" },
+			{ id = "elemental", name = "Elemental Control", emoji = "🔥" },
+			{ id = "healing", name = "Healing", emoji = "💚" },
+			{ id = "tech", name = "Tech Genius", emoji = "🤖" },
+		},
+		premiumPowerTypes = {
+			{ id = "time_manipulation", name = "Time Manipulation", emoji = "⏳", description = "Slow, stop, or rewind time in short bursts" },
+			{ id = "reality_warp", name = "Reality Warping", emoji = "🌀", description = "Bend reality itself - create illusions, alter physics" },
+			{ id = "shadow", name = "Shadow Control", emoji = "🌑", description = "Command darkness, create shadow constructs, teleport through shadows" },
+			{ id = "cosmic", name = "Cosmic Energy", emoji = "🌌", description = "Channel the power of stars - energy blasts, cosmic awareness" },
+		},
+		heroStages = {
+			{ id = "awakening", name = "Awakening", threshold = 0, description = "Something strange is happening..." },
+			{ id = "training", name = "Training", threshold = 15, description = "Learning to control your powers" },
+			{ id = "rising", name = "Rising Hero", threshold = 35, description = "The city is starting to notice you" },
+			{ id = "renowned", name = "Renowned", threshold = 60, description = "Known across the region" },
+			{ id = "legendary", name = "Legendary", threshold = 100, description = "A symbol of hope (or fear)" },
+		},
+		villainStages = {
+			{ id = "awakening", name = "Awakening", threshold = 0, description = "Power is intoxicating..." },
+			{ id = "scheming", name = "Scheming", threshold = 15, description = "Planning your first move" },
+			{ id = "rising", name = "Rising Threat", threshold = 35, description = "The authorities are watching" },
+			{ id = "feared", name = "Feared", threshold = 60, description = "The city trembles at your name" },
+			{ id = "legendary", name = "Legendary Villain", threshold = 100, description = "The world's greatest threat" },
+		},
+	},
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- BITIZENSHIP - Core premium membership
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -575,7 +635,7 @@ function GamepassSystem:initializePlayerOwnership(player)
 	self.persistentOwnership[playerId] = self.persistentOwnership[playerId] or {}
 	
 	-- Check all gamepasses upfront
-	local gamepassesToCheck = { "ROYALTY", "GOD_MODE", "MAFIA", "CELEBRITY", "TIME_MACHINE", "BOSS_MODE", "BITIZENSHIP" }
+	local gamepassesToCheck = { "ROYALTY", "GOD_MODE", "MAFIA", "CELEBRITY", "TIME_MACHINE", "BOSS_MODE", "BITIZENSHIP", "SUPERHERO" }
 	
 	for _, gamepassKey in ipairs(gamepassesToCheck) do
 		local gamepass = self.Gamepasses[gamepassKey]
@@ -750,6 +810,10 @@ end
 
 function GamepassSystem:hasDarkMode(player)
 	return self:checkOwnership(player, "DARK_MODE")
+end
+
+function GamepassSystem:hasSuperhero(player)
+	return self:checkOwnership(player, "SUPERHERO")
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -1542,6 +1606,68 @@ function GamepassSystem:initializeFameCareer(lifeState, player, careerPath)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- SUPERHERO ACCESS - Expanded hero/villain paths
+-- ════════════════════════════════════════════════════════════════════════════
+
+function GamepassSystem:canAccessSuperheroContent(player)
+	return self:hasSuperhero(player)
+end
+
+function GamepassSystem:getSuperheroInfo()
+	return self.Gamepasses.SUPERHERO
+end
+
+function GamepassSystem:getPremiumPowerTypes()
+	local superhero = self.Gamepasses.SUPERHERO
+	return superhero.premiumPowerTypes or {}
+end
+
+function GamepassSystem:getBasePowerTypes()
+	local superhero = self.Gamepasses.SUPERHERO
+	return superhero.basePowerTypes or {}
+end
+
+function GamepassSystem:getAllPowerTypes(player)
+	local powers = {}
+	for _, p in ipairs(self:getBasePowerTypes()) do
+		table.insert(powers, p)
+	end
+	if self:hasSuperhero(player) then
+		for _, p in ipairs(self:getPremiumPowerTypes()) do
+			local copy = {}
+			for k, v in pairs(p) do copy[k] = v end
+			copy.isPremium = true
+			table.insert(powers, copy)
+		end
+	end
+	return powers
+end
+
+function GamepassSystem:isPremiumPower(powerType)
+	for _, p in ipairs(self:getPremiumPowerTypes()) do
+		if p.id == powerType then return true end
+	end
+	return false
+end
+
+function GamepassSystem:canSelectPower(player, powerType)
+	if self:isPremiumPower(powerType) then
+		return self:hasSuperhero(player)
+	end
+	return true
+end
+
+function GamepassSystem:getHeroStages()
+	local superhero = self.Gamepasses.SUPERHERO
+	return superhero.heroStages or {}
+end
+
+function GamepassSystem:getVillainStages()
+	local superhero = self.Gamepasses.SUPERHERO
+	return superhero.villainStages or {}
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
 -- SERIALIZATION (for client display)
 -- ════════════════════════════════════════════════════════════════════════════
 
@@ -1588,6 +1714,7 @@ function GamepassSystem:getPlayerPremiumStatus(player)
 		royalty = self:hasRoyalty(player),
 		celebrity = self:hasCelebrity(player),
 		darkMode = self:hasDarkMode(player),
+		superhero = self:hasSuperhero(player),
 	}
 end
 
@@ -1644,6 +1771,17 @@ function GamepassSystem:getRequiredGamepassForFeature(featureId)
 		athlete_career = "CELEBRITY",
 		model_career = "CELEBRITY",
 		fame_events = "CELEBRITY",
+		-- Superhero features
+		superhero_premium = "SUPERHERO",
+		premium_powers = "SUPERHERO",
+		nemesis_arc = "SUPERHERO",
+		hero_team = "SUPERHERO",
+		villain_empire = "SUPERHERO",
+		world_crisis = "SUPERHERO",
+		power_evolution = "SUPERHERO",
+		secret_identity_drama = "SUPERHERO",
+		corruption_arc = "SUPERHERO",
+		redemption_arc = "SUPERHERO",
 		-- God Mode features
 		edit_stats = "GOD_MODE",
 		stat_editing = "GOD_MODE",
@@ -1678,6 +1816,7 @@ function GamepassSystem:syncToLifeState(player, lifeState)
 		{ key = "TIME_MACHINE", flag = "time_machine_gamepass", ownership = "timeMachine" },
 		{ key = "BOSS_MODE", flag = "boss_mode_gamepass", ownership = "bossMode" },
 		{ key = "BITIZENSHIP", flag = "bitizen", ownership = "bitizenship" },
+		{ key = "SUPERHERO", flag = "superhero_gamepass", ownership = "superhero" },
 	}
 	
 	for _, check in ipairs(gamepassChecks) do
