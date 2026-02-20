@@ -157,11 +157,12 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Healing powers activate!",
+				text = "🦸 [Superhero] Your body heals itself!",
 				effects = { Health = 25, Happiness = 15 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Your enhanced biology kicked in! Powered people heal faster and stronger. Back to 100%!",
+				feedText = "🦸 Something inside you activated - your body healed at superhuman speed! Maybe you have hidden powers...",
+				setFlags = { strange_healing = true, power_interest = true },
 			},
 		},
 	},
@@ -708,11 +709,11 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Epic superhero-themed wedding!",
+				text = "🦸 [Superhero] The most EPIC wedding ever!",
 				effects = { Happiness = 25, Fame = 10 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Your wedding was LEGENDARY! You flew in dramatically, powers on full display! The photos went viral! #SuperheroWedding!",
+				feedText = "🦸 Your wedding was UNREAL! Something special happened during the ceremony that left everyone speechless. A moment nobody will ever forget!",
 				setFlags = { married = true, has_partner = true, superhero_wedding = true, engaged = false },
 				onResolve = function(state)
 					if state.Relationships and state.Relationships.partner then
@@ -1078,12 +1079,12 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Unleash your powers!",
+				text = "🦸 [Superhero] Something inside you SNAPS!",
 				effects = { Happiness = 25, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Your eyes GLOWED. The robber dropped everything and RAN! Nobody messes with a powered individual!",
-				setFlags = { powers_saved_you = true, near_death_experience = true },
+				feedText = "🦸 In the moment of danger, something AWAKENED inside you! The robber stumbled back in terror and fled. What just happened?!",
+				setFlags = { near_death_experience = true, power_interest = true, traumatic_event = true },
 			},
 		},
 	},
@@ -1239,11 +1240,12 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Make a dramatic entrance!",
+				text = "🦸 [Superhero] Everyone stares - something's different about you",
 				effects = { Happiness = 18, Fame = 8 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 You made a DRAMATIC entrance using your powers! Everyone's jaws DROPPED! You're the coolest person at the party!",
+				feedText = "🦸 You walked in and the whole room noticed. There's an energy around you that people can FEEL. Something special is brewing inside you...",
+				setFlags = { mysterious_presence = true, power_interest = true },
 			},
 		},
 	},
@@ -1907,11 +1909,12 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Inspire the crowd with your story!",
+				text = "🦸 [Superhero] Give a speech so powerful it moves EVERYONE!",
 				effects = { Happiness = 20, Fame = 10 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 You told the crowd about your powers and your mission! Standing ovation! The world needs more heroes!",
+				feedText = "🦸 Your words hit different - almost like they had a POWER behind them. The crowd was hypnotized. Standing ovation!",
+				setFlags = { powerful_speaker = true },
 			},
 		},
 	},
@@ -2124,17 +2127,26 @@ PremiumIntegratedEvents.events = {
 				effects = { Happiness = 15, Health = 3 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 You dream of flying, super strength, saving the world (or taking it over!). With the Superhero pass, your powers await!",
+				feedText = "🦸 You dream of flying, super strength, saving the world - or ruling it! Something tells you this dream might actually come TRUE...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.superhero_dreams = true
 					state.Flags.power_interest = true
+					state.Flags.pursuing_powers = true
+					state.Flags.superhero_path_started = true
+					state.Flags.superhero_aspirant = true
 					state.Flags.primary_wish_type = "superhero"
 					state.Flags.dream_big_complete = true
 					state.Flags.palace_wish = nil
 					state.Flags.royal_fantasies = nil
 					state.Flags.fame_wish = nil
 					state.Flags.star_dreams = nil
+					state.Paths = state.Paths or {}
+					if not state.Paths.active or state.Paths.active == "" then
+						state.Paths.active = "superhero"
+						state.Paths.superhero = 0
+					end
+					state.ActivePath = state.ActivePath or "superhero"
 				end,
 			},
 		},
@@ -2264,17 +2276,26 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] Embrace your hidden powers!",
+				text = "🦸 [Superhero] Something inside you is WAKING UP!",
 				effects = { Happiness = 15, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
 				setFlags = { power_awakening_teen = true, turning_point_complete = true },
-				feedText = "🦸 You feel something INCREDIBLE inside you. Powers are awakening! Hero or villain - the choice is yours!",
+				feedText = "🦸 You've been feeling strange lately. Stronger. Faster. Different. Something is CHANGING inside you. Hero or villain - YOUR choice!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
 					state.Flags.power_interest = true
+					state.Flags.pursuing_powers = true
+					state.Flags.superhero_path_started = true
+					state.Flags.superhero_aspirant = true
 					state.Flags.turning_point_complete = true
+					state.Paths = state.Paths or {}
+					if not state.Paths.active or state.Paths.active == "" then
+						state.Paths.active = "superhero"
+						state.Paths.superhero = 0
+					end
+					state.ActivePath = state.ActivePath or "superhero"
 				end,
 			},
 		},
@@ -2400,17 +2421,26 @@ PremiumIntegratedEvents.events = {
 				feedText = "⚡ God Mode activated! You seized the opportunity with supernatural force!",
 			},
 			{
-				text = "🦸 [Superhero] Discover your hidden powers!",
+				text = "🦸 [Superhero] A strange energy is building inside you!",
 				effects = { Happiness = 20, Health = 10 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 A strange energy surges through you! You have POWERS! The superhero journey begins - hero or villain, the choice is YOURS!",
+				feedText = "🦸 Something INCREDIBLE is happening to you! Energy surges through your body. You feel POWERFUL. Is this the start of something amazing?",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.power_interest = true
+					state.Flags.pursuing_powers = true
+					state.Flags.superhero_path_started = true
+					state.Flags.superhero_aspirant = true
 					state.Flags.premium_opportunity_shown = true
 					state.Flags.chose_superhero_path = true
 					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
+					state.Paths = state.Paths or {}
+					if not state.Paths.active or state.Paths.active == "" then
+						state.Paths.active = "superhero"
+						state.Paths.superhero = 0
+					end
+					state.ActivePath = state.ActivePath or "superhero"
 				end,
 			},
 		},
@@ -2523,12 +2553,20 @@ PremiumIntegratedEvents.events = {
 				effects = { Happiness = 15, Health = 3 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 You tie a blanket around your neck as a cape and ZOOM around the playground! 'I'm a superhero!' With the Superhero pass, you could actually GET powers!",
+				feedText = "🦸 You tie a blanket around your neck as a cape and ZOOM around! 'I'm a superhero!' Something tells you this might not just be pretend...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.superhero_dreams = true
 					state.Flags.power_interest = true
+					state.Flags.pursuing_powers = true
+					state.Flags.superhero_aspirant = true
 					state.Flags.primary_wish_type = "superhero"
+					state.Paths = state.Paths or {}
+					if not state.Paths.active or state.Paths.active == "" then
+						state.Paths.active = "superhero"
+						state.Paths.superhero = 0
+					end
+					state.ActivePath = state.ActivePath or "superhero"
 					state.Flags.palace_wish = nil
 					state.Flags.royal_fantasies = nil
 					state.Flags.fame_wish = nil
@@ -2633,12 +2671,20 @@ PremiumIntegratedEvents.events = {
 				effects = { Happiness = 15, Health = 3 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 'I wish I had SUPERPOWERS!' You close your eyes tight and concentrate. Did your hand just glow for a second? With the Superhero pass, maybe it DID!",
+				feedText = "🦸 'I wish I had SUPERPOWERS!' You close your eyes and concentrate. Did your hand just glow for a second?! Maybe wishes DO come true...",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
 					state.Flags.superhero_wish = true
 					state.Flags.power_interest = true
+					state.Flags.pursuing_powers = true
+					state.Flags.superhero_aspirant = true
 					state.Flags.primary_wish_type = "superhero"
+					state.Paths = state.Paths or {}
+					if not state.Paths.active or state.Paths.active == "" then
+						state.Paths.active = "superhero"
+						state.Paths.superhero = 0
+					end
+					state.ActivePath = state.ActivePath or "superhero"
 					state.Flags.palace_wish = nil
 					state.Flags.royal_fantasies = nil
 					state.Flags.fame_wish = nil
@@ -3621,11 +3667,12 @@ PremiumIntegratedEvents.events = {
 				feedText = "⭐ 100K people watched your birthday party live! Brand deals incoming!",
 			},
 			{
-				text = "🦸 [Superhero] Show off your powers!",
+				text = "🦸 [Superhero] Something amazing happens at the party!",
 				effects = { Happiness = 25, Fame = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 You showed off your powers at the party! Everyone's minds were BLOWN! Best birthday trick EVER!",
+				feedText = "🦸 While blowing out the candles, something WEIRD happened - the flames danced around you! Everyone gasped! Do you have... powers?!",
+				setFlags = { birthday_power_hint = true, power_interest = true },
 			},
 		},
 	},
@@ -4192,11 +4239,12 @@ PremiumIntegratedEvents.events = {
 				feedText = "⚡ Blinked and you were there! No flight, no cost, pure paradise!",
 			},
 			{
-				text = "🦸 [Superhero] FLY there yourself!",
-				effects = { Happiness = 30, Health = 5 },
+				text = "🦸 [Superhero] Use your abilities to get there FREE!",
+				effects = { Happiness = 28, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Who needs a plane when you have POWERS? You flew there in minutes! The view from the sky was incredible!",
+				feedText = "🦸 With your special abilities, travel is EASY! You arrived before everyone else and had the best time of your life!",
+				setFlags = { world_traveler = true },
 			},
 		},
 	},
@@ -4521,6 +4569,94 @@ PremiumIntegratedEvents.events = {
 				requiresGamepass = "GOD_MODE",
 				gamepassEmoji = "⚡",
 				feedText = "⚡ God Mode! Saw exactly which stocks would moon! Made $50K!",
+			},
+		},
+	},
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- PRISON SUPERHERO EVENT - Premium upsell for incarcerated players
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "premium_prison_yard_trouble",
+		title = "⛓️ Trouble in the Yard",
+		emoji = "⛓️",
+		textVariants = {
+			"Some tough inmates cornered you in the prison yard. They want your food rations and they're NOT asking nicely.",
+			"The biggest guy in prison decided you looked at him wrong. He's coming your way with his crew. This is bad.",
+			"A group of inmates surrounded you during yard time. 'Fresh meat,' one of them sneered. You're about to get jumped.",
+		},
+		text = "You're in serious danger in the prison yard. Several inmates are closing in on you.",
+		question = "How do you survive this?",
+		minAge = 16, maxAge = 99,
+		baseChance = 0.5,
+		cooldown = 3,
+		stage = STAGE,
+		category = "prison",
+		tags = { "prison", "danger", "conflict" },
+		requiresAnyFlags = { in_prison = true, incarcerated = true, in_jail = true },
+
+		choices = {
+			{
+				text = "Try to talk your way out",
+				effects = { Smarts = 3 },
+				feedText = "Negotiating...",
+				onResolve = function(state)
+					local smarts = (state.Stats and state.Stats.Smarts) or 50
+					if math.random(1, 100) <= (30 + math.floor(smarts / 3)) then
+						safeAddFeed(state, "⛓️ You talked them down! Smooth talker. They'll leave you alone... for now.")
+						safeModifyStat(state, "Happiness", 5)
+					else
+						safeAddFeed(state, "⛓️ They didn't buy it. You took a beating. Rough day.")
+						safeModifyStat(state, "Health", -15)
+						safeModifyStat(state, "Happiness", -10)
+					end
+				end,
+			},
+			{
+				text = "Fight back!",
+				effects = {},
+				feedText = "Fighting...",
+				onResolve = function(state)
+					if math.random(1, 100) <= 35 then
+						safeAddFeed(state, "⛓️ You fought HARD! They backed off. You earned some respect.")
+						safeModifyStat(state, "Happiness", 10)
+						safeModifyStat(state, "Health", -10)
+						ensureFlags(state)
+						state.Flags.prison_respect = true
+					else
+						safeAddFeed(state, "⛓️ Outnumbered and outmatched. You're hurt bad. Infirmary time.")
+						safeModifyStat(state, "Health", -25)
+						safeModifyStat(state, "Happiness", -15)
+					end
+				end,
+			},
+			{
+				text = "Call for the guards",
+				effects = { Happiness = -8 },
+				feedText = "⛓️ The guards intervened but now you're labeled a snitch. That might make things worse...",
+				setFlags = { prison_snitch = true },
+			},
+			{
+				text = "🔫 [Mafia] Your crew steps in",
+				effects = { Happiness = 12 },
+				requiresGamepass = "MAFIA",
+				requiresFlags = { in_mob = true },
+				gamepassEmoji = "🔫",
+				feedText = "🔫 Your family has people everywhere - even in prison. They handled it. Nobody touches you.",
+			},
+			{
+				text = "🦸 [Superhero] Your powers activate!",
+				effects = { Happiness = 20, Health = 5 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 In the moment of danger, your body reacted on its own! You moved impossibly fast and they all missed. They stared in shock. 'What ARE you?!'",
+				setFlags = { prison_powers_shown = true, power_interest = true },
+			},
+			{
+				text = "⚡ [God Mode] They suddenly change their minds",
+				effects = { Happiness = 15 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ They suddenly stopped, looked confused, and walked away. God Mode works everywhere!",
 			},
 		},
 	},
