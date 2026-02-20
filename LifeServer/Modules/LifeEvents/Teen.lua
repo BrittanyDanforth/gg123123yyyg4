@@ -38,9 +38,10 @@ Teen.events = {
 			state.EducationData.Status = "enrolled"
 			state.EducationData.Institution = "High School"
 			state.EducationData.Level = "high_school"
-			state.EducationData.Duration = 4 -- CRITICAL: High school takes 4 years (ages 14-18)
-			state.EducationData.Progress = 0 -- Start at 0% progress
+			state.EducationData.Duration = 4
+			state.EducationData.Progress = 0
 			state.Flags = state.Flags or {}
+			state.Flags.in_school = nil
 			state.Flags.in_high_school = true
 			state.Flags.is_teenager = true
 		end,

@@ -31982,22 +31982,24 @@ function LifeBackend:enrollEducation(player, programId, options)
 		Level = programId,
 		Progress = 0,
 		Duration = program.duration,
-		Institution = program.institution or program.name,  -- Where you go
-		InstitutionName = program.name,  -- Display name for the program
-		Degree = program.degree,  -- What degree you'll earn upon completion
+		Institution = program.institution or program.name,
+		InstitutionName = program.name,
+		Degree = program.degree,
 		Debt = totalDebt,
 		LoanAmount = loanNeeded,
-		Description = program.description,  -- Store description for UI
+		Description = program.description,
 		EnrollmentAge = state.Age or 18,
 		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #MEGA-15: Apply education program flags and stat bonuses on enrollment
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	state.Flags = state.Flags or {}
+	-- Clear stale graduation-readiness flags from a previous program
+	state.Flags.ready_to_graduate = nil
+	state.Flags.graduation_level = nil
+	state.Flags.graduation_institution = nil
+	state.Flags.graduation_degree = nil
 
 	-- Set student loan flag if they took a loan
 	if loanNeeded > 0 then
@@ -32262,6 +32264,10 @@ function LifeBackend:enrollWithOptions(player, options)
 	state.Career.education = programId
 
 	state.Flags = state.Flags or {}
+	state.Flags.ready_to_graduate = nil
+	state.Flags.graduation_level = nil
+	state.Flags.graduation_institution = nil
+	state.Flags.graduation_degree = nil
 	state.Flags.in_university = true
 	state.Flags.in_college = true
 
