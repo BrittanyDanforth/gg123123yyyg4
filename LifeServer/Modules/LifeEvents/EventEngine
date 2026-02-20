@@ -660,12 +660,12 @@ function EventEngine.isChoiceEligible(choice, state)
 		local gamepassOwnership = state.GamepassOwnership or {}
 		local gpToOwnership = {
 			GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
-			ROYALTY = "royalty", TIME_MACHINE = "timeMachine",
+			ROYALTY = "royalty", TIME_MACHINE = "timeMachine", SUPERHERO = "superhero",
 		}
 		local gpToFlag = {
 			GOD_MODE = "god_mode_gamepass", MAFIA = "mafia_gamepass",
 			CELEBRITY = "celebrity_gamepass", ROYALTY = "royalty_gamepass",
-			TIME_MACHINE = "time_machine_gamepass",
+			TIME_MACHINE = "time_machine_gamepass", SUPERHERO = "superhero_gamepass",
 		}
 		local ownsViaOwnership = gamepassOwnership[gpToOwnership[gpKey] or ""]
 		local ownsViaFlag = flags[gpToFlag[gpKey] or ""]

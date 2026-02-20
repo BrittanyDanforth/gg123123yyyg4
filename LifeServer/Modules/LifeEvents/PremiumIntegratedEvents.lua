@@ -85,6 +85,138 @@ local function safeNumFlag(state, flagName, default)
 	return default
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- PREMIUM CHOICE ROTATION SYSTEM
+-- Ensures ALL gamepasses get exposure while keeping max 5 visible choices.
+-- Royalty (#1 seller) and Celebrity (#2 seller) are prioritized.
+-- Remaining gamepasses (Mafia, God Mode, Superhero) rotate based on player age.
+-- If a player OWNS a gamepass, that choice ALWAYS shows (they paid for it).
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+local PRIORITY_GAMEPASSES = { "ROYALTY", "CELEBRITY" }
+local MAX_CHOICES = 5
+
+local GP_TO_OWNERSHIP = {
+	MAFIA = "mafia", GOD_MODE = "godMode", CELEBRITY = "celebrity",
+	ROYALTY = "royalty", SUPERHERO = "superhero",
+}
+local GP_TO_FLAG = {
+	MAFIA = "mafia_gamepass", GOD_MODE = "god_mode_gamepass",
+	CELEBRITY = "celebrity_gamepass", ROYALTY = "royalty_gamepass",
+	SUPERHERO = "superhero_gamepass",
+}
+
+local function playerOwnsGamepass(state, gpKey)
+	local flags = (state and state.Flags) or {}
+	local ownership = (state and state.GamepassOwnership) or {}
+	return ownership[GP_TO_OWNERSHIP[gpKey] or ""] or flags[GP_TO_FLAG[gpKey] or ""]
+end
+
+local function tableContains(tbl, val)
+	for _, v in ipairs(tbl) do
+		if v == val then return true end
+	end
+	return false
+end
+
+local function applyChoiceRotation(allChoices, state)
+	local age = (state and state.Age) or 0
+	local freeChoices = {}
+	local premiumByGP = {}
+	local premiumOrder = {}
+
+	for _, choice in ipairs(allChoices) do
+		if choice.requiresGamepass then
+			local gp = choice.requiresGamepass
+			if not premiumByGP[gp] then
+				premiumByGP[gp] = choice
+				table.insert(premiumOrder, gp)
+			end
+		else
+			table.insert(freeChoices, choice)
+		end
+	end
+
+	local maxPremium = MAX_CHOICES - #freeChoices
+	if maxPremium < 1 then maxPremium = 1 end
+
+	if #premiumOrder <= maxPremium then
+		return allChoices
+	end
+
+	local selectedGPs = {}
+
+	local function addGP(gp)
+		if not selectedGPs[gp] and premiumByGP[gp] then
+			selectedGPs[gp] = true
+		end
+	end
+
+	local ownedCount = 0
+	for _, gp in ipairs(premiumOrder) do
+		if playerOwnsGamepass(state, gp) then
+			addGP(gp)
+			ownedCount = ownedCount + 1
+		end
+	end
+
+	local countSelected = function()
+		local n = 0
+		for _ in pairs(selectedGPs) do n = n + 1 end
+		return n
+	end
+
+	local nonPriority = {}
+	for _, gp in ipairs(premiumOrder) do
+		if not selectedGPs[gp] then
+			local isPriority = false
+			for _, p in ipairs(PRIORITY_GAMEPASSES) do
+				if gp == p then isPriority = true; break end
+			end
+			if not isPriority then
+				table.insert(nonPriority, gp)
+			end
+		end
+	end
+
+	local reserveForRotation = #nonPriority > 0 and 1 or 0
+	local priorityCap = maxPremium - reserveForRotation
+
+	for _, gp in ipairs(PRIORITY_GAMEPASSES) do
+		if countSelected() < priorityCap and premiumByGP[gp] then
+			addGP(gp)
+		end
+	end
+
+	local rotating = {}
+	for _, gp in ipairs(premiumOrder) do
+		if not selectedGPs[gp] then
+			table.insert(rotating, gp)
+		end
+	end
+
+	if countSelected() < maxPremium and #rotating > 0 then
+		local slotsLeft = maxPremium - countSelected()
+		local startIdx = age % #rotating
+		for i = 1, math.min(slotsLeft, #rotating) do
+			local idx = ((startIdx + i - 1) % #rotating) + 1
+			addGP(rotating[idx])
+		end
+	end
+
+	local result = {}
+	for _, c in ipairs(freeChoices) do
+		table.insert(result, c)
+	end
+	for _, c in ipairs(allChoices) do
+		if c.requiresGamepass and selectedGPs[c.requiresGamepass] then
+			table.insert(result, c)
+		end
+	end
+
+	return result
+end
+
 PremiumIntegratedEvents.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- LIFE CRISIS EVENTS - God Mode Integration
@@ -707,7 +839,33 @@ PremiumIntegratedEvents.events = {
 					state.Flags.getting_married = nil
 				end,
 			},
-		
+			{
+				text = "🦸 [Superhero] The most EPIC wedding ever!",
+				effects = { Happiness = 25, Fame = 10 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 Your wedding was UNREAL! Something special happened during the ceremony that left everyone speechless!",
+				setFlags = { married = true, has_partner = true, superhero_wedding = true, engaged = false },
+				onResolve = function(state)
+					if state.Relationships and state.Relationships.partner then
+						state.Relationships.spouse = state.Relationships.partner
+						state.Relationships.spouse.type = "spouse"
+						state.Relationships.partner = nil
+					elseif state.Relationships then
+						for key, rel in pairs(state.Relationships) do
+							if type(rel) == "table" and (rel.type == "romantic" or rel.type == "partner" or rel.type == "fiance") then
+								rel.type = "spouse"
+								state.Relationships.spouse = rel
+								if key ~= "spouse" then state.Relationships[key] = nil end
+								break
+							end
+						end
+					end
+					state.Flags = state.Flags or {}
+					state.Flags.engaged = nil
+					state.Flags.getting_married = nil
+				end,
+			},
 		},
 	},
 	{
@@ -1037,7 +1195,14 @@ PremiumIntegratedEvents.events = {
 				gamepassEmoji = "⚡",
 				feedText = "⚡ God Mode! Time froze. You casually walked away untouched.",
 			},
-		
+			{
+				text = "🦸 [Superhero] Something inside you SNAPS!",
+				effects = { Happiness = 25, Health = 5 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 In the moment of danger, something AWAKENED inside you! The robber stumbled back in terror and fled!",
+				setFlags = { near_death_experience = true, power_interest = true, traumatic_event = true },
+			},
 		},
 	},
 	{
@@ -1173,7 +1338,14 @@ PremiumIntegratedEvents.events = {
 				gamepassEmoji = "👑",
 				feedText = "👑 Your royal presence made it THE event of the season!",
 			},
-		
+			{
+				text = "🦸 [Superhero] Everyone stares - something's different about you",
+				effects = { Happiness = 18, Fame = 8 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 You walked in and the whole room noticed. There's an energy around you people can FEEL!",
+				setFlags = { mysterious_presence = true, power_interest = true },
+			},
 		},
 	},
 	{
@@ -1343,7 +1515,14 @@ PremiumIntegratedEvents.events = {
 				feedText = "👑 Perhaps royalty runs in your blood...",
 				setFlags = { royal_aspirations = true },
 			},
-		
+			{
+				text = "🦸 [Superhero] I want SUPERPOWERS!",
+				effects = { Happiness = 12 },
+				requiresGamepass = "SUPERHERO",
+				gamepassEmoji = "🦸",
+				feedText = "🦸 Discover hidden powers, fight villains (or become one!), and save the world!",
+				setFlags = { superhero_dreams = true, power_interest = true },
+			},
 		},
 	},
 	{
@@ -1952,6 +2131,24 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
+				text = "🔫 [Mafia] Running the underground...",
+				effects = { Happiness = 10 },
+				requiresGamepass = "MAFIA",
+				gamepassEmoji = "🔫",
+				feedText = "🔫 You're fascinated by crime movies and gangster stories...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.mob_fascination = true
+					state.Flags.power_wish = true
+					state.Flags.primary_wish_type = "mafia"
+					state.Flags.dream_big_complete = true
+					state.Flags.palace_wish = nil
+					state.Flags.royal_fantasies = nil
+					state.Flags.fame_wish = nil
+					state.Flags.star_dreams = nil
+				end,
+			},
+			{
 				text = "👑 [Royalty] Living like a king or queen!",
 				effects = { Happiness = 10, Looks = 2 },
 				requiresGamepass = "ROYALTY",
@@ -2192,6 +2389,26 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
+				text = "🔫 [Mafia] Join the family business...",
+				effects = { Money = 25000, Happiness = 10 },
+				requiresGamepass = "MAFIA",
+				gamepassEmoji = "🔫",
+				feedText = "🔫 You're in! Welcome to the family. Now the REAL money starts rolling in!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.in_mob = true
+					state.Flags.premium_opportunity_shown = true
+					state.Flags.chose_mafia_path = true
+					state.Flags.primary_wish_type = "mafia"
+					state.MobState = state.MobState or {}
+					state.MobState.inMob = true
+					state.MobState.familyName = "La Famiglia"
+					state.MobState.rankLevel = 1
+					state.MobState.rankName = "Associate"
+					state.MobState.respect = 10
+				end,
+			},
+			{
 				text = "👑 [Royalty] Discover your royal lineage!",
 				effects = { Fame = 20, Happiness = 20 },
 				requiresGamepass = "ROYALTY",
@@ -2203,8 +2420,16 @@ PremiumIntegratedEvents.events = {
 					state.Flags.noble_ancestry = true
 					state.Flags.premium_opportunity_shown = true
 					state.Flags.chose_royalty_path = true
-					state.Flags.primary_wish_type = "royalty" -- CRITICAL: Set to prevent conflicts
+					state.Flags.primary_wish_type = "royalty"
 				end,
+			},
+			{
+				text = "⚡ [God Mode] Seize this moment with supernatural force!",
+				effects = { Money = 50000, Happiness = 20, Health = 20 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				setFlags = { premium_opportunity_shown = true },
+				feedText = "⚡ God Mode activated! You seized the opportunity!",
 			},
 			{
 				text = "🦸 [Superhero] A strange energy is building inside you!",
@@ -2284,6 +2509,22 @@ PremiumIntegratedEvents.events = {
 					state.Flags.royal_fantasies = nil
 					state.Flags.power_wish = nil
 					state.Flags.fascinated_by_power = nil
+				end,
+			},
+			{
+				text = "🔫 [Mafia] A mysterious powerful boss...",
+				effects = { Happiness = 10, Smarts = 3 },
+				requiresGamepass = "MAFIA",
+				gamepassEmoji = "🔫",
+				feedText = "🔫 You've been watching too many movies... but the idea of being powerful is exciting!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.fascinated_by_power = true
+					state.Flags.primary_wish_type = "mafia"
+					state.Flags.palace_wish = nil
+					state.Flags.royal_fantasies = nil
+					state.Flags.fame_wish = nil
+					state.Flags.star_dreams = nil
 				end,
 			},
 			{
@@ -2378,6 +2619,22 @@ PremiumIntegratedEvents.events = {
 					state.Flags.royal_fantasies = nil
 					state.Flags.power_wish = nil
 					state.Flags.fascinated_by_power = nil
+				end,
+			},
+			{
+				text = "🔫 [Mafia] For unlimited power!",
+				effects = { Happiness = 10, Smarts = 4 },
+				requiresGamepass = "MAFIA",
+				gamepassEmoji = "🔫",
+				feedText = "🔫 An interesting wish for a kid. You've been watching those crime shows with dad!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.power_wish = true
+					state.Flags.primary_wish_type = "mafia"
+					state.Flags.palace_wish = nil
+					state.Flags.royal_fantasies = nil
+					state.Flags.fame_wish = nil
+					state.Flags.star_dreams = nil
 				end,
 			},
 			{
@@ -4593,5 +4850,21 @@ PremiumIntegratedEvents.events = {
 		},
 	},
 }
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- POST-PROCESSOR: Auto-wrap events with >5 choices using rotation system
+-- This runs at module load time and wraps static choice arrays into functions
+-- that dynamically select which premium choices to show based on rotation.
+-- Events that already use choices=function are left untouched.
+-- ═══════════════════════════════════════════════════════════════════════════════
+for _, event in ipairs(PremiumIntegratedEvents.events) do
+	local choices = event.choices
+	if type(choices) == "table" and #choices > MAX_CHOICES then
+		local frozenChoices = choices
+		event.choices = function(state)
+			return applyChoiceRotation(frozenChoices, state)
+		end
+	end
+end
 
 return PremiumIntegratedEvents
