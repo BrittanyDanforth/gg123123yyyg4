@@ -1143,6 +1143,36 @@ function Minigames:createDebateGame()
 			{ text = "Ground yourself and reconnect", correct = true },
 			{ text = "Give up for today", correct = false },
 		}},
+		{ q = "Multiple targets appear! React fast!", answers = {
+			{ text = "Prioritize the closest threat first", correct = true },
+			{ text = "Spin wildly hoping to hit something", correct = false },
+			{ text = "Use area-of-effect power burst", correct = true },
+			{ text = "Freeze and do nothing", correct = false },
+		}},
+		{ q = "Your power output doubles suddenly! Handle it!", answers = {
+			{ text = "Gradually release the excess energy", correct = true },
+			{ text = "Let it all out at once!", correct = false },
+			{ text = "Redirect it into controlled techniques", correct = true },
+			{ text = "Scream and run", correct = false },
+		}},
+		{ q = "An obstacle course activates! Time to move!", answers = {
+			{ text = "Use powers to navigate precisely", correct = true },
+			{ text = "Smash through everything", correct = false },
+			{ text = "Combine agility with power timing", correct = true },
+			{ text = "Walk around the course instead", correct = false },
+		}},
+		{ q = "Your mentor challenges you to a sparring round!", answers = {
+			{ text = "Stay defensive and study their moves", correct = true },
+			{ text = "Go full power immediately", correct = false },
+			{ text = "Match their intensity gradually", correct = true },
+			{ text = "Refuse - too risky", correct = false },
+		}},
+		{ q = "A power inhibitor field activates! Adapt!", answers = {
+			{ text = "Find the field's weakness and exploit it", correct = true },
+			{ text = "Use brute force to overpower it", correct = false },
+			{ text = "Work with reduced power efficiently", correct = true },
+			{ text = "Wait for someone to turn it off", correct = false },
+		}},
 	}
 
 	self.contextQuestions.meditation = {
@@ -1175,6 +1205,30 @@ function Minigames:createDebateGame()
 			{ text = "Try to force it to grow faster", correct = false },
 			{ text = "Let the evolution happen naturally", correct = true },
 			{ text = "Pull back - it's too much", correct = false },
+		}},
+		{ q = "Your inner energy splits into two streams!", answers = {
+			{ text = "Merge them back into one unified flow", correct = true },
+			{ text = "Let them fight for dominance", correct = false },
+			{ text = "Balance both streams equally", correct = true },
+			{ text = "Ignore them and open your eyes", correct = false },
+		}},
+		{ q = "A vision of your future self appears. What do you see?", answers = {
+			{ text = "Study the vision with clarity and calm", correct = true },
+			{ text = "Reach out and try to grab it", correct = false },
+			{ text = "Learn from what the vision shows you", correct = true },
+			{ text = "Get scared and break focus", correct = false },
+		}},
+		{ q = "Your powers resonate with the earth beneath you!", answers = {
+			{ text = "Connect deeper with the natural energy", correct = true },
+			{ text = "Try to absorb all the earth's power", correct = false },
+			{ text = "Find harmony between your power and nature", correct = true },
+			{ text = "Disconnect immediately", correct = false },
+		}},
+		{ q = "Time seems to slow during your meditation...", answers = {
+			{ text = "Embrace the stillness completely", correct = true },
+			{ text = "Try to make it go faster", correct = false },
+			{ text = "Use the slow moment to deepen focus", correct = true },
+			{ text = "Panic about lost time", correct = false },
 		}},
 	}
 
