@@ -4842,6 +4842,7 @@ function LifeBackend:setupGamepassPurchaseListener()
 			GOD_MODE = 1628050729,
 			MAFIA = 1626238769,
 			CELEBRITY = 1626461980,
+			SUPERHERO = 1721447490,
 			TIME_MACHINE = 1630681215,
 		}
 
@@ -25055,6 +25056,10 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		debugPrint(string.format("Minigame triggered for %s: %s", safePlayerName, safeMinigame))
 		return -- Wait for minigame result
 	end
+
+	print(string.format("[LifeBackend] 🎯 CHOICE: Event='%s' Choice=%d Text='%s' Gamepass=%s Age=%d",
+		tostring(eventDef.id), choiceIndex, tostring(choice.text):sub(1, 50),
+		tostring(choice.requiresGamepass or "none"), state.Age or 0))
 
 	-- CRITICAL: Track jail state BEFORE event processing to detect incarceration
 	local wasInJailBefore = state.InJail or false

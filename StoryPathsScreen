@@ -2420,9 +2420,7 @@ function StoryPathsScreen:showPathModal(path)
 		descText = descText .. "\n\nRequires " .. (path.gamepassName or "Premium Pass") .. " to unlock."
 	elseif path.hasGamepassExpansion and path.expansionGamepassKey then
 		local ownsExpansion = self:checkGamepassOwnership(path.expansionGamepassKey)
-		if not ownsExpansion then
-			descText = descText .. "\n\n🦸 " .. (path.expansionDescription or "Get the gamepass for 5x more content!")
-		else
+		if ownsExpansion then
 			descText = descText .. "\n\n⭐ Superhero Pass ACTIVE - All premium content unlocked!"
 		end
 	end
