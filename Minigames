@@ -5879,6 +5879,42 @@ function Minigames:startCombat(callback, options)
 				{ emoji = "☄️", name = "Void Strike" }, { emoji = "🌟", name = "Ultimate Stealth" },
 				{ emoji = "🫸", name = "Invisible Push" },
 			},
+			time_manipulation = {
+				{ emoji = "⏳", name = "Time Freeze" }, { emoji = "⏪", name = "Rewind Strike" },
+				{ emoji = "🌀", name = "Temporal Vortex" }, { emoji = "✨", name = "Chrono Combo" },
+				{ emoji = "🔥", name = "Accelerated Punch" }, { emoji = "💪", name = "Future Slam" },
+				{ emoji = "⚡", name = "Time Skip" }, { emoji = "🌩️", name = "Paradox Fist" },
+				{ emoji = "💫", name = "Loop Strike" }, { emoji = "🦸", name = "Temporal Rush" },
+				{ emoji = "☄️", name = "Age Blast" }, { emoji = "🌟", name = "Ultimate Chrono" },
+				{ emoji = "🫸", name = "Time Push" },
+			},
+			reality_warp = {
+				{ emoji = "🌀", name = "Reality Tear" }, { emoji = "🔮", name = "Dimension Punch" },
+				{ emoji = "✨", name = "Warp Strike" }, { emoji = "💫", name = "Glitch Combo" },
+				{ emoji = "🔥", name = "Entropy Blast" }, { emoji = "💪", name = "Reality Crush" },
+				{ emoji = "⚡", name = "Phase Punch" }, { emoji = "🌩️", name = "Chaos Storm" },
+				{ emoji = "🪞", name = "Mirror Strike" }, { emoji = "🦸", name = "Warp Rush" },
+				{ emoji = "☄️", name = "Void Collapse" }, { emoji = "🌟", name = "Ultimate Warp" },
+				{ emoji = "🫸", name = "Reality Push" },
+			},
+			shadow = {
+				{ emoji = "🌑", name = "Shadow Claw" }, { emoji = "👻", name = "Dark Tendril" },
+				{ emoji = "🌀", name = "Umbra Vortex" }, { emoji = "✨", name = "Night Combo" },
+				{ emoji = "🔥", name = "Dark Flame" }, { emoji = "💪", name = "Shadow Slam" },
+				{ emoji = "⚡", name = "Darkness Surge" }, { emoji = "🌩️", name = "Eclipse Strike" },
+				{ emoji = "💫", name = "Void Step" }, { emoji = "🦸", name = "Shadow Rush" },
+				{ emoji = "☄️", name = "Oblivion Hit" }, { emoji = "🌟", name = "Ultimate Shadow" },
+				{ emoji = "🫸", name = "Shadow Push" },
+			},
+			cosmic = {
+				{ emoji = "🌌", name = "Star Blast" }, { emoji = "🪐", name = "Gravity Punch" },
+				{ emoji = "🌀", name = "Nebula Vortex" }, { emoji = "✨", name = "Cosmic Combo" },
+				{ emoji = "🔥", name = "Solar Flare" }, { emoji = "💪", name = "Asteroid Slam" },
+				{ emoji = "⚡", name = "Plasma Bolt" }, { emoji = "🌩️", name = "Supernova Fist" },
+				{ emoji = "💫", name = "Black Hole Pull" }, { emoji = "🦸", name = "Cosmic Rush" },
+				{ emoji = "☄️", name = "Meteor Strike" }, { emoji = "🌟", name = "Ultimate Cosmic" },
+				{ emoji = "🫸", name = "Gravity Push" },
+			},
 		}
 		local powerAttackLabels = powerMovesets[powerType] or powerMovesets.strength
 		for i, item in ipairs(self.combatAttackBtns) do
