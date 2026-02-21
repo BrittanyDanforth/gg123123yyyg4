@@ -21709,6 +21709,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				MAFIA = "mafia_gamepass", 
 				CELEBRITY = "celebrity_gamepass",
 				ROYALTY = "royalty_gamepass",
+				SUPERHERO = "superhero_gamepass",
 				TIME_MACHINE = "time_machine_gamepass",
 			}
 			local gamepassToOwnership = {
@@ -21716,6 +21717,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				MAFIA = "mafia",
 				CELEBRITY = "celebrity",
 				ROYALTY = "royalty",
+				SUPERHERO = "superhero",
 				TIME_MACHINE = "timeMachine",
 			}
 
@@ -21843,12 +21845,28 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 			minigame = choice.minigame,
 		}
 
-		-- Mark if this choice is unavailable (player already tried and failed)
 		if unavailableReason then
-			choiceData.unavailable = true
-			choiceData.unavailableReason = unavailableReason
-			-- Modify text to show it's unavailable
-			choiceData.text = "❌ " .. choiceData.text .. " (Can't afford)"
+			local stillUnavailable = true
+			if choice.requiresGamepass then
+				local gpFlag = ({
+					GOD_MODE = "god_mode_gamepass", MAFIA = "mafia_gamepass",
+					CELEBRITY = "celebrity_gamepass", ROYALTY = "royalty_gamepass",
+					SUPERHERO = "superhero_gamepass", TIME_MACHINE = "time_machine_gamepass",
+				})[choice.requiresGamepass]
+				local gpOwn = ({
+					GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
+					ROYALTY = "royalty", SUPERHERO = "superhero", TIME_MACHINE = "timeMachine",
+				})[choice.requiresGamepass]
+				if (gpFlag and flags[gpFlag]) or (gpOwn and gamepassOwnership[gpOwn]) then
+					stillUnavailable = false
+					unavailableChoices[index] = nil
+				end
+			end
+			if stillUnavailable then
+				choiceData.unavailable = true
+				choiceData.unavailableReason = unavailableReason
+				choiceData.text = "❌ " .. choiceData.text .. " (Unavailable)"
+			end
 		end
 
 		-- CRITICAL FIX: Also check eligibility function for retry events
@@ -21871,6 +21889,7 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 				MAFIA = "mafia_gamepass", 
 				CELEBRITY = "celebrity_gamepass",
 				ROYALTY = "royalty_gamepass",
+				SUPERHERO = "superhero_gamepass",
 				TIME_MACHINE = "time_machine_gamepass",
 			}
 			local gamepassToOwnership = {
@@ -21878,6 +21897,7 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 				MAFIA = "mafia",
 				CELEBRITY = "celebrity",
 				ROYALTY = "royalty",
+				SUPERHERO = "superhero",
 				TIME_MACHINE = "timeMachine",
 			}
 

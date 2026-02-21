@@ -2965,8 +2965,17 @@ end
 -- CRITICAL FIX: Check gamepass ownership before allowing premium paths
 -- PERFORMANCE FIX: Cache results to avoid repeated server invokes (causes UI stutter on mobile)
 -- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:invalidateGamepassCache(gamepassKey)
+	if self._passCache then
+		if gamepassKey then
+			self._passCache[gamepassKey] = nil
+		else
+			self._passCache = {}
+		end
+	end
+end
+
 function StoryPathsScreen:checkGamepassOwnership(gamepassKey)
-	-- Performance cache - avoid invoking server for every card
 	self._passCache = self._passCache or {}
 	if self._passCache[gamepassKey] ~= nil then
 		return self._passCache[gamepassKey]
