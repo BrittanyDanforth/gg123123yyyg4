@@ -2057,6 +2057,17 @@ HealthEvents.events = {
 				effects = { Happiness = 1 },
 				feedText = "📋 Put it in a drawer. Out of sight, out of mind.",
 			},
+			{
+				text = "⚡ [God Mode] I'm perfectly healthy, actually!",
+				effects = { Health = 100, Happiness = 20 },
+				requiresGamepass = "GOD_MODE",
+				gamepassEmoji = "⚡",
+				feedText = "⚡ Doctor says you're in PERFECT health! Better than perfect, actually. Every metric is flawless.",
+				onResolve = function(state)
+					if state.Stats then state.Stats.Health = 100 end
+					state:AddFeed("⚡ Your health report came back: PERFECT 100/100! The doctor has never seen results this good. You feel invincible!")
+				end,
+			},
 		},
 	},
 }

@@ -21806,13 +21806,8 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 		local choiceData = {
 			index = index,
 			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
-			minigame = choice.minigame or choice.triggerMinigame,
+			minigame = choice.minigame,
 		}
-		if choice.triggerMinigame and choice.minigameOptions then
-			choiceData.minigameContext = choice.minigameOptions.context
-			choiceData.minigameTitle = choice.minigameOptions.title
-			choiceData.powerType = choice.minigameOptions.powerType
-		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Send cost/effects data to client for affordability checking!
@@ -21987,13 +21982,8 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 		local choiceData = {
 			index = index,
 			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
-			minigame = choice.minigame or choice.triggerMinigame,
+			minigame = choice.minigame,
 		}
-		if choice.triggerMinigame and choice.minigameOptions then
-			choiceData.minigameContext = choice.minigameOptions.context
-			choiceData.minigameTitle = choice.minigameOptions.title
-			choiceData.powerType = choice.minigameOptions.powerType
-		end
 
 		if unavailableReason then
 			local stillUnavailable = true

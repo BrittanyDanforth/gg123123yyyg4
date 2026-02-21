@@ -1095,68 +1095,85 @@ SuperheroEvents.AlignmentEvents = {
 		requiresFlags = { superhero_confirmed = true },
 		blockedByFlags = { powers_path_chosen = true },
 
-		choices = {
-			{
-			text = "🦸 I want to HELP people! Be a hero!",
-			effects = { Happiness = 15 },
-			setFlags = { powers_path_chosen = true, hero_mindset = true },
-			feedText = "🦸 You've chosen the path of a HERO!",
-			onResolve = function(state)
-				modifyAlignment(state, 20)
-				state.Flags.has_powers = true -- Ensure flag is set
-				-- CRITICAL FIX: Explicitly set hero_path when player makes an unambiguous hero choice!
-				-- BUG: modifyAlignment(20) wasn't reaching the old threshold of 30, so hero_path
-				-- was never set, leaving hero activities (Patrol City, Rescue Mission, etc.) locked
-				-- even though the player literally chose "Be a hero!"
-				state.Flags.hero_path = true
-				state.Flags.is_hero = true
-				-- CRITICAL FIX: Advance to Training stage so training events can fire!
-				advanceToTraining(state)
-				state:AddFeed("🦸 Your heroic journey begins! Time to train and develop your powers!")
-			end,
-			},
-			{
-			text = "😈 I'm going to take what I WANT! Power is freedom!",
-			effects = { Happiness = 15 },
-			setFlags = { powers_path_chosen = true, villain_mindset = true },
-			feedText = "😈 You've chosen the path of a VILLAIN!",
-			onResolve = function(state)
-				modifyAlignment(state, -20)
-				state.Flags.has_powers = true -- Ensure flag is set
-				-- CRITICAL FIX: Explicitly set villain_path when player makes an unambiguous villain choice!
-				-- Same bug as hero_path: modifyAlignment(-20) wasn't reaching old threshold of -30
-				state.Flags.villain_path = true
-				state.Flags.is_villain = true
-				-- CRITICAL FIX: Advance to Training stage so training events can fire!
-				advanceToTraining(state)
-				state:AddFeed("😈 Your villainous journey begins! Time to master your powers!")
-			end,
-			},
-			{
-				text = "🎭 I'll use them for myself - quietly, secretly.",
-				effects = { Smarts = 10, Happiness = 10 },
-				setFlags = { powers_path_chosen = true, self_interest = true },
-				feedText = "🎭 You choose to benefit yourself - discreetly.",
-				onResolve = function(state)
-					state.Flags.has_powers = true -- Ensure flag is set
-					-- CRITICAL FIX: Advance to Training stage so training events can fire!
-					advanceToTraining(state)
-					state:AddFeed("🎭 You'll train in secret. No one needs to know.")
+		choices = function(state)
+			local heroTexts = {
+				"🦸 I want to HELP people! Be a hero!",
+				"🦸 Protect the innocent - that's what these powers are for!",
+				"🦸 The world needs a guardian. That's me.",
+				"🦸 With great power comes great responsibility!",
+			}
+			local villainTexts = {
+				"😈 I'm going to take what I WANT! Power is freedom!",
+				"😈 Why follow rules when you can MAKE them?",
+				"😈 The strong survive. Time to prove I'm the strongest.",
+				"😈 Nobody ever gave ME anything. Now I take it all.",
+			}
+			local neutralTexts = {
+				"🎭 I'll use them for myself - quietly, secretly.",
+				"🎭 Keep a low profile. These powers are MY advantage.",
+				"🎭 Stay in the shadows. Use them when it benefits me.",
+				"🎭 I'm not a hero or a villain. I'm just... smarter now.",
+			}
+			local undecidedTexts = {
+				"🤷 I don't know yet... I need time to figure this out.",
+				"🤷 This is a lot to process. Let me think about it.",
+				"🤷 Maybe I'll figure it out as I go along.",
+				"🤷 I'm not ready to choose yet. Let's see what happens.",
+			}
+			local pick = RANDOM:NextInteger(1, #heroTexts)
+			return {
+				{
+				text = heroTexts[pick],
+				effects = { Happiness = 15 },
+				setFlags = { powers_path_chosen = true, hero_mindset = true },
+				feedText = "🦸 You've chosen the path of a HERO!",
+				onResolve = function(s)
+					modifyAlignment(s, 20)
+					s.Flags.has_powers = true
+					s.Flags.hero_path = true
+					s.Flags.is_hero = true
+					advanceToTraining(s)
+					s:AddFeed("🦸 Your heroic journey begins! Time to train and develop your powers!")
 				end,
-			},
-			{
-				text = "🤷 I don't know yet... I need time to figure this out.",
-				effects = { Happiness = -5 },
-				setFlags = { powers_path_chosen = true, undecided_path = true },
-				feedText = "🤷 You're still figuring things out...",
-				onResolve = function(state)
-					state.Flags.has_powers = true -- Ensure flag is set
-					-- CRITICAL FIX: Advance to Training stage so training events can fire!
-					advanceToTraining(state)
-					state:AddFeed("🤷 You're still undecided, but training will help you figure it out.")
+				},
+				{
+				text = villainTexts[pick],
+				effects = { Happiness = 15 },
+				setFlags = { powers_path_chosen = true, villain_mindset = true },
+				feedText = "😈 You've chosen the path of a VILLAIN!",
+				onResolve = function(s)
+					modifyAlignment(s, -20)
+					s.Flags.has_powers = true
+					s.Flags.villain_path = true
+					s.Flags.is_villain = true
+					advanceToTraining(s)
+					s:AddFeed("😈 Your villainous journey begins! Time to master your powers!")
 				end,
-			},
-		},
+				},
+				{
+					text = neutralTexts[pick],
+					effects = { Smarts = 10, Happiness = 10 },
+					setFlags = { powers_path_chosen = true, self_interest = true },
+					feedText = "🎭 You choose to benefit yourself - discreetly.",
+					onResolve = function(s)
+						s.Flags.has_powers = true
+						advanceToTraining(s)
+						s:AddFeed("🎭 You'll train in secret. No one needs to know.")
+					end,
+				},
+				{
+					text = undecidedTexts[pick],
+					effects = { Happiness = -5 },
+					setFlags = { powers_path_chosen = true, undecided_path = true },
+					feedText = "🤷 You're still figuring things out...",
+					onResolve = function(s)
+						s.Flags.has_powers = true
+						advanceToTraining(s)
+						s:AddFeed("🤷 You're still undecided, but training will help you figure it out.")
+					end,
+				},
+			}
+		end,
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -2384,6 +2401,12 @@ SuperheroEvents.TrainingEvents = {
 		id = "training_mental_struggle",
 		title = "🧠 The Weight of Power",
 		emoji = "🧠",
+		textVariants = {
+			"Having powers isn't as simple as you thought. The responsibility, the secrets, the fear of hurting someone... it's a lot to carry alone.",
+			"Late at night you stare at your hands. These same hands could save someone or destroy a building. The weight of that choice keeps you up.",
+			"You caught yourself losing control today. Just for a second. But a second is all it takes. What if next time you can't stop?",
+			"Everyone around you lives a normal life. They complain about traffic, about work. You can't tell them about the thing eating you alive.",
+		},
 		text = "Having powers isn't as simple as you thought. The responsibility, the secrets, the fear of hurting someone... it's a lot to carry alone.",
 		question = "How do you cope with this burden?",
 		category = "superhero_training",
@@ -5100,13 +5123,19 @@ local AdditionalHeroEvents = {
 		id = "hero_natural_disaster",
 		title = "🌪️ Natural Disaster!",
 		emoji = "🌪️",
+		textVariants = {
+			"A massive earthquake has leveled entire blocks! People are trapped under rubble, screaming for help. Emergency services are overwhelmed.",
+			"A category 5 hurricane is tearing through the coast! Flooding everywhere, rooftops crowded with stranded families. The military can't get there in time.",
+			"A wildfire is consuming everything in its path! Entire neighborhoods are evacuating. The smoke is blinding, but you can see through it.",
+			"A devastating tornado just ripped through downtown! Cars flipped, buildings torn apart. Dozens are trapped. Only someone with powers can reach them.",
+		},
 		text = "A massive disaster is devastating the region! Hundreds need rescue!",
 		question = "How do you use your powers to help?",
 		category = "superhero_mission",
 		weight = 15,
 		baseChance = 0.40,
 		minAge = 18,
-		cooldown = 3,
+		cooldown = 8,
 		requiresFlags = { has_powers = true },
 		-- CRITICAL FIX: Require progress >= 35 (Rising stage in StoryPathsScreen) for PUBLIC events
 		eligibility = function(state)
@@ -7255,9 +7284,10 @@ SuperheroEvents.CorruptionRedemptionEvents = {
 		question = "Do you resist the darkness?",
 		category = "superhero_corruption",
 		weight = 15,
-		minAge = 18,
+		minAge = 25,
 		maxAge = 99,
-		cooldown = 5,
+		cooldown = 15,
+		oneTime = true,
 		isMilestone = true,
 
 		eligibility = function(state)
@@ -7703,48 +7733,48 @@ SuperheroEvents.SecretIdentityDramaEvents = {
 
 		choices = {
 			{
-				text = "😤 Reveal your identity to the world - no more hiding!",
+				text = "😤 Own it - step forward and tell the truth yourself",
 				effects = { Happiness = 15 },
 				setFlags = { identity_public = true, publicly_known_hero = true },
-				feedText = "Going public!",
+				feedText = "Taking control of the narrative...",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					s.Flags.identity_public = true
 					s.Fame = math.min(100, (s.Fame or 0) + 30)
 					modifyAlignment(s, isHeroPath(s) and 10 or -10)
-					s:AddFeed("😤 You revealed your identity to the WORLD! No more secrets. No more lies. The fame is instant. But now everyone you love is a target...")
+					s:AddFeed("😤 You came forward on YOUR terms. No one else gets to tell your story. The fame is instant, the support overwhelming. But now everyone you love is a target...")
 				end,
 			},
 			{
-				text = "🕵️ Destroy the evidence and silence the threat",
+				text = "🕵️ Handle it quietly - make this problem disappear",
 				effects = { Smarts = 5 },
 				setFlags = { identity_protected = true },
-				feedText = "Protecting your secret...",
+				feedText = "Working in the shadows...",
 				onResolve = function(s)
 					local roll = math.random(1, 100)
 					if roll <= 60 then
-						s:AddFeed("🕵️ You destroyed every piece of evidence. Hacked databases, burned photos, intimidated witnesses. Your secret is safe... for now.")
+						s:AddFeed("🕵️ You pulled every string, called in every favor. The threat is neutralized. Your secret stays buried... for now.")
 					else
 						s.Flags = s.Flags or {}
 						s.Flags.identity_compromised = true
-						s:AddFeed("🕵️ You tried to cover your tracks but someone made a COPY. Your secret is leaking. Slowly. The clock is ticking.")
+						s:AddFeed("🕵️ You thought you had it handled, but someone made a copy. The truth is leaking out slowly. The clock is ticking.")
 					end
 				end,
 			},
 			{
-				text = "🤝 Trust them with your secret - they can help",
+				text = "🤝 Have an honest conversation - maybe this doesn't have to be a fight",
 				effects = { Happiness = 10 },
 				setFlags = { trusted_ally_knows = true },
-				feedText = "Trusting someone with the truth...",
+				feedText = "Reaching out honestly...",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					s.Flags.inner_circle = safeNumFlag(s, "inner_circle", 0) + 1
 					local roll = math.random(1, 100)
 					if roll <= 80 then
-						s:AddFeed("🤝 They kept your secret. Now you have someone who knows - someone who can cover for you, help you, support you. You're not alone anymore.")
+						s:AddFeed("🤝 It worked. They understood. Now you have someone in your corner - someone who knows the real you and accepts it. You're not alone anymore.")
 					else
 						s.Flags.secret_betrayed = true
-						s:AddFeed("🤝 They SOLD your secret! The tabloids are running the story tomorrow. You trusted the wrong person.")
+						s:AddFeed("🤝 They seemed understanding... then sold your story to the highest bidder. Never trust anyone with your biggest secret.")
 					end
 				end,
 			},
