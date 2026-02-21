@@ -9707,26 +9707,35 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	end
 	
 	-- 9. SUPERHERO PASS: Suggest when player is on superhero path but doesn't own expansion
-	local isOnSuperheroPath = flags.superhero_path_started or flags.has_powers or flags.pursuing_powers
+	local currentPath = (state.Paths and state.Paths.active) or state.ActivePath or ""
+	local isOnSuperheroPath = currentPath == "superhero" and (flags.superhero_path_started or flags.has_powers or flags.pursuing_powers)
 	local ownsSuperheroPass = flags.superhero_gamepass or (state.GamepassOwnership or {}).superhero
 	if isOnSuperheroPath and not ownsSuperheroPass then
-		local isSuperheroEvent = eventDef and eventDef.id and (
-			tostring(eventDef.id):find("power") or
-			tostring(eventDef.id):find("hero") or
-			tostring(eventDef.id):find("villain") or
-			tostring(eventDef.id):find("nemesis") or
-			tostring(eventDef.id):find("training") or
-			tostring(eventDef.id):find("superhero") or
-			tostring(eventDef.id):find("rescue") or
-			tostring(eventDef.id):find("identity")
+		local eventIdStr = eventDef and eventDef.id and tostring(eventDef.id) or ""
+		local eventCatStr = eventDef and eventDef.category and tostring(eventDef.category) or ""
+		local isSuperheroEvent = (
+			eventIdStr:find("power") or
+			eventIdStr:find("hero") or
+			eventIdStr:find("villain") or
+			eventIdStr:find("nemesis") or
+			eventIdStr:find("training") or
+			eventIdStr:find("superhero") or
+			eventIdStr:find("rescue") or
+			eventIdStr:find("identity") or
+			eventIdStr:find("fight_crime") or
+			eventIdStr:find("combat") or
+			eventIdStr:find("crisis") or
+			eventCatStr:find("superhero")
 		)
 		local isPremiumChoice = choiceIndex and resolvedChoices[choiceIndex] and resolvedChoices[choiceIndex].requiresGamepass == "SUPERHERO"
-		if isSuperheroEvent or isPremiumChoice then
+		local isAnyEventOnPath = flags.has_powers and math.random(1, 3) == 1
+		if isSuperheroEvent or isPremiumChoice or isAnyEventOnPath then
 			local powerType = flags.superhero_power_type or flags.power_type
 			local promoMessages = {
-				"⚡ Expand your powers! Nemesis system, team HQ & more!",
-				"⚡ Want deeper power storylines? Get the Superhero Pass!",
-				"⚡ Unlock premium power moves, corruption arcs & world crises!",
+				"🦸 Unlock your FULL potential! Nemesis battles, team HQ, world crises & more!",
+				"⚡ Superheroes Expanded: Power evolution, corruption arcs & ultimate abilities!",
+				"🌍 Save the world! Get deeper storylines, nemesis system & power combos!",
+				"💥 Expand your hero journey! Epic missions, team building & secret identities!",
 			}
 			if powerType then
 				local powerPromos = {
