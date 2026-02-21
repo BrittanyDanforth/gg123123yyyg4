@@ -3536,7 +3536,7 @@ SuperheroEvents.NemesisEvents = {
 			setFlags = { has_nemesis = true, aggressive_approach = true },
 			feedText = "⚔️ You confronted your nemesis! The battle was intense!",
 			triggerMinigame = "combat",
-			minigameOptions = { context = "nemesis", difficulty = "strong" },
+			minigameOptions = { context = "nemesis", difficulty = "strong", powerType = getPowerType(state) },
 			onResolve = function(state, minigameResult)
 				local won = minigameResult and minigameResult.won
 				if won then
@@ -7040,14 +7040,15 @@ SuperheroEvents.NemesisArcEvents = {
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 3) then return false end
 			if state.Flags and state.Flags.has_nemesis then return false end
-			return (isHeroPath(state) or isVillainPath(state))
+			return true
 		end,
 
 		choices = function(state)
 			local powerType = getPowerType(state) or "strength"
 			local powerEmoji = getPowerEmoji(powerType)
 			local isHero = isHeroPath(state)
-			local nemesisType = isHero and "villain" or "hero"
+			local isNeutral = not isHero and not isVillainPath(state)
+			local nemesisType = isHero and "villain" or (isNeutral and "rival" or "hero")
 
 			local nemesisNames
 			if isHero then
@@ -7062,12 +7063,13 @@ SuperheroEvents.NemesisArcEvents = {
 				text = powerEmoji .. " Challenge them to a showdown right now!",
 				effects = { Happiness = 10, Health = -15 },
 				feedText = "The confrontation begins...",
-				triggerMinigame = "combat",
-				minigameOptions = {
-					context = "nemesis",
-					difficulty = "strong",
-					title = "⚔️ NEMESIS SHOWDOWN",
-				},
+			triggerMinigame = "combat",
+			minigameOptions = {
+				context = "nemesis",
+				difficulty = "strong",
+				title = "⚔️ NEMESIS SHOWDOWN",
+				powerType = powerType,
+			},
 				onResolve = function(s, minigameResult)
 					s.Flags = s.Flags or {}
 					s.Flags.has_nemesis = true
@@ -7596,7 +7598,7 @@ SuperheroEvents.TeamHQEvents = {
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 3) then return false end
 			local teamSize = safeNumFlag(state, "team_size", 0)
-			return teamSize < 5 and (isHeroPath(state) or isVillainPath(state))
+			return teamSize < 5
 		end,
 
 		choices = function(state)
@@ -7682,10 +7684,11 @@ SuperheroEvents.SecretIdentityDramaEvents = {
 		end,
 		question = "Your secret identity is at risk! What do you do?",
 		category = "superhero_identity",
-		weight = 20,
-		minAge = 16,
+		weight = 15,
+		minAge = 20,
 		maxAge = 99,
-		cooldown = 5,
+		cooldown = 10,
+		oneTime = true,
 		isMilestone = true,
 
 		eligibility = function(state)

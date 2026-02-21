@@ -6208,13 +6208,14 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 						-- CRITICAL FIX: Use BitLife-style result card
 						self:showActivityResult(false, "You didn't complete the challenge. No gains today!", item, "😅")
 					end
-				end, {
-					difficulty = (item.id == "gym" and "medium") or (item.id == "heist" and "hard") or "easy",
-					taps = item.id == "gym" and 25 or 15,
-					context = debateContext,
-					title = debateTitle,
-					risk = item.risk,
-				})
+			end, {
+				difficulty = (item.id == "gym" and "medium") or (item.id == "heist" and "hard") or "easy",
+				taps = item.id == "gym" and 25 or 15,
+				context = debateContext,
+				title = debateTitle,
+				risk = item.risk,
+				powerType = powerType,
+			})
 				return
 			end
 		end

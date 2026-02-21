@@ -25229,10 +25229,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		}
 
 		-- Tell client to start the minigame
+		local mgOpts = choice.minigameOptions or {}
 		local minigamePayload = {
 			type = choice.triggerMinigame,
-			options = choice.minigameOptions or {},
+			options = mgOpts,
 			eventId = eventDef.id,
+			choiceIndex = choiceIndex,
+			context = mgOpts.context,
+			title = mgOpts.title,
+			difficulty = mgOpts.difficulty,
 		}
 
 		-- Clear the pending event queue but keep awaiting decision

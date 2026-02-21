@@ -5831,21 +5831,56 @@ function Minigames:startCombat(callback, options)
 	local contextId = type(context) == "table" and context.id or context
 	local isSuperheroFight = contextId == "nemesis" or contextId == "hero_patrol" or contextId == "villain_raid"
 	if isSuperheroFight then
-		local powerAttackLabels = {
-			{ emoji = "💥", name = "Power Strike" },
-			{ emoji = "⚡", name = "Energy Blast" },
-			{ emoji = "🌀", name = "Force Wave" },
-			{ emoji = "✨", name = "Super Combo" },
-			{ emoji = "🔥", name = "Charged Hit" },
-			{ emoji = "💪", name = "Power Slam" },
-			{ emoji = "🧊", name = "Freeze Pulse" },
-			{ emoji = "🌩️", name = "Thunder Fist" },
-			{ emoji = "💫", name = "Nova Strike" },
-			{ emoji = "🦸", name = "Hero Rush" },
-			{ emoji = "☄️", name = "Meteor Punch" },
-			{ emoji = "🌟", name = "Ultimate Move" },
-			{ emoji = "🫸", name = "Power Push" },
+		-- Power-type-specific attack names based on the player's actual power
+		local powerType = options.powerType or "strength"
+		local powerMovesets = {
+			strength = {
+				{ emoji = "💪", name = "Ground Slam" }, { emoji = "💥", name = "Power Punch" },
+				{ emoji = "🌀", name = "Shockwave" }, { emoji = "✨", name = "Mega Smash" },
+				{ emoji = "🔥", name = "Charged Slam" }, { emoji = "💪", name = "Thunder Clap" },
+				{ emoji = "⚡", name = "Seismic Strike" }, { emoji = "🌩️", name = "Titan Fist" },
+				{ emoji = "💫", name = "Earth Shatter" }, { emoji = "🦸", name = "Hero Slam" },
+				{ emoji = "☄️", name = "Meteor Drop" }, { emoji = "🌟", name = "Ultimate Strength" },
+				{ emoji = "🫸", name = "Force Push" },
+			},
+			speed = {
+				{ emoji = "⚡", name = "Speed Blitz" }, { emoji = "💨", name = "Sonic Punch" },
+				{ emoji = "🌀", name = "Tornado Spin" }, { emoji = "✨", name = "Flash Combo" },
+				{ emoji = "🔥", name = "Friction Burn" }, { emoji = "💪", name = "Rapid Strike" },
+				{ emoji = "⚡", name = "Lightning Rush" }, { emoji = "🌩️", name = "Mach Punch" },
+				{ emoji = "💫", name = "Time Slip Hit" }, { emoji = "🦸", name = "Speed Mirage" },
+				{ emoji = "☄️", name = "Velocity Impact" }, { emoji = "🌟", name = "Ultimate Speed" },
+				{ emoji = "🫸", name = "Sonic Boom" },
+			},
+			telepathy = {
+				{ emoji = "🧠", name = "Mind Blast" }, { emoji = "💜", name = "Psychic Pulse" },
+				{ emoji = "🌀", name = "Mental Vortex" }, { emoji = "✨", name = "Brain Crush" },
+				{ emoji = "🔮", name = "Thought Spike" }, { emoji = "💫", name = "Mind Control" },
+				{ emoji = "⚡", name = "Neural Shock" }, { emoji = "🌩️", name = "Psi Storm" },
+				{ emoji = "👁️", name = "Mind Read Strike" }, { emoji = "🦸", name = "Psychic Shield Bash" },
+				{ emoji = "☄️", name = "Mental Overload" }, { emoji = "🌟", name = "Ultimate Psychic" },
+				{ emoji = "🫸", name = "Telekinetic Push" },
+			},
+			flight = {
+				{ emoji = "🦅", name = "Dive Bomb" }, { emoji = "💨", name = "Aerial Strike" },
+				{ emoji = "🌀", name = "Tornado Kick" }, { emoji = "✨", name = "Sky Combo" },
+				{ emoji = "🔥", name = "Sonic Dive" }, { emoji = "💪", name = "Drop Kick" },
+				{ emoji = "⚡", name = "Air Burst" }, { emoji = "🌩️", name = "Storm Strike" },
+				{ emoji = "💫", name = "Orbital Slam" }, { emoji = "🦸", name = "Eagle Rush" },
+				{ emoji = "☄️", name = "Meteor Descent" }, { emoji = "🌟", name = "Ultimate Flight" },
+				{ emoji = "🫸", name = "Wind Blast" },
+			},
+			invisibility = {
+				{ emoji = "👻", name = "Shadow Strike" }, { emoji = "🌑", name = "Phantom Punch" },
+				{ emoji = "🌀", name = "Vanish Attack" }, { emoji = "✨", name = "Ghost Combo" },
+				{ emoji = "🔥", name = "Stealth Burn" }, { emoji = "💪", name = "Ambush Hit" },
+				{ emoji = "⚡", name = "Fade Strike" }, { emoji = "🌩️", name = "Cloak & Dagger" },
+				{ emoji = "💫", name = "Phase Shift" }, { emoji = "🦸", name = "Phantom Rush" },
+				{ emoji = "☄️", name = "Void Strike" }, { emoji = "🌟", name = "Ultimate Stealth" },
+				{ emoji = "🫸", name = "Invisible Push" },
+			},
 		}
+		local powerAttackLabels = powerMovesets[powerType] or powerMovesets.strength
 		for i, item in ipairs(self.combatAttackBtns) do
 			if powerAttackLabels[i] then
 				item.btn.Text = powerAttackLabels[i].emoji .. " " .. powerAttackLabels[i].name

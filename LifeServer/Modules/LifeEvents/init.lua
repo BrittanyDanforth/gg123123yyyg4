@@ -4975,16 +4975,30 @@ function LifeEvents.buildYearQueue(state, options)
 	if hasSuperheroWish and not flags.has_powers and currentActivePath == "superhero" then
 		print("[LifeEvents] ⚡ SUPERHERO PATH ACTIVE - Checking for power discovery event...")
 		
-		-- CRITICAL FIX: 100% GUARANTEED power discovery - no random roll!
-		-- The player explicitly started this path, they MUST get the discovery event.
-		-- Find the appropriate power discovery event based on age
+		-- Check if player has the gamepass for premium exclusive powers
+		local hasGamepass = flags.superhero_gamepass or 
+			(state.GamepassOwnership and state.GamepassOwnership.superhero)
+		
 		local discoveryEventId = nil
-		if age >= 8 and age <= 16 then
-			discoveryEventId = "power_awakening"
-		elseif age >= 17 then
-			-- CRITICAL FIX: Use adult_power_awakening for ALL adults 17+
-			-- BUG: Was capped at age 60, so seniors starting the path never got discovery!
-			discoveryEventId = "adult_power_awakening"
+		if hasGamepass then
+			-- PREMIUM: Use premium discovery with exclusive power types
+			-- (time manipulation, reality warp, shadow, cosmic) + standard powers
+			local premiumId = "premium_power_awakening"
+			local premiumOccur = (history.occurrences[premiumId] or 0)
+			if premiumOccur == 0 and AllEvents[premiumId] then
+				discoveryEventId = premiumId
+				print("[LifeEvents] ⚡ PREMIUM gamepass detected! Using premium_power_awakening")
+			else
+				-- Fallback to standard if premium already shown
+				discoveryEventId = age <= 16 and "power_awakening" or "adult_power_awakening"
+			end
+		else
+			-- FREE: Standard power discovery
+			if age >= 8 and age <= 16 then
+				discoveryEventId = "power_awakening"
+			elseif age >= 17 then
+				discoveryEventId = "adult_power_awakening"
+			end
 		end
 		
 		if discoveryEventId then
@@ -5237,24 +5251,23 @@ function LifeEvents.buildYearQueue(state, options)
 		local yearsSinceLastSuperhero = superheroAge - lastSuperheroAge
 		local trainingSessions = flags.training_sessions or 0
 		
-		-- Dynamic injection rate - REDUCED to prevent overpowering normal life events!
-		-- Normal events should still appear most years even with powers.
-		-- - Undertrained (< 2 sessions): 25% but ONLY training events, 1-year cooldown
-		-- - Training complete (2-4 sessions): 18% for all events, 2-year cooldown
-		-- - Veteran (5+ sessions): 15% for all events, 2-year cooldown
-		-- CRITICAL FIX: Previous rates (35%/25%/20%) meant superhero events chained
-		-- year after year, drowning out normal life events.
+		-- Dynamic injection rate - balanced for engaging superhero gameplay!
+		-- Players who PAID for the gamepass want superhero events frequently.
+		-- Without enough events, the path feels empty and boring.
+		-- Gamepass owners get higher rates since they paid for this content.
+		local hasGamepass = flags.superhero_gamepass or 
+			(state.GamepassOwnership and state.GamepassOwnership.superhero)
 		local injectionChance
 		local minCooldownYears
 		if trainingSessions < 2 then
-			injectionChance = 0.25 -- Reduced from 0.35
+			injectionChance = hasGamepass and 0.50 or 0.30
 			minCooldownYears = 1
 		elseif trainingSessions < 5 then
-			injectionChance = 0.18 -- Reduced from 0.25
-			minCooldownYears = 2 -- Increased from 1
+			injectionChance = hasGamepass and 0.45 or 0.25
+			minCooldownYears = 1
 		else
-			injectionChance = 0.15 -- Reduced from 0.20
-			minCooldownYears = 2
+			injectionChance = hasGamepass and 0.40 or 0.20
+			minCooldownYears = 1
 		end
 		
 		-- Apply cooldown (skip if too soon after last superhero event)
