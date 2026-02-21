@@ -2715,8 +2715,8 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 		btn.MouseButton1Click:Connect(function()
 			self:showGamepassPrompt(
 				path.expansionGamepassKey,
-				"Unlock Superhero Pass",
-				(path.expansionDescription or "Unlock premium superhero content!") .. "\n\nGet exclusive powers, nemesis system, team HQ, and more!",
+				"Unlock " .. (path.expansionGamepassName or "Superhero Pass"),
+				path.expansionDescription or "Unlock premium superhero content! Exclusive powers, nemesis system, team HQ, and more!",
 				path.color
 			)
 		end)
@@ -3547,6 +3547,10 @@ function StoryPathsScreen:showResult(success, message, emoji)
 			table.insert(effects, "👑 Royal court access granted")
 			table.insert(effects, "💕 Royal romance events unlocked")
 			table.insert(effects, "🎩 Etiquette training available")
+		elseif pathId == "superhero" then
+			table.insert(effects, "⚡ Powers are beginning to awaken!")
+			table.insert(effects, "🦸 Hero vs Villain destiny events unlocked")
+			table.insert(effects, "🎯 Power training activities available")
 		end
 
 		displayMessage = "🚀 " .. self.selectedPath.name .. " PATH STARTED!\n\n"

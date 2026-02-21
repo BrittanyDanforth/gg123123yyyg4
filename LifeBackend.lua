@@ -21857,9 +21857,16 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 					GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
 					ROYALTY = "royalty", SUPERHERO = "superhero", TIME_MACHINE = "timeMachine",
 				})[choice.requiresGamepass]
-				if (gpFlag and flags[gpFlag]) or (gpOwn and gamepassOwnership[gpOwn]) then
+				local ownsViaFlags = (gpFlag and flags[gpFlag]) or (gpOwn and gamepassOwnership[gpOwn])
+				local ownsViaLive = not ownsViaFlags and self:checkGamepassOwnership(player, choice.requiresGamepass)
+				if ownsViaFlags or ownsViaLive then
 					stillUnavailable = false
 					unavailableChoices[index] = nil
+					if ownsViaLive then
+						if gpFlag then flags[gpFlag] = true; state.Flags[gpFlag] = true end
+						if gpOwn then gamepassOwnership[gpOwn] = true; state.GamepassOwnership[gpOwn] = true end
+						print("[LifeBackend] presentEventForRetry: live check confirmed", choice.requiresGamepass, "- unblocking choice", index)
+					end
 				end
 			end
 			if stillUnavailable then
@@ -24991,27 +24998,58 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Check if this choice was already marked unavailable
 	-- Prevents player from clicking the same unaffordable choice repeatedly
+	-- CRITICAL FIX #RACE-1: But first re-check if a GAMEPASS was purchased since
+	-- the choice was marked unavailable! The purchase handler may have updated
+	-- GamepassSystem cache but not yet updated state.Flags (race condition).
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if eventDef._unavailableChoices and eventDef._unavailableChoices[choiceIndex] then
 		local reason = eventDef._unavailableChoices[choiceIndex]
-		warn("[LifeBackend] Player tried to select unavailable choice", choiceIndex, ":", reason)
 
-		-- Re-show the event so they can pick something else
-		self:pushState(player, nil, {
-			showPopup = true,
-			emoji = "❌",
-			title = "Can't Do That!",
-			body = reason .. "\n\nPlease pick a different option.",
-			wasSuccess = false,
-		})
+		local choiceDef = choices[choiceIndex]
+		if choiceDef and choiceDef.requiresGamepass then
+			local gpKey = choiceDef.requiresGamepass
+			local nowOwns = self:checkGamepassOwnership(player, gpKey)
+			if nowOwns then
+				print("[LifeBackend] Player NOW owns", gpKey, "- clearing unavailable and retrying choice", choiceIndex)
+				eventDef._unavailableChoices[choiceIndex] = nil
 
-		-- Re-present the event after brief delay
-		task.delay(0.1, function()
-			if self.pendingEvents[player.UserId] then
-				self:presentEventForRetry(player, eventDef, eventId)
+				local st = self:getState(player)
+				if st then
+					st.Flags = st.Flags or {}
+					st.GamepassOwnership = st.GamepassOwnership or {}
+					local gpFlagMap = {
+						GOD_MODE = "god_mode_gamepass", MAFIA = "mafia_gamepass",
+						CELEBRITY = "celebrity_gamepass", ROYALTY = "royalty_gamepass",
+						SUPERHERO = "superhero_gamepass", TIME_MACHINE = "time_machine_gamepass",
+					}
+					local gpOwnMap = {
+						GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
+						ROYALTY = "royalty", SUPERHERO = "superhero", TIME_MACHINE = "timeMachine",
+					}
+					if gpFlagMap[gpKey] then st.Flags[gpFlagMap[gpKey]] = true end
+					if gpOwnMap[gpKey] then st.GamepassOwnership[gpOwnMap[gpKey]] = true end
+				end
 			end
-		end)
-		return
+		end
+
+		if eventDef._unavailableChoices[choiceIndex] then
+			warn("[LifeBackend] Player tried to select unavailable choice", choiceIndex, ":", reason)
+
+			self:pushState(player, nil, {
+				showPopup = true,
+				emoji = "❌",
+				title = "Can't Do That!",
+				body = reason .. "\n\nPlease pick a different option.",
+				wasSuccess = false,
+			})
+
+			task.delay(0.1, function()
+				if self.pendingEvents[player.UserId] then
+					self:presentEventForRetry(player, eventDef, eventId)
+				end
+			end)
+			return
+		end
 	end
 
 	debugPrint(string.format("Resolving event %s for %s with choice #%d", eventId or "unknown", player.Name, choiceIndex))
@@ -25098,42 +25136,67 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			warn("[LifeBackend] Event resolution error:", result)
 		elseif result and result.failed then
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: When choice fails, RE-SHOW the event so player can pick another!
-			-- User feedback: "have it just u click OK and it goes back to let u choose"
-			-- 
-			-- Flow: Error popup → Click OK → Same event re-appears → Pick different choice
+			-- CRITICAL FIX #RACE-2: If failure is due to GAMEPASS requirement, do a LIVE
+			-- check against GamepassSystem before giving up! The player may have JUST bought
+			-- the gamepass and the purchase handler (which sets state.Flags) hasn't run yet
+			-- due to Roblox coroutine scheduling. The GamepassSystem cache IS updated because
+			-- its own PromptGamePassPurchaseFinished handler runs independently.
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			local errorMessage = result.failReason or "You can't select this option right now."
-			warn("[LifeBackend] Choice", choiceIndex, "failed eligibility:", errorMessage, "- will re-show event")
+			if result.requiresGamepass and result.gamepassKey then
+				local gpKey = result.gamepassKey
+				local liveOwns = self:checkGamepassOwnership(player, gpKey)
+				if liveOwns then
+					print("[LifeBackend] RACE FIX: Player DOES own", gpKey, "per live check - updating state and retrying!")
+					state.Flags = state.Flags or {}
+					state.GamepassOwnership = state.GamepassOwnership or {}
+					local gpFlagMap = {
+						GOD_MODE = "god_mode_gamepass", MAFIA = "mafia_gamepass",
+						CELEBRITY = "celebrity_gamepass", ROYALTY = "royalty_gamepass",
+						SUPERHERO = "superhero_gamepass", TIME_MACHINE = "time_machine_gamepass",
+					}
+					local gpOwnMap = {
+						GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
+						ROYALTY = "royalty", SUPERHERO = "superhero", TIME_MACHINE = "timeMachine",
+					}
+					if gpFlagMap[gpKey] then state.Flags[gpFlagMap[gpKey]] = true end
+					if gpOwnMap[gpKey] then state.GamepassOwnership[gpOwnMap[gpKey]] = true end
 
-			-- DON'T clear awaitingDecision or pendingEvents - event stays active!
-			-- The pendingEvent is still there, player just needs to pick again
-
-			-- Mark this choice as unavailable so UI can gray it out
-			eventDef._unavailableChoices = eventDef._unavailableChoices or {}
-			eventDef._unavailableChoices[choiceIndex] = errorMessage
-
-			-- Send special response that will show error then re-present the event
-			self:pushState(player, nil, {
-				showPopup = true,
-				emoji = "❌",
-				title = "Can't Do That!",
-				body = errorMessage,
-				wasSuccess = false,
-				-- After dismissing this popup, re-show the event
-				reshowEvent = true,
-				reshowEventId = eventId,
-			})
-
-			-- Schedule re-presenting the event after a brief delay for popup
-			-- This gives time for the error popup to show first
-			task.delay(0.1, function()
-				if self.pendingEvents[player.UserId] then
-					-- Re-present the same event with updated unavailable choices info
-					self:presentEventForRetry(player, eventDef, eventId)
+					local retrySuccess, retryResult = pcall(function()
+						return EventEngine.completeEvent(eventDef, choiceIndex, state)
+					end)
+					if retrySuccess and retryResult and not retryResult.failed then
+						print("[LifeBackend] RACE FIX: Retry succeeded for", gpKey, "choice!")
+						result = retryResult
+					else
+						print("[LifeBackend] RACE FIX: Retry still failed for", gpKey)
+					end
 				end
-			end)
-			return
+			end
+
+			if result.failed then
+				local errorMessage = result.failReason or "You can't select this option right now."
+				warn("[LifeBackend] Choice", choiceIndex, "failed eligibility:", errorMessage, "- will re-show event")
+
+				eventDef._unavailableChoices = eventDef._unavailableChoices or {}
+				eventDef._unavailableChoices[choiceIndex] = errorMessage
+
+				self:pushState(player, nil, {
+					showPopup = true,
+					emoji = "❌",
+					title = "Can't Do That!",
+					body = errorMessage,
+					wasSuccess = false,
+					reshowEvent = true,
+					reshowEventId = eventId,
+				})
+
+				task.delay(0.1, function()
+					if self.pendingEvents[player.UserId] then
+						self:presentEventForRetry(player, eventDef, eventId)
+					end
+				end)
+				return
+			end
 		end
 		effectsSummary = {
 			Happiness = (state.Stats.Happiness - preStats.Happiness),
