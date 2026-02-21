@@ -304,11 +304,8 @@ local function modifyAlignment(state, amount)
 		state.Flags.villain_alignment = currentVillain + math.abs(amount)
 	end
 
-	-- CRITICAL FIX: Increment superhero_progress whenever alignment changes
-	-- This ensures progression tracking works for all events that affect alignment
-	local progressGain = math.ceil(math.abs(amount) / 5) -- Convert alignment change to progress
-	state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + progressGain
-	state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + progressGain -- Also update power_progress
+	-- Alignment changes tracked above; power_progress is added by event choices directly
+	-- (removed duplicate progress gain that was causing double-counting)
 
 	-- Update path flags based on alignment
 	local alignment = getAlignment(state)
