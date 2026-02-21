@@ -5296,6 +5296,7 @@ function LifeEvents.buildYearQueue(state, options)
 					table.insert(allCategories, "superhero_nemesis")
 					table.insert(allCategories, "superhero_faction")
 					table.insert(allCategories, "superhero_team")
+					table.insert(allCategories, "superhero_government")
 				end
 				if trainingSessions >= 5 then
 					table.insert(allCategories, "superhero_crisis")

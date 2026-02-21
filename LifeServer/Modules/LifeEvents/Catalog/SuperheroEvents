@@ -3474,58 +3474,58 @@ SuperheroEvents.VillainEvents = {
 SuperheroEvents.AuthorityEvents = {
 	{
 		id = "government_contact",
-		title = "🏛️ The Government Calls",
-		emoji = "🏛️",
+		title = "🕵️ A Secret Agent Appears!",
+		emoji = "🕵️",
 		textVariants = {
-			"A mysterious agent approaches you. 'The government has a proposition...'",
-			"Men in suits are waiting outside your home. They want to talk.",
-			"An official-looking letter arrives. It's from a 'Special Task Force'.",
+			"Someone in a cool suit and sunglasses walks up to you. 'We know about your powers. Want to team up?'",
+			"A person with a fancy earpiece approaches. 'We've been watching you. You're impressive. Want to join our team?'",
+			"You find a card in your pocket that wasn't there before. It says: 'We need heroes like you. Call this number.'",
 		},
-		text = "A mysterious agent approaches you. 'The government has a proposition...'",
-		question = "What do you do?",
+		text = "A secret agent found out about your powers! They want to know if you'd work with them.",
+		question = "What do you say?",
 		category = "superhero_faction",
 		weight = 15,
 		baseChance = 0.40,
-		minAge = 18,
+		minAge = 16,
 		oneTime = true,
 		requiresFlags = { has_powers = true },
 		blockedByFlags = { government_contact_made = true },
 
 		choices = {
 			{
-				text = "🤝 Hear them out - maybe we can work together",
-				effects = { Smarts = 5 },
+				text = "🤝 Sure! Let's team up!",
+				effects = { Smarts = 5, Happiness = 10 },
 				setFlags = { government_contact_made = true, government_ally = true },
-				feedText = "You agreed to work with the government...",
+				feedText = "You joined the secret hero team!",
 				onResolve = function(state)
 					if isHeroPath(state) then
 						modifyAlignment(state, 10)
-						state:AddFeed("🏛️ You're now a government-sanctioned hero!")
+						state:AddFeed("🕵️ You're now part of an official hero team! They give you cool gadgets and backup!")
 					else
-						state:AddFeed("🏛️ They're watching you now. Be careful.")
+						state:AddFeed("🕵️ You're working with them now... but they're definitely keeping an eye on you.")
 					end
 				end,
 			},
 			{
-				text = "🏃 Run! I don't trust the government!",
-				effects = { Health = -5 },
+				text = "🏃 Nah, I work alone!",
+				effects = { Happiness = 5 },
 				setFlags = { government_contact_made = true, government_fugitive = true },
-				feedText = "You fled! You're off the grid now!",
+				feedText = "You prefer to be a solo hero!",
 				onResolve = function(state)
 					state.Flags.underground = true
-					state:AddFeed("🏃 You're now a fugitive. But you're FREE.")
+					state:AddFeed("🏃 You said no thanks! You're a solo hero - no one tells YOU what to do!")
 				end,
 			},
 			{
-				text = "😈 Attack them! No one controls me!",
+				text = "😈 You'll NEVER control me!",
 				effects = { Happiness = 10 },
 				setFlags = { government_contact_made = true, government_enemy = true },
-				feedText = "😈 You attacked government agents! You're PUBLIC ENEMY #1!",
+				feedText = "You scared them off!",
 				onResolve = function(state)
-					modifyAlignment(state, -30)
+					modifyAlignment(state, -20)
 					state.Flags.wanted = true
 					state.Flags.public_enemy = true
-					state:AddFeed("🚨 The government is now hunting you!")
+					state:AddFeed("😈 You made it clear - nobody controls your powers! They won't bother you again... but they're not happy about it.")
 				end,
 			},
 		},

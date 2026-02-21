@@ -696,18 +696,18 @@ SuperheroPremiumEvents.SidekickEvents = {
 SuperheroPremiumEvents.GovernmentEvents = {
 	{
 		id = "premium_government_registration",
-		title = "🏛️ The Powered Persons Registration Act",
-		emoji = "🏛️",
+		title = "🪪 Hero License!",
+		emoji = "🪪",
 		textVariants = {
-			"The government has passed a law: ALL powered individuals must register their identity, powers, and address with a federal agency. Failure to comply is a felony. The debate is tearing the country apart.",
-			"Breaking news: Congress passed the Superhuman Registration Act. Every powered person must register or face prison. Some heroes are complying. Others are going underground. Where do you stand?",
-			"The President addressed the nation: 'Powered individuals must be accountable.' Registration centers are opening nationwide. The powered community is divided. Heroes are picking sides.",
+			"The government wants to give powered people an official HERO LICENSE! It's like an ID card but way cooler - it has your power type and hero name on it. But... they'd know who you are.",
+			"There's a new thing called the Hero License Program! Powered people can sign up and get an official card. Some heroes think it's awesome. Others want to stay mysterious. What about you?",
+			"A letter arrives with a shiny government seal: 'You are invited to join the Official Hero Registry! Benefits include: a cool holographic ID card, access to hero meetups, and government backup when you need it.'",
 		},
-		text = "The government wants all powered individuals to register. This decision will define the powered community for generations.",
-		question = "Do you register your powers with the government?",
+		text = "The government is offering powered people an official Hero License! It comes with perks but they'd know your real identity.",
+		question = "Do you sign up for a Hero License?",
 		category = "superhero_government",
 		weight = 20,
-		minAge = 18,
+		minAge = 16,
 		maxAge = 99,
 		oneTime = true,
 		isMilestone = true,
@@ -718,54 +718,50 @@ SuperheroPremiumEvents.GovernmentEvents = {
 			if not requiresStage(state, 3) then return false end
 			if not state.Flags then return false end
 			if state.Flags.registration_decided then return false end
-			if not (isHeroPath(state) or isVillainPath(state)) then return false end
 			return true
 		end,
 
 		choices = {
 			{
-				text = "✅ Register - transparency builds trust",
-				effects = { Happiness = -5, Smarts = 5 },
+				text = "🪪 Sign me up! I want that cool hero card!",
+				effects = { Happiness = 10, Smarts = 5 },
 				setFlags = { registration_decided = true, registered_hero = true, government_ally = true },
-				feedText = "Registering with the government...",
+				feedText = "Getting your official Hero License!",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					s.Flags.identity_public = true
 					s.Fame = math.min(100, (s.Fame or 0) + 15)
 					modifyAlignment(s, 10)
-					safeAddFeed(s, "✅ You registered. Your identity is now on file. The government sees you as an ally. Some powered people see you as a traitor. But you believe in accountability. The public trusts you more than ever.")
+					safeAddFeed(s, "🪪 You got your Hero License! It's holographic and has your hero name on it. People trust you more now and the government has your back!")
 				end,
 			},
 			{
-				text = "❌ Refuse - this violates civil rights!",
+				text = "🎭 No way! A real hero stays mysterious!",
 				effects = { Happiness = 10 },
 				setFlags = { registration_decided = true, unregistered = true, government_rebel = true },
-				feedText = "Going underground...",
+				feedText = "Staying mysterious...",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					s.Flags.underground_hero = true
-					s.Flags.wanted_by_government = true
-					modifyAlignment(s, isHeroPath(s) and 5 or -5)
-					safeAddFeed(s, "❌ You refused to register. Now you're technically a fugitive. But you stood up for what you believe in. The underground powered community sees you as a LEADER. The government sees you as a problem.")
+					safeAddFeed(s, "🎭 You turned it down. No license, no rules! You're a mystery hero now. Other underground heroes think you're awesome for staying independent!")
 				end,
 			},
 			{
-				text = "🤝 Negotiate - propose a compromise",
-				effects = { Smarts = 10, Happiness = 5 },
+				text = "🤔 Can I use a hero name instead of my real name?",
+				effects = { Smarts = 10, Happiness = 8 },
 				setFlags = { registration_decided = true, registration_diplomat = true },
-				feedText = "Proposing alternatives...",
+				feedText = "Trying to get a deal...",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					local roll = math.random(1, 100)
-					if roll <= 40 then
+					if roll <= 50 then
 						s.Flags.government_compromise = true
 						s.Flags.powered_ambassador = true
 						s.Fame = math.min(100, (s.Fame or 0) + 20)
-						safeAddFeed(s, "🤝 You proposed a compromise: voluntary registration with identity protections. The government accepted! You're now the official liaison between powered people and the government. A bridge between two worlds.")
+						safeAddFeed(s, "🤝 They agreed! Your Hero License has your hero name instead of your real name. Best of both worlds! Other powered people are asking you how you pulled that off!")
 					else
 						s.Flags.compromise_failed = true
-						s.Flags.wanted_by_government = true
-						safeAddFeed(s, "🤝 You tried to negotiate, but the government wasn't interested in compromise. 'Register or face consequences.' Now you're in a difficult position.")
+						safeAddFeed(s, "😬 They said no - it's your real name or nothing. You walked away without signing up. Maybe you'll try again later...")
 					end
 				end,
 			},
@@ -778,15 +774,15 @@ SuperheroPremiumEvents.GovernmentEvents = {
 		text = function(state)
 			local isHero = isHeroPath(state)
 			if isHero then
-				return "The Department of Defense has been watching your heroics. They want to recruit you for a classified task force of powered individuals. Government resources, military backing, international authority. But you'd answer to them."
+				return "A top-secret hero squad wants YOU to join! They have the coolest tech, a hidden base, and they fight the biggest threats. But you'd have to follow their rules..."
 			else
-				return "A mysterious government agent has made you an offer: work for a secret division. They'll erase your past and pay extremely well. But you'd answer to THEM."
+				return "A shady agent slides you a note: 'We could use someone with your... talents. Great pay. Cool gadgets. Interested?' Sounds sketchy but exciting!"
 			end
 		end,
-		question = "Join the government's powered task force?",
+		question = "Join the elite powered hero squad?",
 		category = "superhero_government",
 		weight = 18,
-		minAge = 20,
+		minAge = 18,
 		maxAge = 99,
 		oneTime = true,
 
@@ -796,16 +792,15 @@ SuperheroPremiumEvents.GovernmentEvents = {
 			if not requiresStage(state, 4) then return false end
 			if not state.Flags then return false end
 			if state.Flags.government_task_force then return false end
-			if not (isHeroPath(state) or isVillainPath(state)) then return false end
 			return true
 		end,
 
 		choices = {
 			{
-				text = "🎖️ Join the task force - serve your country",
-				effects = { Happiness = 10, Money = 100000 },
+				text = "🎖️ YES! Where do I sign up?!",
+				effects = { Happiness = 15, Money = 100000 },
 				setFlags = { government_task_force = true, government_agent = true },
-				feedText = "Joining the task force!",
+				feedText = "Joining the elite squad!",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					s.Flags.government_task_force = true
@@ -814,32 +809,32 @@ SuperheroPremiumEvents.GovernmentEvents = {
 					s.Money = (s.Money or 0) + 100000
 					s.Fame = math.min(100, (s.Fame or 0) + 10)
 					modifyAlignment(s, isHeroPath(s) and 10 or 5)
-					safeAddFeed(s, "🎖️ You joined the government task force! Top-secret clearance, government resources, and a team of powered operatives. You're now officially a national asset. The missions are dangerous, but the resources are unmatched.")
+					safeAddFeed(s, "🎖️ You joined the elite hero squad! They gave you a cool uniform, access to their secret base, and the best tech you've ever seen. Time for some serious missions!")
 				end,
 			},
 			{
-				text = "🚫 Decline - I don't answer to politicians",
+				text = "🚫 Nah, I'm good on my own!",
 				effects = { Happiness = 5 },
 				setFlags = { rejected_government = true, independent_hero = true },
-				feedText = "Staying independent...",
+				feedText = "Staying independent!",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					modifyAlignment(s, isHeroPath(s) and 5 or -5)
-					safeAddFeed(s, "🚫 You declined. 'I appreciate the offer, but I work better solo.' The agent wasn't happy. 'We'll be watching,' they said. You're on their radar now - for better or worse.")
+					safeAddFeed(s, "🚫 You turned them down. You work solo and that's how you like it! They respect your choice but said the offer's always open.")
 				end,
 			},
 			{
-				text = "🕵️ Accept but spy for the powered community",
+				text = "🕵️ Join but keep my own agenda secret!",
 				effects = { Smarts = 10 },
 				setFlags = { government_task_force = true, double_agent = true },
-				feedText = "Playing both sides...",
+				feedText = "Playing it sneaky...",
 				onResolve = function(s)
 					s.Flags = s.Flags or {}
 					s.Flags.government_task_force = true
 					s.Flags.has_government_clearance = true
 					s.Flags.double_agent = true
 					s.Money = (s.Money or 0) + 100000
-					safeAddFeed(s, "🕵️ You joined... but you're playing both sides. Government clearance, classified intel, and you're feeding information back to the powered community. The most dangerous game. If they find out, it's treason.")
+					safeAddFeed(s, "🕵️ You joined the squad... but you have your OWN plans! You've got access to all their cool stuff AND you can still do your own thing on the side. Sneaky!")
 				end,
 			},
 		},
