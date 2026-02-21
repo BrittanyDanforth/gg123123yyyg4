@@ -59,7 +59,7 @@ end
 
 -- Check if player has discovered powers
 local function hasPowers(state)
-	return state.Flags and state.Flags.has_powers == true
+	return state and state.Flags and state.Flags.has_powers == true
 end
 
 -- CRITICAL FIX #45: Safe getter for power_control that handles corrupted boolean values!
@@ -90,20 +90,20 @@ end
 -- CRITICAL FIX: Also check hero_mindset/is_hero as fallback for players affected by
 -- the old alignment threshold bug (threshold was 30, initial choice only gave +20)
 local function isHeroPath(state)
-	if not state.Flags then return false end
+	if not state or not state.Flags then return false end
 	return state.Flags.hero_path == true or state.Flags.hero_mindset == true or state.Flags.is_hero == true
 end
 
 -- Check if player is on villain path
 -- CRITICAL FIX: Also check villain_mindset/is_villain as fallback
 local function isVillainPath(state)
-	if not state.Flags then return false end
+	if not state or not state.Flags then return false end
 	return state.Flags.villain_path == true or state.Flags.villain_mindset == true or state.Flags.is_villain == true
 end
 
 -- Check if player is on antihero path
 local function isAntiheroPath(state)
-	if not state.Flags then return false end
+	if not state or not state.Flags then return false end
 	-- CRITICAL FIX: Also check hero_mindset/villain_mindset to avoid false antihero classification
 	-- BUG: Player who chose "Be a hero!" had hero_mindset but not hero_path (old threshold bug)
 	-- This would incorrectly classify them as antihero
@@ -115,7 +115,7 @@ end
 
 -- Get player's power type
 local function getPowerType(state)
-	if not state.Flags then return nil end
+	if not state or not state.Flags then return nil end
 	if state.Flags.strength_power then return "strength" end
 	if state.Flags.speed_power then return "speed" end
 	if state.Flags.telepathy_power then return "telepathy" end
@@ -275,7 +275,7 @@ end
 -- CRITICAL FIX #45: Added type safety! LifeBackend was setting hero_alignment to boolean 'true'
 -- instead of a number, causing "attempt to perform arithmetic (sub) on number and boolean" errors!
 local function getAlignment(state)
-	if not state.Flags then return 0 end
+	if not state or not state.Flags then return 0 end
 	local heroAlign = state.Flags.hero_alignment
 	local villainAlign = state.Flags.villain_alignment
 	-- Type safety: convert booleans to numbers (corrupted data from LifeBackend bug)
@@ -342,7 +342,7 @@ end
 
 -- Check if on superhero story path
 local function isOnSuperheroPath(state)
-	if not state.Paths then return false end
+	if not state or not state.Paths then return false end
 	return state.Paths.active == "superhero"
 end
 
@@ -3529,53 +3529,56 @@ SuperheroEvents.NemesisEvents = {
 			return stage >= 3 -- Training stage or above
 		end,
 
-		choices = {
-			{
-			text = "⚔️ Hunt them down first!",
-			effects = { Happiness = 5, Health = -10 },
-			setFlags = { has_nemesis = true, aggressive_approach = true },
-			feedText = "⚔️ You confronted your nemesis! The battle was intense!",
-			triggerMinigame = "combat",
-			minigameOptions = { context = "nemesis", difficulty = "strong", powerType = getPowerType(state) },
-			onResolve = function(state, minigameResult)
-				local won = minigameResult and minigameResult.won
-				if won then
-					state:AddFeed("💥 You won the first battle! But they escaped...")
-					state.Flags.nemesis_wounded = true
-				else
-					state:AddFeed("💥 They were stronger than expected. You barely escaped!")
-					state.Flags.wounded_by_nemesis = true
-					state:ModifyStat("Health", -5)
-				end
-			end,
-			},
-			{
-				text = "🔍 Investigate them first - know your enemy",
-				effects = { Smarts = 10 },
-				setFlags = { has_nemesis = true, strategic_approach = true },
-				feedText = "🔍 You're gathering intel on your nemesis...",
-				onResolve = function(state)
-					state.Flags.nemesis_intel = true
-					state:AddFeed("🔍 You learned their weaknesses. Knowledge is power.")
-				end,
-			},
-			{
-				text = "🤝 Try to reason with them",
-				effects = { Happiness = 5 },
-				setFlags = { has_nemesis = true, diplomatic_approach = true },
-				feedText = "🤝 You tried diplomacy...",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					if roll <= 25 then
-						state:AddFeed("🤝 Surprisingly, they listened. Truce for now.")
-						state.Flags.nemesis_truce = true
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			return {
+				{
+				text = "⚔️ Hunt them down first!",
+				effects = { Happiness = 5, Health = -10 },
+				setFlags = { has_nemesis = true, aggressive_approach = true },
+				feedText = "⚔️ You confronted your nemesis! The battle was intense!",
+				triggerMinigame = "combat",
+				minigameOptions = { context = "nemesis", difficulty = "strong", powerType = powerType },
+				onResolve = function(s, minigameResult)
+					local won = minigameResult and minigameResult.won
+					if won then
+						s:AddFeed("💥 You won the first battle! But they escaped...")
+						s.Flags.nemesis_wounded = true
 					else
-						state:AddFeed("😤 They laughed at your attempt. This means WAR.")
-						state.Flags.nemesis_hostile = true
+						s:AddFeed("💥 They were stronger than expected. You barely escaped!")
+						s.Flags.wounded_by_nemesis = true
+						s:ModifyStat("Health", -5)
 					end
 				end,
-			},
-		},
+				},
+				{
+					text = "🔍 Investigate them first - know your enemy",
+					effects = { Smarts = 10 },
+					setFlags = { has_nemesis = true, strategic_approach = true },
+					feedText = "🔍 You're gathering intel on your nemesis...",
+					onResolve = function(s)
+						s.Flags.nemesis_intel = true
+						s:AddFeed("🔍 You learned their weaknesses. Knowledge is power.")
+					end,
+				},
+				{
+					text = "🤝 Try to reason with them",
+					effects = { Happiness = 5 },
+					setFlags = { has_nemesis = true, diplomatic_approach = true },
+					feedText = "🤝 You tried diplomacy...",
+					onResolve = function(s)
+						local roll = RANDOM:NextInteger(1, 100)
+						if roll <= 25 then
+							s:AddFeed("🤝 Surprisingly, they listened. Truce for now.")
+							s.Flags.nemesis_truce = true
+						else
+							s:AddFeed("😤 They laughed at your attempt. This means WAR.")
+							s.Flags.nemesis_hostile = true
+						end
+					end,
+				},
+			}
+		end,
 	},
 
 	{
