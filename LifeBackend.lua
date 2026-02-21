@@ -38737,6 +38737,9 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			payload = payload or {},
 		}
 
+		-- Capture feed state before onResolve to detect what it adds
+		local feedBefore = state.PendingFeed or ""
+
 		-- Execute the onResolve handler with minigame result
 		if choice.onResolve and type(choice.onResolve) == "function" then
 			local success, err = pcall(function()
@@ -38760,7 +38763,6 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			end
 		end
 
-		-- CRITICAL FIX: Calculate the ACTUAL stat changes that occurred
 		local postStats = {
 			Happiness = state.Stats and state.Stats.Happiness or 50,
 			Health = state.Stats and state.Stats.Health or 50,
@@ -38769,7 +38771,6 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		}
 		local postMoney = state.Money or 0
 
-		-- Build a descriptive result title based on the event
 		local eventTitle = eventDef.title
 		if type(eventTitle) == "function" then
 			local ok, t = pcall(eventTitle, state)
@@ -38782,13 +38783,20 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			resultTitle = "💔 " .. (eventTitle or "Defeated...")
 		end
 
-		local rawFeedTextBody = choice.feedText
+		-- Use the text onResolve added to the feed as the popup body
+		local feedAfter = state.PendingFeed or ""
 		local bodyText
-		if type(rawFeedTextBody) == "function" then
-			local success, result = pcall(rawFeedTextBody, state)
-			bodyText = (success and type(result) == "string") and result or (won and "You succeeded at the challenge!" or "You failed the challenge.")
-		else
-			bodyText = rawFeedTextBody or (won and "You succeeded at the challenge!" or "You failed the challenge.")
+		if #feedAfter > #feedBefore then
+			bodyText = feedAfter:sub(#feedBefore + 1):match("^%s*(.-)%s*$") or feedAfter:sub(#feedBefore + 1)
+		end
+		if not bodyText or bodyText == "" then
+			local rawFeedTextBody = choice.feedText
+			if type(rawFeedTextBody) == "function" then
+				local s2, r2 = pcall(rawFeedTextBody, state)
+				bodyText = (s2 and type(r2) == "string") and r2 or (won and "You won the challenge!" or "You were defeated.")
+			else
+				bodyText = rawFeedTextBody or (won and "You won the challenge!" or "You were defeated.")
+			end
 		end
 
 		local resultData = {
