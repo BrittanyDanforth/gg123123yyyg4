@@ -4448,6 +4448,9 @@ local CombatContexts = {
 	{ id = "street", title = "Street Fight", emoji = "🌆", desc = "A stranger wants to fight you!" },
 	{ id = "school", title = "School Fight", emoji = "🏫", desc = "The bully is looking for trouble." },
 	{ id = "bar", title = "Bar Brawl", emoji = "🍺", desc = "Things got heated at the bar." },
+	{ id = "nemesis", title = "Nemesis Showdown", emoji = "⚔️", desc = "Your arch-nemesis has found you!" },
+	{ id = "hero_patrol", title = "Hero Encounter", emoji = "🦸", desc = "A villain threatens the city!" },
+	{ id = "villain_raid", title = "Villain Rampage", emoji = "😈", desc = "A hero stands in your way!" },
 	{ id = "defense", title = "Self Defense", emoji = "⚠️", desc = "Someone attacked you!" },
 	{ id = "revenge", title = "Payback Time", emoji = "😤", desc = "Time to settle an old score." },
 	{ id = "prison", title = "Prison Yard", emoji = "⛓️", desc = "Another inmate is testing you." },
@@ -4471,6 +4474,8 @@ local CombatOpponents = {
 	{ id = "weak", name = "Weak", healthMod = 0.6, dmgMod = 0.5, desc = "a scrawny person" },
 	{ id = "average", name = "Average", healthMod = 1.0, dmgMod = 1.0, desc = "someone your size" },
 	{ id = "strong", name = "Strong", healthMod = 1.3, dmgMod = 1.4, desc = "a muscular person" },
+	{ id = "nemesis", name = "Nemesis", healthMod = 1.5, dmgMod = 1.3, desc = "your arch-nemesis with matching powers" },
+	{ id = "villain", name = "Villain", healthMod = 1.2, dmgMod = 1.2, desc = "a dangerous super-powered villain" },
 	{ id = "trained", name = "Trained", healthMod = 1.5, dmgMod = 1.6, desc = "a trained fighter" },
 	{ id = "drunk", name = "Drunk", healthMod = 0.8, dmgMod = 0.8, desc = "an intoxicated person" },
 }
@@ -5570,9 +5575,18 @@ function Minigames:startCombat(callback, options)
 	if not context then
 		context = CombatContexts[math.random(#CombatContexts)]
 	elseif type(context) == "string" then
+		local found = false
 		for _, c in ipairs(CombatContexts) do
-			if c.id == context then context = c break end
+			if c.id == context then context = c; found = true; break end
 		end
+		if not found then
+			context = { id = context, title = options.title or "Fight", emoji = "⚔️", desc = options.desc or "A fight breaks out!" }
+		end
+	end
+	
+	-- Override title if provided
+	if options.title and type(context) == "table" then
+		context.title = options.title
 	end
 	
 	local opponent = options.opponent

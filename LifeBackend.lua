@@ -10870,14 +10870,38 @@ local ActivityCatalog = {
 		fameEffect = { fame = 20, followers = 1000 },
 	},
 	mentor_sidekick = {
-		stats = { Happiness = 12, Smarts = 3 },
-		feed = "mentored a young hero! (+3 progress)",
+		stats = { Happiness = 15, Smarts = 5 },
+		feed = "mentored your sidekick! (+5 progress)",
 		cost = 0,
 		requiresAge = 20,
 		requiresFlag = "hero_path",
-		cooldownYears = 2, -- Longer cooldown for mentor - can't mentor too often
+		cooldownYears = 2,
 		setFlags = { has_sidekick = true, team_leader = true },
-		powersEffect = { power_progress = 3 },
+		powersEffect = { power_progress = 5 },
+		onResolve = function(state)
+			state.Flags = state.Flags or {}
+			local sidekickNames = {"Spark", "Echo", "Nova", "Blitz", "Shadow Jr.", "Bolt", "Flare", "Dash", "Glow", "Streak"}
+			if not state.Flags.sidekick_name then
+				state.Flags.sidekick_name = sidekickNames[math.random(#sidekickNames)]
+			end
+			local skName = state.Flags.sidekick_name
+			local sessions = (state.Flags.mentor_sessions or 0) + 1
+			state.Flags.mentor_sessions = sessions
+			local messages = {
+				"🦸‍♂️ " .. skName .. " is improving fast! They looked up to you with stars in their eyes.",
+				"🦸‍♂️ You taught " .. skName .. " a new technique today. They almost got it right on the first try!",
+				"🦸‍♂️ " .. skName .. " saved someone on their own today! You felt proud watching from the rooftop.",
+				"🦸‍♂️ Training session with " .. skName .. " got intense. They're catching up to your skill level!",
+				"🦸‍♂️ " .. skName .. " asked you about your toughest battle. The conversation brought you closer.",
+			}
+			local msg = messages[math.random(#messages)]
+			if sessions >= 3 and not state.Flags.sidekick_graduated then
+				state.Flags.sidekick_graduated = true
+				msg = "🎓 " .. skName .. " has graduated from sidekick to full hero! They'll always remember your mentorship."
+				state.Flags.team_size = (state.Flags.team_size or 1) + 1
+			end
+			if state.AddFeed then state:AddFeed(msg) end
+		end,
 	},
 	-- Villain activities
 	plan_scheme = {
@@ -26836,6 +26860,13 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 			
 			print("[LifeBackend] ⚡ Power progress updated: " .. currentProgress .. " -> " .. newProgress .. " (Stage: " .. (state.Flags.superhero_stage or 0) .. ")")
+		end
+	end
+
+	if activity.onResolve and type(activity.onResolve) == "function" then
+		local ok, err = pcall(activity.onResolve, state)
+		if not ok then
+			warn("[LifeBackend] Activity onResolve error for", activityId, ":", err)
 		end
 	end
 

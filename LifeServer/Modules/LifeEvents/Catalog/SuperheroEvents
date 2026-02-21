@@ -3531,21 +3531,23 @@ SuperheroEvents.NemesisEvents = {
 
 		choices = {
 			{
-				text = "⚔️ Hunt them down first!",
-				effects = { Happiness = 5, Health = -10 },
-				setFlags = { has_nemesis = true, aggressive_approach = true },
-				feedText = "⚔️ You confronted your nemesis! The battle was intense!",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					if roll <= 40 then
-						state:AddFeed("💥 You won the first battle! But they escaped...")
-						state.Flags.nemesis_wounded = true
-					else
-						state:AddFeed("💥 They were stronger than expected. You barely escaped!")
-						state.Flags.wounded_by_nemesis = true
-						state:ModifyStat("Health", -5)
-					end
-				end,
+			text = "⚔️ Hunt them down first!",
+			effects = { Happiness = 5, Health = -10 },
+			setFlags = { has_nemesis = true, aggressive_approach = true },
+			feedText = "⚔️ You confronted your nemesis! The battle was intense!",
+			triggerMinigame = "combat",
+			minigameOptions = { context = "nemesis", difficulty = "strong" },
+			onResolve = function(state, minigameResult)
+				local won = minigameResult and minigameResult.won
+				if won then
+					state:AddFeed("💥 You won the first battle! But they escaped...")
+					state.Flags.nemesis_wounded = true
+				else
+					state:AddFeed("💥 They were stronger than expected. You barely escaped!")
+					state.Flags.wounded_by_nemesis = true
+					state:ModifyStat("Health", -5)
+				end
+			end,
 			},
 			{
 				text = "🔍 Investigate them first - know your enemy",
@@ -7057,30 +7059,41 @@ SuperheroEvents.NemesisArcEvents = {
 
 			return {
 				{
-					text = powerEmoji .. " Challenge them to a showdown right now!",
-					effects = { Happiness = 10, Health = -15 },
-					feedText = "The confrontation begins...",
-					onResolve = function(s)
-						s.Flags = s.Flags or {}
-						s.Flags.has_nemesis = true
-						s.Flags.nemesis_name = nemesisName
-						s.Flags.nemesis_type = nemesisType
-						s.Flags.nemesis_encounters = 1
-						s.Flags.nemesis_rivalry_intensity = 50
-						modifyAlignment(s, isHero and 10 or -10)
+				text = powerEmoji .. " Challenge them to a showdown right now!",
+				effects = { Happiness = 10, Health = -15 },
+				feedText = "The confrontation begins...",
+				triggerMinigame = "combat",
+				minigameOptions = {
+					context = "nemesis",
+					difficulty = "strong",
+					title = "⚔️ NEMESIS SHOWDOWN",
+				},
+				onResolve = function(s, minigameResult)
+					s.Flags = s.Flags or {}
+					s.Flags.has_nemesis = true
+					s.Flags.nemesis_name = nemesisName
+					s.Flags.nemesis_type = nemesisType
+					s.Flags.nemesis_encounters = 1
+					s.Flags.nemesis_rivalry_intensity = 50
+					modifyAlignment(s, isHero and 10 or -10)
+					local won = minigameResult and minigameResult.won
+					if won then
+						s:AddFeed("⚔️ You fought " .. nemesisName .. " and WON the first battle! But they escaped. They'll be back... This rivalry is just beginning.")
+						s.Flags.nemesis_last_result = "won"
+						s:ModifyStat("Happiness", 15)
+					else
 						local roll = math.random(1, 100)
-						if roll <= 40 then
-							s:AddFeed("⚔️ You fought " .. nemesisName .. " and WON the first battle! But they escaped. They'll be back... This rivalry is just beginning.")
-							s.Flags.nemesis_last_result = "won"
-						elseif roll <= 70 then
+						if roll <= 50 then
 							s:AddFeed("⚔️ The fight with " .. nemesisName .. " was a DRAW! You're evenly matched. This rivalry will define your life.")
 							s.Flags.nemesis_last_result = "draw"
 						else
 							s:AddFeed("⚔️ " .. nemesisName .. " was STRONGER than expected! You barely escaped. You need to get stronger. This isn't over.")
 							s.Flags.nemesis_last_result = "lost"
 							s.Flags.nemesis_humiliated_you = true
+							s:ModifyStat("Health", -10)
 						end
-					end,
+					end
+				end,
 				},
 				{
 					text = "🔍 Investigate them first - knowledge is power",

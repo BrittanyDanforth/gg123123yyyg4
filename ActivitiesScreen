@@ -8609,8 +8609,8 @@ function ActivitiesScreen:populatePowers()
 	
 	-- Powers activities
 	local PowerActivities = {
-		{ id = "train_powers", name = "Train Powers", emoji = "🎯", effect = "+Power Level", cost = 0, minAge = 0 },
-		{ id = "meditation", name = "Power Meditation", emoji = "🧘", effect = "+Control +5 Happiness", cost = 0, minAge = 0 },
+		{ id = "train_powers", name = "Train Powers", emoji = "🎯", effect = "+Power Level", cost = 0, minAge = 0, hasMinigame = true, minigameType = "mash" },
+		{ id = "meditation", name = "Power Meditation", emoji = "🧘", effect = "+Control +5 Happiness", cost = 0, minAge = 0, hasMinigame = true, minigameType = "qte" },
 		{ id = "study_powers", name = "Study Your Powers", emoji = "🔬", effect = "+10 Smarts", cost = 0, minAge = 8 },
 	}
 	
@@ -8618,7 +8618,7 @@ function ActivitiesScreen:populatePowers()
 	if isHero then
 		table.insert(PowerActivities, { id = "patrol_city", name = "Patrol the City", emoji = "🦸", effect = "+10 Happiness +Fame", cost = 0, minAge = 12 })
 		table.insert(PowerActivities, { id = "rescue_mission", name = "Rescue Mission", emoji = "🚒", effect = "+15 Happiness +Fame", cost = 0, minAge = 14 })
-		table.insert(PowerActivities, { id = "fight_crime", name = "Fight Crime", emoji = "👊", effect = "+Fame +Alignment", cost = 0, risk = 20, minAge = 16 })
+		table.insert(PowerActivities, { id = "fight_crime", name = "Fight Crime", emoji = "👊", effect = "+Fame +Alignment", cost = 0, risk = 20, minAge = 16, hasMinigame = true, minigameType = "combat" })
 		table.insert(PowerActivities, { id = "public_appearance", name = "Public Appearance", emoji = "🎤", effect = "+20 Fame +Happiness", cost = 0, minAge = 16 })
 		table.insert(PowerActivities, { id = "mentor_sidekick", name = "Mentor a Sidekick", emoji = "🦸‍♂️", effect = "+Team +Happiness", cost = 0, minAge = 20 })
 	end
