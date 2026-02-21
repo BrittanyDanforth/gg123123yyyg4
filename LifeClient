@@ -421,7 +421,7 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 	end
 	
 	if not wasPurchased then
-		EventUI.pendingGamepassRetry = nil
+		GamepassCache._pendingGamepassRetry = nil
 		return
 	end
 	
@@ -455,8 +455,8 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 	-- choice, automatically re-submit that choice to the server! The server-side
 	-- RACE FIX will handle updating state.Flags before EventEngine re-checks.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if EventUI.pendingGamepassRetry then
-		local retry = EventUI.pendingGamepassRetry
+	if GamepassCache._pendingGamepassRetry then
+		local retry = GamepassCache._pendingGamepassRetry
 		local matchesGamepass = false
 		if retry.gamepassKey == "GOD_MODE" and gamePassId == GAMEPASS_IDS.GOD_MODE then matchesGamepass = true
 		elseif retry.gamepassKey == "MAFIA" and gamePassId == GAMEPASS_IDS.MAFIA then matchesGamepass = true
@@ -477,7 +477,7 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 				end
 			end)
 		end
-		EventUI.pendingGamepassRetry = nil
+		GamepassCache._pendingGamepassRetry = nil
 	end
 
 	local function updateAllGamepassUI()
@@ -4279,7 +4279,6 @@ local EventUI = {
 	currentEventId = nil,
 	surpriseConnection = nil,
 	currentHideTween = nil,
-	pendingGamepassRetry = nil,
 }
 
 -- Builder function to create event modal UI
@@ -6823,7 +6822,7 @@ showEvent = function(payload)
 					-- unavailability data and the client blocked the click locally.
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					print("[LifeClient] Premium choice requires gamepass:", gamepassKey, "- FORCE prompting!")
-					EventUI.pendingGamepassRetry = {
+					GamepassCache._pendingGamepassRetry = {
 						eventId = EventUI.currentEventId,
 						choiceIndex = choiceIndex,
 						gamepassKey = gamepassKey,
