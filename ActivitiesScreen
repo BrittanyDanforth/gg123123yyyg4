@@ -6092,6 +6092,52 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 						debateTitle = "💼 GMAT EXAM"
 					end
 				end
+
+				if item.id == "train_powers" then
+					local powerType = self.playerState and self.playerState.Flags and self.playerState.Flags.power_type
+					local powerTitles = {
+						strength = "💪 STRENGTH TRAINING",
+						speed = "⚡ SPEED DRILL",
+						telepathy = "🧠 MIND FOCUS",
+						flight = "🦅 FLIGHT CONTROL",
+						invisibility = "👻 STEALTH TRAINING",
+						elemental = "🔥 ELEMENT MASTERY",
+						healing = "💚 HEALING FOCUS",
+						tech = "🤖 TECH CALIBRATION",
+					}
+					debateContext = "power_training"
+					debateTitle = powerTitles[powerType] or "⚡ POWER TRAINING"
+				elseif item.id == "meditation" then
+					debateContext = "meditation"
+					debateTitle = "🧘 POWER MEDITATION"
+				elseif item.id == "fight_crime" then
+					debateContext = "hero_patrol"
+				end
+				
+				-- Power-specific minigame context
+				local powerContext = nil
+				local powerTitle = nil
+				if item.id == "train_powers" then
+					local flags = self.playerState and self.playerState.Flags or {}
+					local powerType = flags.superhero_power_type or flags.power_type
+					local powerTitles = {
+						strength = "💪 STRENGTH TRAINING",
+						speed = "⚡ SPEED DRILL",
+						telepathy = "🧠 MIND FOCUS",
+						flight = "🦅 FLIGHT CONTROL",
+						invisibility = "👻 STEALTH TRAINING",
+						elemental = "🔥 ELEMENT CONTROL",
+						healing = "💚 HEALING FOCUS",
+						tech = "🤖 TECH CALIBRATION",
+					}
+					powerTitle = powerTitles[powerType] or "⚡ POWER TRAINING"
+					powerContext = "power_training"
+				elseif item.id == "meditation" then
+					powerTitle = "🧘 POWER MEDITATION"
+					powerContext = "meditation"
+				elseif item.id == "fight_crime" then
+					powerContext = "hero_patrol"
+				end
 				
 				self._minigamesInstance:play(minigameType, function(won, stats)
 					log("Minigame result - Won:", won)
@@ -8609,7 +8655,7 @@ function ActivitiesScreen:populatePowers()
 	
 	-- Powers activities
 	local PowerActivities = {
-		{ id = "train_powers", name = "Train Powers", emoji = "🎯", effect = "+Power Level", cost = 0, minAge = 0, hasMinigame = true, minigameType = "mash" },
+		{ id = "train_powers", name = "Train Powers", emoji = "🎯", effect = "+Power Level", cost = 0, minAge = 0, hasMinigame = true, minigameType = "qte" },
 		{ id = "meditation", name = "Power Meditation", emoji = "🧘", effect = "+Control +5 Happiness", cost = 0, minAge = 0, hasMinigame = true, minigameType = "qte" },
 		{ id = "study_powers", name = "Study Your Powers", emoji = "🔬", effect = "+10 Smarts", cost = 0, minAge = 8 },
 	}

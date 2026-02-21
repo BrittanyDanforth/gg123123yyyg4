@@ -9706,6 +9706,50 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 	end
 	
+	-- 9. SUPERHERO PASS: Suggest when player is on superhero path but doesn't own expansion
+	local isOnSuperheroPath = flags.superhero_path_started or flags.has_powers or flags.pursuing_powers
+	local ownsSuperheroPass = flags.superhero_gamepass or (state.GamepassOwnership or {}).superhero
+	if isOnSuperheroPath and not ownsSuperheroPass then
+		local isSuperheroEvent = eventDef and eventDef.id and (
+			tostring(eventDef.id):find("power") or
+			tostring(eventDef.id):find("hero") or
+			tostring(eventDef.id):find("villain") or
+			tostring(eventDef.id):find("nemesis") or
+			tostring(eventDef.id):find("training") or
+			tostring(eventDef.id):find("superhero") or
+			tostring(eventDef.id):find("rescue") or
+			tostring(eventDef.id):find("identity")
+		)
+		local isPremiumChoice = choiceIndex and resolvedChoices[choiceIndex] and resolvedChoices[choiceIndex].requiresGamepass == "SUPERHERO"
+		if isSuperheroEvent or isPremiumChoice then
+			local powerType = flags.superhero_power_type or flags.power_type
+			local promoMessages = {
+				"⚡ Expand your powers! Nemesis system, team HQ & more!",
+				"⚡ Want deeper power storylines? Get the Superhero Pass!",
+				"⚡ Unlock premium power moves, corruption arcs & world crises!",
+			}
+			if powerType then
+				local powerPromos = {
+					strength = "💪 Unlock Ground Slam, power evolution & epic strength storylines!",
+					speed = "⚡ Unlock Speed Mirage, time dilation & epic speed storylines!",
+					telepathy = "🧠 Unlock Mind Shield, psychic networks & epic telepathy storylines!",
+					flight = "🦅 Unlock Sonic Boom, orbital flight & epic flying storylines!",
+					invisibility = "👻 Unlock Phantom Strike, shadow ops & epic stealth storylines!",
+				}
+				if powerPromos[powerType] then
+					table.insert(promoMessages, 1, powerPromos[powerType])
+				end
+			end
+			table.insert(outcome.suggestedProducts, {
+				key = "SUPERHERO",
+				reason = "superhero_path_context",
+				message = promoMessages[math.random(#promoMessages)],
+				priority = 6,
+				isGamepass = true,
+			})
+		end
+	end
+
 	-- Sort by priority (highest first)
 	table.sort(outcome.suggestedProducts, function(a, b) return a.priority > b.priority end)
 	
