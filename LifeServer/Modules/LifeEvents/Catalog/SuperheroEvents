@@ -7111,7 +7111,7 @@ SuperheroEvents.NemesisArcEvents = {
 				text = powerEmoji .. " Challenge them to a showdown right now!",
 				effects = { Happiness = 10, Health = -15 },
 				feedText = "The confrontation begins...",
-			triggerMinigame = "combat",
+			triggerMinigame = "beam_clash",
 			minigameOptions = {
 				context = "nemesis",
 				difficulty = "strong",
@@ -7851,14 +7851,12 @@ SuperheroEvents.WorldCrisisEvents = {
 				text = getPowerAction(state, "stopThreat") .. " - give EVERYTHING you have!",
 				effects = { Health = -10, Happiness = 15 },
 				feedText = "Going all out!",
-				onResolve = function(s)
+				triggerMinigame = "beam_clash",
+				minigameOptions = { context = "world_crisis", difficulty = "strong", powerType = powerType, title = "🌍 SAVE THE WORLD!" },
+				onResolve = function(s, minigameResult)
 					s.Flags = s.Flags or {}
-					local powerLevel = safeNumFlag(s, "power_progress", 0)
-					local roll = math.random(1, 100)
-					local evolvedBonus = s.Flags.power_evolved and 20 or 0
-					local teamBonus = s.Flags.has_team and (safeNumFlag(s, "team_size", 0) * 5) or 0
-					local winChance = math.min(85, 35 + math.floor(powerLevel / 2) + evolvedBonus + teamBonus)
-					if roll <= winChance then
+					local won = minigameResult and minigameResult.won
+					if won then
 						s.Flags.saved_the_world = true
 						s.Flags.world_savior = true
 						s.Fame = 100
@@ -7866,13 +7864,14 @@ SuperheroEvents.WorldCrisisEvents = {
 						modifyAlignment(s, 30)
 						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 30)
 						if s.ModifyStat then s:ModifyStat("Health", 15) end
+						s:AddFeed("🌍 YOU SAVED THE WORLD! Every human alive owes you their life. LEGENDARY!")
 					else
 						s.Flags.world_crisis_failed = true
-						-- Cap damage so it NEVER kills outright - leave at minimum 5 HP
 						local currentHp = (s.Stats and s.Stats.Health) or s.Health or 50
 						local maxDamage = math.max(0, currentHp - 5)
 						local damage = math.min(15, maxDamage)
 						if s.ModifyStat and damage > 0 then s:ModifyStat("Health", -damage) end
+						s:AddFeed("🌍 You gave everything... it wasn't enough. Others stepped in. You survived, battered but alive.")
 					end
 				end,
 			},
