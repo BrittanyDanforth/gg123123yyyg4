@@ -6682,7 +6682,14 @@ showEvent = function(payload)
 				end
 				
 				if not ownsPass then
-					btn.Text = "🔒 " .. choice.text
+					local isOnSuperheroPath = currentState and currentState.Flags
+						and (currentState.Flags.superhero_path_started or currentState.Flags.has_powers
+						or currentState.Flags.pursuing_powers)
+					if gp == "SUPERHERO" and isOnSuperheroPath then
+						btn.Text = "⭐ " .. choice.text
+					else
+						btn.Text = "🔒 " .. choice.text
+					end
 				end
 			end
 
