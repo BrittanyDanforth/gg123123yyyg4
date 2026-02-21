@@ -4993,8 +4993,17 @@ function LifeBackend:executeGoBack(player)
 		table.remove(state.YearLog, #state.YearLog)
 	end
 	
+	-- Show the result as a popup so the player sees immediate feedback
+	local resultData = {
+		showPopup = true,
+		title = "⏪ Choice Undone!",
+		body = "Your last decision has been reversed! Stats have been restored to before that choice. Age up to get a fresh event!",
+		wasSuccess = true,
+	}
+	state._pendingResultData = resultData
+	
 	-- Push updated state with message
-	self:pushState(player, "⏪ Went back and changed that!")
+	self:pushState(player, "⏪ Went back and changed that!", resultData)
 	
 	return { success = true, message = "Successfully went back!" }
 end
@@ -5183,6 +5192,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 			celebrity_gamepass = state.Flags.celebrity_gamepass,
 			god_mode_gamepass = state.Flags.god_mode_gamepass,
 			time_machine_gamepass = state.Flags.time_machine_gamepass,
+			superhero_gamepass = state.Flags.superhero_gamepass,
 			bitizen = state.Flags.bitizen,
 		}
 		state.Flags = keepFlags
