@@ -1722,9 +1722,9 @@ SuperheroEvents.TrainingEvents = {
 		end,
 		category = "superhero_training",
 		weight = 20,
-		baseChance = 0.50,
+		baseChance = 0.65,
 		minAge = 12,
-		cooldown = 3, -- CRITICAL FIX: Was 2, increased to 3 to reduce generic spam
+		cooldown = 1,
 		requiresFlags = { has_powers = true },
 
 		choices = {
@@ -1737,15 +1737,13 @@ SuperheroEvents.TrainingEvents = {
 					state.Flags.power_level = safeNumFlag(state, "power_level", 1) + 1
 					state.Flags.training_intense = true
 					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
-					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
-					state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + 3
-					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 3
-					-- 20% chance of accident
+					state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + 8
+					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 8
 					if RANDOM:NextInteger(1, 100) <= 20 then
 						state:ModifyStat("Health", -10)
-						state:AddFeed("⚠️ You pushed too hard and got hurt! (+3 Progress)")
+						state:AddFeed("⚠️ You pushed too hard and got hurt! (+8 Progress)")
 					else
-						state:AddFeed("💪 Your power level increased! (+3 Progress)")
+						state:AddFeed("💪 Your power level increased! (+8 Progress)")
 					end
 				end,
 			},
@@ -1757,10 +1755,9 @@ SuperheroEvents.TrainingEvents = {
 					state.Flags = state.Flags or {}
 					state.Flags.power_control = math.min(100, getPowerControl(state) + 10)
 					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
-					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
-					state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + 2
-					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 2
-					state:AddFeed("🎯 Your control over your powers improved! (+2 Progress)")
+					state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + 6
+					state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 6
+					state:AddFeed("🎯 Your control over your powers improved! (+6 Progress)")
 				end,
 			},
 			{
@@ -1775,14 +1772,13 @@ SuperheroEvents.TrainingEvents = {
 					local currentKnowledge = state.Flags.power_knowledge
 					if type(currentKnowledge) ~= "number" then currentKnowledge = 0 end
 					state.Flags.power_knowledge = currentKnowledge + 1
-					-- CRITICAL FIX: Give power_progress for StoryPathsScreen advancement!
 					local currentProgress = state.Flags.power_progress
 					if type(currentProgress) ~= "number" then currentProgress = 0 end
-					state.Flags.power_progress = currentProgress + 2
+					state.Flags.power_progress = currentProgress + 5
 					local currentSHProgress = state.Flags.superhero_progress
 					if type(currentSHProgress) ~= "number" then currentSHProgress = 0 end
-					state.Flags.superhero_progress = currentSHProgress + 2
-					state:AddFeed("📖 You learned valuable information about powers! (+2 Progress)")
+					state.Flags.superhero_progress = currentSHProgress + 5
+					state:AddFeed("📖 You learned valuable information about powers! (+5 Progress)")
 				end,
 			},
 		},
@@ -6397,7 +6393,7 @@ SuperheroEvents.MissionChainEvents = {
 					setFlags = { first_patrol_cautious = true },
 					feedText = "You watched, learned, then acted at the perfect moment.",
 					onResolve = function(s)
-						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
 						s.Flags.hero_reputation_points = safeNumFlag(s, "hero_reputation_points", 0) + 8
 						s.Flags.first_night_complete = true
 						s.PendingStoryArcs = s.PendingStoryArcs or {}
@@ -6466,7 +6462,7 @@ SuperheroEvents.MissionChainEvents = {
 				effects = { Happiness = 5 },
 				feedText = "You went on camera. The city knows your face now.",
 				onResolve = function(s)
-					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
 					s.Flags.public_identity_known = true
 					s.Flags.public_trust = safeNumFlag(s, "public_trust", 0) + 20
 					s.PendingStoryArcs = s.PendingStoryArcs or {}
@@ -6484,7 +6480,7 @@ SuperheroEvents.MissionChainEvents = {
 				effects = { Smarts = 5 },
 				feedText = "You stayed in the shadows. Smart move.",
 				onResolve = function(s)
-					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 3
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 6
 					s.Flags.secret_identity_secure = true
 					s.PendingStoryArcs = s.PendingStoryArcs or {}
 					s.PendingStoryArcs["hero_first_night"] = {
@@ -6569,7 +6565,7 @@ SuperheroEvents.MissionChainEvents = {
 							s:AddFeed("🤝 Incredible! The Enforcer was actually trying to PROTECT people. You gained an unexpected ally!")
 						else
 							s.Flags.enforcer_escaped = true
-							s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+							s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
 							s:AddFeed("😤 The Enforcer wasn't interested in talking. They escaped. This isn't over...")
 						end
 						if s.PendingStoryArcs then s.PendingStoryArcs["hero_first_night"] = nil end
@@ -6650,7 +6646,7 @@ SuperheroEvents.MissionChainEvents = {
 				effects = { Happiness = 8 },
 				feedText = "You reached out to others like you...",
 				onResolve = function(s)
-					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
 					s.Flags.investigation_approach = "team"
 					s.Flags.has_team = true
 					s.PendingStoryArcs = s.PendingStoryArcs or {}

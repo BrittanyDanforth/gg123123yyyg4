@@ -4842,6 +4842,7 @@ function LifeBackend:setupGamepassPurchaseListener()
 			GOD_MODE = 1628050729,
 			MAFIA = 1626238769,
 			CELEBRITY = 1626461980,
+			SUPERHERO = 1721447490,
 			TIME_MACHINE = 1630681215,
 		}
 
@@ -4880,6 +4881,22 @@ function LifeBackend:setupGamepassPurchaseListener()
 				elseif purchasedKey == "CELEBRITY" then
 					state.Flags.celebrity_gamepass = true
 					state.GamepassOwnership.celebrity = true
+				elseif purchasedKey == "SUPERHERO" then
+					state.Flags.superhero_gamepass = true
+					state.GamepassOwnership.superhero = true
+					if not state.Flags.has_powers then
+						state.Flags.pursuing_powers = true
+						state.Flags.superhero_aspirant = true
+						state.Flags.power_interest = true
+						state.Flags.superhero_path_started = true
+						state.Paths = state.Paths or {}
+						if not state.Paths.active or state.Paths.active == "" then
+							state.Paths.active = "superhero"
+							state.Paths.superhero = 0
+						end
+						state.ActivePath = state.ActivePath or "superhero"
+						print("[LifeBackend] ⚡ SUPERHERO GAMEPASS PURCHASED - Path auto-started!")
+					end
 				elseif purchasedKey == "TIME_MACHINE" then
 					state.Flags.time_machine_gamepass = true
 					state.GamepassOwnership.timeMachine = true
@@ -15452,6 +15469,22 @@ function LifeBackend:createInitialState(player)
 		state.GodModeState.enabled = true
 	end
 
+	local hasSuperhero = self:checkGamepassOwnership(player, "SUPERHERO")
+	if hasSuperhero then
+		state.Flags.superhero_gamepass = true
+		state.GamepassOwnership.superhero = true
+		state.Flags.pursuing_powers = true
+		state.Flags.superhero_aspirant = true
+		state.Flags.power_interest = true
+		state.Flags.superhero_path_started = true
+		state.Paths = state.Paths or {}
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "superhero"
+			state.Paths.superhero = 0
+		end
+		state.ActivePath = state.ActivePath or "superhero"
+	end
+
 	local hasTimeMachine = self:checkGamepassOwnership(player, "TIME_MACHINE")
 	if hasTimeMachine then
 		state.Flags.time_machine_gamepass = true
@@ -21676,6 +21709,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				MAFIA = "mafia_gamepass", 
 				CELEBRITY = "celebrity_gamepass",
 				ROYALTY = "royalty_gamepass",
+				SUPERHERO = "superhero_gamepass",
 				TIME_MACHINE = "time_machine_gamepass",
 			}
 			local gamepassToOwnership = {
@@ -21683,6 +21717,7 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 				MAFIA = "mafia",
 				CELEBRITY = "celebrity",
 				ROYALTY = "royalty",
+				SUPERHERO = "superhero",
 				TIME_MACHINE = "timeMachine",
 			}
 
@@ -21810,12 +21845,28 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 			minigame = choice.minigame,
 		}
 
-		-- Mark if this choice is unavailable (player already tried and failed)
 		if unavailableReason then
-			choiceData.unavailable = true
-			choiceData.unavailableReason = unavailableReason
-			-- Modify text to show it's unavailable
-			choiceData.text = "❌ " .. choiceData.text .. " (Can't afford)"
+			local stillUnavailable = true
+			if choice.requiresGamepass then
+				local gpFlag = ({
+					GOD_MODE = "god_mode_gamepass", MAFIA = "mafia_gamepass",
+					CELEBRITY = "celebrity_gamepass", ROYALTY = "royalty_gamepass",
+					SUPERHERO = "superhero_gamepass", TIME_MACHINE = "time_machine_gamepass",
+				})[choice.requiresGamepass]
+				local gpOwn = ({
+					GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
+					ROYALTY = "royalty", SUPERHERO = "superhero", TIME_MACHINE = "timeMachine",
+				})[choice.requiresGamepass]
+				if (gpFlag and flags[gpFlag]) or (gpOwn and gamepassOwnership[gpOwn]) then
+					stillUnavailable = false
+					unavailableChoices[index] = nil
+				end
+			end
+			if stillUnavailable then
+				choiceData.unavailable = true
+				choiceData.unavailableReason = unavailableReason
+				choiceData.text = "❌ " .. choiceData.text .. " (Unavailable)"
+			end
 		end
 
 		-- CRITICAL FIX: Also check eligibility function for retry events
@@ -21838,6 +21889,7 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 				MAFIA = "mafia_gamepass", 
 				CELEBRITY = "celebrity_gamepass",
 				ROYALTY = "royalty_gamepass",
+				SUPERHERO = "superhero_gamepass",
 				TIME_MACHINE = "time_machine_gamepass",
 			}
 			local gamepassToOwnership = {
@@ -21845,6 +21897,7 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 				MAFIA = "mafia",
 				CELEBRITY = "celebrity",
 				ROYALTY = "royalty",
+				SUPERHERO = "superhero",
 				TIME_MACHINE = "timeMachine",
 			}
 
@@ -25023,6 +25076,10 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		debugPrint(string.format("Minigame triggered for %s: %s", safePlayerName, safeMinigame))
 		return -- Wait for minigame result
 	end
+
+	print(string.format("[LifeBackend] 🎯 CHOICE: Event='%s' Choice=%d Text='%s' Gamepass=%s Age=%d",
+		tostring(eventDef.id), choiceIndex, tostring(choice.text):sub(1, 50),
+		tostring(choice.requiresGamepass or "none"), state.Age or 0))
 
 	-- CRITICAL: Track jail state BEFORE event processing to detect incarceration
 	local wasInJailBefore = state.InJail or false

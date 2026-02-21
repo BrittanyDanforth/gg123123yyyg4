@@ -2420,9 +2420,7 @@ function StoryPathsScreen:showPathModal(path)
 		descText = descText .. "\n\nRequires " .. (path.gamepassName or "Premium Pass") .. " to unlock."
 	elseif path.hasGamepassExpansion and path.expansionGamepassKey then
 		local ownsExpansion = self:checkGamepassOwnership(path.expansionGamepassKey)
-		if not ownsExpansion then
-			descText = descText .. "\n\n🦸 " .. (path.expansionDescription or "Get the gamepass for 5x more content!")
-		else
+		if ownsExpansion then
 			descText = descText .. "\n\n⭐ Superhero Pass ACTIVE - All premium content unlocked!"
 		end
 	end
@@ -2967,8 +2965,17 @@ end
 -- CRITICAL FIX: Check gamepass ownership before allowing premium paths
 -- PERFORMANCE FIX: Cache results to avoid repeated server invokes (causes UI stutter on mobile)
 -- ═══════════════════════════════════════════════════════════════════════════════
+function StoryPathsScreen:invalidateGamepassCache(gamepassKey)
+	if self._passCache then
+		if gamepassKey then
+			self._passCache[gamepassKey] = nil
+		else
+			self._passCache = {}
+		end
+	end
+end
+
 function StoryPathsScreen:checkGamepassOwnership(gamepassKey)
-	-- Performance cache - avoid invoking server for every card
 	self._passCache = self._passCache or {}
 	if self._passCache[gamepassKey] ~= nil then
 		return self._passCache[gamepassKey]
