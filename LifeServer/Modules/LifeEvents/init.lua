@@ -4971,8 +4971,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local hasSuperheroWish = flags.pursuing_powers or flags.superhero_aspirant or 
 		flags.power_interest or flags.superhero_path_started or flags.awaiting_powers
 	
-	if hasSuperheroWish and not flags.has_powers then
-		-- Player started superhero path but doesn't have powers yet - MUST trigger discovery!
+	if hasSuperheroWish and not flags.has_powers and currentActivePath == "superhero" then
 		print("[LifeEvents] ⚡ SUPERHERO PATH ACTIVE - Checking for power discovery event...")
 		
 		-- CRITICAL FIX: 100% GUARANTEED power discovery - no random roll!
@@ -5067,9 +5066,13 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #ALIGNMENT-INJECTION: Force alignment event IMMEDIATELY after awakening
 	-- User reported: "powers_confirmed_what_now showed up at age 24 - way too late!"
 	-- This ensures the player chooses hero/villain path BEFORE any mission events fire
+	-- CRITICAL FIX: Only inject if SUPERHERO is the active path! When switching from
+	-- superhero to double_lives, power discovery fires again and sets has_powers +
+	-- superhero_confirmed but NOT powers_path_chosen. This caused alignment event to
+	-- spam every year on non-superhero paths. Must check currentActivePath == "superhero".
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if flags.has_powers and flags.superhero_confirmed and not flags.powers_path_chosen then
-		print("[LifeEvents] ⚡ ALIGNMENT EVENT NEEDED - Player has powers but hasn't chosen path!")
+	if flags.has_powers and flags.superhero_confirmed and not flags.powers_path_chosen
+		and currentActivePath == "superhero" then
 		local alignmentEvent = AllEvents["powers_confirmed_what_now"]
 		if alignmentEvent then
 			local occurCount = (history.occurrences["powers_confirmed_what_now"] or 0)
@@ -5080,16 +5083,13 @@ function LifeEvents.buildYearQueue(state, options)
 					print("[LifeEvents] ⚡ INJECTING ALIGNMENT EVENT - powers_confirmed_what_now")
 					table.insert(selectedEvents, alignmentEvent)
 					recordEventShown(state, alignmentEvent)
-					return selectedEvents -- MUST return immediately to ensure this fires first
+					return selectedEvents
 				else
-					-- Force inject anyway - player NEEDS to choose their path
 					print("[LifeEvents] ⚡ FORCE INJECTING ALIGNMENT EVENT (canTrigger was false)")
 					table.insert(selectedEvents, alignmentEvent)
 					recordEventShown(state, alignmentEvent)
 					return selectedEvents
 				end
-			else
-				print("[LifeEvents] ⚡ Alignment event already occurred. occurCount:", occurCount)
 			end
 		else
 			print("[LifeEvents] ⚠️ powers_confirmed_what_now event not found in AllEvents!")

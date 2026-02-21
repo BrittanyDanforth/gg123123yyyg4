@@ -5292,6 +5292,52 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state._awaitingDecisionTimestamp = nil
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Reset EventHistory occurrence counts after Time Machine!
+	-- BUG: After Time Machine revival, NO events fired at all. Ages flew by with
+	-- only annual expenses showing. Root cause: EventHistory still had occurrence
+	-- records from the original timeline. Events like milestones, superhero events,
+	-- and story events all check occurCount == 0 and refuse to fire if already seen.
+	-- FIX: Clear all event history so events can trigger fresh for the rewound years.
+	-- Keep a few persistent tracking entries (like path start events) but wipe most.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.EventHistory then
+		local preserveEvents = {
+			superhero_path_started = true,
+			double_lives_path_started = true,
+			mafia_path_started = true,
+			celebrity_path_started = true,
+			royal_path_started = true,
+		}
+		local newOccurrences = {}
+		local newLastOccurrence = {}
+		local newCompleted = {}
+		if state.EventHistory.occurrences then
+			for eventId, count in pairs(state.EventHistory.occurrences) do
+				if preserveEvents[eventId] then
+					newOccurrences[eventId] = count
+					if state.EventHistory.lastOccurrence then
+						newLastOccurrence[eventId] = state.EventHistory.lastOccurrence[eventId]
+					end
+				end
+			end
+		end
+		state.EventHistory = {
+			occurrences = newOccurrences,
+			lastOccurrence = newLastOccurrence,
+			completed = newCompleted,
+		}
+	end
+
+	-- CRITICAL FIX: Clear PendingStoryArcs that reference ages we've passed
+	if state.PendingStoryArcs then
+		for arcId, arcData in pairs(state.PendingStoryArcs) do
+			if arcData.targetAge and arcData.targetAge <= targetAge then
+				state.PendingStoryArcs[arcId] = nil
+			end
+		end
+	end
+
 	-- Clear pending action
 	GamepassSystem:clearPendingTimeMachine(player)
 
@@ -36826,7 +36872,11 @@ function LifeBackend:cleanupPathState(state, pathId)
 			"hero_path", "villain_path", "hero_mindset", "villain_mindset",
 			"powers_path_chosen", "power_type", "power_level", "power_control",
 			"power_progress", "superhero_progress", "training_sessions",
-			"last_superhero_event_age",
+			"last_superhero_event_age", "awaiting_powers", "power_interest",
+			"power_evolved", "has_nemesis", "nemesis_defeated", "public_hero",
+			"public_villain", "hero_reputation", "first_alignment_choice",
+			"saved_the_world", "world_savior", "has_team", "team_size",
+			"secret_identity_exposed", "inner_circle",
 		},
 		double_lives = {
 			"double_lives_path_started", "pursuing_secret_life", "double_lives_aspirant",
