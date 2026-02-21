@@ -10916,29 +10916,32 @@ local ActivityCatalog = {
 	-- User reported: "I CAN SPAM ALL THE BUTTONS ACTIVITY BUTTONS AND STUFF IN POWERS TAB"
 	train_powers = {
 		stats = { Happiness = 5 },
-		feed = "trained your superpowers! (+3 power progress)",
+		feed = "trained your superpowers! (+2 power progress)",
 		cost = 0,
 		requiresFlag = "has_powers",
-		cooldownYears = 1, -- Can only train once per year
-		powersEffect = { power_level = 1, power_progress = 3 }, -- CRITICAL: Also gives progress for StoryPathsScreen!
+		cooldownYears = 1,
+		cooldownKey = "power_training",
+		powersEffect = { power_level = 1, power_progress = 2 },
 	},
 	meditation = {
 		stats = { Happiness = 5, Health = 2 },
-		feed = "meditated to control your powers! (+2 power progress)",
+		feed = "meditated to control your powers! (+1 power progress)",
 		cost = 0,
 		requiresFlag = "has_powers",
-		cooldownYears = 1, -- Can only meditate once per year
-		powersEffect = { power_control = 2, power_progress = 2 }, -- CRITICAL: Also gives progress!
+		cooldownYears = 1,
+		cooldownKey = "power_training",
+		powersEffect = { power_control = 2, power_progress = 1 },
 	},
 	study_powers = {
-		stats = { Happiness = 5 }, -- Removed Smarts bonus - user said "should give progress not smarts"
-		feed = "studied your powers scientifically! (+2 power progress)",
+		stats = { Happiness = 5 },
+		feed = "studied your powers scientifically! (+1 power progress)",
 		cost = 0,
 		requiresAge = 8,
 		requiresFlag = "has_powers",
-		cooldownYears = 1, -- Can only study once per year
+		cooldownYears = 1,
+		cooldownKey = "power_training",
 		setFlags = { power_knowledge = true },
-		powersEffect = { power_progress = 2 }, -- CRITICAL: Gives progress instead of smarts!
+		powersEffect = { power_progress = 1 },
 	},
 	-- Hero activities
 	-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents modifyAlignment)
@@ -10946,54 +10949,58 @@ local ActivityCatalog = {
 	-- CRITICAL FIX: Added cooldowns to ALL activities to prevent spam
 	patrol_city = {
 		stats = { Happiness = 10, Health = -2 },
-		feed = "patrolled the city looking for crime! (+2 progress)",
+		feed = "patrolled the city looking for crime! (+1 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "hero_path",
 		cooldownYears = 1,
-		powersEffect = { fame = 5, power_progress = 2 },
+		cooldownKey = "power_action",
+		powersEffect = { fame = 5, power_progress = 1 },
 		fameEffect = { fame = 5 },
 	},
 	rescue_mission = {
 		stats = { Happiness = 15, Health = -5 },
-		feed = "saved someone in danger! (+3 progress)",
+		feed = "saved someone in danger! (+2 progress)",
 		cost = 0,
 		requiresAge = 14,
 		requiresFlag = "hero_path",
 		cooldownYears = 1,
-		powersEffect = { fame = 8, alignment = 5, power_progress = 3 },
+		cooldownKey = "power_action",
+		powersEffect = { fame = 8, alignment = 5, power_progress = 2 },
 		fameEffect = { fame = 8 },
 	},
 	fight_crime = {
 		stats = { Happiness = 10, Health = -10 },
-		feed = "fought criminals using your powers! (+4 progress)",
+		feed = "fought criminals using your powers! (+2 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "hero_path",
 		cooldownYears = 1,
+		cooldownKey = "power_action",
 		risk = 20,
-		powersEffect = { fame = 10, alignment = 3, power_progress = 4 },
+		powersEffect = { fame = 10, alignment = 3, power_progress = 2 },
 		fameEffect = { fame = 10 },
 	},
 	public_appearance = {
 		stats = { Happiness = 8 },
-		feed = "made a public appearance as a hero! (+5 progress)",
+		feed = "made a public appearance as a hero! (+2 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "hero_path",
 		cooldownYears = 1,
-		powersEffect = { fame = 15, power_progress = 5 },
+		cooldownKey = "power_action",
+		powersEffect = { fame = 15, power_progress = 2 },
 		fameEffect = { fame = 20, followers = 1000 },
 	},
 	mentor_sidekick = {
 		stats = { Happiness = 15, Smarts = 5 },
-		feed = "mentored your sidekick! (+5 progress)",
+		feed = "mentored your sidekick! (+3 progress)",
 		cost = 0,
 		requiresAge = 20,
 		requiresFlag = "hero_path",
 		cooldownYears = 2,
 		setFlags = { has_sidekick = true, team_leader = true },
-		powersEffect = { power_progress = 5 },
+		powersEffect = { power_progress = 3 },
 		onResolve = function(state)
 			state.Flags = state.Flags or {}
 			local sidekickNames = {"Spark", "Echo", "Nova", "Blitz", "Shadow Jr.", "Bolt", "Flare", "Dash", "Glow", "Streak"}
@@ -11022,97 +11029,101 @@ local ActivityCatalog = {
 	-- Villain activities
 	plan_scheme = {
 		stats = { Smarts = 8, Happiness = 5 },
-		feed = "planned an evil scheme! (+2 progress)",
+		feed = "planned an evil scheme! (+1 progress)",
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "villain_path",
 		cooldownYears = 1,
-		powersEffect = { alignment = -5, power_progress = 2 },
+		cooldownKey = "power_action",
+		powersEffect = { alignment = -5, power_progress = 1 },
 	},
 	rob_bank = {
 		stats = { Happiness = 15, Health = -5 },
-		feed = "robbed a bank with your powers! (+4 progress)",
+		feed = "robbed a bank with your powers! (+2 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "villain_path",
 		cooldownYears = 1,
+		cooldownKey = "power_action",
 		risk = 50,
-		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 }, power_progress = 4 },
+		powersEffect = { fame = 10, alignment = -10, money = { 50000, 500000 }, power_progress = 2 },
 		setFlags = { bank_robber = true, wanted = true },
 	},
 	intimidate_city = {
 		stats = { Happiness = 8 },
-		feed = "intimidated the city with your powers! (+3 progress)",
+		feed = "intimidated the city with your powers! (+2 progress)",
 		cost = 0,
 		requiresAge = 16,
 		cooldownYears = 1,
+		cooldownKey = "power_action",
 		requiresFlag = "villain_path",
 		risk = 30,
-		powersEffect = { fame = 8, alignment = -8, power_progress = 3 },
+		powersEffect = { fame = 8, alignment = -8, power_progress = 2 },
 		setFlags = { feared = true },
 	},
 	recruit_minions = {
 		stats = { Happiness = 10 },
-		feed = "recruited minions to serve you! (+2 progress)",
+		feed = "recruited minions to serve you! (+1 progress)",
 		cost = 10000,
 		requiresAge = 18,
 		requiresFlag = "villain_path",
-		cooldownYears = 2, -- Can recruit more minions every 2 years
-		blockedByFlag = "has_minions", -- Can only recruit once initially, then this blocks
-		powersEffect = { alignment = -5, power_progress = 2 },
+		cooldownYears = 2,
+		blockedByFlag = "has_minions",
+		powersEffect = { alignment = -5, power_progress = 1 },
 		setFlags = { has_minions = true },
 	},
 	build_lair = {
 		stats = { Happiness = 15, Smarts = 5 },
-		feed = "built a secret lair! (+5 progress)",
+		feed = "built a secret lair! (+3 progress)",
 		cost = 100000,
 		requiresAge = 20,
 		requiresFlag = "villain_path",
-		blockedByFlag = "has_lair", -- Can only build one lair
-		powersEffect = { power_progress = 5 },
+		blockedByFlag = "has_lair",
+		powersEffect = { power_progress = 3 },
 		setFlags = { has_lair = true },
 	},
-	-- Premium hero activities (Superhero gamepass)
 	upgrade_headquarters = {
 		stats = { Happiness = 10, Smarts = 3 },
-		feed = "upgraded your headquarters! (+3 progress)",
+		feed = "upgraded your headquarters! (+2 progress)",
 		cost = 50000,
 		requiresAge = 20,
 		requiresFlag = "has_headquarters",
 		requiresGamepassFlag = "superhero_gamepass",
 		cooldownYears = 2,
-		powersEffect = { power_progress = 3 },
+		powersEffect = { power_progress = 2 },
 	},
 	nemesis_investigation = {
 		stats = { Smarts = 5, Happiness = 5 },
-		feed = "investigated your nemesis's plans! (+4 progress)",
+		feed = "investigated your nemesis's plans! (+2 progress)",
 		cost = 0,
 		requiresAge = 16,
 		requiresFlag = "has_nemesis",
 		requiresGamepassFlag = "superhero_gamepass",
 		cooldownYears = 1,
-		powersEffect = { power_progress = 4 },
+		cooldownKey = "power_action",
+		powersEffect = { power_progress = 2 },
 		setFlags = { nemesis_intel = true },
 	},
 	team_training = {
 		stats = { Happiness = 8, Health = -3 },
-		feed = "trained with your team! (+4 progress)",
+		feed = "trained with your team! (+2 progress)",
 		cost = 0,
 		requiresAge = 18,
 		requiresFlag = "has_team",
 		requiresGamepassFlag = "superhero_gamepass",
 		cooldownYears = 1,
-		powersEffect = { power_progress = 4, power_level = 1 },
+		cooldownKey = "power_training",
+		powersEffect = { power_progress = 2, power_level = 1 },
 	},
 	power_evolution_training = {
 		stats = { Happiness = 5, Health = -5 },
-		feed = "pushed your powers to their absolute limit! (+6 progress)",
+		feed = "pushed your powers to their absolute limit! (+3 progress)",
 		cost = 0,
 		requiresAge = 20,
 		requiresFlag = "has_powers",
 		requiresGamepassFlag = "superhero_gamepass",
 		cooldownYears = 2,
-		powersEffect = { power_progress = 6, power_level = 2 },
+		powersEffect = { power_progress = 3, power_level = 2 },
 	},
 	-- Neutral powers activities
 	secret_identity = {
@@ -38726,6 +38737,9 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			payload = payload or {},
 		}
 
+		-- Capture feed state before onResolve to detect what it adds
+		local feedBefore = state.PendingFeed or ""
+
 		-- Execute the onResolve handler with minigame result
 		if choice.onResolve and type(choice.onResolve) == "function" then
 			local success, err = pcall(function()
@@ -38749,7 +38763,6 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			end
 		end
 
-		-- CRITICAL FIX: Calculate the ACTUAL stat changes that occurred
 		local postStats = {
 			Happiness = state.Stats and state.Stats.Happiness or 50,
 			Health = state.Stats and state.Stats.Health or 50,
@@ -38758,28 +38771,39 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		}
 		local postMoney = state.Money or 0
 
-		-- CRITICAL FIX: skipClientPopup = true for minigame results!
-		-- User complaint: "RESULT LIKE FROM MINIGAMES THE CARD POP UPS TWO TYPES POPUP"
-		-- The minigame already showed its own result screen (VICTORY!/YOU LOST)
-		-- So we set skipClientPopup = true to prevent a SECOND popup from ShowResult
-
-		-- CRITICAL FIX: Handle function-based feedText
-		local rawFeedTextBody = choice.feedText
-		local bodyText
-		if type(rawFeedTextBody) == "function" then
-			local success, result = pcall(rawFeedTextBody, state)
-			bodyText = (success and type(result) == "string") and result or (won and "You succeeded at the challenge!" or "You failed the challenge.")
+		local eventTitle = eventDef.title
+		if type(eventTitle) == "function" then
+			local ok, t = pcall(eventTitle, state)
+			eventTitle = ok and t or nil
+		end
+		local resultTitle
+		if won then
+			resultTitle = "🏆 " .. (eventTitle or "Victory!")
 		else
-			bodyText = rawFeedTextBody or (won and "You succeeded at the challenge!" or "You failed the challenge.")
+			resultTitle = "💔 " .. (eventTitle or "Defeated...")
+		end
+
+		-- Use the text onResolve added to the feed as the popup body
+		local feedAfter = state.PendingFeed or ""
+		local bodyText
+		if #feedAfter > #feedBefore then
+			bodyText = feedAfter:sub(#feedBefore + 1):match("^%s*(.-)%s*$") or feedAfter:sub(#feedBefore + 1)
+		end
+		if not bodyText or bodyText == "" then
+			local rawFeedTextBody = choice.feedText
+			if type(rawFeedTextBody) == "function" then
+				local s2, r2 = pcall(rawFeedTextBody, state)
+				bodyText = (s2 and type(r2) == "string") and r2 or (won and "You won the challenge!" or "You were defeated.")
+			else
+				bodyText = rawFeedTextBody or (won and "You won the challenge!" or "You were defeated.")
+			end
 		end
 
 		local resultData = {
-			showPopup = false, -- CRITICAL FIX: Don't show extra popup - minigame already showed result
-			skipClientPopup = true, -- CRITICAL FIX: Explicit flag to skip client popup
+			showPopup = true,
 			wasSuccess = won,
-			wasMinigame = true, -- Flag to indicate this was a minigame result
-			emoji = won and "🎉" or "😓",
-			title = won and "Success!" or "Failed!",
+			emoji = won and "🏆" or "💔",
+			title = resultTitle,
 			body = bodyText,
 			happiness = postStats.Happiness - preStats.Happiness,
 			health = postStats.Health - preStats.Health,

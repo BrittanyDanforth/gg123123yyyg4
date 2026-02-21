@@ -5291,16 +5291,19 @@ function LifeEvents.buildYearQueue(state, options)
 					table.insert(superheroEvents, evt)
 				end
 			else
-				-- All superhero categories available, but GATE crisis/nemesis behind training
-				-- CRITICAL FIX: No crisis events until player has trained enough (5+ sessions)
-				-- This prevents "instant crisis" before the player feels ready
 				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_training" }
-				-- Only unlock high-stakes categories after sufficient training
 				if trainingSessions >= 3 then
 					table.insert(allCategories, "superhero_nemesis")
+					table.insert(allCategories, "superhero_faction")
+					table.insert(allCategories, "superhero_team")
+					table.insert(allCategories, "superhero_government")
 				end
 				if trainingSessions >= 5 then
 					table.insert(allCategories, "superhero_crisis")
+					table.insert(allCategories, "superhero_corruption")
+					table.insert(allCategories, "superhero_redemption")
+					table.insert(allCategories, "superhero_evolution")
+					table.insert(allCategories, "superhero_world_crisis")
 				end
 				for _, catName in ipairs(allCategories) do
 					local catEvents = EventsByCategory[catName] or {}

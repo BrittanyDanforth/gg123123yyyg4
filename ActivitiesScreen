@@ -8756,14 +8756,6 @@ function ActivitiesScreen:populatePowers()
 		alignDesc.ZIndex = 83
 		alignDesc.Parent = alignInfoCard
 	end
-	
-	-- ═══════════════════════════════════════════════════════════════════════════
-	-- STORY PATH ACTIVITIES: Add Superhero path activities if active
-	-- ═══════════════════════════════════════════════════════════════════════════
-	local activePath = self:getActiveStoryPath()
-	if activePath == "superhero" then
-		self:createPathActivitiesSection("superhero", 10)
-	end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════

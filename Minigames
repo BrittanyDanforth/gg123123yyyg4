@@ -2965,42 +2965,42 @@ function Minigames:createBeamClashGame()
 	corner(self.beamClashPoint, 3)
 
 	self.beamPowerLabel = Instance.new("TextLabel")
-	self.beamPowerLabel.Size = UDim2.new(1, 0, 0, 35)
+	self.beamPowerLabel.Size = UDim2.new(1, 0, 0, 30)
 	self.beamPowerLabel.AnchorPoint = Vector2.new(0.5, 0)
-	self.beamPowerLabel.Position = UDim2.new(0.5, 0, 0, 158)
+	self.beamPowerLabel.Position = UDim2.new(0.5, 0, 0, 155)
 	self.beamPowerLabel.BackgroundTransparency = 1
 	self.beamPowerLabel.Font = F.Title
-	self.beamPowerLabel.TextSize = 20
+	self.beamPowerLabel.TextSize = 18
 	self.beamPowerLabel.TextColor3 = Color3.fromRGB(255, 255, 200)
 	self.beamPowerLabel.Text = "⚡ CLASH! ⚡"
-	self.beamPowerLabel.ZIndex = 202
+	self.beamPowerLabel.ZIndex = 206
 	self.beamPowerLabel.Parent = card
 
 	self.beamTimerLabel = Instance.new("TextLabel")
-	self.beamTimerLabel.Size = UDim2.new(1, 0, 0, 30)
+	self.beamTimerLabel.Size = UDim2.new(1, 0, 0, 25)
 	self.beamTimerLabel.AnchorPoint = Vector2.new(0.5, 0)
-	self.beamTimerLabel.Position = UDim2.new(0.5, 0, 0, 192)
+	self.beamTimerLabel.Position = UDim2.new(0.5, 0, 0, 183)
 	self.beamTimerLabel.BackgroundTransparency = 1
 	self.beamTimerLabel.Font = F.Medium
-	self.beamTimerLabel.TextSize = 16
+	self.beamTimerLabel.TextSize = 15
 	self.beamTimerLabel.TextColor3 = Color3.fromRGB(180, 160, 220)
 	self.beamTimerLabel.Text = ""
-	self.beamTimerLabel.ZIndex = 202
+	self.beamTimerLabel.ZIndex = 206
 	self.beamTimerLabel.Parent = card
 
 	self.beamTapBtn = Instance.new("TextButton")
-	self.beamTapBtn.Size = UDim2.new(0.75, 0, 0, 140)
+	self.beamTapBtn.Size = UDim2.new(0.8, 0, 0, 90)
 	self.beamTapBtn.AnchorPoint = Vector2.new(0.5, 1)
-	self.beamTapBtn.Position = UDim2.new(0.5, 0, 1, -20)
+	self.beamTapBtn.Position = UDim2.new(0.5, 0, 1, -15)
 	self.beamTapBtn.BackgroundColor3 = Color3.fromRGB(100, 50, 200)
 	self.beamTapBtn.Font = F.Title
-	self.beamTapBtn.TextSize = 36
+	self.beamTapBtn.TextSize = 32
 	self.beamTapBtn.TextColor3 = C.White
 	self.beamTapBtn.Text = "⚡ PUSH! ⚡"
 	self.beamTapBtn.AutoButtonColor = false
-	self.beamTapBtn.ZIndex = 203
+	self.beamTapBtn.ZIndex = 204
 	self.beamTapBtn.Parent = card
-	corner(self.beamTapBtn, 20)
+	corner(self.beamTapBtn, 16)
 
 	local btnGradient = Instance.new("UIGradient")
 	btnGradient.Color = ColorSequence.new(Color3.fromRGB(80, 40, 180), Color3.fromRGB(140, 60, 255))
@@ -3045,23 +3045,32 @@ function Minigames:startBeamClash(callback, options)
 	self.beamClashPoint.Position = UDim2.new(0.5, 0, 0.5, 0)
 	self.beamTimerLabel.Text = "6.0s"
 
+	local tapBoost = difficulty == "strong" and 0.025 or (difficulty == "hard" and 0.021 or 0.031)
+	local enemyRate = difficulty == "strong" and 0.064 or (difficulty == "hard" and 0.081 or 0.047)
+
+	local tapFlashColors = {
+		Color3.fromRGB(140, 80, 255), Color3.fromRGB(100, 50, 200),
+		Color3.fromRGB(170, 100, 255), Color3.fromRGB(120, 60, 230),
+	}
+	local normalBtnColor = Color3.fromRGB(100, 50, 200)
+
 	disconnect(self._beamTapConn)
 	self._beamTapConn = self.beamTapBtn.MouseButton1Click:Connect(function()
 		if self._beamDone then return end
-		self._beamTapPower = self._beamTapPower + 0.035
+		self._beamPosition = math.clamp(self._beamPosition + tapBoost, 0.05, 0.95)
 
-		tween(self.beamTapBtn, TweenInfo.new(0.04), { Size = UDim2.new(0.72, 0, 0, 135) })
-		task.delay(0.04, function()
-			if self.beamTapBtn then
-				tween(self.beamTapBtn, TweenInfo.new(0.04), { Size = UDim2.new(0.75, 0, 0, 140) })
+		self.beamTapBtn.BackgroundColor3 = tapFlashColors[math.random(1, #tapFlashColors)]
+		task.delay(0.06, function()
+			if self.beamTapBtn and not self._beamDone then
+				self.beamTapBtn.BackgroundColor3 = normalBtnColor
 			end
 		end)
 
-		local flashColors = {
+		local clashFlash = {
 			Color3.fromRGB(150, 100, 255), Color3.fromRGB(100, 180, 255),
 			Color3.fromRGB(200, 150, 255), Color3.fromRGB(120, 200, 255),
 		}
-		self.beamClashPoint.BackgroundColor3 = flashColors[math.random(1, #flashColors)]
+		self.beamClashPoint.BackgroundColor3 = clashFlash[math.random(1, #clashFlash)]
 	end)
 
 	if self._beamThread then pcall(function() task.cancel(self._beamThread) end) end
@@ -3071,11 +3080,8 @@ function Minigames:startBeamClash(callback, options)
 			task.wait(TICK)
 			self._beamTimeLeft = self._beamTimeLeft - TICK
 
-			local enemyPush = difficultyMultiplier * TICK * (0.7 + math.random() * 0.6)
-			local playerPush = self._beamTapPower * TICK * 2
-			self._beamTapPower = math.max(0, self._beamTapPower - 0.12 * TICK * 30)
-
-			self._beamPosition = math.clamp(self._beamPosition + playerPush - enemyPush, 0.05, 0.95)
+			local enemyPush = enemyRate * TICK * (0.8 + math.random() * 0.4)
+			self._beamPosition = math.clamp(self._beamPosition - enemyPush, 0.05, 0.95)
 
 			tween(self.beamPlayerFill, TweenInfo.new(0.08), {
 				Size = UDim2.new(self._beamPosition, 0, 1, 0)
