@@ -413,16 +413,17 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 	if not wasPurchased and GamepassCache._promptState.pending then
 		local pendingKey = GamepassCache._promptState.pending
 		GamepassCache._promptState.pending = nil
-		-- Small delay to let Roblox fully close the previous dialog
 		task.delay(0.3, function()
 			promptGamepassDirect(pendingKey)
 		end)
 	elseif wasPurchased then
-		-- Player bought something - clear the queue
 		GamepassCache._promptState.pending = nil
 	end
 	
-	if not wasPurchased then return end
+	if not wasPurchased then
+		EventUI.pendingGamepassRetry = nil
+		return
+	end
 	
 	print("[LifeClient] Gamepass purchase finished:", gamePassId, wasPurchased)
 	
@@ -470,6 +471,9 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 			task.delay(0.3, function()
 				if SubmitChoice then
 					SubmitChoice:FireServer(retry.eventId, retry.choiceIndex)
+				end
+				if hideEvent then
+					hideEvent()
 				end
 			end)
 		end
