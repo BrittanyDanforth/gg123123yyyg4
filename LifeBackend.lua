@@ -4936,36 +4936,49 @@ function LifeBackend:executeGoBack(player)
 		return { success = false, message = "State not found." }
 	end
 	
-	print("[LifeBackend] GO_BACK executed for:", player.Name)
+	print("[LifeBackend] GO_BACK executed for:", player.Name, "Age:", state.Age)
 	
-	-- Restore the previous stat snapshot if we saved one
-	-- The last event's effects are tracked in state._lastEventEffects
+	local reversedAnything = false
+	local reversalDetails = {}
+	
 	if state._lastEventEffects then
 		local effects = state._lastEventEffects
 		state.Stats = state.Stats or {}
 		
-		-- Reverse the stat changes
-		if effects.Health then
-			state.Stats.Health = math.max(0, math.min(100, (state.Stats.Health or 50) - effects.Health))
+		if effects.Health and effects.Health ~= 0 then
+			local before = state.Stats.Health or 50
+			state.Stats.Health = math.max(1, math.min(100, before - effects.Health))
 			state.Health = state.Stats.Health
+			table.insert(reversalDetails, string.format("Health %+d → restored", -effects.Health))
+			reversedAnything = true
 		end
-		if effects.Happiness then
-			state.Stats.Happiness = math.max(0, math.min(100, (state.Stats.Happiness or 50) - effects.Happiness))
+		if effects.Happiness and effects.Happiness ~= 0 then
+			local before = state.Stats.Happiness or 50
+			state.Stats.Happiness = math.max(0, math.min(100, before - effects.Happiness))
 			state.Happiness = state.Stats.Happiness
+			table.insert(reversalDetails, string.format("Happiness %+d → restored", -effects.Happiness))
+			reversedAnything = true
 		end
-		if effects.Smarts then
-			state.Stats.Smarts = math.max(0, math.min(100, (state.Stats.Smarts or 50) - effects.Smarts))
+		if effects.Smarts and effects.Smarts ~= 0 then
+			local before = state.Stats.Smarts or 50
+			state.Stats.Smarts = math.max(0, math.min(100, before - effects.Smarts))
 			state.Smarts = state.Stats.Smarts
+			table.insert(reversalDetails, string.format("Smarts %+d → restored", -effects.Smarts))
+			reversedAnything = true
 		end
-		if effects.Looks then
-			state.Stats.Looks = math.max(0, math.min(100, (state.Stats.Looks or 50) - effects.Looks))
+		if effects.Looks and effects.Looks ~= 0 then
+			local before = state.Stats.Looks or 50
+			state.Stats.Looks = math.max(0, math.min(100, before - effects.Looks))
 			state.Looks = state.Stats.Looks
+			table.insert(reversalDetails, string.format("Looks %+d → restored", -effects.Looks))
+			reversedAnything = true
 		end
-		if effects.Money then
+		if effects.Money and effects.Money ~= 0 then
 			state.Money = (state.Money or 0) - effects.Money
+			table.insert(reversalDetails, string.format("$%s → restored", tostring(math.abs(effects.Money))))
+			reversedAnything = true
 		end
 		
-		-- Clear the last event flags that were set
 		if state._lastEventSetFlags then
 			for flagName, _ in pairs(state._lastEventSetFlags) do
 				if state.Flags then
@@ -4976,16 +4989,29 @@ function LifeBackend:executeGoBack(player)
 		end
 		
 		state._lastEventEffects = nil
-		print("[LifeBackend] GO_BACK: Reversed last event effects for", player.Name)
+		print("[LifeBackend] GO_BACK: Reversed effects:", table.concat(reversalDetails, ", "))
 	end
 	
-	-- Clear any pending events and await state so a fresh event can fire
+	-- If player was dead from the event, revive them
+	if state.Flags and (state.Flags.dead or state.Flags.is_dead) then
+		state.Flags.dead = nil
+		state.Flags.is_dead = nil
+		state.DeathReason = nil
+		state.CauseOfDeath = nil
+		if (state.Health or 0) <= 0 then
+			state.Stats = state.Stats or {}
+			state.Stats.Health = 25
+			state.Health = 25
+		end
+		table.insert(reversalDetails, "Revived from death!")
+		reversedAnything = true
+		print("[LifeBackend] GO_BACK: Player was dead - revived!")
+	end
+	
 	self.pendingEvents = self.pendingEvents or {}
 	self.pendingEvents[player.UserId] = nil
-	state.awaitingDecision = false
 	state.PendingEvent = nil
 	
-	-- Remove the last feed entry (the undone event)
 	if state.Feed and #state.Feed > 0 then
 		table.remove(state.Feed, #state.Feed)
 	end
@@ -4993,8 +5019,51 @@ function LifeBackend:executeGoBack(player)
 		table.remove(state.YearLog, #state.YearLog)
 	end
 	
-	-- Push updated state with message
-	self:pushState(player, "⏪ Went back and changed that!")
+	-- Build a clear feedback body showing exactly what was reversed
+	local bodyText
+	if reversedAnything and #reversalDetails > 0 then
+		bodyText = "⏪ Your last choice has been UNDONE!\n\n📊 Reversed:\n• " .. table.concat(reversalDetails, "\n• ") .. "\n\nYour stats are back to where they were. Tap the age button to continue with a fresh event!"
+	else
+		bodyText = "⏪ Choice undone! Your stats have been restored. Tap the age button to continue!"
+	end
+	
+	-- Set awaitingDecision = true so the client BLOCKS auto-age-up
+	-- and shows the result popup. Player must dismiss it first.
+	state.awaitingDecision = true
+	
+	-- Store a "go back acknowledged" pending so that when the player
+	-- dismisses the popup and tries to age up, we clear awaitingDecision
+	self.pendingEvents[player.UserId] = {
+		queue = {},
+		cursor = 1,
+		feedText = "⏪ Went back and changed that!",
+		timestamp = os.clock(),
+		isGoBackResult = true,
+	}
+	
+	local resultData = {
+		showPopup = true,
+		title = "⏪ Choice Undone!",
+		body = bodyText,
+		wasSuccess = true,
+		emoji = "⏪",
+	}
+	
+	self:pushState(player, "⏪ Went back and changed that!", resultData)
+	
+	-- After a short delay, clear awaitingDecision so the player can age up
+	task.delay(1.5, function()
+		if player and player.Parent then
+			local currentState = self:getState(player)
+			if currentState then
+				local pending = self.pendingEvents and self.pendingEvents[player.UserId]
+				if pending and pending.isGoBackResult then
+					currentState.awaitingDecision = false
+					self.pendingEvents[player.UserId] = nil
+				end
+			end
+		end
+	end)
 	
 	return { success = true, message = "Successfully went back!" }
 end
@@ -5183,6 +5252,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 			celebrity_gamepass = state.Flags.celebrity_gamepass,
 			god_mode_gamepass = state.Flags.god_mode_gamepass,
 			time_machine_gamepass = state.Flags.time_machine_gamepass,
+			superhero_gamepass = state.Flags.superhero_gamepass,
 			bitizen = state.Flags.bitizen,
 		}
 		state.Flags = keepFlags
@@ -5290,6 +5360,52 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.PendingEvent = nil
 		state.awaitingDecision = false
 		state._awaitingDecisionTimestamp = nil
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Reset EventHistory occurrence counts after Time Machine!
+	-- BUG: After Time Machine revival, NO events fired at all. Ages flew by with
+	-- only annual expenses showing. Root cause: EventHistory still had occurrence
+	-- records from the original timeline. Events like milestones, superhero events,
+	-- and story events all check occurCount == 0 and refuse to fire if already seen.
+	-- FIX: Clear all event history so events can trigger fresh for the rewound years.
+	-- Keep a few persistent tracking entries (like path start events) but wipe most.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.EventHistory then
+		local preserveEvents = {
+			superhero_path_started = true,
+			double_lives_path_started = true,
+			mafia_path_started = true,
+			celebrity_path_started = true,
+			royal_path_started = true,
+		}
+		local newOccurrences = {}
+		local newLastOccurrence = {}
+		local newCompleted = {}
+		if state.EventHistory.occurrences then
+			for eventId, count in pairs(state.EventHistory.occurrences) do
+				if preserveEvents[eventId] then
+					newOccurrences[eventId] = count
+					if state.EventHistory.lastOccurrence then
+						newLastOccurrence[eventId] = state.EventHistory.lastOccurrence[eventId]
+					end
+				end
+			end
+		end
+		state.EventHistory = {
+			occurrences = newOccurrences,
+			lastOccurrence = newLastOccurrence,
+			completed = newCompleted,
+		}
+	end
+
+	-- CRITICAL FIX: Clear PendingStoryArcs that reference ages we've passed
+	if state.PendingStoryArcs then
+		for arcId, arcData in pairs(state.PendingStoryArcs) do
+			if arcData.targetAge and arcData.targetAge <= targetAge then
+				state.PendingStoryArcs[arcId] = nil
+			end
+		end
 	end
 
 	-- Clear pending action
@@ -25113,10 +25229,15 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		}
 
 		-- Tell client to start the minigame
+		local mgOpts = choice.minigameOptions or {}
 		local minigamePayload = {
 			type = choice.triggerMinigame,
-			options = choice.minigameOptions or {},
+			options = mgOpts,
 			eventId = eventDef.id,
+			choiceIndex = choiceIndex,
+			context = mgOpts.context,
+			title = mgOpts.title,
+			difficulty = mgOpts.difficulty,
 		}
 
 		-- Clear the pending event queue but keep awaiting decision
@@ -25222,6 +25343,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 				return
 			end
 		end
+			-- ═══════════════════════════════════════════════════════════════════════════════
+		-- CRITICAL FIX: Prevent single event from killing player outright!
+		-- Events should leave the player at minimum 1 HP so they see the result card
+		-- with proper win/loss feedback BEFORE the death screen shows.
+		-- Death from low health should happen naturally at the next age-up, not
+		-- as an invisible side-effect during event resolution.
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		if state.Stats.Health <= 0 and preStats.Health > 0 then
+			state.Stats.Health = 1
+			state.Health = 1
+		end
+		
 		effectsSummary = {
 			Happiness = (state.Stats.Happiness - preStats.Happiness),
 			Health = (state.Stats.Health - preStats.Health),
@@ -36826,7 +36959,11 @@ function LifeBackend:cleanupPathState(state, pathId)
 			"hero_path", "villain_path", "hero_mindset", "villain_mindset",
 			"powers_path_chosen", "power_type", "power_level", "power_control",
 			"power_progress", "superhero_progress", "training_sessions",
-			"last_superhero_event_age",
+			"last_superhero_event_age", "awaiting_powers", "power_interest",
+			"power_evolved", "has_nemesis", "nemesis_defeated", "public_hero",
+			"public_villain", "hero_reputation", "first_alignment_choice",
+			"saved_the_world", "world_savior", "has_team", "team_size",
+			"secret_identity_exposed", "inner_circle",
 		},
 		double_lives = {
 			"double_lives_path_started", "pursuing_secret_life", "double_lives_aspirant",

@@ -1143,6 +1143,36 @@ function Minigames:createDebateGame()
 			{ text = "Ground yourself and reconnect", correct = true },
 			{ text = "Give up for today", correct = false },
 		}},
+		{ q = "Multiple targets appear! React fast!", answers = {
+			{ text = "Prioritize the closest threat first", correct = true },
+			{ text = "Spin wildly hoping to hit something", correct = false },
+			{ text = "Use area-of-effect power burst", correct = true },
+			{ text = "Freeze and do nothing", correct = false },
+		}},
+		{ q = "Your power output doubles suddenly! Handle it!", answers = {
+			{ text = "Gradually release the excess energy", correct = true },
+			{ text = "Let it all out at once!", correct = false },
+			{ text = "Redirect it into controlled techniques", correct = true },
+			{ text = "Scream and run", correct = false },
+		}},
+		{ q = "An obstacle course activates! Time to move!", answers = {
+			{ text = "Use powers to navigate precisely", correct = true },
+			{ text = "Smash through everything", correct = false },
+			{ text = "Combine agility with power timing", correct = true },
+			{ text = "Walk around the course instead", correct = false },
+		}},
+		{ q = "Your mentor challenges you to a sparring round!", answers = {
+			{ text = "Stay defensive and study their moves", correct = true },
+			{ text = "Go full power immediately", correct = false },
+			{ text = "Match their intensity gradually", correct = true },
+			{ text = "Refuse - too risky", correct = false },
+		}},
+		{ q = "A power inhibitor field activates! Adapt!", answers = {
+			{ text = "Find the field's weakness and exploit it", correct = true },
+			{ text = "Use brute force to overpower it", correct = false },
+			{ text = "Work with reduced power efficiently", correct = true },
+			{ text = "Wait for someone to turn it off", correct = false },
+		}},
 	}
 
 	self.contextQuestions.meditation = {
@@ -1175,6 +1205,30 @@ function Minigames:createDebateGame()
 			{ text = "Try to force it to grow faster", correct = false },
 			{ text = "Let the evolution happen naturally", correct = true },
 			{ text = "Pull back - it's too much", correct = false },
+		}},
+		{ q = "Your inner energy splits into two streams!", answers = {
+			{ text = "Merge them back into one unified flow", correct = true },
+			{ text = "Let them fight for dominance", correct = false },
+			{ text = "Balance both streams equally", correct = true },
+			{ text = "Ignore them and open your eyes", correct = false },
+		}},
+		{ q = "A vision of your future self appears. What do you see?", answers = {
+			{ text = "Study the vision with clarity and calm", correct = true },
+			{ text = "Reach out and try to grab it", correct = false },
+			{ text = "Learn from what the vision shows you", correct = true },
+			{ text = "Get scared and break focus", correct = false },
+		}},
+		{ q = "Your powers resonate with the earth beneath you!", answers = {
+			{ text = "Connect deeper with the natural energy", correct = true },
+			{ text = "Try to absorb all the earth's power", correct = false },
+			{ text = "Find harmony between your power and nature", correct = true },
+			{ text = "Disconnect immediately", correct = false },
+		}},
+		{ q = "Time seems to slow during your meditation...", answers = {
+			{ text = "Embrace the stillness completely", correct = true },
+			{ text = "Try to make it go faster", correct = false },
+			{ text = "Use the slow moment to deepen focus", correct = true },
+			{ text = "Panic about lost time", correct = false },
 		}},
 	}
 
@@ -5239,32 +5293,35 @@ function Minigames:combatProcessRound()
 	local location = state.selectedLocation
 	local attack = state.selectedAttack
 	
+	-- Detect superhero context ONCE for the entire round narration
+	local contextId = state.context and (type(state.context) == "table" and state.context.id or state.context) or ""
+	local isSuperheroFight = contextId == "nemesis" or contextId == "hero_patrol" or contextId == "villain_raid"
+	
+	-- Superhero-themed hit zone names (replaces generic "legs", "body" etc.)
+	local heroLocationNames = {
+		head = "their defenses", face = "their guard", jaw = "their weak point",
+		chin = "their stance", body = "their core", ribs = "their side",
+		stomach = "their center", legs = "their footing", groin = "their vulnerability",
+	}
+	
 	local narrative = ""
 	
-	-- CRITICAL FIX: When blocking, player does NOT attack!
-	-- This fixes the exploit where blocking = deal damage + take reduced damage
 	if state.wasBlocking then
-		-- Player is blocking - no attack this round
-		-- Blocking recovers extra stamina!
 		state.playerStamina = math.min(STAMINA_MAX, (state.playerStamina or STAMINA_MAX) + 10)
-		narrative = "You focus on defense, bracing for the incoming attack... ⚡ Stamina recovering!\n\n"
-		-- Reset combo on block
+		if isSuperheroFight then
+			narrative = "You raise your energy shield, bracing for the incoming assault... ⚡ Power recharging!\n\n"
+		else
+			narrative = "You focus on defense, bracing for the incoming attack... ⚡ Stamina recovering!\n\n"
+		end
 		state.lastComboGroup = nil
 		state.comboCount = 0
 	elseif attack then
-		-- Player attacks (normal flow)
 		local playerResult = self:combatCalculateAttack(attack, location, true)
 		state.stats.attacksThrown = state.stats.attacksThrown + 1
 		
-		-- ═══════════════════════════════════════════════════════════════════════
-		-- STAMINA SYSTEM: Deduct stamina cost and track exhaustion
-		-- ═══════════════════════════════════════════════════════════════════════
 		local staminaCost = playerResult.staminaCost or 10
 		state.playerStamina = math.max(0, (state.playerStamina or STAMINA_MAX) - staminaCost)
 		
-		-- ═══════════════════════════════════════════════════════════════════════
-		-- COMBO SYSTEM: Track combo chain
-		-- ═══════════════════════════════════════════════════════════════════════
 		if playerResult.comboActive then
 			state.comboCount = playerResult.comboCount
 			state.stats.combos = (state.stats.combos or 0) + 1
@@ -5279,65 +5336,94 @@ function Minigames:combatProcessRound()
 			state.oppHealth = state.oppHealth - playerResult.damage
 			state.stats.damageDealt = state.stats.damageDealt + playerResult.damage
 			
-			-- CRITICAL FIX: Nil guards to prevent "attempt to concatenate string with nil" errors
-			local attackName = (attack and attack.name) and attack.name:lower() or "attack"
+			local attackName = (attack and attack.name) or "attack"
+			local locId = location and location.id or "body"
 			local locationName = (location and location.name) and location.name:lower() or "body"
 			
+			if isSuperheroFight then
+				locationName = heroLocationNames[locId] or locationName
+			end
+			
 			if playerResult.comboActive and playerResult.comboCount >= 2 then
-				narrative = "🔥 " .. playerResult.comboCount .. "x COMBO! "
+				if isSuperheroFight then
+					narrative = "⚡ " .. playerResult.comboCount .. "x POWER COMBO! "
+				else
+					narrative = "🔥 " .. playerResult.comboCount .. "x COMBO! "
+				end
 			end
 			
 			if playerResult.crit then
-				narrative = narrative .. "💥 CRITICAL HIT! Your " .. attackName .. " to their " .. locationName .. " deals " .. tostring(playerResult.damage or 0) .. " damage!"
+				if isSuperheroFight then
+					narrative = narrative .. "💥 DEVASTATING BLOW! Your " .. attackName .. " smashes through " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage!"
+				else
+					narrative = narrative .. "💥 CRITICAL HIT! Your " .. attackName:lower() .. " to their " .. locationName .. " deals " .. tostring(playerResult.damage or 0) .. " damage!"
+				end
 				state.stats.criticalHits = state.stats.criticalHits + 1
 			else
-				narrative = narrative .. "Your " .. attackName .. " connects with their " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage."
+				if isSuperheroFight then
+					narrative = narrative .. "Your " .. attackName .. " strikes " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage!"
+				else
+					narrative = narrative .. "Your " .. attackName:lower() .. " connects with their " .. locationName .. " for " .. tostring(playerResult.damage or 0) .. " damage."
+				end
 			end
 			
 			if playerResult.dirty then
 				narrative = narrative .. " 😈 Dirty move!"
 			end
 			
-			-- Exhaustion warning
 			if (state.playerStamina or STAMINA_MAX) < STAMINA_EXHAUSTED_THRESHOLD then
-				narrative = narrative .. " 😰 EXHAUSTED!"
+				if isSuperheroFight then
+					narrative = narrative .. " ⚠️ Power draining!"
+				else
+					narrative = narrative .. " 😰 EXHAUSTED!"
+				end
 			end
 			
-			-- Self damage
 			if playerResult.selfDamage > 0 then
 				state.playerHealth = state.playerHealth - playerResult.selfDamage
-				narrative = narrative .. " You take " .. playerResult.selfDamage .. " self-damage!"
+				if isSuperheroFight then
+					narrative = narrative .. " The energy backlash hits you for " .. playerResult.selfDamage .. "!"
+				else
+					narrative = narrative .. " You take " .. playerResult.selfDamage .. " self-damage!"
+				end
 			end
 			
-			-- Check for knockout
 			if playerResult.ko or state.oppHealth <= 0 then
 				state.combatEnded = true
 				state.won = true
 				state.knockout = true
 				state.stats.knockouts = state.stats.knockouts + 1
-				narrative = narrative .. "\n\n🏆 KNOCKOUT! They're down and not getting up!"
+				if isSuperheroFight then
+					narrative = narrative .. "\n\n⚡ DEFEATED! They crash to the ground, completely overwhelmed by your power!"
+				else
+					narrative = narrative .. "\n\n🏆 KNOCKOUT! They're down and not getting up!"
+				end
 				self.combatResultText.Text = narrative
 				self:combatShowPhase("result")
 				return
 			end
 		else
-			-- CRITICAL FIX: Nil guard
-			local attackName = (attack and attack.name) and attack.name:lower() or "attack"
-			narrative = "You swing with a " .. attackName .. " but miss!"
-			-- Reset combo on miss
+			local attackName = (attack and attack.name) or "attack"
+			if isSuperheroFight then
+				local missFlavors = {
+					"You launch your " .. attackName .. " but they dodge at the last second!",
+					"Your " .. attackName .. " sails past them - they're faster than expected!",
+					"You unleash " .. attackName .. " but it misses its mark!",
+					"They phase through your " .. attackName .. " at the last moment!",
+				}
+				narrative = missFlavors[math.random(#missFlavors)]
+			else
+				narrative = "You swing with a " .. attackName:lower() .. " but miss!"
+			end
 			state.lastComboGroup = nil
 			state.comboCount = 0
 		end
 	else
-		-- No attack selected (edge case)
 		narrative = "You hesitate and don't attack!\n\n"
 		state.lastComboGroup = nil
 		state.comboCount = 0
 	end
 	
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- STAMINA REGENERATION: Recover some stamina each round
-	-- ═══════════════════════════════════════════════════════════════════════
 	state.playerStamina = math.min(STAMINA_MAX, (state.playerStamina or STAMINA_MAX) + STAMINA_REGEN)
 	
 	narrative = narrative .. "\n\n"
@@ -5345,6 +5431,20 @@ function Minigames:combatProcessRound()
 	-- Opponent attacks back
 	local oppAttack = CombatAttackTypes[math.random(#CombatAttackTypes)]
 	local oppLocation = CombatHitLocations[math.random(#CombatHitLocations)]
+	
+	if isSuperheroFight then
+		local villainMoves = {"Dark Blast", "Shadow Strike", "Venom Punch", "Chaos Bolt", "Void Slam", "Wicked Hook", "Doom Fist", "Terror Wave", "Malice Rush", "Fury Uppercut", "Havoc Slam", "Blight Surge", "Sinister Jab"}
+		oppAttack = {
+			id = oppAttack.id,
+			name = villainMoves[math.random(#villainMoves)],
+			emoji = oppAttack.emoji,
+			damageMod = oppAttack.damageMod,
+			accMod = oppAttack.accMod,
+			staminaCost = oppAttack.staminaCost,
+			comboGroup = oppAttack.comboGroup,
+			comboBonus = oppAttack.comboBonus,
+		}
+	end
 	
 	local oppResult = self:combatCalculateAttack(oppAttack, oppLocation, false)
 	
@@ -5381,50 +5481,96 @@ function Minigames:combatProcessRound()
 		state.consecutiveBlocks = 0
 	end
 	
-	-- CRITICAL FIX: Nil guards for opponent attack/location names
-	local oppAttackName = (oppAttack and oppAttack.name) and oppAttack.name:lower() or "attack"
+	local oppAttackName = (oppAttack and oppAttack.name) or "attack"
+	local oppLocId = oppLocation and oppLocation.id or "body"
 	local oppLocationName = (oppLocation and oppLocation.name) and oppLocation.name:lower() or "body"
+	
+	if isSuperheroFight then
+		local heroDefenseZones = {
+			head = "your defenses", face = "your guard", jaw = "your stance",
+			chin = "your balance", body = "your core", ribs = "your side",
+			stomach = "your center mass", legs = "your footing", groin = "your weak spot",
+		}
+		oppLocationName = heroDefenseZones[oppLocId] or oppLocationName
+	end
 	
 	if oppResult.hit then
 		state.playerHealth = state.playerHealth - oppResult.damage
 		state.stats.damageTaken = state.stats.damageTaken + oppResult.damage
 		
-		if oppResult.crit then
-			narrative = narrative .. "💥 They land a devastating " .. oppAttackName .. " to your " .. oppLocationName .. " for " .. tostring(oppResult.damage or 0) .. " damage!"
+		if isSuperheroFight then
+			if oppResult.crit then
+				narrative = narrative .. "💥 Their " .. oppAttackName .. " breaks through " .. oppLocationName .. " for " .. tostring(oppResult.damage or 0) .. " damage!"
+			else
+				narrative = narrative .. "Their " .. oppAttackName .. " hits " .. oppLocationName .. " for " .. tostring(oppResult.damage or 0) .. " damage!"
+			end
 		else
-			narrative = narrative .. "They hit you with a " .. oppAttackName .. " to your " .. oppLocationName .. " for " .. tostring(oppResult.damage or 0) .. " damage."
+			if oppResult.crit then
+				narrative = narrative .. "💥 They land a devastating " .. oppAttackName:lower() .. " to your " .. oppLocationName .. " for " .. tostring(oppResult.damage or 0) .. " damage!"
+			else
+				narrative = narrative .. "They hit you with a " .. oppAttackName:lower() .. " to your " .. oppLocationName .. " for " .. tostring(oppResult.damage or 0) .. " damage."
+			end
 		end
 		
-		-- Check for player knockout
 		if oppResult.ko or state.playerHealth <= 0 then
 			state.combatEnded = true
 			state.won = false
 			state.knockout = true
-			narrative = narrative .. "\n\n💫 You got KNOCKED OUT!"
+			if isSuperheroFight then
+				narrative = narrative .. "\n\n💫 You're overwhelmed! Your powers fail and you collapse!"
+			else
+				narrative = narrative .. "\n\n💫 You got KNOCKED OUT!"
+			end
 			self.combatResultText.Text = narrative
 			self:combatShowPhase("result")
 			return
 		end
 	else
-		narrative = narrative .. "They swing but miss!"
+		if isSuperheroFight then
+			local oppMissFlavors = {
+				"Their " .. oppAttackName .. " whiffs past you!",
+				"You dodge their " .. oppAttackName .. " with superhuman reflexes!",
+				"Their " .. oppAttackName .. " misses - you're too fast!",
+			}
+			narrative = narrative .. oppMissFlavors[math.random(#oppMissFlavors)]
+		else
+			narrative = narrative .. "They swing but miss!"
+		end
 	end
 	
-	-- Health status
 	narrative = narrative .. "\n\n"
-	if state.playerHealth > 70 then
-		narrative = narrative .. "You're feeling strong."
-	elseif state.playerHealth > 40 then
-		narrative = narrative .. "You're hurt but still fighting."
+	if isSuperheroFight then
+		if state.playerHealth > 70 then
+			narrative = narrative .. "Your powers surge strong."
+		elseif state.playerHealth > 40 then
+			narrative = narrative .. "You're wounded but your powers hold."
+		else
+			narrative = narrative .. "Your powers are fading - you need to end this!"
+		end
+		
+		if state.oppHealth > state.oppMaxHealth * 0.7 then
+			narrative = narrative .. " They seem barely affected."
+		elseif state.oppHealth > state.oppMaxHealth * 0.4 then
+			narrative = narrative .. " Their defenses are cracking!"
+		else
+			narrative = narrative .. " They're weakening - one more good hit!"
+		end
 	else
-		narrative = narrative .. "You're badly injured!"
-	end
-	
-	if state.oppHealth > state.oppMaxHealth * 0.7 then
-		narrative = narrative .. " They look unfazed."
-	elseif state.oppHealth > state.oppMaxHealth * 0.4 then
-		narrative = narrative .. " They're showing damage."
-	else
-		narrative = narrative .. " They're on their last legs!"
+		if state.playerHealth > 70 then
+			narrative = narrative .. "You're feeling strong."
+		elseif state.playerHealth > 40 then
+			narrative = narrative .. "You're hurt but still fighting."
+		else
+			narrative = narrative .. "You're badly injured!"
+		end
+		
+		if state.oppHealth > state.oppMaxHealth * 0.7 then
+			narrative = narrative .. " They look unfazed."
+		elseif state.oppHealth > state.oppMaxHealth * 0.4 then
+			narrative = narrative .. " They're showing damage."
+		else
+			narrative = narrative .. " They're on their last legs!"
+		end
 	end
 	
 	state.round = state.round + 1
@@ -5548,35 +5694,47 @@ end
 
 function Minigames:combatShowEnd()
 	local state = self.combatState
+	local ctxId = state.context and (type(state.context) == "table" and state.context.id or state.context) or ""
+	local isHeroFight = ctxId == "nemesis" or ctxId == "hero_patrol" or ctxId == "villain_raid"
 	
 	if state.won then
 		if state.knockout then
-			self.combatEndEmoji.Text = "🏆"
-			self.combatEndTitle.Text = "KNOCKOUT VICTORY!"
+			self.combatEndEmoji.Text = isHeroFight and "⚡" or "🏆"
+			self.combatEndTitle.Text = isHeroFight and "VILLAIN DEFEATED!" or "KNOCKOUT VICTORY!"
 			self.combatEndTitle.TextColor3 = C.Green
-			self.combatEndText.Text = "You knocked them out cold! They hit the ground hard and aren't getting back up."
+			self.combatEndText.Text = isHeroFight
+				and "Your powers overwhelmed them completely! They crash to the ground, defeated. The city is safe... for now."
+				or "You knocked them out cold! They hit the ground hard and aren't getting back up."
 		else
-			self.combatEndEmoji.Text = "✊"
-			self.combatEndTitle.Text = "YOU WON!"
+			self.combatEndEmoji.Text = isHeroFight and "🦸" or "✊"
+			self.combatEndTitle.Text = isHeroFight and "VICTORY!" or "YOU WON!"
 			self.combatEndTitle.TextColor3 = C.Green
-			self.combatEndText.Text = "After a tough battle, you emerged victorious. They couldn't take any more."
+			self.combatEndText.Text = isHeroFight
+				and "After an intense power battle, you triumphed! Your enemy retreats, unable to match your strength."
+				or "After a tough battle, you emerged victorious. They couldn't take any more."
 		end
 	elseif state.escaped then
 		self.combatEndEmoji.Text = "🏃"
-		self.combatEndTitle.Text = "ESCAPED!"
+		self.combatEndTitle.Text = isHeroFight and "TACTICAL RETREAT!" or "ESCAPED!"
 		self.combatEndTitle.TextColor3 = C.Amber
-		self.combatEndText.Text = "You managed to get away before things got worse. Living to fight another day."
+		self.combatEndText.Text = isHeroFight
+			and "You used your speed to disengage. Sometimes the smartest move is a strategic withdrawal."
+			or "You managed to get away before things got worse. Living to fight another day."
 	else
 		if state.knockout then
-			self.combatEndEmoji.Text = "💫"
-			self.combatEndTitle.Text = "KNOCKED OUT!"
+			self.combatEndEmoji.Text = isHeroFight and "💥" or "💫"
+			self.combatEndTitle.Text = isHeroFight and "OVERWHELMED!" or "KNOCKED OUT!"
 			self.combatEndTitle.TextColor3 = C.Red
-			self.combatEndText.Text = "Everything went black. You wake up on the ground, battered and bruised."
+			self.combatEndText.Text = isHeroFight
+				and "Their power was too much. Your energy depletes completely and you collapse. You'll need to train harder..."
+				or "Everything went black. You wake up on the ground, battered and bruised."
 		else
-			self.combatEndEmoji.Text = "😵"
-			self.combatEndTitle.Text = "YOU LOST"
+			self.combatEndEmoji.Text = isHeroFight and "😞" or "😵"
+			self.combatEndTitle.Text = isHeroFight and "DEFEATED" or "YOU LOST"
 			self.combatEndTitle.TextColor3 = C.Red
-			self.combatEndText.Text = "They beat you badly. You couldn't take any more and had to give up."
+			self.combatEndText.Text = isHeroFight
+				and "Your powers weren't enough this time. They outmatched you. Time to regroup and come back stronger."
+				or "They beat you badly. You couldn't take any more and had to give up."
 		end
 	end
 	
@@ -5669,28 +5827,90 @@ function Minigames:startCombat(callback, options)
 		end
 	end
 	
-	-- For superhero contexts, replace attack button labels with power-themed ones
+	-- For superhero contexts, replace attack button labels AND data with power-themed ones
 	local contextId = type(context) == "table" and context.id or context
 	local isSuperheroFight = contextId == "nemesis" or contextId == "hero_patrol" or contextId == "villain_raid"
 	if isSuperheroFight then
-		local powerAttackLabels = {
-			{ emoji = "💥", name = "Power Strike" },
-			{ emoji = "⚡", name = "Energy Blast" },
-			{ emoji = "🌀", name = "Force Wave" },
-			{ emoji = "✨", name = "Super Combo" },
-			{ emoji = "🔥", name = "Charged Hit" },
-			{ emoji = "💪", name = "Power Slam" },
-			{ emoji = "🧊", name = "Freeze Pulse" },
-			{ emoji = "🌩️", name = "Thunder Fist" },
-			{ emoji = "💫", name = "Nova Strike" },
-			{ emoji = "🦸", name = "Hero Rush" },
-			{ emoji = "☄️", name = "Meteor Punch" },
-			{ emoji = "🌟", name = "Ultimate Move" },
-			{ emoji = "🫸", name = "Power Push" },
+		-- Power-type-specific attack names based on the player's actual power
+		local powerType = options.powerType or "strength"
+		local powerMovesets = {
+			strength = {
+				{ emoji = "💪", name = "Ground Slam" }, { emoji = "💥", name = "Power Punch" },
+				{ emoji = "🌀", name = "Shockwave" }, { emoji = "✨", name = "Mega Smash" },
+				{ emoji = "🔥", name = "Charged Slam" }, { emoji = "💪", name = "Thunder Clap" },
+				{ emoji = "⚡", name = "Seismic Strike" }, { emoji = "🌩️", name = "Titan Fist" },
+				{ emoji = "💫", name = "Earth Shatter" }, { emoji = "🦸", name = "Hero Slam" },
+				{ emoji = "☄️", name = "Meteor Drop" }, { emoji = "🌟", name = "Ultimate Strength" },
+				{ emoji = "🫸", name = "Force Push" },
+			},
+			speed = {
+				{ emoji = "⚡", name = "Speed Blitz" }, { emoji = "💨", name = "Sonic Punch" },
+				{ emoji = "🌀", name = "Tornado Spin" }, { emoji = "✨", name = "Flash Combo" },
+				{ emoji = "🔥", name = "Friction Burn" }, { emoji = "💪", name = "Rapid Strike" },
+				{ emoji = "⚡", name = "Lightning Rush" }, { emoji = "🌩️", name = "Mach Punch" },
+				{ emoji = "💫", name = "Time Slip Hit" }, { emoji = "🦸", name = "Speed Mirage" },
+				{ emoji = "☄️", name = "Velocity Impact" }, { emoji = "🌟", name = "Ultimate Speed" },
+				{ emoji = "🫸", name = "Sonic Boom" },
+			},
+			telepathy = {
+				{ emoji = "🧠", name = "Mind Blast" }, { emoji = "💜", name = "Psychic Pulse" },
+				{ emoji = "🌀", name = "Mental Vortex" }, { emoji = "✨", name = "Brain Crush" },
+				{ emoji = "🔮", name = "Thought Spike" }, { emoji = "💫", name = "Mind Control" },
+				{ emoji = "⚡", name = "Neural Shock" }, { emoji = "🌩️", name = "Psi Storm" },
+				{ emoji = "👁️", name = "Mind Read Strike" }, { emoji = "🦸", name = "Psychic Shield Bash" },
+				{ emoji = "☄️", name = "Mental Overload" }, { emoji = "🌟", name = "Ultimate Psychic" },
+				{ emoji = "🫸", name = "Telekinetic Push" },
+			},
+			flight = {
+				{ emoji = "🦅", name = "Dive Bomb" }, { emoji = "💨", name = "Aerial Strike" },
+				{ emoji = "🌀", name = "Tornado Kick" }, { emoji = "✨", name = "Sky Combo" },
+				{ emoji = "🔥", name = "Sonic Dive" }, { emoji = "💪", name = "Drop Kick" },
+				{ emoji = "⚡", name = "Air Burst" }, { emoji = "🌩️", name = "Storm Strike" },
+				{ emoji = "💫", name = "Orbital Slam" }, { emoji = "🦸", name = "Eagle Rush" },
+				{ emoji = "☄️", name = "Meteor Descent" }, { emoji = "🌟", name = "Ultimate Flight" },
+				{ emoji = "🫸", name = "Wind Blast" },
+			},
+			invisibility = {
+				{ emoji = "👻", name = "Shadow Strike" }, { emoji = "🌑", name = "Phantom Punch" },
+				{ emoji = "🌀", name = "Vanish Attack" }, { emoji = "✨", name = "Ghost Combo" },
+				{ emoji = "🔥", name = "Stealth Burn" }, { emoji = "💪", name = "Ambush Hit" },
+				{ emoji = "⚡", name = "Fade Strike" }, { emoji = "🌩️", name = "Cloak & Dagger" },
+				{ emoji = "💫", name = "Phase Shift" }, { emoji = "🦸", name = "Phantom Rush" },
+				{ emoji = "☄️", name = "Void Strike" }, { emoji = "🌟", name = "Ultimate Stealth" },
+				{ emoji = "🫸", name = "Invisible Push" },
+			},
 		}
+		local powerAttackLabels = powerMovesets[powerType] or powerMovesets.strength
 		for i, item in ipairs(self.combatAttackBtns) do
 			if powerAttackLabels[i] then
 				item.btn.Text = powerAttackLabels[i].emoji .. " " .. powerAttackLabels[i].name
+				item.data = {
+					id = item.data.id,
+					name = powerAttackLabels[i].name,
+					emoji = powerAttackLabels[i].emoji,
+					damageMod = item.data.damageMod,
+					accMod = item.data.accMod,
+					staminaCost = item.data.staminaCost,
+					comboGroup = item.data.comboGroup,
+					comboBonus = item.data.comboBonus,
+				}
+			end
+		end
+		-- Hero-themed location labels for superhero fights
+		local heroLocationLabels = {
+			{ emoji = "🧠", name = "Weak Point" },
+			{ emoji = "😵", name = "Guard Break" },
+			{ emoji = "⚡", name = "Power Center" },
+			{ emoji = "🫢", name = "Pressure Point" },
+			{ emoji = "💪", name = "Core" },
+			{ emoji = "🔥", name = "Energy Node" },
+			{ emoji = "💫", name = "Vital Zone" },
+			{ emoji = "🦵", name = "Foundation" },
+			{ emoji = "😱", name = "Critical Spot" },
+		}
+		for i, item in ipairs(self.combatLocationBtns) do
+			if heroLocationLabels[i] then
+				item.btn.Text = heroLocationLabels[i].emoji .. " " .. heroLocationLabels[i].name
 			end
 		end
 	else
@@ -5698,6 +5918,14 @@ function Minigames:startCombat(callback, options)
 			local atk = CombatAttackTypes[i]
 			if atk then
 				item.btn.Text = (atk.emoji or "👊") .. " " .. (atk.name or "Attack")
+				item.data = atk
+			end
+		end
+		-- Reset location labels back to normal for non-superhero fights
+		for i, item in ipairs(self.combatLocationBtns) do
+			local loc = CombatHitLocations[i]
+			if loc then
+				item.btn.Text = (loc.emoji or "🎯") .. " " .. (loc.name or "Target")
 			end
 		end
 	end
@@ -5737,8 +5965,14 @@ function Minigames:startCombat(callback, options)
 	-- Set up UI (CRITICAL FIX: Guard against nil values)
 	self.combatTitle.Text = (context.emoji or "⚔️") .. " " .. (context.title or "Fight")
 	self.combatNarrative.Text = (context.desc or "A fight breaks out!") .. "\n\nYou're facing " .. (opponent.desc or "an opponent") .. "."
-	self.oppNameLabel.Text = "😤 " .. string.upper(opponent.name or "OPPONENT")
-	self.combatRound.Text = "⚔️ ROUND 1"
+	if isSuperheroFight then
+		local villainNames = {"SHADOW FIEND", "DARK PULSE", "CRIMSON FURY", "VOID WALKER", "IRON WRAITH", "CHAOS PRIME", "NIGHT TERROR", "STORM BREAKER"}
+		self.oppNameLabel.Text = "😈 " .. villainNames[math.random(#villainNames)]
+		self.combatRound.Text = "⚡ ROUND 1"
+	else
+		self.oppNameLabel.Text = "😤 " .. string.upper(opponent.name or "OPPONENT")
+		self.combatRound.Text = "⚔️ ROUND 1"
+	end
 	
 	-- Reset health bars
 	self.playerHealthBar.Size = UDim2.new(1, 0, 1, 0)

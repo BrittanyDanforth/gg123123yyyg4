@@ -3561,6 +3561,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
 	local selectedEvents = {}
+	local currentActivePath = state.ActivePath or (state.Paths and state.Paths.active) or ""
 	
 	-- Get categories relevant to this life stage
 	local categories = StageCategories[stage.id] or { "random" }
@@ -4971,20 +4972,33 @@ function LifeEvents.buildYearQueue(state, options)
 	local hasSuperheroWish = flags.pursuing_powers or flags.superhero_aspirant or 
 		flags.power_interest or flags.superhero_path_started or flags.awaiting_powers
 	
-	if hasSuperheroWish and not flags.has_powers then
-		-- Player started superhero path but doesn't have powers yet - MUST trigger discovery!
+	if hasSuperheroWish and not flags.has_powers and currentActivePath == "superhero" then
 		print("[LifeEvents] ⚡ SUPERHERO PATH ACTIVE - Checking for power discovery event...")
 		
-		-- CRITICAL FIX: 100% GUARANTEED power discovery - no random roll!
-		-- The player explicitly started this path, they MUST get the discovery event.
-		-- Find the appropriate power discovery event based on age
+		-- Check if player has the gamepass for premium exclusive powers
+		local hasGamepass = flags.superhero_gamepass or 
+			(state.GamepassOwnership and state.GamepassOwnership.superhero)
+		
 		local discoveryEventId = nil
-		if age >= 8 and age <= 16 then
-			discoveryEventId = "power_awakening"
-		elseif age >= 17 then
-			-- CRITICAL FIX: Use adult_power_awakening for ALL adults 17+
-			-- BUG: Was capped at age 60, so seniors starting the path never got discovery!
-			discoveryEventId = "adult_power_awakening"
+		if hasGamepass then
+			-- PREMIUM: Use premium discovery with exclusive power types
+			-- (time manipulation, reality warp, shadow, cosmic) + standard powers
+			local premiumId = "premium_power_awakening"
+			local premiumOccur = (history.occurrences[premiumId] or 0)
+			if premiumOccur == 0 and AllEvents[premiumId] then
+				discoveryEventId = premiumId
+				print("[LifeEvents] ⚡ PREMIUM gamepass detected! Using premium_power_awakening")
+			else
+				-- Fallback to standard if premium already shown
+				discoveryEventId = age <= 16 and "power_awakening" or "adult_power_awakening"
+			end
+		else
+			-- FREE: Standard power discovery
+			if age >= 8 and age <= 16 then
+				discoveryEventId = "power_awakening"
+			elseif age >= 17 then
+				discoveryEventId = "adult_power_awakening"
+			end
 		end
 		
 		if discoveryEventId then
@@ -5067,9 +5081,13 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #ALIGNMENT-INJECTION: Force alignment event IMMEDIATELY after awakening
 	-- User reported: "powers_confirmed_what_now showed up at age 24 - way too late!"
 	-- This ensures the player chooses hero/villain path BEFORE any mission events fire
+	-- CRITICAL FIX: Only inject if SUPERHERO is the active path! When switching from
+	-- superhero to double_lives, power discovery fires again and sets has_powers +
+	-- superhero_confirmed but NOT powers_path_chosen. This caused alignment event to
+	-- spam every year on non-superhero paths. Must check currentActivePath == "superhero".
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if flags.has_powers and flags.superhero_confirmed and not flags.powers_path_chosen then
-		print("[LifeEvents] ⚡ ALIGNMENT EVENT NEEDED - Player has powers but hasn't chosen path!")
+	if flags.has_powers and flags.superhero_confirmed and not flags.powers_path_chosen
+		and currentActivePath == "superhero" then
 		local alignmentEvent = AllEvents["powers_confirmed_what_now"]
 		if alignmentEvent then
 			local occurCount = (history.occurrences["powers_confirmed_what_now"] or 0)
@@ -5080,16 +5098,13 @@ function LifeEvents.buildYearQueue(state, options)
 					print("[LifeEvents] ⚡ INJECTING ALIGNMENT EVENT - powers_confirmed_what_now")
 					table.insert(selectedEvents, alignmentEvent)
 					recordEventShown(state, alignmentEvent)
-					return selectedEvents -- MUST return immediately to ensure this fires first
+					return selectedEvents
 				else
-					-- Force inject anyway - player NEEDS to choose their path
 					print("[LifeEvents] ⚡ FORCE INJECTING ALIGNMENT EVENT (canTrigger was false)")
 					table.insert(selectedEvents, alignmentEvent)
 					recordEventShown(state, alignmentEvent)
 					return selectedEvents
 				end
-			else
-				print("[LifeEvents] ⚡ Alignment event already occurred. occurCount:", occurCount)
 			end
 		else
 			print("[LifeEvents] ⚠️ powers_confirmed_what_now event not found in AllEvents!")
@@ -5228,11 +5243,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- and ensures proper story progression: discovery → training → missions → crisis.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local superheroEventInjected = false
-	-- CRITICAL FIX: Only inject superhero events if superhero is the ACTIVE PATH!
-	-- BUG: "Powers section active while im in hacker path" -- has_powers flag can be set
-	-- by random discovery events for players on completely different paths.
-	-- Without this check, hacker/double_lives/mafia players get superhero events injected.
-	local currentActivePath = state.ActivePath or (state.Paths and state.Paths.active)
+	-- Only inject superhero events if superhero is the ACTIVE PATH
 	if flags.has_powers and currentActivePath == "superhero" then
 		-- Cooldown: Skip superhero injection if we had one recently
 		local lastSuperheroAge = flags.last_superhero_event_age or 0
@@ -5240,24 +5251,23 @@ function LifeEvents.buildYearQueue(state, options)
 		local yearsSinceLastSuperhero = superheroAge - lastSuperheroAge
 		local trainingSessions = flags.training_sessions or 0
 		
-		-- Dynamic injection rate - REDUCED to prevent overpowering normal life events!
-		-- Normal events should still appear most years even with powers.
-		-- - Undertrained (< 2 sessions): 25% but ONLY training events, 1-year cooldown
-		-- - Training complete (2-4 sessions): 18% for all events, 2-year cooldown
-		-- - Veteran (5+ sessions): 15% for all events, 2-year cooldown
-		-- CRITICAL FIX: Previous rates (35%/25%/20%) meant superhero events chained
-		-- year after year, drowning out normal life events.
+		-- Dynamic injection rate - balanced for engaging superhero gameplay!
+		-- Players who PAID for the gamepass want superhero events frequently.
+		-- Without enough events, the path feels empty and boring.
+		-- Gamepass owners get higher rates since they paid for this content.
+		local hasGamepass = flags.superhero_gamepass or 
+			(state.GamepassOwnership and state.GamepassOwnership.superhero)
 		local injectionChance
 		local minCooldownYears
 		if trainingSessions < 2 then
-			injectionChance = 0.25 -- Reduced from 0.35
+			injectionChance = hasGamepass and 0.50 or 0.30
 			minCooldownYears = 1
 		elseif trainingSessions < 5 then
-			injectionChance = 0.18 -- Reduced from 0.25
-			minCooldownYears = 2 -- Increased from 1
+			injectionChance = hasGamepass and 0.45 or 0.25
+			minCooldownYears = 1
 		else
-			injectionChance = 0.15 -- Reduced from 0.20
-			minCooldownYears = 2
+			injectionChance = hasGamepass and 0.40 or 0.20
+			minCooldownYears = 1
 		end
 		
 		-- Apply cooldown (skip if too soon after last superhero event)
@@ -9707,26 +9717,35 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 	end
 	
 	-- 9. SUPERHERO PASS: Suggest when player is on superhero path but doesn't own expansion
-	local isOnSuperheroPath = flags.superhero_path_started or flags.has_powers or flags.pursuing_powers
+	local currentPath = (state.Paths and state.Paths.active) or state.ActivePath or ""
+	local isOnSuperheroPath = currentPath == "superhero" and (flags.superhero_path_started or flags.has_powers or flags.pursuing_powers)
 	local ownsSuperheroPass = flags.superhero_gamepass or (state.GamepassOwnership or {}).superhero
 	if isOnSuperheroPath and not ownsSuperheroPass then
-		local isSuperheroEvent = eventDef and eventDef.id and (
-			tostring(eventDef.id):find("power") or
-			tostring(eventDef.id):find("hero") or
-			tostring(eventDef.id):find("villain") or
-			tostring(eventDef.id):find("nemesis") or
-			tostring(eventDef.id):find("training") or
-			tostring(eventDef.id):find("superhero") or
-			tostring(eventDef.id):find("rescue") or
-			tostring(eventDef.id):find("identity")
+		local eventIdStr = eventDef and eventDef.id and tostring(eventDef.id) or ""
+		local eventCatStr = eventDef and eventDef.category and tostring(eventDef.category) or ""
+		local isSuperheroEvent = (
+			eventIdStr:find("power") or
+			eventIdStr:find("hero") or
+			eventIdStr:find("villain") or
+			eventIdStr:find("nemesis") or
+			eventIdStr:find("training") or
+			eventIdStr:find("superhero") or
+			eventIdStr:find("rescue") or
+			eventIdStr:find("identity") or
+			eventIdStr:find("fight_crime") or
+			eventIdStr:find("combat") or
+			eventIdStr:find("crisis") or
+			eventCatStr:find("superhero")
 		)
 		local isPremiumChoice = choiceIndex and resolvedChoices[choiceIndex] and resolvedChoices[choiceIndex].requiresGamepass == "SUPERHERO"
-		if isSuperheroEvent or isPremiumChoice then
+		local isAnyEventOnPath = flags.has_powers and math.random(1, 3) == 1
+		if isSuperheroEvent or isPremiumChoice or isAnyEventOnPath then
 			local powerType = flags.superhero_power_type or flags.power_type
 			local promoMessages = {
-				"⚡ Expand your powers! Nemesis system, team HQ & more!",
-				"⚡ Want deeper power storylines? Get the Superhero Pass!",
-				"⚡ Unlock premium power moves, corruption arcs & world crises!",
+				"🦸 Unlock your FULL potential! Nemesis battles, team HQ, world crises & more!",
+				"⚡ Superheroes Expanded: Power evolution, corruption arcs & ultimate abilities!",
+				"🌍 Save the world! Get deeper storylines, nemesis system & power combos!",
+				"💥 Expand your hero journey! Epic missions, team building & secret identities!",
 			}
 			if powerType then
 				local powerPromos = {

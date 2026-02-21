@@ -3536,7 +3536,7 @@ SuperheroEvents.NemesisEvents = {
 			setFlags = { has_nemesis = true, aggressive_approach = true },
 			feedText = "⚔️ You confronted your nemesis! The battle was intense!",
 			triggerMinigame = "combat",
-			minigameOptions = { context = "nemesis", difficulty = "strong" },
+			minigameOptions = { context = "nemesis", difficulty = "strong", powerType = getPowerType(state) },
 			onResolve = function(state, minigameResult)
 				local won = minigameResult and minigameResult.won
 				if won then
@@ -7040,14 +7040,15 @@ SuperheroEvents.NemesisArcEvents = {
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 3) then return false end
 			if state.Flags and state.Flags.has_nemesis then return false end
-			return (isHeroPath(state) or isVillainPath(state))
+			return true
 		end,
 
 		choices = function(state)
 			local powerType = getPowerType(state) or "strength"
 			local powerEmoji = getPowerEmoji(powerType)
 			local isHero = isHeroPath(state)
-			local nemesisType = isHero and "villain" or "hero"
+			local isNeutral = not isHero and not isVillainPath(state)
+			local nemesisType = isHero and "villain" or (isNeutral and "rival" or "hero")
 
 			local nemesisNames
 			if isHero then
@@ -7062,12 +7063,13 @@ SuperheroEvents.NemesisArcEvents = {
 				text = powerEmoji .. " Challenge them to a showdown right now!",
 				effects = { Happiness = 10, Health = -15 },
 				feedText = "The confrontation begins...",
-				triggerMinigame = "combat",
-				minigameOptions = {
-					context = "nemesis",
-					difficulty = "strong",
-					title = "⚔️ NEMESIS SHOWDOWN",
-				},
+			triggerMinigame = "combat",
+			minigameOptions = {
+				context = "nemesis",
+				difficulty = "strong",
+				title = "⚔️ NEMESIS SHOWDOWN",
+				powerType = powerType,
+			},
 				onResolve = function(s, minigameResult)
 					s.Flags = s.Flags or {}
 					s.Flags.has_nemesis = true
@@ -7596,7 +7598,7 @@ SuperheroEvents.TeamHQEvents = {
 			if not hasPowers(state) then return false end
 			if not requiresStage(state, 3) then return false end
 			local teamSize = safeNumFlag(state, "team_size", 0)
-			return teamSize < 5 and (isHeroPath(state) or isVillainPath(state))
+			return teamSize < 5
 		end,
 
 		choices = function(state)
@@ -7682,10 +7684,11 @@ SuperheroEvents.SecretIdentityDramaEvents = {
 		end,
 		question = "Your secret identity is at risk! What do you do?",
 		category = "superhero_identity",
-		weight = 20,
-		minAge = 16,
+		weight = 15,
+		minAge = 20,
 		maxAge = 99,
-		cooldown = 5,
+		cooldown = 10,
+		oneTime = true,
 		isMilestone = true,
 
 		eligibility = function(state)
@@ -7778,55 +7781,74 @@ SuperheroEvents.WorldCrisisEvents = {
 			return requiresStage(state, 5)
 		end,
 
+		successChance = function(state)
+			local powerLevel = safeNumFlag(state, "power_progress", 0)
+			local evolvedBonus = (state.Flags and state.Flags.power_evolved) and 20 or 0
+			local teamBonus = (state.Flags and state.Flags.has_team) and (safeNumFlag(state, "team_size", 0) * 5) or 0
+			return math.min(85, 35 + math.floor(powerLevel / 2) + evolvedBonus + teamBonus)
+		end,
+		
+		successFeed = function(state)
+			return "🌍 YOU SAVED THE WORLD! Every human alive owes you their life. You are the greatest " .. (isHeroPath(state) and "hero" or "power") .. " the world has ever known. LEGENDARY!"
+		end,
+		failFeed = "🌍 You gave everything you had... and it wasn't enough. Others stepped in to help finish the job. You survived, battered and broken, but you SURVIVED. Time to recover and come back stronger.",
+
 		choices = function(state)
 			local powerType = getPowerType(state) or "strength"
 
 			return {
-				{
-					text = getPowerAction(state, "stopThreat") .. " - give EVERYTHING you have!",
-					effects = { Health = -30, Happiness = 20 },
-					feedText = "Going all out!",
-					onResolve = function(s)
-						s.Flags = s.Flags or {}
-						local powerLevel = safeNumFlag(s, "power_progress", 0)
-						local roll = math.random(1, 100)
-						local evolvedBonus = s.Flags.power_evolved and 20 or 0
-						local teamBonus = s.Flags.has_team and (safeNumFlag(s, "team_size", 0) * 5) or 0
-						local winChance = 30 + math.floor(powerLevel / 2) + evolvedBonus + teamBonus
-						if roll <= winChance then
-							s.Flags.saved_the_world = true
-							s.Flags.world_savior = true
-							s.Fame = 100
-							s.Money = (s.Money or 0) + math.random(5000000, 20000000)
-							modifyAlignment(s, 30)
-							s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 30)
-							s:AddFeed("🌍 YOU SAVED THE WORLD! Every human alive owes you their life. You are the greatest " .. (isHeroPath(s) and "hero" or "power") .. " the world has ever known. LEGENDARY!")
-						else
-							s.Flags.world_crisis_failed = true
-							if s.ModifyStat then s:ModifyStat("Health", -30) end
-							s:AddFeed("🌍 You gave everything you had... and it wasn't enough. Others stepped in to help finish the job. You survived, but you failed. The weight of that failure will haunt you.")
-						end
-					end,
-				},
+			{
+				text = getPowerAction(state, "stopThreat") .. " - give EVERYTHING you have!",
+				effects = { Health = -10, Happiness = 15 },
+				feedText = "Going all out!",
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					local powerLevel = safeNumFlag(s, "power_progress", 0)
+					local roll = math.random(1, 100)
+					local evolvedBonus = s.Flags.power_evolved and 20 or 0
+					local teamBonus = s.Flags.has_team and (safeNumFlag(s, "team_size", 0) * 5) or 0
+					local winChance = math.min(85, 35 + math.floor(powerLevel / 2) + evolvedBonus + teamBonus)
+					if roll <= winChance then
+						s.Flags.saved_the_world = true
+						s.Flags.world_savior = true
+						s.Fame = 100
+						s.Money = (s.Money or 0) + math.random(5000000, 20000000)
+						modifyAlignment(s, 30)
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 30)
+						if s.ModifyStat then s:ModifyStat("Health", 15) end
+					else
+						s.Flags.world_crisis_failed = true
+						-- Cap damage so it NEVER kills outright - leave at minimum 5 HP
+						local currentHp = (s.Stats and s.Stats.Health) or s.Health or 50
+						local maxDamage = math.max(0, currentHp - 5)
+						local damage = math.min(15, maxDamage)
+						if s.ModifyStat and damage > 0 then s:ModifyStat("Health", -damage) end
+					end
+				end,
+			},
 				{
 					text = "🤝 Rally every powered person on Earth - together!",
-					effects = { Health = -10, Happiness = 15 },
+					effects = { Health = -5, Happiness = 15 },
 					feedText = "Uniting the world's heroes...",
 					onResolve = function(s)
 						s.Flags = s.Flags or {}
 						local roll = math.random(1, 100)
-						local winChance = 55 + ((s.Flags and s.Flags.has_team) and 15 or 0)
+						local winChance = 60 + ((s.Flags and s.Flags.has_team) and 15 or 0)
 						if roll <= winChance then
 							s.Flags.united_heroes = true
 							s.Flags.saved_the_world = true
 							s.Fame = 100
 							s.Money = (s.Money or 0) + math.random(2000000, 10000000)
 							modifyAlignment(s, 25)
-							s:AddFeed("🤝 You united EVERY powered person on Earth! Together, you stopped the threat! The world will never forget the day heroes stood together!")
+							if s.ModifyStat then s:ModifyStat("Health", 10) end
 						else
-							s:AddFeed("🤝 Not everyone answered the call. The coalition was weaker than expected. You stopped the worst of it, but the damage is done. Could you have done more alone?")
+							-- Partial success - not a complete failure
+							s.Flags.crisis_contained = true
+							if s.ModifyStat then s:ModifyStat("Happiness", -10) end
 						end
 					end,
+					successFeed = "🤝 You united EVERY powered person on Earth! Together, you stopped the threat! The world will never forget the day heroes stood together!",
+					failFeed = "🤝 Not everyone answered the call. The coalition was weaker than expected. You stopped the worst of it, but the damage is done. Could you have done more alone?",
 				},
 				{
 					text = "🌑 Let it happen... and rule what's left",
@@ -7841,8 +7863,8 @@ SuperheroEvents.WorldCrisisEvents = {
 						s.Flags.supervillain_supreme = true
 						s.Fame = 100
 						s.Money = (s.Money or 0) + 100000000
-						s:AddFeed("🌑 You let civilization crumble. From the ashes, YOU rose as supreme ruler. The world's greatest supervillain. History will either curse your name or forget it existed.")
 					end,
+					feedText = "🌑 You let civilization crumble. From the ashes, YOU rose as supreme ruler. The world's greatest supervillain. History will either curse your name or forget it existed.",
 				},
 			}
 		end,
