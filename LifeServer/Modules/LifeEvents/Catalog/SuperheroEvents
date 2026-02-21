@@ -592,79 +592,71 @@ SuperheroEvents.DiscoveryEvents = {
 			return false
 		end,
 
-		choices = {
-			{
-				text = "💪 I lifted something impossibly heavy!",
-				effects = { Happiness = 15, Health = 5 },
-				setFlags = { 
-					power_discovered = true,
-					superhero_path_started = true,
+		choices = function(state)
+			local strengthTexts = { "💪 I lifted something impossibly heavy!", "💪 I accidentally bent a metal pole with my bare hands!", "💪 I caught something falling and it felt like nothing!", "💪 I pushed something massive and it MOVED!" }
+			local speedTexts = { "⚡ I moved SO fast everything else looked frozen!", "⚡ I ran faster than the cars on the road!", "⚡ I was in my room and then suddenly I was outside!", "⚡ Time slowed down and I could see everything!" }
+			local telepathyTexts = { "🧠 I heard someone's thoughts in my head!", "🧠 I knew the test answers without studying!", "🧠 I felt what everyone around me was feeling!", "🧠 I told someone to stop and they just... did!" }
+			local flightTexts = { "🦅 I floated off the ground!", "🦅 I jumped and just... kept going UP!", "🦅 I was falling and then I wasn't!", "🦅 I hovered above my bed in my sleep!" }
+			local denyTexts = { "🤔 Must have imagined it... I'm just a normal kid.", "🤔 That couldn't have been real... right?", "🤔 Nah, I was just seeing things.", "🤔 Probably just a weird dream..." }
+			local pick = RANDOM:NextInteger(1, #strengthTexts)
+			return {
+				{
+					text = strengthTexts[pick],
+					effects = { Happiness = 15, Health = 5 },
+					setFlags = { power_discovered = true, superhero_path_started = true },
+					feedText = "💪 YOU HAVE SUPER STRENGTH! You lifted a car like it was nothing!",
+					onResolve = function(s)
+						triggerAwakening(s)
+						confirmPowerType(s, "strength")
+						s:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab inside Actions!")
+					end,
 				},
-				feedText = "💪 YOU HAVE SUPER STRENGTH! You lifted a car like it was nothing!",
-				onResolve = function(state)
-					-- STAGE SYSTEM: This is AWAKENING + CONFIRMATION in one event
-					triggerAwakening(state)
-					confirmPowerType(state, "strength")
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab Inside of Actions!")
-				end,
-			},
-			{
-				text = "⚡ I moved SO fast everything else looked frozen!",
-				effects = { Happiness = 15, Health = 5 },
-				setFlags = { 
-					power_discovered = true,
-					superhero_path_started = true,
+				{
+					text = speedTexts[pick],
+					effects = { Happiness = 15, Health = 5 },
+					setFlags = { power_discovered = true, superhero_path_started = true },
+					feedText = "⚡ YOU HAVE SUPER SPEED! The world moved in slow motion around you!",
+					onResolve = function(s)
+						triggerAwakening(s)
+						confirmPowerType(s, "speed")
+						s:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab inside Actions!")
+					end,
 				},
-				feedText = "⚡ YOU HAVE SUPER SPEED! The world moved in slow motion around you!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "speed")
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab Inside of Actions!")
-				end,
-			},
-			{
-				text = "🧠 I heard someone's thoughts in my head!",
-				effects = { Happiness = 10, Smarts = 10 },
-				setFlags = { 
-					power_discovered = true,
-					superhero_path_started = true,
+				{
+					text = telepathyTexts[pick],
+					effects = { Happiness = 10, Smarts = 10 },
+					setFlags = { power_discovered = true, superhero_path_started = true },
+					feedText = "🧠 YOU HAVE TELEPATHY! You heard thoughts that weren't your own!",
+					onResolve = function(s)
+						triggerAwakening(s)
+						confirmPowerType(s, "telepathy")
+						s.Flags.power_control = 5
+						s:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab inside Actions!")
+					end,
 				},
-				feedText = "🧠 YOU HAVE TELEPATHY! You heard thoughts that weren't your own!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "telepathy")
-					state.Flags.power_control = 5 -- Telepathy is harder to control
-					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab Inside of Actions!")
-				end,
-			},
-			{
-				text = "🦅 I floated off the ground!",
-				effects = { Happiness = 20 },
-				setFlags = { 
-					power_discovered = true,
-					superhero_path_started = true,
+				{
+					text = flightTexts[pick],
+					effects = { Happiness = 20 },
+					setFlags = { power_discovered = true, superhero_path_started = true },
+					feedText = "🦅 YOU CAN FLY! You defied gravity itself!",
+					onResolve = function(s)
+						triggerAwakening(s)
+						confirmPowerType(s, "flight")
+						s.Flags.power_control = 15
+						s:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab inside Actions!")
+					end,
 				},
-				feedText = "🦅 YOU CAN FLY! You defied gravity itself!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "flight")
-					state.Flags.power_control = 15 -- Flight is intuitive
-					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab Inside of Actions!")
-				end,
-			},
-			{
-				text = "🤔 Must have imagined it... I'm just a normal kid.",
-				effects = { Happiness = -5 },
-				setFlags = { power_denial = true },
-				feedText = "You convinced yourself it was nothing... but was it?",
-				onResolve = function(state)
-					-- STAGE SYSTEM: Only trigger awakening, NOT confirmation
-					-- Player denied but something DID happen - they're now Stage 1
-					triggerAwakening(state)
-					-- They can get another event to actually accept their powers later
-				end,
-			},
-		},
+				{
+					text = denyTexts[pick],
+					effects = { Happiness = -5 },
+					setFlags = { power_denial = true },
+					feedText = "You convinced yourself it was nothing... but was it?",
+					onResolve = function(s)
+						triggerAwakening(s)
+					end,
+				},
+			}
+		end,
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -921,7 +913,10 @@ SuperheroEvents.DiscoveryEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "adult_power_awakening",
-		title = "⚡ An Impossible Moment",
+		title = function(state)
+			local titles = { "⚡ An Impossible Moment", "⚡ Something Changed", "⚡ The Awakening", "⚡ You're Different Now" }
+			return titles[math.random(1, #titles)]
+		end,
 		emoji = "⚡",
 		textVariants = {
 			"A near-death experience should have ended you. Instead, something AWAKENED.",
@@ -930,6 +925,12 @@ SuperheroEvents.DiscoveryEvents = {
 			"A strange experiment, a freak accident, or perhaps it was always dormant inside you.",
 		},
 		text = "Something impossible just happened. You can't explain it, but you FELT it - power, surging through you for the first time.",
+		questionVariants = {
+			"What power has awakened in you?",
+			"Something is different. What can you do now?",
+			"Your body changed. What's happening to you?",
+			"You feel it surging through you. What is it?",
+		},
 		question = "What power has awakened in you?",
 		category = "superhero_discovery",
 		weight = 30, -- High weight for adult discovery
@@ -975,77 +976,84 @@ SuperheroEvents.DiscoveryEvents = {
 			return false
 		end,
 
-		choices = {
+		choices = function(state)
+			local strengthTexts = { "💪 I crushed something without trying!", "💪 I caught a falling beam like it was cardboard!", "💪 I punched a wall and it crumbled!", "💪 I picked up something impossibly heavy!" }
+			local speedTexts = { "⚡ Everything around me froze and I just... moved!", "⚡ I ran so fast the world blurred!", "⚡ I dodged something that should've hit me!", "⚡ I was somewhere else before I realized I'd moved!" }
+			local telepathyTexts = { "🧠 I heard someone's thoughts clear as day!", "🧠 I KNEW what they were going to say before they said it!", "🧠 I felt every emotion in the room at once!", "🧠 I made someone do something with just my mind!" }
+			local flightTexts = { "🦅 My feet left the ground and I just... floated!", "🦅 I fell from a height and then I was flying!", "🦅 I jumped and didn't come back down!", "🦅 I soared above the rooftops like it was natural!" }
+			local invisTexts = { "👻 I vanished! People looked right through me!", "👻 I turned invisible in front of someone!", "👻 Nobody could see me even though I was right there!", "👻 I faded out like I was made of smoke!" }
+			local pick = RANDOM:NextInteger(1, #strengthTexts)
+			return {
 			{
-				text = "💪 I have incredible strength!",
+				text = strengthTexts[pick],
 				effects = { Happiness = 20, Health = 5 },
 				setFlags = { power_discovered = true, superhero_path_started = true, adult_awakening = true },
 				feedText = "💪 YOU HAVE SUPER STRENGTH! You can lift a car like it weighs nothing!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "strength")
-					state.Flags.power_control = 15 -- Adults have slightly more control
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab inside Actions!")
+				onResolve = function(s)
+					triggerAwakening(s)
+					confirmPowerType(s, "strength")
+					s.Flags.power_control = 15
+					s:AddFeed("✨ Something has AWAKENED inside you. You have SUPER STRENGTH! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
-				text = "⚡ I can move at incredible speeds!",
+				text = speedTexts[pick],
 				effects = { Happiness = 20, Health = 5 },
 				setFlags = { power_discovered = true, superhero_path_started = true, adult_awakening = true },
 				feedText = "⚡ YOU HAVE SUPER SPEED! The world moves in slow motion around you!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "speed")
-					state.Flags.power_control = 15
-					state:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab inside Actions!")
+				onResolve = function(s)
+					triggerAwakening(s)
+					confirmPowerType(s, "speed")
+					s.Flags.power_control = 15
+					s:AddFeed("✨ Something has AWAKENED inside you. You have SUPER SPEED! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
-				text = "🧠 I can read minds!",
+				text = telepathyTexts[pick],
 				effects = { Happiness = 15, Smarts = 10 },
 				setFlags = { power_discovered = true, superhero_path_started = true, adult_awakening = true },
 				feedText = "🧠 YOU HAVE TELEPATHY! You can hear others' thoughts!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "telepathy")
-					state.Flags.power_control = 10
-					state:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab inside Actions!")
+				onResolve = function(s)
+					triggerAwakening(s)
+					confirmPowerType(s, "telepathy")
+					s.Flags.power_control = 10
+					s:AddFeed("✨ Something has AWAKENED inside you. You can READ MINDS! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
-				text = "🦅 I can fly!",
+				text = flightTexts[pick],
 				effects = { Happiness = 25 },
 				setFlags = { power_discovered = true, superhero_path_started = true, adult_awakening = true },
 				feedText = "🦅 YOU CAN FLY! You've defied gravity itself!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "flight")
-					state.Flags.power_control = 20
-					state:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab inside Actions!")
+				onResolve = function(s)
+					triggerAwakening(s)
+					confirmPowerType(s, "flight")
+					s.Flags.power_control = 20
+					s:AddFeed("✨ Something has AWAKENED inside you. You can FLY! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
-				text = "👻 I can turn invisible!",
+				text = invisTexts[pick],
 				effects = { Happiness = 18 },
 				setFlags = { power_discovered = true, superhero_path_started = true, adult_awakening = true },
 				feedText = "👻 YOU CAN TURN INVISIBLE! You vanished right in front of someone!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "invisibility")
-					state.Flags.power_control = 15
-					state:AddFeed("✨ Something has AWAKENED inside you. You can turn INVISIBLE! Check your Powers tab inside Actions!")
+				onResolve = function(s)
+					triggerAwakening(s)
+					confirmPowerType(s, "invisibility")
+					s.Flags.power_control = 15
+					s:AddFeed("✨ Something has AWAKENED inside you. You can turn INVISIBLE! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
-				text = "🔥 I can control fire!",
+				text = "🔥 Fire erupted from my hands!",
 				effects = { Happiness = 20 },
 				setFlags = { power_discovered = true, superhero_path_started = true, adult_awakening = true, fire_element = true },
 				feedText = "🔥 YOU CAN CONTROL FIRE! Flames dance at your command!",
-				onResolve = function(state)
-					triggerAwakening(state)
-					confirmPowerType(state, "elemental")
-					state.Flags.power_control = 10 -- Elemental is harder to control
-					state:AddFeed("✨ Something has AWAKENED inside you. You can control FIRE! Check your Powers tab inside Actions!")
+				onResolve = function(s)
+					triggerAwakening(s)
+					confirmPowerType(s, "elemental")
+					s.Flags.power_control = 10
+					s:AddFeed("✨ Something has AWAKENED inside you. You can control FIRE! Check your Powers tab inside Actions!")
 				end,
 			},
 			{
@@ -1053,12 +1061,12 @@ SuperheroEvents.DiscoveryEvents = {
 				effects = { Happiness = -10 },
 				setFlags = { power_denial = true },
 				feedText = "You try to convince yourself it was nothing... but it wasn't.",
-				onResolve = function(state)
-					-- STAGE SYSTEM: Only trigger awakening, NOT confirmation
-					triggerAwakening(state)
+				onResolve = function(s)
+					triggerAwakening(s)
 				end,
 			},
-		},
+		}
+		end,
 	},
 }
 
@@ -3619,53 +3627,57 @@ SuperheroEvents.NemesisEvents = {
 		weight = 20,
 		baseChance = 0.45,
 		minAge = 20,
-		cooldown = 2,
+		cooldown = 5,
 		requiresFlags = { has_nemesis = true },
 		blockedByFlags = { nemesis_defeated = true },
 
-		choices = {
-			{
-				text = "⚔️ Face them head-on!",
-				effects = { Health = -15, Happiness = 10 },
-				feedText = "⚔️ EPIC BATTLE! The city shakes from your clash!",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					local bonus = state.Flags.nemesis_intel and 20 or 0
-					if roll + bonus <= 60 then
-						state:AddFeed("🏆 YOU WON! Your nemesis is defeated!")
-						state.Flags.nemesis_defeated = true
-						state.Fame = (state.Fame or 0) + 15
-						modifyAlignment(state, 20)
-					else
-						state:AddFeed("😰 You lost! You need to get stronger...")
-						state:ModifyStat("Health", -8)
-					end
-				end,
-			},
-			{
-				text = "🏃 Lead them away from civilians",
-				effects = { Health = -5 },
-				feedText = "🏃 You protected innocent people first!",
-				onResolve = function(state)
-					modifyAlignment(state, 15)
-					state:AddFeed("🦸 True hero move! But your nemesis escaped...")
-				end,
-			},
-			{
-				text = "📱 Call for backup!",
-				effects = { Happiness = 5 },
-				feedText = "📱 You called for help!",
-				onResolve = function(state)
-					if state.Flags.has_allies or state.Flags.government_ally then
-						state:AddFeed("🤝 Backup arrived! Together you drove off your nemesis!")
-						state.Flags.nemesis_weakened = true
-					else
-						state:AddFeed("😔 No one came. You had to face them alone...")
-						state:ModifyStat("Health", -10)
-					end
-				end,
-			},
-		},
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			return {
+				{
+					text = "⚔️ Face them head-on!",
+					effects = { Health = -10, Happiness = 10 },
+					feedText = "⚔️ EPIC BATTLE! The city shakes from your clash!",
+					triggerMinigame = "combat",
+					minigameOptions = { context = "nemesis", difficulty = "strong", powerType = powerType, title = "💥 NEMESIS FIGHT!" },
+					onResolve = function(s, minigameResult)
+						local won = minigameResult and minigameResult.won
+						if won then
+							s:AddFeed("🏆 YOU WON! Your nemesis is defeated!")
+							s.Flags.nemesis_defeated = true
+							s.Fame = (s.Fame or 0) + 15
+							modifyAlignment(s, 20)
+						else
+							s:AddFeed("😰 You lost! They got away. You need to get stronger...")
+							s:ModifyStat("Health", -8)
+						end
+					end,
+				},
+				{
+					text = "🏃 Lead them away from civilians first",
+					effects = { Health = -5, Happiness = 5 },
+					feedText = "🏃 You protected innocent people first!",
+					onResolve = function(s)
+						modifyAlignment(s, 15)
+						s:AddFeed("🦸 True hero move! But your nemesis escaped...")
+					end,
+				},
+				{
+					text = "📱 Call for backup!",
+					effects = { Happiness = 5 },
+					feedText = "📱 You called for help!",
+					onResolve = function(s)
+						if s.Flags.has_allies or s.Flags.government_ally then
+							s:AddFeed("🤝 Backup arrived! Together you drove off your nemesis!")
+							s.Flags.nemesis_weakened = true
+						else
+							s:AddFeed("😔 No one came. You had to face them alone...")
+							s:ModifyStat("Health", -10)
+						end
+					end,
+				},
+			}
+		end,
 	},
 }
 
@@ -4684,22 +4696,25 @@ local MoreNemesisEvents = {
 		cooldown = 2,
 		requiresFlags = { has_powers = true, has_nemesis = true },
 
-		choices = {
+		choices = function(state)
+			local powerType = getPowerType(state) or "strength"
+			return {
 			{
 				text = "⚡ Accept the challenge! Time to end this!",
 				effects = { Health = -10, Happiness = 15 },
 				feedText = "⚔️ Epic battle with your nemesis!",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					local powerLevel = state.Flags.power_level or 1
-					if roll <= 35 + (powerLevel * 8) then
-						state:AddFeed("🏆 VICTORY! Your nemesis is defeated!")
-						state.Flags.nemesis_defeated = true
-						state.Fame = (state.Fame or 0) + 10
-						modifyAlignment(state, 15)
+				triggerMinigame = "combat",
+				minigameOptions = { context = "nemesis", difficulty = "strong", powerType = powerType, title = "⚔️ NEMESIS SHOWDOWN!" },
+				onResolve = function(s, minigameResult)
+					local won = minigameResult and minigameResult.won
+					if won then
+						s:AddFeed("🏆 VICTORY! Your nemesis is defeated!")
+						s.Flags.nemesis_defeated = true
+						s.Fame = (s.Fame or 0) + 10
+						modifyAlignment(s, 15)
 					else
-						state:AddFeed("💔 You fought hard but couldn't win. They escaped.")
-						state:ModifyStat("Health", -5)
+						s:AddFeed("💔 You fought hard but couldn't win. They escaped.")
+						s:ModifyStat("Health", -5)
 					end
 				end,
 			},
@@ -4707,29 +4722,30 @@ local MoreNemesisEvents = {
 				text = "🏙️ Evacuate civilians first - their safety matters more",
 				effects = { Health = -5, Happiness = 10 },
 				feedText = "🦸 You saved civilians first!",
-				onResolve = function(state)
-					modifyAlignment(state, 25)
-					state.Fame = (state.Fame or 0) + 5
-					state:AddFeed("⭐ The city loves you for protecting them! Your nemesis escaped though...")
+				onResolve = function(s)
+					modifyAlignment(s, 25)
+					s.Fame = (s.Fame or 0) + 5
+					s:AddFeed("⭐ The city loves you for protecting them! Your nemesis escaped though...")
 				end,
 			},
 			{
 				text = "🎭 Set a trap - fight smart, not hard",
 				effects = { Smarts = 10 },
 				feedText = "You planned a trap...",
-				onResolve = function(state)
+				onResolve = function(s)
 					local roll = RANDOM:NextInteger(1, 100)
-					local smarts = state.Smarts or 50
+					local smarts = s.Stats and s.Stats.Smarts or 50
 					if roll <= smarts then
-						state:AddFeed("🧠 Your trap worked! Nemesis captured!")
-						state.Flags.nemesis_captured = true
-						state.Fame = (state.Fame or 0) + 15
+						s:AddFeed("🧠 Your trap worked! Nemesis captured!")
+						s.Flags.nemesis_captured = true
+						s.Fame = (s.Fame or 0) + 15
 					else
-						state:AddFeed("😬 They saw through your trap! The fight continues...")
+						s:AddFeed("😬 They saw through your trap! The fight continues...")
 					end
 				end,
 			},
-		},
+		}
+		end,
 	},
 }
 
@@ -7201,23 +7217,24 @@ SuperheroEvents.NemesisArcEvents = {
 					text = getPowerAction(state, "stopThreat"),
 					effects = { Health = -10, Happiness = 5 },
 					feedText = "Engaging in battle!",
-					onResolve = function(s)
+					triggerMinigame = "combat",
+					minigameOptions = { context = "nemesis", difficulty = "strong", powerType = powerType, title = "⚔️ " .. nemesisName .. " REMATCH!" },
+					onResolve = function(s, minigameResult)
 						s.Flags = s.Flags or {}
 						s.Flags.nemesis_encounters = safeNumFlag(s, "nemesis_encounters", 0) + 1
-						local powerLevel = safeNumFlag(s, "power_progress", 0)
-						local roll = math.random(1, 100)
-						local winChance = 35 + math.floor(powerLevel / 3) + (s.Flags.nemesis_intel and 15 or 0)
-						if roll <= winChance then
+						local won = minigameResult and minigameResult.won
+						if won then
 							modifyAlignment(s, isHero and 15 or -15)
 							s.Flags.nemesis_last_result = "won"
 							s.Flags.nemesis_rivalry_intensity = math.min(100, intensity + 10)
-							s.Money = (s.Money or 0) + math.random(10000, 50000)
-							s:AddFeed("⚔️ You DEFEATED " .. nemesisName .. "! But deep down you know this isn't over. They always come back. (+$" .. math.random(10000, 50000) .. " reward)")
+							local reward = math.random(10000, 50000)
+							s.Money = (s.Money or 0) + reward
+							s:AddFeed("⚔️ You DEFEATED " .. nemesisName .. "! The crowd goes wild! (+$" .. tostring(reward) .. " reward)")
 						else
 							s.Flags.nemesis_last_result = "lost"
 							s.Flags.nemesis_rivalry_intensity = math.min(100, intensity + 20)
 							if s.ModifyStat then s:ModifyStat("Health", -15) end
-							s:AddFeed("⚔️ " .. nemesisName .. " BEAT YOU this time. You're hurt, bruised, but alive. You need to train harder. Get STRONGER.")
+							s:AddFeed("⚔️ " .. nemesisName .. " BEAT YOU this time. You're hurt, bruised, but alive. You need to train harder.")
 						end
 					end,
 				},
