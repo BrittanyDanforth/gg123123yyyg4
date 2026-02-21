@@ -5095,30 +5095,122 @@ function LifeEvents.buildYearQueue(state, options)
 			print("[LifeEvents] ⚠️ powers_confirmed_what_now event not found in AllEvents!")
 		end
 	end
-	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- VILLAIN/HERO FIRST EVENT INJECTION
-	-- Guarantee the first major event after choosing villain/hero path fires quickly
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	if flags.villain_path and not flags.first_big_crime and flags.has_powers then
-		local villainEvent = AllEvents["villain_first_crime"]
-		if villainEvent then
-			local occurCount = (history.occurrences and history.occurrences["villain_first_crime"]) or 0
-			if occurCount == 0 then
-				print("[LifeEvents] 😈 VILLAIN PATH - Injecting first crime event!")
-				table.insert(selectedEvents, villainEvent)
-				recordEventShown(state, villainEvent)
+
+	if flags.has_powers and flags.powers_path_chosen and not flags.first_alignment_choice then
+		local moralEvent = AllEvents["first_moral_choice"]
+		if moralEvent then
+			local occ = (history.occurrences and history.occurrences["first_moral_choice"]) or 0
+			if occ == 0 and canEventTrigger(moralEvent, state) then
+				print("[LifeEvents] ⚡ MORAL CHOICE - Injecting first_moral_choice!")
+				table.insert(selectedEvents, moralEvent)
+				recordEventShown(state, moralEvent)
+				return selectedEvents
 			end
 		end
 	end
-	if flags.hero_path and not flags.first_heroic_save and flags.has_powers then
-		local heroEvent = AllEvents["hero_first_rescue"] or AllEvents["training_first_save"]
-		if heroEvent then
-			local occurCount = (history.occurrences and history.occurrences[heroEvent.id]) or 0
-			if occurCount == 0 then
-				print("[LifeEvents] 🦸 HERO PATH - Injecting first rescue event!")
-				table.insert(selectedEvents, heroEvent)
-				recordEventShown(state, heroEvent)
+
+	if flags.has_powers and flags.first_alignment_choice and not flags.public_hero and not flags.public_villain then
+		local stageEvent = AllEvents["training_stage_advancement"]
+		if stageEvent then
+			local occ = (history.occurrences and history.occurrences["training_stage_advancement"]) or 0
+			if occ == 0 and canEventTrigger(stageEvent, state) then
+				local trainingSessions = flags.training_sessions or 0
+				if trainingSessions >= 2 then
+					print("[LifeEvents] ⚡ STAGE ADVANCEMENT - Injecting training_stage_advancement!")
+					table.insert(selectedEvents, stageEvent)
+					recordEventShown(state, stageEvent)
+					return selectedEvents
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VILLAIN STORY CHAIN INJECTION
+	-- Force villain progression events in order so the story actually progresses.
+	-- Without this, villain events rely on 15-25% random selection and may never fire.
+	-- Chain: first_crime -> feared -> territory -> faction -> ultimate_scheme
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if flags.villain_path and flags.has_powers and currentActivePath == "superhero" then
+		local villainChain = {
+			{ id = "villain_first_crime", needs = {}, blocks = { "first_big_crime" } },
+			{ id = "villain_feared", needs = { "first_big_crime" }, blocks = {} },
+			{ id = "villain_territory", needs = { "first_big_crime" }, blocks = { "has_territory" }, minAge = 20 },
+			{ id = "villain_faction_invite", needs = { "first_big_crime" }, blocks = { "in_villain_faction", "lone_wolf" }, minAge = 20 },
+			{ id = "villain_hero_confrontation", needs = { "first_big_crime" }, blocks = {}, minAge = 20 },
+			{ id = "villain_ultimate_scheme", needs = { "has_territory" }, blocks = { "ultimate_scheme_done" }, minAge = 30 },
+		}
+
+		for _, step in ipairs(villainChain) do
+			local meetsNeeds = true
+			for _, need in ipairs(step.needs) do
+				if not flags[need] then meetsNeeds = false; break end
+			end
+			local isBlocked = false
+			for _, block in ipairs(step.blocks) do
+				if flags[block] then isBlocked = true; break end
+			end
+			local meetsAge = not step.minAge or age >= step.minAge
+
+			if meetsNeeds and not isBlocked and meetsAge then
+				local evt = AllEvents[step.id]
+				if evt then
+					local occ = (history.occurrences and history.occurrences[step.id]) or 0
+					local isOneTime = evt.oneTime
+					if occ == 0 or not isOneTime then
+						if canEventTrigger(evt, state) then
+							print("[LifeEvents] 😈 VILLAIN CHAIN - Injecting: " .. step.id)
+							table.insert(selectedEvents, evt)
+							recordEventShown(state, evt)
+							state.Flags.last_superhero_event_age = age
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HERO STORY CHAIN INJECTION
+	-- Same pattern for hero path progression.
+	-- Chain: first_save -> recognized -> natural_disaster -> city_crisis
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if flags.hero_path and flags.has_powers and currentActivePath == "superhero" then
+		local heroChain = {
+			{ id = "training_first_save", needs = {}, blocks = { "first_heroic_save" } },
+			{ id = "hero_recognized", needs = { "first_patrol_done" }, blocks = {}, minAge = 16 },
+			{ id = "hero_natural_disaster", needs = {}, blocks = {}, minAge = 18 },
+			{ id = "hero_corrupt_official", needs = {}, blocks = {}, minAge = 22 },
+			{ id = "city_under_attack", needs = {}, blocks = { "major_crisis_faced" }, minAge = 22 },
+		}
+
+		for _, step in ipairs(heroChain) do
+			local meetsNeeds = true
+			for _, need in ipairs(step.needs) do
+				if not flags[need] then meetsNeeds = false; break end
+			end
+			local isBlocked = false
+			for _, block in ipairs(step.blocks) do
+				if flags[block] then isBlocked = true; break end
+			end
+			local meetsAge = not step.minAge or age >= step.minAge
+
+			if meetsNeeds and not isBlocked and meetsAge then
+				local evt = AllEvents[step.id]
+				if evt then
+					local occ = (history.occurrences and history.occurrences[step.id]) or 0
+					local isOneTime = evt.oneTime
+					if occ == 0 or not isOneTime then
+						if canEventTrigger(evt, state) then
+							print("[LifeEvents] 🦸 HERO CHAIN - Injecting: " .. step.id)
+							table.insert(selectedEvents, evt)
+							recordEventShown(state, evt)
+							state.Flags.last_superhero_event_age = age
+							break
+						end
+					end
+				end
 			end
 		end
 	end

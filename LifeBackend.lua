@@ -4883,6 +4883,19 @@ function LifeBackend:setupGamepassPurchaseListener()
 				elseif purchasedKey == "SUPERHERO" then
 					state.Flags.superhero_gamepass = true
 					state.GamepassOwnership.superhero = true
+					if not state.Flags.has_powers then
+						state.Flags.pursuing_powers = true
+						state.Flags.superhero_aspirant = true
+						state.Flags.power_interest = true
+						state.Flags.superhero_path_started = true
+						state.Paths = state.Paths or {}
+						if not state.Paths.active or state.Paths.active == "" then
+							state.Paths.active = "superhero"
+							state.Paths.superhero = 0
+						end
+						state.ActivePath = state.ActivePath or "superhero"
+						print("[LifeBackend] ⚡ SUPERHERO GAMEPASS PURCHASED - Path auto-started!")
+					end
 				elseif purchasedKey == "TIME_MACHINE" then
 					state.Flags.time_machine_gamepass = true
 					state.GamepassOwnership.timeMachine = true
@@ -15459,6 +15472,16 @@ function LifeBackend:createInitialState(player)
 	if hasSuperhero then
 		state.Flags.superhero_gamepass = true
 		state.GamepassOwnership.superhero = true
+		state.Flags.pursuing_powers = true
+		state.Flags.superhero_aspirant = true
+		state.Flags.power_interest = true
+		state.Flags.superhero_path_started = true
+		state.Paths = state.Paths or {}
+		if not state.Paths.active or state.Paths.active == "" then
+			state.Paths.active = "superhero"
+			state.Paths.superhero = 0
+		end
+		state.ActivePath = state.ActivePath or "superhero"
 	end
 
 	local hasTimeMachine = self:checkGamepassOwnership(player, "TIME_MACHINE")
