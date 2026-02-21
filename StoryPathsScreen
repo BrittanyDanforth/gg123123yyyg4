@@ -412,7 +412,7 @@ local Paths = {
 		id = "superhero",
 		name = "Hidden Powers",
 		emoji = "⚡",
-		description = "Discover your superpowers and choose your destiny - hero or villain!",
+		description = "Discover your superpowers and choose your destiny - hero or villain! Free path includes power discovery, training, and hero/villain choice.",
 		color = Color3.fromRGB(138, 43, 226), -- Purple/violet
 		colorPale = Color3.fromRGB(233, 213, 255),
 		colorDark = Color3.fromRGB(88, 28, 135),
@@ -421,7 +421,7 @@ local Paths = {
 		hasGamepassExpansion = true,
 		expansionGamepassKey = "SUPERHERO",
 		expansionGamepassName = "Superhero Pass",
-		expansionDescription = "5x more content! Exclusive powers, nemesis system, team HQ, corruption arcs, power evolution & world crises!",
+		expansionDescription = "Expand your powers! Adds nemesis system, team HQ, corruption arcs, power evolution, premium power moves in events & world crises!",
 		stages = {
 			{ id = "awakening", name = "Awakening", emoji = "✨", description = "Your powers are just emerging" },
 			{ id = "training", name = "In Training", emoji = "🎯", description = "Learning to control your abilities" },
@@ -546,23 +546,31 @@ function StoryPathsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self._GAMEPASS_IDS = GAMEPASS_IDS
 
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, gamePassId, wasPurchased)
-		if plr ~= player or not wasPurchased then return end
+		if plr ~= player then return end
 
-		-- Check if it's a relevant gamepass
+		if not wasPurchased then
+			self._pendingExpansionStart = nil
+			return
+		end
+
 		for key, id in pairs(GAMEPASS_IDS) do
 			if gamePassId == id then
 				log(key .. " gamepass purchased! Refreshing UI...")
 
-				-- CRITICAL FIX: Update cache so we don't need to re-invoke server
 				self._passCache = self._passCache or {}
 				self._passCache[key] = true
 
-				-- Refresh the screen if it's visible
-				if self.isVisible then
+				if self._pendingExpansionStart then
+					local pathId = self._pendingExpansionStart
+					self._pendingExpansionStart = nil
+					log("Auto-starting path after expansion purchase:", pathId)
+					self:hidePathModal(function()
+						self:startPath(pathId)
+					end)
+				elseif self.isVisible then
 					task.defer(function()
 						self:populatePaths()
 					end)
-					-- Also retry after a short delay
 					task.delay(0.5, function()
 						if self.isVisible then
 							self:populatePaths()
@@ -2215,7 +2223,24 @@ function StoryPathsScreen:hidePathModal(callback)
 	local modal = self.pathModal
 	if not modal or not modal.closeArea then return end
 
-	-- Animate out
+	-- Clean up expansion button if it exists
+	if modal.expansionBtn then
+		modal.expansionBtn:Destroy()
+		modal.expansionBtn = nil
+	end
+	if modal.expansionBtnShadow then
+		modal.expansionBtnShadow:Destroy()
+		modal.expansionBtnShadow = nil
+	end
+	if self._expansionBtnConnection then
+		self._expansionBtnConnection:Disconnect()
+		self._expansionBtnConnection = nil
+	end
+	-- Restore cancel button visibility
+	if modal.okButton then
+		modal.okButton.Visible = true
+	end
+
 	UI.tween(modal.shell, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 		Position = UDim2.new(0.5, 0, 0.5, 30),
 		BackgroundTransparency = 0.5
@@ -2247,7 +2272,11 @@ function StoryPathsScreen:showSwitchPathModal(newPath)
 	local modal = self.pathModal
 	if not modal then return end
 
-	-- Update modal appearance with warning colors (amber/orange)
+	-- Clean up expansion button from showPathModal if present
+	if modal.expansionBtn then modal.expansionBtn:Destroy(); modal.expansionBtn = nil end
+	if modal.expansionBtnShadow then modal.expansionBtnShadow:Destroy(); modal.expansionBtnShadow = nil end
+	if modal.okButton then modal.okButton.Visible = true end
+
 	modal.shell.BackgroundColor3 = C.Amber
 	modal.shellStroke.Color = C.AmberDark or Color3.fromRGB(200, 130, 0)
 	modal.emojiFrame.BackgroundColor3 = C.AmberPale
@@ -2322,7 +2351,11 @@ function StoryPathsScreen:showLeavePathConfirmation(path)
 	local modal = self.pathModal
 	if not modal then return end
 
-	-- Update modal appearance with red/warning colors
+	-- Clean up expansion button from showPathModal if present
+	if modal.expansionBtn then modal.expansionBtn:Destroy(); modal.expansionBtn = nil end
+	if modal.expansionBtnShadow then modal.expansionBtnShadow:Destroy(); modal.expansionBtnShadow = nil end
+	if modal.okButton then modal.okButton.Visible = true end
+
 	modal.shell.BackgroundColor3 = C.Red
 	modal.shellStroke.Color = C.RedDark
 	modal.emojiFrame.BackgroundColor3 = C.RedPale
@@ -2416,34 +2449,123 @@ function StoryPathsScreen:showPathModal(path)
 
 	-- Update description text
 	local descText = path.description
+	local isExpansionPath = path.hasGamepassExpansion and path.expansionGamepassKey
+	local ownsExpansion = isExpansionPath and self:checkGamepassOwnership(path.expansionGamepassKey)
+
 	if path.isPremium then
 		descText = descText .. "\n\nRequires " .. (path.gamepassName or "Premium Pass") .. " to unlock."
-	elseif path.hasGamepassExpansion and path.expansionGamepassKey then
-		local ownsExpansion = self:checkGamepassOwnership(path.expansionGamepassKey)
+	elseif isExpansionPath then
 		if ownsExpansion then
-			descText = descText .. "\n\n⭐ Superhero Pass ACTIVE - All premium content unlocked!"
+			descText = descText .. "\n\n⭐ " .. (path.expansionGamepassName or "Expansion Pass") .. " ACTIVE - All premium content unlocked!"
+		else
+			descText = descText .. "\n\n⭐ " .. (path.expansionGamepassName or "Expansion Pass") .. " adds: nemesis system, team HQ, power evolution, corruption arcs & premium power moves!"
 		end
 	end
 	modal.messageLabel.Text = descText
 
-	-- Update confirm button color and text
-	modal.confirmBtn.BackgroundColor3 = path.color
-	modal.confirmBtn.Text = path.isPremium and "👑 Unlock Path" or "🚀 Start Path"
-	-- CRITICAL FIX: Update BaseColor so hover restores to correct color
-	modal.confirmBtn:SetAttribute("BaseColor", modal.confirmBtn.BackgroundColor3)
-
-	-- CRITICAL FIX #9: Disconnect previous handler to prevent memory leak
+	-- CRITICAL FIX #9: Disconnect previous handlers to prevent memory leak
 	if self.confirmConnection then
 		self.confirmConnection:Disconnect()
 		self.confirmConnection = nil
 	end
+	if self._expansionBtnConnection then
+		self._expansionBtnConnection:Disconnect()
+		self._expansionBtnConnection = nil
+	end
 
-	-- Update confirm handler
-	self.confirmConnection = modal.confirmBtn.MouseButton1Click:Connect(function()
-		self:hidePathModal(function()
-			self:startPath(path.id)
+	-- Destroy old expansion button if it exists from a previous showPathModal call
+	if modal.expansionBtn then
+		modal.expansionBtn:Destroy()
+		modal.expansionBtn = nil
+	end
+	if modal.expansionBtnShadow then
+		modal.expansionBtnShadow:Destroy()
+		modal.expansionBtnShadow = nil
+	end
+
+	if isExpansionPath and not ownsExpansion and not path.isPremium then
+		-- NON-OWNER of expansion: Show "Start Free" + "⭐ Get Pass" side by side
+		modal.confirmBtn.BackgroundColor3 = path.color
+		modal.confirmBtn.Text = "🚀 Start Free"
+		modal.confirmBtn:SetAttribute("BaseColor", path.color)
+
+		-- Repurpose the cancel button area for the expansion purchase button
+		local cancelBtn = modal.okButton
+		if cancelBtn then
+			cancelBtn.Visible = false
+		end
+
+		-- Create the expansion purchase button in the cancel button's spot
+		local btnY = IS_TINY_PHONE and 256 or (IS_SMALL_PHONE and 305 or 340)
+		local btnHeight = IS_TINY_PHONE and 44 or 52
+		local goldColor = Color3.fromRGB(180, 120, 255)
+		local goldDark = Color3.fromRGB(130, 80, 200)
+
+		local expShadow = Instance.new("Frame")
+		expShadow.Size = UDim2.new(0.44, 4, 0, btnHeight + 4)
+		expShadow.Position = UDim2.new(0.53, 2, 0, btnY + 2)
+		expShadow.BackgroundColor3 = goldDark
+		expShadow.BackgroundTransparency = 0.5
+		expShadow.ZIndex = 100
+		expShadow.Parent = modal.card
+		UI.corner(expShadow, 14)
+		modal.expansionBtnShadow = expShadow
+
+		local expBtn = Instance.new("TextButton")
+		expBtn.Name = "ExpansionBtn"
+		expBtn.Size = UDim2.new(0.44, 0, 0, btnHeight)
+		expBtn.Position = UDim2.new(0.53, 0, 0, btnY)
+		expBtn.BackgroundColor3 = goldColor
+		expBtn.Font = F.Button
+		expBtn.TextSize = textSize(IS_TINY_PHONE and 12 or 14)
+		expBtn.TextColor3 = C.White
+		expBtn.Text = "⭐ Get Pass"
+		expBtn.AutoButtonColor = false
+		expBtn.ZIndex = 101
+		expBtn.Parent = modal.card
+		UI.corner(expBtn, 14)
+		modal.expansionBtn = expBtn
+
+		expBtn.MouseEnter:Connect(function()
+			UI.tween(expBtn, TweenInfo.new(0.12), { BackgroundColor3 = goldDark })
 		end)
-	end)
+		expBtn.MouseLeave:Connect(function()
+			UI.tween(expBtn, TweenInfo.new(0.12), { BackgroundColor3 = goldColor })
+		end)
+
+		self._expansionBtnConnection = expBtn.MouseButton1Click:Connect(function()
+			local gamepassId = self._GAMEPASS_IDS and self._GAMEPASS_IDS[path.expansionGamepassKey]
+			if gamepassId and self._marketplaceService and self._player then
+				self._pendingExpansionStart = path.id
+				pcall(function()
+					self._marketplaceService:PromptGamePassPurchase(self._player, gamepassId)
+				end)
+			end
+		end)
+
+		-- "Start Free" handler
+		self.confirmConnection = modal.confirmBtn.MouseButton1Click:Connect(function()
+			self:hidePathModal(function()
+				self:startPath(path.id)
+			end)
+		end)
+	else
+		-- OWNER of expansion or non-expansion path: normal flow
+		modal.confirmBtn.BackgroundColor3 = path.color
+		modal.confirmBtn.Text = path.isPremium and "👑 Unlock Path" or "🚀 Start Path"
+		modal.confirmBtn:SetAttribute("BaseColor", path.color)
+
+		-- Restore cancel button visibility
+		if modal.okButton then
+			modal.okButton.Visible = true
+		end
+
+		self.confirmConnection = modal.confirmBtn.MouseButton1Click:Connect(function()
+			self:hidePathModal(function()
+				self:startPath(path.id)
+			end)
+		end)
+	end
 
 	-- Show modal with premium animation
 	modal.closeArea.Visible = true
@@ -2715,8 +2837,8 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 		btn.MouseButton1Click:Connect(function()
 			self:showGamepassPrompt(
 				path.expansionGamepassKey,
-				"Unlock Superhero Pass",
-				(path.expansionDescription or "Unlock premium superhero content!") .. "\n\nGet exclusive powers, nemesis system, team HQ, and more!",
+				"Unlock " .. (path.expansionGamepassName or "Superhero Pass"),
+				path.expansionDescription or "Unlock premium superhero content! Exclusive powers, nemesis system, team HQ, and more!",
 				path.color
 			)
 		end)
@@ -3547,6 +3669,10 @@ function StoryPathsScreen:showResult(success, message, emoji)
 			table.insert(effects, "👑 Royal court access granted")
 			table.insert(effects, "💕 Royal romance events unlocked")
 			table.insert(effects, "🎩 Etiquette training available")
+		elseif pathId == "superhero" then
+			table.insert(effects, "⚡ Powers are beginning to awaken!")
+			table.insert(effects, "🦸 Hero vs Villain destiny events unlocked")
+			table.insert(effects, "🎯 Power training activities available")
 		end
 
 		displayMessage = "🚀 " .. self.selectedPath.name .. " PATH STARTED!\n\n"

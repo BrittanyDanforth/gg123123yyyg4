@@ -1112,6 +1112,72 @@ function Minigames:createDebateGame()
 	self.contextQuestions.partner_cheating = self.contextQuestions.cheating_them
 	self.contextQuestions.they_cheated = self.contextQuestions.cheating_them
 
+	self.contextQuestions.power_training = {
+		{ q = "Your power surges - FOCUS! What do you do?", answers = {
+			{ text = "Breathe deep and channel the energy", correct = true },
+			{ text = "Let it explode everywhere", correct = false },
+			{ text = "Panic and lose control", correct = false },
+			{ text = "Focus on a single point", correct = true },
+		}},
+		{ q = "Your trainer says: Push HARDER! You're at 80%!", answers = {
+			{ text = "Dig deeper - find the power within!", correct = true },
+			{ text = "I'm already at my limit!", correct = false },
+			{ text = "Channel everything into one blast!", correct = true },
+			{ text = "Take a break instead", correct = false },
+		}},
+		{ q = "You feel your power evolving! What do you focus on?", answers = {
+			{ text = "Control - precision is everything", correct = true },
+			{ text = "Raw power - more damage!", correct = true },
+			{ text = "Nothing - let it happen naturally", correct = false },
+			{ text = "Suppress it - too dangerous", correct = false },
+		}},
+		{ q = "The training dummy is across the room. Hit it!", answers = {
+			{ text = "Aim carefully and strike!", correct = true },
+			{ text = "Blast everything in the room", correct = false },
+			{ text = "Use precise, controlled bursts", correct = true },
+			{ text = "Close your eyes and hope", correct = false },
+		}},
+		{ q = "Your power flickers mid-training! Quick!", answers = {
+			{ text = "Stabilize with breathing technique", correct = true },
+			{ text = "Force more energy through", correct = false },
+			{ text = "Ground yourself and reconnect", correct = true },
+			{ text = "Give up for today", correct = false },
+		}},
+	}
+
+	self.contextQuestions.meditation = {
+		{ q = "Clear your mind... a thought intrudes. What do you do?", answers = {
+			{ text = "Acknowledge it and let it pass", correct = true },
+			{ text = "Get frustrated and quit", correct = false },
+			{ text = "Focus on your breathing", correct = true },
+			{ text = "Chase the thought deeper", correct = false },
+		}},
+		{ q = "You sense energy flowing through you. Guide it!", answers = {
+			{ text = "Gently direct it to your core", correct = true },
+			{ text = "Grab it and force it down", correct = false },
+			{ text = "Let it flow naturally through you", correct = true },
+			{ text = "Block it completely", correct = false },
+		}},
+		{ q = "Your power hums in perfect harmony. Maintain it!", answers = {
+			{ text = "Stay perfectly still and balanced", correct = true },
+			{ text = "Try to amplify it more", correct = false },
+			{ text = "Breathe in sync with the energy", correct = true },
+			{ text = "Open your eyes to check", correct = false },
+		}},
+		{ q = "A distraction! Someone nearby makes noise!", answers = {
+			{ text = "Maintain focus - nothing can break this", correct = true },
+			{ text = "Snap out of meditation angrily", correct = false },
+			{ text = "Incorporate the sound into your focus", correct = true },
+			{ text = "Lose concentration completely", correct = false },
+		}},
+		{ q = "You feel your power reaching a new level...", answers = {
+			{ text = "Accept the growth with calm confidence", correct = true },
+			{ text = "Try to force it to grow faster", correct = false },
+			{ text = "Let the evolution happen naturally", correct = true },
+			{ text = "Pull back - it's too much", correct = false },
+		}},
+	}
+
 	-- Default to general questions for backwards compatibility
 	self.debateQuestions = self.contextQuestions.general
 end
@@ -1273,6 +1339,9 @@ function Minigames:startDebate(callback, options)
 		-- Additional common contexts that might be passed
 		default = "general", misc = "general", other = "general", unknown = "general",
 		random = "general", casual = "general", basic = "general",
+		-- SUPERHERO POWER TRAINING
+		power_training = "power_training", train_powers = "power_training",
+		meditation = "meditation", power_meditation = "meditation",
 	}
 
 	-- Get the right question pool for this context
@@ -4448,6 +4517,9 @@ local CombatContexts = {
 	{ id = "street", title = "Street Fight", emoji = "🌆", desc = "A stranger wants to fight you!" },
 	{ id = "school", title = "School Fight", emoji = "🏫", desc = "The bully is looking for trouble." },
 	{ id = "bar", title = "Bar Brawl", emoji = "🍺", desc = "Things got heated at the bar." },
+	{ id = "nemesis", title = "Nemesis Showdown", emoji = "⚔️", desc = "Your arch-nemesis has found you!" },
+	{ id = "hero_patrol", title = "Hero Encounter", emoji = "🦸", desc = "A villain threatens the city!" },
+	{ id = "villain_raid", title = "Villain Rampage", emoji = "😈", desc = "A hero stands in your way!" },
 	{ id = "defense", title = "Self Defense", emoji = "⚠️", desc = "Someone attacked you!" },
 	{ id = "revenge", title = "Payback Time", emoji = "😤", desc = "Time to settle an old score." },
 	{ id = "prison", title = "Prison Yard", emoji = "⛓️", desc = "Another inmate is testing you." },
@@ -4471,6 +4543,8 @@ local CombatOpponents = {
 	{ id = "weak", name = "Weak", healthMod = 0.6, dmgMod = 0.5, desc = "a scrawny person" },
 	{ id = "average", name = "Average", healthMod = 1.0, dmgMod = 1.0, desc = "someone your size" },
 	{ id = "strong", name = "Strong", healthMod = 1.3, dmgMod = 1.4, desc = "a muscular person" },
+	{ id = "nemesis", name = "Nemesis", healthMod = 1.5, dmgMod = 1.3, desc = "your arch-nemesis with matching powers" },
+	{ id = "villain", name = "Villain", healthMod = 1.2, dmgMod = 1.2, desc = "a dangerous super-powered villain" },
 	{ id = "trained", name = "Trained", healthMod = 1.5, dmgMod = 1.6, desc = "a trained fighter" },
 	{ id = "drunk", name = "Drunk", healthMod = 0.8, dmgMod = 0.8, desc = "an intoxicated person" },
 }
@@ -5570,9 +5644,18 @@ function Minigames:startCombat(callback, options)
 	if not context then
 		context = CombatContexts[math.random(#CombatContexts)]
 	elseif type(context) == "string" then
+		local found = false
 		for _, c in ipairs(CombatContexts) do
-			if c.id == context then context = c break end
+			if c.id == context then context = c; found = true; break end
 		end
+		if not found then
+			context = { id = context, title = options.title or "Fight", emoji = "⚔️", desc = options.desc or "A fight breaks out!" }
+		end
+	end
+	
+	-- Override title if provided
+	if options.title and type(context) == "table" then
+		context.title = options.title
 	end
 	
 	local opponent = options.opponent
@@ -5586,6 +5669,39 @@ function Minigames:startCombat(callback, options)
 		end
 	end
 	
+	-- For superhero contexts, replace attack button labels with power-themed ones
+	local contextId = type(context) == "table" and context.id or context
+	local isSuperheroFight = contextId == "nemesis" or contextId == "hero_patrol" or contextId == "villain_raid"
+	if isSuperheroFight then
+		local powerAttackLabels = {
+			{ emoji = "💥", name = "Power Strike" },
+			{ emoji = "⚡", name = "Energy Blast" },
+			{ emoji = "🌀", name = "Force Wave" },
+			{ emoji = "✨", name = "Super Combo" },
+			{ emoji = "🔥", name = "Charged Hit" },
+			{ emoji = "💪", name = "Power Slam" },
+			{ emoji = "🧊", name = "Freeze Pulse" },
+			{ emoji = "🌩️", name = "Thunder Fist" },
+			{ emoji = "💫", name = "Nova Strike" },
+			{ emoji = "🦸", name = "Hero Rush" },
+			{ emoji = "☄️", name = "Meteor Punch" },
+			{ emoji = "🌟", name = "Ultimate Move" },
+			{ emoji = "🫸", name = "Power Push" },
+		}
+		for i, item in ipairs(self.combatAttackBtns) do
+			if powerAttackLabels[i] then
+				item.btn.Text = powerAttackLabels[i].emoji .. " " .. powerAttackLabels[i].name
+			end
+		end
+	else
+		for i, item in ipairs(self.combatAttackBtns) do
+			local atk = CombatAttackTypes[i]
+			if atk then
+				item.btn.Text = (atk.emoji or "👊") .. " " .. (atk.name or "Attack")
+			end
+		end
+	end
+
 	-- Initialize combat state - ENHANCED with stamina and combo tracking!
 	self.combatState = {
 		context = context,

@@ -290,7 +290,7 @@ SuperheroPremiumEvents.TeenTrainingEvents = {
 
 			return {
 				{
-					text = powerEmoji .. " " .. combo.text,
+					text = combo.text,
 					effects = { Happiness = 20, Smarts = 5 },
 					feedText = "New combo move discovered!",
 					onResolve = function(s)

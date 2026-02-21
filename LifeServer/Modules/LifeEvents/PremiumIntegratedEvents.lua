@@ -301,7 +301,7 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Your body heals itself!",
+				text = "🦸 [Premium Power] Your body heals itself!",
 				effects = { Health = 25, Happiness = 15 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -852,7 +852,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] A LEGENDARY wedding!",
+				text = "🦸 [Premium Power] A LEGENDARY wedding!",
 				effects = { Happiness = 25, Fame = 10 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -1208,7 +1208,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "⚡ God Mode! Time froze. You casually walked away untouched.",
 			},
 			{
-				text = "🦸 [Superhero] Something inside you SNAPS!",
+				text = "🦸 [Premium Power] Something inside you SNAPS!",
 				effects = { Happiness = 25, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -1351,7 +1351,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "👑 Your royal presence made it THE event of the season!",
 			},
 			{
-				text = "🦸 [Superhero] Make a GRAND entrance!",
+				text = "🦸 [Premium Power] Make a GRAND entrance!",
 				effects = { Happiness = 18, Fame = 8 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -1528,7 +1528,7 @@ PremiumIntegratedEvents.events = {
 				setFlags = { royal_aspirations = true },
 			},
 			{
-				text = "🦸 [Superhero] I want SUPERPOWERS!",
+				text = "🦸 [Premium Power] Unlock my TRUE potential!",
 				effects = { Happiness = 12 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -1593,7 +1593,7 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Something SNAPS inside you!",
+				text = "🦸 [Premium Power] Something SNAPS inside you!",
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -1994,7 +1994,7 @@ PremiumIntegratedEvents.events = {
 			},
 			-- 🦸 SUPERHERO PREMIUM OPTION
 			{
-				text = "🦸 [Superhero] Reveal yourself to the WORLD!",
+				text = "🦸 [Premium Power] Reveal yourself to the WORLD!",
 				effects = { Happiness = 25, Fame = 15 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -2179,7 +2179,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] Having SUPERPOWERS!",
+				text = "🦸 [Premium Power] Unleash hidden power!",
 				effects = { Happiness = 15, Health = 3 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -2300,7 +2300,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] Something inside you is WAKING UP!",
+				text = "🦸 [Premium Power] Something inside you is WAKING UP!",
 				effects = { Happiness = 15, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -2444,7 +2444,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "⚡ God Mode activated! You seized the opportunity!",
 			},
 			{
-				text = "🦸 [Superhero] A strange energy is building inside you!",
+				text = "🦸 [Premium Power] A strange energy is building inside you!",
 				effects = { Happiness = 20, Health = 10 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -2556,7 +2556,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] A SUPERHERO with real powers!",
+				text = "🦸 [Premium Power] Become something EXTRAORDINARY!",
 				effects = { Happiness = 15, Health = 3 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -2666,7 +2666,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] For SUPERPOWERS!",
+				text = "🦸 [Premium Power] Awaken something inside you!",
 				effects = { Happiness = 15, Health = 3 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -3666,7 +3666,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "⭐ 100K people watched your birthday party live! Brand deals incoming!",
 			},
 			{
-				text = "🦸 [Superhero] Make the party UNFORGETTABLE!",
+				text = "🦸 [Premium Power] Make the party UNFORGETTABLE!",
 				effects = { Happiness = 25, Fame = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -4238,7 +4238,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "⚡ Blinked and you were there! No flight, no cost, pure paradise!",
 			},
 			{
-				text = "🦸 [Superhero] Get there in SECONDS!",
+				text = "🦸 [Premium Power] Get there in SECONDS!",
 				effects = { Happiness = 28, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -4636,7 +4636,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "🔫 The family has people inside. Nobody touches you.",
 			},
 			{
-				text = "🦸 [Superhero] Your body reacts on its own!",
+				text = "🦸 [Premium Power] Your body reacts on its own!",
 				effects = { Happiness = 20, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -4708,7 +4708,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] Unlock TRUE power!",
+				text = "🦸 [Premium Power] Unlock TRUE power!",
 				effects = { Happiness = 25 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -4776,7 +4776,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] Get a Nemesis!",
+				text = "🦸 [Premium Power] Get a Nemesis!",
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -4845,7 +4845,7 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] Build a Team!",
+				text = "🦸 [Premium Power] Build a Team!",
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",

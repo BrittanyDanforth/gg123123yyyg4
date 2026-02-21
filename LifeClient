@@ -413,16 +413,17 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 	if not wasPurchased and GamepassCache._promptState.pending then
 		local pendingKey = GamepassCache._promptState.pending
 		GamepassCache._promptState.pending = nil
-		-- Small delay to let Roblox fully close the previous dialog
 		task.delay(0.3, function()
 			promptGamepassDirect(pendingKey)
 		end)
 	elseif wasPurchased then
-		-- Player bought something - clear the queue
 		GamepassCache._promptState.pending = nil
 	end
 	
-	if not wasPurchased then return end
+	if not wasPurchased then
+		GamepassCache._pendingGamepassRetry = nil
+		return
+	end
 	
 	print("[LifeClient] Gamepass purchase finished:", gamePassId, wasPurchased)
 	
@@ -449,8 +450,36 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 		print("[LifeClient] Time Machine gamepass purchased - immediately enabling!")
 	end
 	
-	-- CRITICAL FIX #405: Multiple retries to handle Roblox API delays
-	-- The ownership might not be immediately reflected in MarketplaceService
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX #RACE-4: If the player bought a gamepass while viewing a premium
+	-- choice, automatically re-submit that choice to the server! The server-side
+	-- RACE FIX will handle updating state.Flags before EventEngine re-checks.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if GamepassCache._pendingGamepassRetry then
+		local retry = GamepassCache._pendingGamepassRetry
+		local matchesGamepass = false
+		if retry.gamepassKey == "GOD_MODE" and gamePassId == GAMEPASS_IDS.GOD_MODE then matchesGamepass = true
+		elseif retry.gamepassKey == "MAFIA" and gamePassId == GAMEPASS_IDS.MAFIA then matchesGamepass = true
+		elseif retry.gamepassKey == "CELEBRITY" and gamePassId == GAMEPASS_IDS.CELEBRITY then matchesGamepass = true
+		elseif retry.gamepassKey == "ROYALTY" and gamePassId == GAMEPASS_IDS.ROYALTY then matchesGamepass = true
+		elseif retry.gamepassKey == "SUPERHERO" and gamePassId == GAMEPASS_IDS.SUPERHERO then matchesGamepass = true
+		elseif retry.gamepassKey == "TIME_MACHINE" and gamePassId == GAMEPASS_IDS.TIME_MACHINE then matchesGamepass = true
+		end
+
+		if matchesGamepass and retry.eventId and retry.choiceIndex then
+			print("[LifeClient] Auto-resubmitting choice after gamepass purchase:", retry.gamepassKey, "Event:", retry.eventId, "Choice:", retry.choiceIndex)
+			task.delay(0.3, function()
+				if SubmitChoice then
+					SubmitChoice:FireServer(retry.eventId, retry.choiceIndex)
+				end
+				if hideEvent then
+					hideEvent()
+				end
+			end)
+		end
+		GamepassCache._pendingGamepassRetry = nil
+	end
+
 	local function updateAllGamepassUI()
 		refreshGodModeStatus()
 		refreshRoyaltyStatus()  -- CRITICAL FIX #414: Also refresh royalty status
@@ -606,23 +635,22 @@ MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, produc
 	
 	if TIME_PRODUCTS[productId] then
 		print("[LifeClient] Time Machine product purchased! Hiding death overlay immediately...")
-		-- CRITICAL FIX: Hide the death overlay RIGHT NOW instead of waiting for SyncState.
-		-- BUG: "I bought the Time Machine for 10 years back, it didn't work"
-		-- The product purchase goes through ProcessReceipt on the server, which calls
-		-- executeTimeMachineAction, which calls pushState. But there's a delay before
-		-- the SyncState reaches the client. During that delay, the player sees nothing
-		-- happening and thinks it didn't work. Hide the overlay immediately.
 		if hideDeathOverlay then
 			hideDeathOverlay()
 		end
-		-- Also clear death flags on client so the SyncState handler doesn't re-show death
 		if currentState and currentState.Flags then
 			currentState.Flags.dead = nil
 			currentState.Flags.is_dead = nil
 		end
 		if currentState then
-			currentState.Health = 80 -- Temporary until server sends real value
+			currentState.Health = 80
 		end
+	elseif productId == 3535294376 then
+		print("[LifeClient] GO_BACK product purchased! Server will reverse last choice.")
+	elseif productId == 3489751054 then
+		print("[LifeClient] GET_OUT_OF_JAIL product purchased!")
+	elseif productId == 3489760202 then
+		print("[LifeClient] STAT_BOOST product purchased!")
 	end
 end)
 
@@ -6652,7 +6680,14 @@ showEvent = function(payload)
 				end
 				
 				if not ownsPass then
-					btn.Text = "🔒 " .. choice.text
+					local isOnSuperheroPath = currentState and currentState.Flags
+						and (currentState.Flags.superhero_path_started or currentState.Flags.has_powers
+						or currentState.Flags.pursuing_powers)
+					if gp == "SUPERHERO" and isOnSuperheroPath then
+						btn.Text = "⭐ " .. choice.text
+					else
+						btn.Text = "🔒 " .. choice.text
+					end
 				end
 			end
 
@@ -6708,14 +6743,30 @@ showEvent = function(payload)
 				
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Block clicking UNAVAILABLE choices (from retry after can't afford)
-				-- These choices are grayed out and player should pick a different one
+				-- CRITICAL FIX #RACE-5: But if the choice requires a gamepass the player NOW
+				-- owns (just purchased), let it through! The server will handle verification.
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				if isUnavailable then
-					-- Show feedback that this choice isn't available
-					print("[CHOICE DEBUG] ❌ BLOCKED - Choice is UNAVAILABLE")
-					flashScreen(Color3.fromRGB(255, 100, 100), 0.5, 0.2)
-					-- Don't process - they need to pick a different choice
-					return
+					if choice.requiresGamepass then
+						local gp = choice.requiresGamepass
+						local nowOwns = false
+						if gp == "GOD_MODE" then nowOwns = GamepassCache.godMode
+						elseif gp == "MAFIA" then nowOwns = GamepassCache.mafia
+						elseif gp == "CELEBRITY" then nowOwns = GamepassCache.celebrity
+						elseif gp == "ROYALTY" then nowOwns = GamepassCache.royalty
+						elseif gp == "SUPERHERO" then nowOwns = GamepassCache.superhero
+						elseif gp == "TIME_MACHINE" then nowOwns = GamepassCache.timeMachine
+						end
+						if nowOwns then
+							print("[CHOICE DEBUG] Choice was unavailable but player NOW owns", gp, "- allowing through!")
+							isUnavailable = false
+						end
+					end
+					if isUnavailable then
+						print("[CHOICE DEBUG] ❌ BLOCKED - Choice is UNAVAILABLE")
+						flashScreen(Color3.fromRGB(255, 100, 100), 0.5, 0.2)
+						return
+					end
 				end
 				
 				-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6732,10 +6783,8 @@ showEvent = function(payload)
 				end
 				
 				if isUnavailable then
-					-- Show feedback that player can't use this option
 					print("[CHOICE DEBUG] ❌ BLOCKED - Choice is unavailable (non-money reason)")
-					flashScreen(Color3.fromRGB(200, 150, 100), 0.5, 0.2)  -- Brown flash for unavailable
-					-- Don't process - they need to pick an available choice
+					flashScreen(Color3.fromRGB(200, 150, 100), 0.5, 0.2)
 					return
 				end
 
@@ -6766,17 +6815,20 @@ showEvent = function(payload)
 				if not ownsPass then
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					-- CRITICAL FIX: Force-show gamepass purchase for premium choices!
-					-- BUG: "Mafia purchase didn't popup for 20 seconds" - because an auto-prompted
-					-- dialog (GOD_MODE/CELEBRITY) was already queued, blocking this user click.
-					-- When the player CLICKS a premium choice, force-clear any active prompt lock
-					-- and show the requested gamepass immediately. User intent > auto-prompts.
+					-- CRITICAL FIX #RACE-3: Store the pending choice so after purchase we can
+					-- auto-resubmit it. Previously, after buying SUPERHERO, the choice stayed
+					-- greyed out as "Can't afford" because the event was re-presented with stale
+					-- unavailability data and the client blocked the click locally.
 					-- ═══════════════════════════════════════════════════════════════════════════════
 					print("[LifeClient] Premium choice requires gamepass:", gamepassKey, "- FORCE prompting!")
-					-- Force-clear the active prompt lock so this shows immediately
+					GamepassCache._pendingGamepassRetry = {
+						eventId = EventUI.currentEventId,
+						choiceIndex = choiceIndex,
+						gamepassKey = gamepassKey,
+					}
 					GamepassCache._promptState.active = false
 					GamepassCache._promptState.pending = nil
 					promptGamepassDirect(gamepassKey)
-					-- Don't process the choice - they need to buy the gamepass first
 						return
 					end
 				end
