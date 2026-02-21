@@ -468,12 +468,12 @@ local function onGamepassPurchaseFinished(plr, gamePassId, wasPurchased)
 
 		if matchesGamepass and retry.eventId and retry.choiceIndex then
 			print("[LifeClient] Auto-resubmitting choice after gamepass purchase:", retry.gamepassKey, "Event:", retry.eventId, "Choice:", retry.choiceIndex)
-			task.delay(0.3, function()
+			if hideEvent then
+				hideEvent()
+			end
+			task.delay(0.5, function()
 				if SubmitChoice then
 					SubmitChoice:FireServer(retry.eventId, retry.choiceIndex)
-				end
-				if hideEvent then
-					hideEvent()
 				end
 			end)
 		end
