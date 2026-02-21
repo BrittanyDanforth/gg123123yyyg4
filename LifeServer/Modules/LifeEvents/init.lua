@@ -3561,6 +3561,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
 	local selectedEvents = {}
+	local currentActivePath = state.ActivePath or (state.Paths and state.Paths.active) or ""
 	
 	-- Get categories relevant to this life stage
 	local categories = StageCategories[stage.id] or { "random" }
@@ -5228,11 +5229,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- and ensures proper story progression: discovery → training → missions → crisis.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local superheroEventInjected = false
-	-- CRITICAL FIX: Only inject superhero events if superhero is the ACTIVE PATH!
-	-- BUG: "Powers section active while im in hacker path" -- has_powers flag can be set
-	-- by random discovery events for players on completely different paths.
-	-- Without this check, hacker/double_lives/mafia players get superhero events injected.
-	local currentActivePath = state.ActivePath or (state.Paths and state.Paths.active)
+	-- Only inject superhero events if superhero is the ACTIVE PATH
 	if flags.has_powers and currentActivePath == "superhero" then
 		-- Cooldown: Skip superhero injection if we had one recently
 		local lastSuperheroAge = flags.last_superhero_event_age or 0
