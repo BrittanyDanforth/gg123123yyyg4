@@ -7782,32 +7782,33 @@ SuperheroEvents.WorldCrisisEvents = {
 			local powerType = getPowerType(state) or "strength"
 
 			return {
-				{
-					text = getPowerAction(state, "stopThreat") .. " - give EVERYTHING you have!",
-					effects = { Health = -30, Happiness = 20 },
-					feedText = "Going all out!",
-					onResolve = function(s)
-						s.Flags = s.Flags or {}
-						local powerLevel = safeNumFlag(s, "power_progress", 0)
-						local roll = math.random(1, 100)
-						local evolvedBonus = s.Flags.power_evolved and 20 or 0
-						local teamBonus = s.Flags.has_team and (safeNumFlag(s, "team_size", 0) * 5) or 0
-						local winChance = 30 + math.floor(powerLevel / 2) + evolvedBonus + teamBonus
-						if roll <= winChance then
-							s.Flags.saved_the_world = true
-							s.Flags.world_savior = true
-							s.Fame = 100
-							s.Money = (s.Money or 0) + math.random(5000000, 20000000)
-							modifyAlignment(s, 30)
-							s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 30)
-							s:AddFeed("🌍 YOU SAVED THE WORLD! Every human alive owes you their life. You are the greatest " .. (isHeroPath(s) and "hero" or "power") .. " the world has ever known. LEGENDARY!")
-						else
-							s.Flags.world_crisis_failed = true
-							if s.ModifyStat then s:ModifyStat("Health", -30) end
-							s:AddFeed("🌍 You gave everything you had... and it wasn't enough. Others stepped in to help finish the job. You survived, but you failed. The weight of that failure will haunt you.")
-						end
-					end,
-				},
+			{
+				text = getPowerAction(state, "stopThreat") .. " - give EVERYTHING you have!",
+				effects = { Health = -15, Happiness = 20 },
+				feedText = "Going all out!",
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					local powerLevel = safeNumFlag(s, "power_progress", 0)
+					local roll = math.random(1, 100)
+					local evolvedBonus = s.Flags.power_evolved and 20 or 0
+					local teamBonus = s.Flags.has_team and (safeNumFlag(s, "team_size", 0) * 5) or 0
+					local winChance = 35 + math.floor(powerLevel / 2) + evolvedBonus + teamBonus
+					if roll <= winChance then
+						s.Flags.saved_the_world = true
+						s.Flags.world_savior = true
+						s.Fame = 100
+						s.Money = (s.Money or 0) + math.random(5000000, 20000000)
+						modifyAlignment(s, 30)
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 30)
+						if s.ModifyStat then s:ModifyStat("Health", 10) end
+						s:AddFeed("🌍 YOU SAVED THE WORLD! Every human alive owes you their life. You are the greatest " .. (isHeroPath(s) and "hero" or "power") .. " the world has ever known. LEGENDARY!")
+					else
+						s.Flags.world_crisis_failed = true
+						if s.ModifyStat then s:ModifyStat("Health", -15) end
+						s:AddFeed("🌍 You gave everything you had... and it wasn't enough. Others stepped in to help finish the job. You survived, but barely. The weight of that failure haunts you.")
+					end
+				end,
+			},
 				{
 					text = "🤝 Rally every powered person on Earth - together!",
 					effects = { Health = -10, Happiness = 15 },

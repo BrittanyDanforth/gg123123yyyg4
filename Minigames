@@ -5346,6 +5346,23 @@ function Minigames:combatProcessRound()
 	local oppAttack = CombatAttackTypes[math.random(#CombatAttackTypes)]
 	local oppLocation = CombatHitLocations[math.random(#CombatHitLocations)]
 	
+	-- In superhero fights, opponent uses power-themed attack names too
+	local oppContextId = state.context and (type(state.context) == "table" and state.context.id or state.context) or ""
+	local isSuperheroContext = oppContextId == "nemesis" or oppContextId == "hero_patrol" or oppContextId == "villain_raid"
+	if isSuperheroContext then
+		local villainMoves = {"Dark Blast", "Shadow Strike", "Venom Punch", "Chaos Bolt", "Void Slam", "Wicked Hook", "Doom Fist", "Terror Wave", "Malice Rush", "Fury Uppercut", "Havoc Slam", "Blight Surge", "Sinister Jab"}
+		oppAttack = {
+			id = oppAttack.id,
+			name = villainMoves[math.random(#villainMoves)],
+			emoji = oppAttack.emoji,
+			damageMod = oppAttack.damageMod,
+			accMod = oppAttack.accMod,
+			staminaCost = oppAttack.staminaCost,
+			comboGroup = oppAttack.comboGroup,
+			comboBonus = oppAttack.comboBonus,
+		}
+	end
+	
 	local oppResult = self:combatCalculateAttack(oppAttack, oppLocation, false)
 	
 	-- Apply defense if player was blocking
@@ -5669,7 +5686,7 @@ function Minigames:startCombat(callback, options)
 		end
 	end
 	
-	-- For superhero contexts, replace attack button labels with power-themed ones
+	-- For superhero contexts, replace attack button labels AND data with power-themed ones
 	local contextId = type(context) == "table" and context.id or context
 	local isSuperheroFight = contextId == "nemesis" or contextId == "hero_patrol" or contextId == "villain_raid"
 	if isSuperheroFight then
@@ -5691,6 +5708,16 @@ function Minigames:startCombat(callback, options)
 		for i, item in ipairs(self.combatAttackBtns) do
 			if powerAttackLabels[i] then
 				item.btn.Text = powerAttackLabels[i].emoji .. " " .. powerAttackLabels[i].name
+				item.data = {
+					id = item.data.id,
+					name = powerAttackLabels[i].name,
+					emoji = powerAttackLabels[i].emoji,
+					damageMod = item.data.damageMod,
+					accMod = item.data.accMod,
+					staminaCost = item.data.staminaCost,
+					comboGroup = item.data.comboGroup,
+					comboBonus = item.data.comboBonus,
+				}
 			end
 		end
 	else
@@ -5698,6 +5725,7 @@ function Minigames:startCombat(callback, options)
 			local atk = CombatAttackTypes[i]
 			if atk then
 				item.btn.Text = (atk.emoji or "👊") .. " " .. (atk.name or "Attack")
+				item.data = atk
 			end
 		end
 	end
