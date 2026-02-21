@@ -38769,12 +38769,19 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		}
 		local postMoney = state.Money or 0
 
-		-- CRITICAL FIX: skipClientPopup = true for minigame results!
-		-- User complaint: "RESULT LIKE FROM MINIGAMES THE CARD POP UPS TWO TYPES POPUP"
-		-- The minigame already showed its own result screen (VICTORY!/YOU LOST)
-		-- So we set skipClientPopup = true to prevent a SECOND popup from ShowResult
+		-- Build a descriptive result title based on the event
+		local eventTitle = eventDef.title
+		if type(eventTitle) == "function" then
+			local ok, t = pcall(eventTitle, state)
+			eventTitle = ok and t or nil
+		end
+		local resultTitle
+		if won then
+			resultTitle = "🏆 " .. (eventTitle or "Victory!")
+		else
+			resultTitle = "💔 " .. (eventTitle or "Defeated...")
+		end
 
-		-- CRITICAL FIX: Handle function-based feedText
 		local rawFeedTextBody = choice.feedText
 		local bodyText
 		if type(rawFeedTextBody) == "function" then
@@ -38785,12 +38792,10 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		end
 
 		local resultData = {
-			showPopup = false, -- CRITICAL FIX: Don't show extra popup - minigame already showed result
-			skipClientPopup = true, -- CRITICAL FIX: Explicit flag to skip client popup
+			showPopup = true,
 			wasSuccess = won,
-			wasMinigame = true, -- Flag to indicate this was a minigame result
-			emoji = won and "🎉" or "😓",
-			title = won and "Success!" or "Failed!",
+			emoji = won and "🏆" or "💔",
+			title = resultTitle,
 			body = bodyText,
 			happiness = postStats.Happiness - preStats.Happiness,
 			health = postStats.Health - preStats.Health,

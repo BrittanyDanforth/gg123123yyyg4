@@ -10288,16 +10288,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	-- This prevents the DOUBLE DEATH SCREEN bug where both result popup and death overlay show
 	local isDead = (resultData and resultData.fatal) or (currentState.Health and currentState.Health <= 0)
 	
-	-- Show result popup if we have result data from server (but NOT if player is dead!)
-	-- CRITICAL FIX: Also check skipClientPopup flag for minigame results!
-	-- User complaint: "RESULT LIKE FROM MINIGAMES THE CARD POP UPS TWO TYPES POPUP"
-	-- Minigames already show their own result (VICTORY!/YOU LOST) so we skip the extra popup
+	-- Show result popup if server says to (showPopup = true) and player is alive
 	local shouldShowPopup = resultData and resultData.showPopup and not isDead and not resultData.skipClientPopup
-	
-	-- Also skip popup if this was a minigame (minigames show their own results)
-	if resultData and resultData.wasMinigame then
-		shouldShowPopup = false
-	end
 	
 	if shouldShowPopup then
 		-- ═══════════════════════════════════════════════════════════════════════════════
