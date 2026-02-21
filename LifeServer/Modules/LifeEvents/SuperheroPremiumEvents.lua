@@ -297,7 +297,7 @@ SuperheroPremiumEvents.TeenTrainingEvents = {
 						s.Flags = s.Flags or {}
 						s.Flags.power_combo_discovered = true
 						s.Flags.power_combo_name = combo.name
-						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 8)
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 4)
 						s.Flags.superhero_progress = s.Flags.power_progress
 						safeAddFeed(s, powerEmoji .. " You discovered " .. combo.name .. "! This changes EVERYTHING! Your enemies won't know what hit them!")
 					end,
@@ -311,7 +311,7 @@ SuperheroPremiumEvents.TeenTrainingEvents = {
 						s.Flags.power_combo_discovered = true
 						s.Flags.power_combo_name = combo.name
 						s.Flags.power_combo_mastered = true
-						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 10)
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 5)
 						s.Flags.superhero_progress = s.Flags.power_progress
 						safeAddFeed(s, "🎯 You practiced " .. combo.name .. " until it was FLAWLESS! You can do it in your sleep now!")
 					end,
@@ -324,7 +324,7 @@ SuperheroPremiumEvents.TeenTrainingEvents = {
 						s.Flags = s.Flags or {}
 						s.Flags.power_combo_discovered = true
 						s.Flags.power_combo_name = combo.name
-						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 6)
+						s.Flags.power_progress = math.min(100, safeNumFlag(s, "power_progress", 0) + 3)
 						s.Flags.superhero_progress = s.Flags.power_progress
 						s.Fame = math.min(100, (s.Fame or 0) + 10)
 						safeAddFeed(s, "📱 Your " .. combo.name .. " video got 10 MILLION views! Everyone's talking about your new move!")
