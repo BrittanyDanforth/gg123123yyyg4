@@ -371,6 +371,7 @@ local function triggerAwakening(state)
 	state.Flags.superhero_stage = 1
 	state.Flags.superhero_current_stage = "awakening"
 	state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + 5
+	state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + 5
 	print("[SuperheroEvents] ⚡ AWAKENING TRIGGERED - Player is now Stage 1")
 end
 
@@ -2181,7 +2182,8 @@ SuperheroEvents.TrainingEvents = {
 					feedText = "You worked on fine-tuning your abilities.",
 					onResolve = function(s)
 						s.Flags.power_control = math.min(100, getPowerControl(s) + 12)
-						s.Flags.superhero_progress = safeNumFlag(s, "superhero_progress", 0) + 5
+						s.Flags.superhero_progress = safeNumFlag(s, "superhero_progress", 0) + 3
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 3
 						s:AddFeed("🎯 Your control is noticeably better. Powers feel more natural now.")
 					end,
 				},
@@ -6443,7 +6445,7 @@ SuperheroEvents.MissionChainEvents = {
 					setFlags = { first_patrol_cautious = true },
 					feedText = "You watched, learned, then acted at the perfect moment.",
 					onResolve = function(s)
-						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
+						s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
 						s.Flags.hero_reputation_points = safeNumFlag(s, "hero_reputation_points", 0) + 8
 						s.Flags.first_night_complete = true
 						s.PendingStoryArcs = s.PendingStoryArcs or {}
@@ -6512,7 +6514,7 @@ SuperheroEvents.MissionChainEvents = {
 				effects = { Happiness = 5 },
 				feedText = "You went on camera. The city knows your face now.",
 				onResolve = function(s)
-					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
 					s.Flags.public_identity_known = true
 					s.Flags.public_trust = safeNumFlag(s, "public_trust", 0) + 20
 					s.PendingStoryArcs = s.PendingStoryArcs or {}
@@ -6695,7 +6697,7 @@ SuperheroEvents.MissionChainEvents = {
 				effects = { Happiness = 8 },
 				feedText = "You reached out to others like you...",
 				onResolve = function(s)
-					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
 					s.Flags.investigation_approach = "team"
 					s.Flags.has_team = true
 					s.PendingStoryArcs = s.PendingStoryArcs or {}
@@ -6740,7 +6742,7 @@ SuperheroEvents.MissionChainEvents = {
 				effects = { Health = -8, Happiness = 10 },
 				feedText = "You freed the captives and battled the guards!",
 				onResolve = function(s)
-					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 7
+					s.Flags.power_progress = safeNumFlag(s, "power_progress", 0) + 4
 					s.Flags.freed_captives = true
 					s.PendingStoryArcs = s.PendingStoryArcs or {}
 					s.PendingStoryArcs["rising_threat"] = {

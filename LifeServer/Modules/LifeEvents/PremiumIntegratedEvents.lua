@@ -4716,7 +4716,7 @@ PremiumIntegratedEvents.events = {
 				setFlags = { power_surge_unlocked = true, premium_power_path = true },
 				onResolve = function(state)
 					ensureFlags(state)
-					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 10)
+					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 5)
 					state.Flags.superhero_progress = state.Flags.power_progress
 					safeAddFeed(state, "🦸 You've unlocked your TRUE potential! Exclusive powers, nemesis system, and epic events are now part of your story!")
 				end,
