@@ -1960,9 +1960,9 @@ local function canEventTrigger(event, state)
 			career_sports = 3,    -- At least 3 years between sports events (was 2)
 			career_influencer = 3, -- At least 3 years between influencer events (was 2)
 			career_streaming = 3,  -- At least 3 years between streaming events (was 2)
-			-- Superhero category cooldowns - prevent superhero events from overpowering normal life
+			-- Superhero category cooldowns
 			superhero = 2,             -- At least 2 years between generic superhero events
-			superhero_training = 2,    -- At least 2 years between training events
+			superhero_training = 1,    -- Training events fire yearly so progression isn't glacial
 			superhero_crisis = 5,      -- At least 5 years between crisis events
 			superhero_mission = 3,     -- At least 3 years between mission events
 			superhero_nemesis = 4,     -- At least 4 years between nemesis events
@@ -5096,6 +5096,33 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- VILLAIN/HERO FIRST EVENT INJECTION
+	-- Guarantee the first major event after choosing villain/hero path fires quickly
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if flags.villain_path and not flags.first_big_crime and flags.has_powers then
+		local villainEvent = AllEvents["villain_first_crime"]
+		if villainEvent then
+			local occurCount = (history.occurrences and history.occurrences["villain_first_crime"]) or 0
+			if occurCount == 0 then
+				print("[LifeEvents] 😈 VILLAIN PATH - Injecting first crime event!")
+				table.insert(selectedEvents, villainEvent)
+				recordEventShown(state, villainEvent)
+			end
+		end
+	end
+	if flags.hero_path and not flags.first_heroic_save and flags.has_powers then
+		local heroEvent = AllEvents["hero_first_rescue"] or AllEvents["training_first_save"]
+		if heroEvent then
+			local occurCount = (history.occurrences and history.occurrences[heroEvent.id]) or 0
+			if occurCount == 0 then
+				print("[LifeEvents] 🦸 HERO PATH - Injecting first rescue event!")
+				table.insert(selectedEvents, heroEvent)
+				recordEventShown(state, heroEvent)
+			end
+		end
+	end
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SUPERHERO EVENT INJECTION (if player has powers)
 	-- 

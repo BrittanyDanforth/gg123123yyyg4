@@ -93,7 +93,7 @@ end
 -- If a player OWNS a gamepass, that choice ALWAYS shows (they paid for it).
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-local PRIORITY_GAMEPASSES = { "ROYALTY", "CELEBRITY" }
+local PRIORITY_GAMEPASSES = { "ROYALTY", "GOD_MODE", "CELEBRITY" }
 local MAX_CHOICES = 5
 
 local GP_TO_OWNERSHIP = {
@@ -852,11 +852,11 @@ PremiumIntegratedEvents.events = {
 				end,
 			},
 			{
-				text = "🦸 [Superhero] The most EPIC wedding ever!",
+				text = "🦸 [Superhero] A LEGENDARY wedding!",
 				effects = { Happiness = 25, Fame = 10 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Your wedding was UNREAL! Something special happened during the ceremony that left everyone speechless!",
+				feedText = "🦸 Your wedding was LEGENDARY! During the vows, something INCREDIBLE happened that nobody can explain. The video has 10 MILLION views!",
 				setFlags = { married = true, has_partner = true, superhero_wedding = true, engaged = false },
 				onResolve = function(state)
 					if state.Relationships and state.Relationships.partner then
@@ -1351,11 +1351,11 @@ PremiumIntegratedEvents.events = {
 				feedText = "👑 Your royal presence made it THE event of the season!",
 			},
 			{
-				text = "🦸 [Superhero] Everyone stares - something's different about you",
+				text = "🦸 [Superhero] Make a GRAND entrance!",
 				effects = { Happiness = 18, Fame = 8 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 You walked in and the whole room noticed. There's an energy around you people can FEEL!",
+				feedText = "🦸 You walked in and the room went SILENT. People couldn't stop staring. There's something about you that screams POWERFUL!",
 				setFlags = { mysterious_presence = true, power_interest = true },
 			},
 		},
@@ -1532,7 +1532,7 @@ PremiumIntegratedEvents.events = {
 				effects = { Happiness = 12 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Discover hidden powers, fight villains (or become one!), and save the world!",
+				feedText = "🦸 You can't stop thinking about it. What if you could FLY? What if you were INVINCIBLE? What if those dreams were actually... real?",
 				setFlags = { superhero_dreams = true, power_interest = true },
 			},
 		},
@@ -3666,7 +3666,7 @@ PremiumIntegratedEvents.events = {
 				feedText = "⭐ 100K people watched your birthday party live! Brand deals incoming!",
 			},
 			{
-				text = "🦸 [Superhero] Something amazing happens at the party!",
+				text = "🦸 [Superhero] Make the party UNFORGETTABLE!",
 				effects = { Happiness = 25, Fame = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
@@ -4238,11 +4238,11 @@ PremiumIntegratedEvents.events = {
 				feedText = "⚡ Blinked and you were there! No flight, no cost, pure paradise!",
 			},
 			{
-				text = "🦸 [Superhero] Use your abilities to get there FREE!",
+				text = "🦸 [Superhero] Get there in SECONDS!",
 				effects = { Happiness = 28, Health = 5 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 With your special abilities, travel is EASY! You arrived before everyone else and had the best time of your life!",
+				feedText = "🦸 While everyone else dealt with airports, you were already there! Powers make EVERYTHING better. Best vacation EVER!",
 				setFlags = { world_traveler = true },
 			},
 		},
@@ -4712,7 +4712,7 @@ PremiumIntegratedEvents.events = {
 				effects = { Happiness = 25 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 TRUE power unlocked! Exclusive abilities and epic events await!",
+				feedText = "🦸 You feel a MASSIVE surge of energy! Your powers just leveled up to something INSANE! You're stronger than ever!",
 				setFlags = { power_surge_unlocked = true, premium_power_path = true },
 				onResolve = function(state)
 					ensureFlags(state)
@@ -4780,14 +4780,14 @@ PremiumIntegratedEvents.events = {
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Nemesis system unlocked! Epic recurring rivalry awaits!",
+				feedText = "🦸 This rival is OBSESSED with you! They won't stop until one of you is finished. The ultimate showdown is coming!",
 				setFlags = { rival_awareness = true },
 				onResolve = function(state)
 					ensureFlags(state)
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 5)
 					state.Flags.superhero_progress = state.Flags.power_progress
 					state.Flags.nemesis_system_teased = true
-					safeAddFeed(state, "🦸 Nemesis system unlocked! Your rival will become a recurring enemy with epic showdowns!")
+					safeAddFeed(state, "🦸 Your nemesis is out there. They HATE you. This rivalry will define your story!")
 				end,
 			},
 		},
@@ -4849,14 +4849,14 @@ PremiumIntegratedEvents.events = {
 				effects = { Happiness = 20 },
 				requiresGamepass = "SUPERHERO",
 				gamepassEmoji = "🦸",
-				feedText = "🦸 Team system unlocked! Recruit allies and build a HQ!",
+				feedText = "🦸 They have powers too! Together you could be UNSTOPPABLE! Time to build a team and a secret headquarters!",
 				setFlags = { met_other_powered = true },
 				onResolve = function(state)
 					ensureFlags(state)
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 5)
 					state.Flags.superhero_progress = state.Flags.power_progress
 					state.Flags.team_system_teased = true
-					safeAddFeed(state, "🦸 Team system unlocked! Recruit allies and build a headquarters!")
+					safeAddFeed(state, "🦸 Your team is forming! Together you're UNSTOPPABLE. Time to build a secret HQ!")
 				end,
 			},
 		},

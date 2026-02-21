@@ -4880,6 +4880,9 @@ function LifeBackend:setupGamepassPurchaseListener()
 				elseif purchasedKey == "CELEBRITY" then
 					state.Flags.celebrity_gamepass = true
 					state.GamepassOwnership.celebrity = true
+				elseif purchasedKey == "SUPERHERO" then
+					state.Flags.superhero_gamepass = true
+					state.GamepassOwnership.superhero = true
 				elseif purchasedKey == "TIME_MACHINE" then
 					state.Flags.time_machine_gamepass = true
 					state.GamepassOwnership.timeMachine = true
@@ -15450,6 +15453,12 @@ function LifeBackend:createInitialState(player)
 		-- CRITICAL FIX #6: God Mode enables stat editing UI, not events
 		state.GodModeState = state.GodModeState or {}
 		state.GodModeState.enabled = true
+	end
+
+	local hasSuperhero = self:checkGamepassOwnership(player, "SUPERHERO")
+	if hasSuperhero then
+		state.Flags.superhero_gamepass = true
+		state.GamepassOwnership.superhero = true
 	end
 
 	local hasTimeMachine = self:checkGamepassOwnership(player, "TIME_MACHINE")
