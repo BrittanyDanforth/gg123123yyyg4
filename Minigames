@@ -5930,8 +5930,14 @@ function Minigames:startCombat(callback, options)
 	-- Set up UI (CRITICAL FIX: Guard against nil values)
 	self.combatTitle.Text = (context.emoji or "⚔️") .. " " .. (context.title or "Fight")
 	self.combatNarrative.Text = (context.desc or "A fight breaks out!") .. "\n\nYou're facing " .. (opponent.desc or "an opponent") .. "."
-	self.oppNameLabel.Text = "😤 " .. string.upper(opponent.name or "OPPONENT")
-	self.combatRound.Text = "⚔️ ROUND 1"
+	if isSuperheroFight then
+		local villainNames = {"SHADOW FIEND", "DARK PULSE", "CRIMSON FURY", "VOID WALKER", "IRON WRAITH", "CHAOS PRIME", "NIGHT TERROR", "STORM BREAKER"}
+		self.oppNameLabel.Text = "😈 " .. villainNames[math.random(#villainNames)]
+		self.combatRound.Text = "⚡ ROUND 1"
+	else
+		self.oppNameLabel.Text = "😤 " .. string.upper(opponent.name or "OPPONENT")
+		self.combatRound.Text = "⚔️ ROUND 1"
+	end
 	
 	-- Reset health bars
 	self.playerHealthBar.Size = UDim2.new(1, 0, 1, 0)
