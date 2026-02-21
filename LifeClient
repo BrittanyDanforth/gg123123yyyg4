@@ -6859,10 +6859,10 @@ showEvent = function(payload)
 					print("[CHOICE DEBUG] 🎮 Starting minigame:", minigameType, "| Context:", minigameContext)
 					hideEvent()
 
-					-- CRITICAL FIX #CONTEXT-3: Pass minigame options for proper question bank!
 					local choiceMinigameOptions = {
 						context = minigameContext,
 						title = minigameTitle,
+						powerType = choice.powerType,
 					}
 					minigamesInstance:play(minigameType, function(won, data)
 						print("[CHOICE DEBUG] 🎮 Minigame complete! Won:", won)
@@ -10472,8 +10472,9 @@ if MinigameStart then
 			context = config.context or config.minigameContext or "general",
 			title = config.title or config.minigameTitle,
 			difficulty = config.difficulty or "medium",
+			powerType = config.powerType,
 		}
-		print("[LifeClient] 🎮 Minigame options:", minigameOptions.context, minigameOptions.title)
+		print("[LifeClient] 🎮 Minigame options:", minigameOptions.context, minigameOptions.title, minigameOptions.powerType)
 
 		if minigamesInstance and minigamesInstance.play then
 			-- CRITICAL FIX: Pass minigameOptions as 3rd argument to get correct question bank!

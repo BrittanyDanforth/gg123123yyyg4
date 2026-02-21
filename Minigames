@@ -232,6 +232,7 @@ function Minigames.new(screenGui)
 	self:createHackingGame()
 	self:createPurgeGame()
 	self:createCombatGame()
+	self:createBeamClashGame()
 	self:createCourtGame()
 
 	return self
@@ -2851,6 +2852,308 @@ function Minigames:endPrisonEscape(escaped)
 end
 
 ----------------------------------------------------------------
+-- BEAM CLASH MINIGAME (DBZ-style energy beam tug-of-war)
+-- Tap rapidly to push your beam forward! The beam goes back
+-- and forth based on who's tapping faster (you vs auto-opponent).
+-- Mobile-friendly: big tap zone, forgiving timing, flashy VFX.
+----------------------------------------------------------------
+
+function Minigames:createBeamClashGame()
+	self.beamOverlay = Instance.new("Frame")
+	self.beamOverlay.Size = UDim2.fromScale(1, 1)
+	self.beamOverlay.BackgroundColor3 = Color3.fromRGB(10, 0, 25)
+	self.beamOverlay.BackgroundTransparency = 0.15
+	self.beamOverlay.Visible = false
+	self.beamOverlay.ZIndex = 200
+	self.beamOverlay.Parent = self.screenGui
+
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(0.92, 0, 0.8, 0)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.BackgroundColor3 = Color3.fromRGB(15, 5, 30)
+	card.ClipsDescendants = true
+	card.ZIndex = 201
+	card.Parent = self.beamOverlay
+	corner(card, 20)
+	self.beamCard = card
+
+	local titleStroke = Instance.new("UIStroke")
+	titleStroke.Color = Color3.fromRGB(180, 100, 255)
+	titleStroke.Thickness = 2
+	titleStroke.Parent = card
+
+	self.beamTitle = Instance.new("TextLabel")
+	self.beamTitle.Size = UDim2.new(1, 0, 0, 50)
+	self.beamTitle.BackgroundTransparency = 1
+	self.beamTitle.Font = F.Title
+	self.beamTitle.TextSize = 22
+	self.beamTitle.TextColor3 = Color3.fromRGB(255, 220, 100)
+	self.beamTitle.Text = "⚡ BEAM CLASH! ⚡"
+	self.beamTitle.ZIndex = 202
+	self.beamTitle.Parent = card
+
+	self.beamInstruction = Instance.new("TextLabel")
+	self.beamInstruction.Size = UDim2.new(0.9, 0, 0, 25)
+	self.beamInstruction.AnchorPoint = Vector2.new(0.5, 0)
+	self.beamInstruction.Position = UDim2.new(0.5, 0, 0, 48)
+	self.beamInstruction.BackgroundTransparency = 1
+	self.beamInstruction.Font = F.Body
+	self.beamInstruction.TextSize = 13
+	self.beamInstruction.TextColor3 = Color3.fromRGB(200, 180, 255)
+	self.beamInstruction.Text = "TAP RAPIDLY to overpower your opponent!"
+	self.beamInstruction.ZIndex = 202
+	self.beamInstruction.Parent = card
+
+	self.beamYouLabel = Instance.new("TextLabel")
+	self.beamYouLabel.Size = UDim2.new(0.3, 0, 0, 30)
+	self.beamYouLabel.Position = UDim2.new(0.02, 0, 0, 78)
+	self.beamYouLabel.BackgroundTransparency = 1
+	self.beamYouLabel.Font = F.Button
+	self.beamYouLabel.TextSize = 14
+	self.beamYouLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+	self.beamYouLabel.TextXAlignment = Enum.TextXAlignment.Left
+	self.beamYouLabel.Text = "🦸 YOU"
+	self.beamYouLabel.ZIndex = 202
+	self.beamYouLabel.Parent = card
+
+	self.beamEnemyLabel = Instance.new("TextLabel")
+	self.beamEnemyLabel.Size = UDim2.new(0.3, 0, 0, 30)
+	self.beamEnemyLabel.Position = UDim2.new(0.68, 0, 0, 78)
+	self.beamEnemyLabel.BackgroundTransparency = 1
+	self.beamEnemyLabel.Font = F.Button
+	self.beamEnemyLabel.TextSize = 14
+	self.beamEnemyLabel.TextColor3 = Color3.fromRGB(255, 80, 80)
+	self.beamEnemyLabel.TextXAlignment = Enum.TextXAlignment.Right
+	self.beamEnemyLabel.Text = "😈 ENEMY"
+	self.beamEnemyLabel.ZIndex = 202
+	self.beamEnemyLabel.Parent = card
+
+	local barBg = Instance.new("Frame")
+	barBg.Size = UDim2.new(0.88, 0, 0, 40)
+	barBg.AnchorPoint = Vector2.new(0.5, 0)
+	barBg.Position = UDim2.new(0.5, 0, 0, 110)
+	barBg.BackgroundColor3 = Color3.fromRGB(30, 15, 50)
+	barBg.ZIndex = 202
+	barBg.Parent = card
+	corner(barBg, 8)
+	self.beamBarBg = barBg
+
+	local barStroke = Instance.new("UIStroke")
+	barStroke.Color = Color3.fromRGB(100, 60, 160)
+	barStroke.Thickness = 2
+	barStroke.Parent = barBg
+
+	self.beamPlayerFill = Instance.new("Frame")
+	self.beamPlayerFill.Size = UDim2.new(0.5, 0, 1, 0)
+	self.beamPlayerFill.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+	self.beamPlayerFill.ZIndex = 203
+	self.beamPlayerFill.Parent = barBg
+	corner(self.beamPlayerFill, 6)
+
+	local playerGradient = Instance.new("UIGradient")
+	playerGradient.Color = ColorSequence.new(Color3.fromRGB(60, 120, 255), Color3.fromRGB(140, 200, 255))
+	playerGradient.Parent = self.beamPlayerFill
+
+	self.beamClashPoint = Instance.new("Frame")
+	self.beamClashPoint.Size = UDim2.new(0, 6, 1, 8)
+	self.beamClashPoint.AnchorPoint = Vector2.new(0.5, 0.5)
+	self.beamClashPoint.Position = UDim2.new(0.5, 0, 0.5, 0)
+	self.beamClashPoint.BackgroundColor3 = Color3.fromRGB(255, 255, 200)
+	self.beamClashPoint.ZIndex = 205
+	self.beamClashPoint.Parent = barBg
+	corner(self.beamClashPoint, 3)
+
+	self.beamPowerLabel = Instance.new("TextLabel")
+	self.beamPowerLabel.Size = UDim2.new(1, 0, 0, 35)
+	self.beamPowerLabel.AnchorPoint = Vector2.new(0.5, 0)
+	self.beamPowerLabel.Position = UDim2.new(0.5, 0, 0, 158)
+	self.beamPowerLabel.BackgroundTransparency = 1
+	self.beamPowerLabel.Font = F.Title
+	self.beamPowerLabel.TextSize = 20
+	self.beamPowerLabel.TextColor3 = Color3.fromRGB(255, 255, 200)
+	self.beamPowerLabel.Text = "⚡ CLASH! ⚡"
+	self.beamPowerLabel.ZIndex = 202
+	self.beamPowerLabel.Parent = card
+
+	self.beamTimerLabel = Instance.new("TextLabel")
+	self.beamTimerLabel.Size = UDim2.new(1, 0, 0, 30)
+	self.beamTimerLabel.AnchorPoint = Vector2.new(0.5, 0)
+	self.beamTimerLabel.Position = UDim2.new(0.5, 0, 0, 192)
+	self.beamTimerLabel.BackgroundTransparency = 1
+	self.beamTimerLabel.Font = F.Medium
+	self.beamTimerLabel.TextSize = 16
+	self.beamTimerLabel.TextColor3 = Color3.fromRGB(180, 160, 220)
+	self.beamTimerLabel.Text = ""
+	self.beamTimerLabel.ZIndex = 202
+	self.beamTimerLabel.Parent = card
+
+	self.beamTapBtn = Instance.new("TextButton")
+	self.beamTapBtn.Size = UDim2.new(0.75, 0, 0, 140)
+	self.beamTapBtn.AnchorPoint = Vector2.new(0.5, 1)
+	self.beamTapBtn.Position = UDim2.new(0.5, 0, 1, -20)
+	self.beamTapBtn.BackgroundColor3 = Color3.fromRGB(100, 50, 200)
+	self.beamTapBtn.Font = F.Title
+	self.beamTapBtn.TextSize = 36
+	self.beamTapBtn.TextColor3 = C.White
+	self.beamTapBtn.Text = "⚡ PUSH! ⚡"
+	self.beamTapBtn.AutoButtonColor = false
+	self.beamTapBtn.ZIndex = 203
+	self.beamTapBtn.Parent = card
+	corner(self.beamTapBtn, 20)
+
+	local btnGradient = Instance.new("UIGradient")
+	btnGradient.Color = ColorSequence.new(Color3.fromRGB(80, 40, 180), Color3.fromRGB(140, 60, 255))
+	btnGradient.Rotation = 90
+	btnGradient.Parent = self.beamTapBtn
+end
+
+function Minigames:startBeamClash(callback, options)
+	options = options or {}
+	self.callback = callback
+	self.activeGame = "beam_clash"
+	self.beamOverlay.Visible = true
+
+	local powerType = options.powerType or "strength"
+	local difficulty = options.difficulty or "medium"
+	local title = options.title or "⚡ BEAM CLASH! ⚡"
+
+	local powerEmojis = {
+		strength = "💪", speed = "⚡", telepathy = "🧠", flight = "🦅",
+		invisibility = "👻", elemental = "🔥", shadow = "🌑", cosmic = "🌌",
+		time_manipulation = "⏳", reality_warp = "🌀",
+	}
+	local playerEmoji = powerEmojis[powerType] or "⚡"
+
+	self.beamTitle.Text = title
+	self.beamYouLabel.Text = playerEmoji .. " YOU"
+	self.beamEnemyLabel.Text = "😈 ENEMY"
+	self.beamInstruction.Text = "TAP RAPIDLY to overpower your opponent!"
+	self.beamPowerLabel.Text = playerEmoji .. " CLASH! " .. playerEmoji
+	self.beamTapBtn.Text = playerEmoji .. " PUSH! " .. playerEmoji
+	self.beamTapBtn.Visible = true
+	self.beamTapBtn.BackgroundColor3 = Color3.fromRGB(100, 50, 200)
+
+	local difficultyMultiplier = difficulty == "strong" and 0.055 or (difficulty == "hard" and 0.065 or 0.045)
+
+	self._beamPosition = 0.5
+	self._beamTimeLeft = 6
+	self._beamTapPower = 0
+	self._beamDone = false
+
+	self.beamPlayerFill.Size = UDim2.new(0.5, 0, 1, 0)
+	self.beamClashPoint.Position = UDim2.new(0.5, 0, 0.5, 0)
+	self.beamTimerLabel.Text = "6.0s"
+
+	disconnect(self._beamTapConn)
+	self._beamTapConn = self.beamTapBtn.MouseButton1Click:Connect(function()
+		if self._beamDone then return end
+		self._beamTapPower = self._beamTapPower + 0.035
+
+		tween(self.beamTapBtn, TweenInfo.new(0.04), { Size = UDim2.new(0.72, 0, 0, 135) })
+		task.delay(0.04, function()
+			if self.beamTapBtn then
+				tween(self.beamTapBtn, TweenInfo.new(0.04), { Size = UDim2.new(0.75, 0, 0, 140) })
+			end
+		end)
+
+		local flashColors = {
+			Color3.fromRGB(150, 100, 255), Color3.fromRGB(100, 180, 255),
+			Color3.fromRGB(200, 150, 255), Color3.fromRGB(120, 200, 255),
+		}
+		self.beamClashPoint.BackgroundColor3 = flashColors[math.random(1, #flashColors)]
+	end)
+
+	if self._beamThread then pcall(function() task.cancel(self._beamThread) end) end
+	self._beamThread = task.spawn(function()
+		local TICK = 1/30
+		while self._beamTimeLeft > 0 and not self._beamDone do
+			task.wait(TICK)
+			self._beamTimeLeft = self._beamTimeLeft - TICK
+
+			local enemyPush = difficultyMultiplier * TICK * (0.7 + math.random() * 0.6)
+			local playerPush = self._beamTapPower * TICK * 2
+			self._beamTapPower = math.max(0, self._beamTapPower - 0.12 * TICK * 30)
+
+			self._beamPosition = math.clamp(self._beamPosition + playerPush - enemyPush, 0.05, 0.95)
+
+			tween(self.beamPlayerFill, TweenInfo.new(0.08), {
+				Size = UDim2.new(self._beamPosition, 0, 1, 0)
+			})
+			tween(self.beamClashPoint, TweenInfo.new(0.08), {
+				Position = UDim2.new(self._beamPosition, 0, 0.5, 0)
+			})
+
+			self.beamTimerLabel.Text = string.format("%.1fs", math.max(0, self._beamTimeLeft))
+
+			if self._beamPosition >= 0.55 then
+				self.beamPowerLabel.Text = playerEmoji .. " PUSHING THEM BACK! " .. playerEmoji
+				self.beamPowerLabel.TextColor3 = Color3.fromRGB(100, 255, 150)
+			elseif self._beamPosition <= 0.45 then
+				self.beamPowerLabel.Text = "😈 THEY'RE OVERPOWERING YOU!"
+				self.beamPowerLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+			else
+				self.beamPowerLabel.Text = playerEmoji .. " EVENLY MATCHED! " .. playerEmoji
+				self.beamPowerLabel.TextColor3 = Color3.fromRGB(255, 255, 200)
+			end
+
+			if self._beamPosition >= 0.92 then
+				self:endBeamClash(true)
+				return
+			elseif self._beamPosition <= 0.08 then
+				self:endBeamClash(false)
+				return
+			end
+		end
+
+		if not self._beamDone then
+			self:endBeamClash(self._beamPosition >= 0.5)
+		end
+	end)
+end
+
+function Minigames:endBeamClash(won)
+	if self._beamDone then return end
+	self._beamDone = true
+
+	disconnect(self._beamTapConn)
+	if self._beamThread then pcall(function() task.cancel(self._beamThread) end) end
+
+	self.beamTapBtn.Visible = false
+
+	if won then
+		self.beamTitle.Text = "🏆 YOU OVERPOWERED THEM!"
+		self.beamTitle.TextColor3 = Color3.fromRGB(100, 255, 150)
+		self.beamPowerLabel.Text = "💥 TOTAL VICTORY! 💥"
+		self.beamPowerLabel.TextColor3 = Color3.fromRGB(255, 220, 100)
+		tween(self.beamPlayerFill, TweenInfo.new(0.5, Enum.EasingStyle.Back), {
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(100, 255, 150),
+		})
+	else
+		self.beamTitle.Text = "💔 OVERPOWERED..."
+		self.beamTitle.TextColor3 = Color3.fromRGB(255, 80, 80)
+		self.beamPowerLabel.Text = "😈 They were too strong!"
+		self.beamPowerLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+		tween(self.beamPlayerFill, TweenInfo.new(0.5, Enum.EasingStyle.Back), {
+			Size = UDim2.new(0, 0, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(255, 60, 60),
+		})
+	end
+
+	self.beamInstruction.Text = won and "Your power overwhelmed theirs!" or "They pushed through your defenses..."
+
+	task.delay(1.8, function()
+		self.beamOverlay.Visible = false
+		self.activeGame = nil
+		self.beamTitle.TextColor3 = Color3.fromRGB(255, 220, 100)
+		if self.callback then
+			self.callback(won, { score = won and 100 or 0 })
+		end
+	end)
+end
+
+----------------------------------------------------------------
 -- MASH MINIGAME (Button Mashing)
 ----------------------------------------------------------------
 
@@ -4329,6 +4632,8 @@ function Minigames:play(gameType, callback, options)
 		elseif gameType == "combat" then
 			-- FULL COMBAT: BitLife-style interactive fighting
 			self:startCombat(callback, options)
+		elseif gameType == "beam_clash" then
+			self:startBeamClash(callback, options)
 		elseif gameType == "confrontation" then
 			-- CRITICAL FIX: Confrontation minigame for verbal conflicts
 			self:startConfrontation(callback, options)
@@ -5878,6 +6183,42 @@ function Minigames:startCombat(callback, options)
 				{ emoji = "💫", name = "Phase Shift" }, { emoji = "🦸", name = "Phantom Rush" },
 				{ emoji = "☄️", name = "Void Strike" }, { emoji = "🌟", name = "Ultimate Stealth" },
 				{ emoji = "🫸", name = "Invisible Push" },
+			},
+			time_manipulation = {
+				{ emoji = "⏳", name = "Time Freeze" }, { emoji = "⏪", name = "Rewind Strike" },
+				{ emoji = "🌀", name = "Temporal Vortex" }, { emoji = "✨", name = "Chrono Combo" },
+				{ emoji = "🔥", name = "Accelerated Punch" }, { emoji = "💪", name = "Future Slam" },
+				{ emoji = "⚡", name = "Time Skip" }, { emoji = "🌩️", name = "Paradox Fist" },
+				{ emoji = "💫", name = "Loop Strike" }, { emoji = "🦸", name = "Temporal Rush" },
+				{ emoji = "☄️", name = "Age Blast" }, { emoji = "🌟", name = "Ultimate Chrono" },
+				{ emoji = "🫸", name = "Time Push" },
+			},
+			reality_warp = {
+				{ emoji = "🌀", name = "Reality Tear" }, { emoji = "🔮", name = "Dimension Punch" },
+				{ emoji = "✨", name = "Warp Strike" }, { emoji = "💫", name = "Glitch Combo" },
+				{ emoji = "🔥", name = "Entropy Blast" }, { emoji = "💪", name = "Reality Crush" },
+				{ emoji = "⚡", name = "Phase Punch" }, { emoji = "🌩️", name = "Chaos Storm" },
+				{ emoji = "🪞", name = "Mirror Strike" }, { emoji = "🦸", name = "Warp Rush" },
+				{ emoji = "☄️", name = "Void Collapse" }, { emoji = "🌟", name = "Ultimate Warp" },
+				{ emoji = "🫸", name = "Reality Push" },
+			},
+			shadow = {
+				{ emoji = "🌑", name = "Shadow Claw" }, { emoji = "👻", name = "Dark Tendril" },
+				{ emoji = "🌀", name = "Umbra Vortex" }, { emoji = "✨", name = "Night Combo" },
+				{ emoji = "🔥", name = "Dark Flame" }, { emoji = "💪", name = "Shadow Slam" },
+				{ emoji = "⚡", name = "Darkness Surge" }, { emoji = "🌩️", name = "Eclipse Strike" },
+				{ emoji = "💫", name = "Void Step" }, { emoji = "🦸", name = "Shadow Rush" },
+				{ emoji = "☄️", name = "Oblivion Hit" }, { emoji = "🌟", name = "Ultimate Shadow" },
+				{ emoji = "🫸", name = "Shadow Push" },
+			},
+			cosmic = {
+				{ emoji = "🌌", name = "Star Blast" }, { emoji = "🪐", name = "Gravity Punch" },
+				{ emoji = "🌀", name = "Nebula Vortex" }, { emoji = "✨", name = "Cosmic Combo" },
+				{ emoji = "🔥", name = "Solar Flare" }, { emoji = "💪", name = "Asteroid Slam" },
+				{ emoji = "⚡", name = "Plasma Bolt" }, { emoji = "🌩️", name = "Supernova Fist" },
+				{ emoji = "💫", name = "Black Hole Pull" }, { emoji = "🦸", name = "Cosmic Rush" },
+				{ emoji = "☄️", name = "Meteor Strike" }, { emoji = "🌟", name = "Ultimate Cosmic" },
+				{ emoji = "🫸", name = "Gravity Push" },
 			},
 		}
 		local powerAttackLabels = powerMovesets[powerType] or powerMovesets.strength

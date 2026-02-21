@@ -412,7 +412,7 @@ local Paths = {
 		id = "superhero",
 		name = "Hidden Powers",
 		emoji = "⚡",
-		description = "Discover your superpowers and choose your destiny - hero or villain! Free path includes power discovery, training, and hero/villain choice.",
+		description = "Something is awakening inside you. Discover incredible superpowers, train to master them, and choose your destiny - will you become a legendary hero... or a feared villain?",
 		color = Color3.fromRGB(138, 43, 226), -- Purple/violet
 		colorPale = Color3.fromRGB(233, 213, 255),
 		colorDark = Color3.fromRGB(88, 28, 135),
@@ -421,7 +421,7 @@ local Paths = {
 		hasGamepassExpansion = true,
 		expansionGamepassKey = "SUPERHERO",
 		expansionGamepassName = "Superhero Pass",
-		expansionDescription = "Expand your powers! Adds nemesis system, team HQ, corruption arcs, power evolution, premium power moves in events & world crises!",
+		expansionDescription = "10x more story! Exclusive premium powers (Time Control, Reality Warp, Shadow, Cosmic), build your own Hero Team or Villain Squad HQ, epic nemesis rivalry arc, power evolution system, corruption & redemption storylines, and world-ending crisis events!",
 		stages = {
 			{ id = "awakening", name = "Awakening", emoji = "✨", description = "Your powers are just emerging" },
 			{ id = "training", name = "In Training", emoji = "🎯", description = "Learning to control your abilities" },
@@ -2458,7 +2458,7 @@ function StoryPathsScreen:showPathModal(path)
 		if ownsExpansion then
 			descText = descText .. "\n\n⭐ " .. (path.expansionGamepassName or "Expansion Pass") .. " ACTIVE - All premium content unlocked!"
 		else
-			descText = descText .. "\n\n⭐ " .. (path.expansionGamepassName or "Expansion Pass") .. " adds: nemesis system, team HQ, power evolution, corruption arcs & premium power moves!"
+			descText = descText .. "\n\n⭐ Upgrade to " .. (path.expansionGamepassName or "Premium Pass") .. " for 10x more story, exclusive powers, your own Team HQ, epic nemesis battles & world crises!"
 		end
 	end
 	modal.messageLabel.Text = descText
@@ -2793,7 +2793,7 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 	-- Effect/cost badge
 	local badgeText
 	if isLocked then
-		badgeText = "🦸 Requires Superhero Pass"
+		badgeText = "⭐ Premium"
 	else
 		badgeText = action.effect .. (cost > 0 and " • $" .. UI.formatMoney(cost):gsub("%$", "") or "") .. (action.risk and " • Risk " .. action.risk .. "%" or "")
 	end
@@ -2837,8 +2837,8 @@ function StoryPathsScreen:createActionCard(parent, path, action, order)
 		btn.MouseButton1Click:Connect(function()
 			self:showGamepassPrompt(
 				path.expansionGamepassKey,
-				"Unlock " .. (path.expansionGamepassName or "Superhero Pass"),
-				path.expansionDescription or "Unlock premium superhero content! Exclusive powers, nemesis system, team HQ, and more!",
+				"⭐ " .. (path.expansionGamepassName or "Premium Pass"),
+				path.expansionDescription or "10x more story, exclusive powers, Team HQ, nemesis battles & more!",
 				path.color
 			)
 		end)
@@ -3670,9 +3670,10 @@ function StoryPathsScreen:showResult(success, message, emoji)
 			table.insert(effects, "💕 Royal romance events unlocked")
 			table.insert(effects, "🎩 Etiquette training available")
 		elseif pathId == "superhero" then
-			table.insert(effects, "⚡ Powers are beginning to awaken!")
-			table.insert(effects, "🦸 Hero vs Villain destiny events unlocked")
-			table.insert(effects, "🎯 Power training activities available")
+			table.insert(effects, "⚡ Something is awakening inside you...")
+			table.insert(effects, "🦸 Hero or Villain - your destiny awaits")
+			table.insert(effects, "🎯 Power training & combat unlocked")
+			table.insert(effects, "😈 Nemesis encounters coming soon")
 		end
 
 		displayMessage = "🚀 " .. self.selectedPath.name .. " PATH STARTED!\n\n"

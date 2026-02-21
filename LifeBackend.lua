@@ -25238,6 +25238,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			context = mgOpts.context,
 			title = mgOpts.title,
 			difficulty = mgOpts.difficulty,
+			powerType = mgOpts.powerType,
 		}
 
 		-- Clear the pending event queue but keep awaiting decision

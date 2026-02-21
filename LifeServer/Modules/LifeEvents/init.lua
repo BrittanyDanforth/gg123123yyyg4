@@ -5195,9 +5195,9 @@ function LifeEvents.buildYearQueue(state, options)
 		local heroChain = {
 			{ id = "training_first_save", needs = {}, blocks = { "first_heroic_save" } },
 			{ id = "hero_recognized", needs = { "first_patrol_done" }, blocks = {}, minAge = 16 },
-			{ id = "hero_natural_disaster", needs = {}, blocks = {}, minAge = 18 },
-			{ id = "hero_corrupt_official", needs = {}, blocks = {}, minAge = 22 },
-			{ id = "city_under_attack", needs = {}, blocks = { "major_crisis_faced" }, minAge = 22 },
+			{ id = "hero_natural_disaster", needs = { "first_patrol_done" }, blocks = {}, minAge = 22, cooldownYears = 8 },
+			{ id = "hero_corrupt_official", needs = { "first_patrol_done" }, blocks = {}, minAge = 25, cooldownYears = 10 },
+			{ id = "city_under_attack", needs = {}, blocks = { "major_crisis_faced" }, minAge = 25 },
 		}
 
 		for _, step in ipairs(heroChain) do
@@ -5210,8 +5210,13 @@ function LifeEvents.buildYearQueue(state, options)
 				if flags[block] then isBlocked = true; break end
 			end
 			local meetsAge = not step.minAge or age >= step.minAge
+			local meetsCooldown = true
+			if step.cooldownYears then
+				local lastAge = flags["last_" .. step.id .. "_age"] or 0
+				if (age - lastAge) < step.cooldownYears then meetsCooldown = false end
+			end
 
-			if meetsNeeds and not isBlocked and meetsAge then
+			if meetsNeeds and not isBlocked and meetsAge and meetsCooldown then
 				local evt = AllEvents[step.id]
 				if evt then
 					local occ = (history.occurrences and history.occurrences[step.id]) or 0
@@ -5222,6 +5227,7 @@ function LifeEvents.buildYearQueue(state, options)
 							table.insert(selectedEvents, evt)
 							recordEventShown(state, evt)
 							state.Flags.last_superhero_event_age = age
+							state.Flags["last_" .. step.id .. "_age"] = age
 							break
 						end
 					end
