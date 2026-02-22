@@ -375,36 +375,49 @@ local function triggerAwakening(state)
 	print("[SuperheroEvents] ⚡ AWAKENING TRIGGERED - Player is now Stage 1")
 end
 
+-- All known power type flags (used for cleanup when switching powers)
+local ALL_POWER_FLAGS = {
+	"strength_power", "speed_power", "telepathy_power", "flight_power",
+	"invisibility_power", "elemental_power", "healing_power", "tech_power",
+	"time_manipulation_power", "reality_warp_power", "shadow_power", "cosmic_power",
+}
+
+local POWER_FLAG_MAP = {
+	strength = "strength_power",
+	speed = "speed_power",
+	telepathy = "telepathy_power",
+	flight = "flight_power",
+	invisibility = "invisibility_power",
+	elemental = "elemental_power",
+	healing = "healing_power",
+	tech = "tech_power",
+	time_manipulation = "time_manipulation_power",
+	reality_warp = "reality_warp_power",
+	shadow = "shadow_power",
+	cosmic = "cosmic_power",
+}
+
 -- Called when player confirms their power type (Stage 1 -> 2)
 -- powerType: "strength", "speed", "telepathy", "flight", "invisibility", "elemental", "healing", "tech"
 local function confirmPowerType(state, powerType)
 	state.Flags = state.Flags or {}
 
+	-- Clear ALL old power type flags first to prevent dual-power corruption
+	-- (e.g. player had strength_power from free, now picking time_manipulation from premium)
+	for _, flag in ipairs(ALL_POWER_FLAGS) do
+		state.Flags[flag] = nil
+	end
+
 	-- Set confirmation flags
 	state.Flags.superhero_confirmed = true
 	state.Flags.superhero_power_type = powerType
-	-- CRITICAL FIX: Also set power_type for ActivitiesScreen compatibility!
 	state.Flags.power_type = powerType
 	state.Flags.has_powers = true
 	state.Flags.superhero_stage = 2
 	state.Flags.superhero_current_stage = "confirmed"
 
-	-- Set the specific power flag
-	local powerFlagMap = {
-		strength = "strength_power",
-		speed = "speed_power",
-		telepathy = "telepathy_power",
-		flight = "flight_power",
-		invisibility = "invisibility_power",
-		elemental = "elemental_power",
-		healing = "healing_power",
-		tech = "tech_power",
-		time_manipulation = "time_manipulation_power",
-		reality_warp = "reality_warp_power",
-		shadow = "shadow_power",
-		cosmic = "cosmic_power",
-	}
-	local powerFlag = powerFlagMap[powerType]
+	-- Set the new power flag
+	local powerFlag = POWER_FLAG_MAP[powerType]
 	if powerFlag then
 		state.Flags[powerFlag] = true
 	end
@@ -7063,6 +7076,119 @@ SuperheroEvents.PremiumDiscoveryEvents = {
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- PREMIUM POWER EVOLUTION EVENT
+-- For players who discovered FREE powers BEFORE buying the gamepass.
+-- Without this, paying 150R gets you ZERO access to the 4 exclusive premium
+-- powers (Time Control, Reality Warp, Shadow, Cosmic) because
+-- premium_power_awakening is blockedByFlags={has_powers=true}.
+-- This event fires 1-3 ages after purchase and lets them evolve/switch.
+-- ═══════════════════════════════════════════════════════════════════════════════
+SuperheroEvents.PremiumPowerUpgradeEvents = {
+	{
+		id = "premium_power_upgrade",
+		title = "🌌 Your Powers Are EVOLVING!",
+		emoji = "🌌",
+		textVariants = {
+			"Something MASSIVE is changing inside you. Your existing powers are pulsing, morphing, reaching for something BEYOND what you thought possible. You feel a new dimension of ability unlocking...",
+			"You wake up floating. Not flying - FLOATING. Your old powers are still there but something NEW is emerging on top of them. Something that defies everything you knew about your abilities.",
+			"During training, your powers glitch. For a split second, you weren't just strong/fast/invisible - you were something ELSE entirely. Something beyond human classification.",
+		},
+		text = "Your powers are evolving beyond their original form! You feel an entirely new dimension of ability unlocking. This is a once-in-a-lifetime transformation.",
+		question = "Your powers are transforming! What are you becoming?",
+		category = "superhero_discovery",
+		weight = 100,
+		baseChance = 1.0,
+		minAge = 8,
+		maxAge = 99,
+		oneTime = true,
+		isMilestone = true,
+
+		eligibility = function(state)
+			if not hasSuperheroGamepass(state) then return false end
+			if not state.Flags then return false end
+			if not state.Flags.has_powers then return false end
+			if state.Flags.premium_power then return false end
+			if isPremiumPower(getPowerType(state)) then return false end
+			return true
+		end,
+
+		choices = function(state)
+			local currentPower = getPowerType(state) or "unknown"
+			local currentEmoji = getPowerEmoji(currentPower)
+
+			return {
+				{
+					text = "⏳ Time SLOWS around me... I can control TIME itself!",
+					effects = { Happiness = 25, Smarts = 10 },
+					feedText = "⏳ Your powers EVOLVED into TIME MANIPULATION!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.previous_power_type = currentPower
+						confirmPowerType(s, "time_manipulation")
+						s.Flags.premium_power = true
+						s.Flags.power_evolved = true
+						s:AddFeed("⏳ Your " .. currentEmoji .. " powers have EVOLVED! You can now CONTROL TIME! Slow it, stop it, rewind moments. This is a power beyond anything normal!")
+					end,
+				},
+				{
+					text = "🌀 Reality BENDS to my will... I can reshape the world!",
+					effects = { Happiness = 25, Smarts = 15 },
+					feedText = "🌀 Your powers EVOLVED into REALITY WARPING!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.previous_power_type = currentPower
+						confirmPowerType(s, "reality_warp")
+						s.Flags.premium_power = true
+						s.Flags.power_evolved = true
+						s:AddFeed("🌀 Your " .. currentEmoji .. " powers have EVOLVED! You can RESHAPE REALITY! Create illusions, alter physics, bend space itself!")
+					end,
+				},
+				{
+					text = "🌑 The shadows OBEY me... darkness is my weapon!",
+					effects = { Happiness = 20, Looks = 10 },
+					feedText = "🌑 Your powers EVOLVED into SHADOW CONTROL!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.previous_power_type = currentPower
+						confirmPowerType(s, "shadow")
+						s.Flags.premium_power = true
+						s.Flags.power_evolved = true
+						s:AddFeed("🌑 Your " .. currentEmoji .. " powers have EVOLVED! You COMMAND SHADOWS! Teleport through darkness, become invisible in any shade!")
+					end,
+				},
+				{
+					text = "🌌 COSMIC ENERGY surges through me... I feel the stars!",
+					effects = { Happiness = 25, Health = 10 },
+					feedText = "🌌 Your powers EVOLVED into COSMIC ENERGY!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.previous_power_type = currentPower
+						confirmPowerType(s, "cosmic")
+						s.Flags.premium_power = true
+						s.Flags.power_evolved = true
+						s:AddFeed("🌌 Your " .. currentEmoji .. " powers have EVOLVED! You channel the POWER OF THE COSMOS! Energy blasts, stellar shields, cosmic awareness!")
+					end,
+				},
+				{
+					text = currentEmoji .. " Keep my " .. currentPower .. " powers - they're part of who I am!",
+					effects = { Happiness = 15 },
+					feedText = currentEmoji .. " You chose to master your existing powers at a deeper level!",
+					onResolve = function(s)
+						s.Flags = s.Flags or {}
+						s.Flags.premium_power = true
+						s.Flags.power_mastery_chosen = true
+						local progress = safeNumFlag(s, "power_progress", 0)
+						s.Flags.power_progress = math.min(100, progress + 15)
+						s.Flags.superhero_progress = s.Flags.power_progress
+						s:AddFeed(currentEmoji .. " You chose to MASTER your " .. currentPower .. " at a level nobody else has reached! +15 power progress!")
+					end,
+				},
+			}
+		end,
+	},
+}
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- NEMESIS ARC EVENTS (Premium - deep recurring rival system)
 -- ═══════════════════════════════════════════════════════════════════════════════
 SuperheroEvents.NemesisArcEvents = {
@@ -7925,6 +8051,9 @@ SuperheroEvents.WorldCrisisEvents = {
 
 -- Add premium event categories to the main events list
 for _, event in ipairs(SuperheroEvents.PremiumDiscoveryEvents) do
+	table.insert(SuperheroEvents.events, event)
+end
+for _, event in ipairs(SuperheroEvents.PremiumPowerUpgradeEvents) do
 	table.insert(SuperheroEvents.events, event)
 end
 for _, event in ipairs(SuperheroEvents.NemesisArcEvents) do

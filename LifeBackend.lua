@@ -4884,6 +4884,7 @@ function LifeBackend:setupGamepassPurchaseListener()
 				elseif purchasedKey == "SUPERHERO" then
 					state.Flags.superhero_gamepass = true
 					state.GamepassOwnership.superhero = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
 					if not state.Flags.has_powers then
 						state.Flags.pursuing_powers = true
 						state.Flags.superhero_aspirant = true
@@ -4896,6 +4897,14 @@ function LifeBackend:setupGamepassPurchaseListener()
 						end
 						state.ActivePath = state.ActivePath or "superhero"
 						print("[LifeBackend] ⚡ SUPERHERO GAMEPASS PURCHASED - Path auto-started!")
+					else
+						-- Player already has powers - give immediate reward so the purchase feels impactful
+						local progress = state.Flags.power_progress or 0
+						state.Flags.power_progress = math.min(100, progress + 10)
+						state.Flags.superhero_progress = state.Flags.power_progress
+						state.Fame = math.min(100, (state.Fame or 0) + 10)
+						state.Flags.premium_power_boost = true
+						print("[LifeBackend] ⚡ SUPERHERO GAMEPASS PURCHASED - Instant power boost for existing hero!")
 					end
 				elseif purchasedKey == "TIME_MACHINE" then
 					state.Flags.time_machine_gamepass = true
@@ -23331,6 +23340,36 @@ function LifeBackend:handleAgeUp(player)
 				end)
 			end
 		end
+
+		-- SUPERHERO GAMEPASS: Strategic prompts at key superhero moments
+		-- The Superhero pass has ZERO proactive prompts (unlike every other pass).
+		-- These moments are when players are most excited about their powers.
+		if state.Flags and state.Flags.has_powers and not self:checkGamepassOwnership(player, "SUPERHERO") then
+			local flags = state.Flags
+			local shouldPrompt = false
+
+			-- Just discovered powers (awakening stage) - THE highest conversion moment
+			if flags.powers_awakened and not flags._superhero_prompted_awakening then
+				flags._superhero_prompted_awakening = true
+				shouldPrompt = true
+			-- Reached training stage - player is invested, tease premium content
+			elseif flags.power_trained and not flags._superhero_prompted_training then
+				flags._superhero_prompted_training = true
+				shouldPrompt = true
+			-- Reached rising stage - show what they're missing (nemesis, team, crises)
+			elseif flags.rising_power and not flags._superhero_prompted_rising then
+				flags._superhero_prompted_rising = true
+				shouldPrompt = true
+			end
+
+			if shouldPrompt then
+				task.delay(2, function()
+					if player and player.Parent then
+						self:promptGamepassPurchase(player, "SUPERHERO", true)
+					end
+				end)
+			end
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -25586,6 +25625,20 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					print("[PREMIUM->PATH] 👑 Auto-activated Royal path from premium choice!")
 				end
 			end
+
+			-- SUPERHERO: Auto-activate superhero path
+			if (gamepassType == "SUPERHERO" or gamepassType == "superhero") then
+				if not state.Paths.active or state.Paths.active == "" then
+					state.Paths.active = "superhero"
+					state.Paths.superhero = state.Paths.superhero or 0
+					state.ActivePath = "superhero"
+					state.Flags.pursuing_powers = true
+					state.Flags.superhero_aspirant = true
+					state.Flags.superhero_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
+					print("[PREMIUM->PATH] 🦸 Auto-activated Superhero path from premium choice!")
+				end
+			end
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -25685,6 +25738,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			state.Flags.royal_aspirant = true
 			state.Flags.royalty_gamepass = true
 			print("[PREMIUM->PATH] 👑 Royal path auto-activated from EventEngine premium choice!")
+		end
+
+		-- SUPERHERO path activation
+		if (gp == "SUPERHERO" or gp == "superhero") and (not state.Paths.active or state.Paths.active == "") then
+			state.Paths.active = "superhero"
+			state.Paths.superhero = state.Paths.superhero or 0
+			state.ActivePath = "superhero"
+			state.Flags.pursuing_powers = true
+			state.Flags.superhero_aspirant = true
+			state.Flags.superhero_gamepass = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
+			print("[PREMIUM->PATH] 🦸 Superhero path auto-activated from EventEngine premium choice!")
 		end
 	end
 
@@ -25848,6 +25913,16 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 				task.delay(1.5, function()
 					if player and player.Parent then
 						self:promptGamepassPurchase(player, "CELEBRITY", true)
+					end
+				end)
+			end
+		end
+		if state.Flags.prompt_superhero_purchase then
+			state.Flags.prompt_superhero_purchase = nil
+			if not self:checkGamepassOwnership(player, "SUPERHERO") then
+				task.delay(1.5, function()
+					if player and player.Parent then
+						self:promptGamepassPurchase(player, "SUPERHERO", true)
 					end
 				end)
 			end
@@ -38763,6 +38838,14 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			end
 		end
 
+		-- Apply clearFlags (parity with resolvePendingEvent)
+		if choice.clearFlags then
+			state.Flags = state.Flags or {}
+			for flagName, _ in pairs(choice.clearFlags) do
+				state.Flags[flagName] = nil
+			end
+		end
+
 		local postStats = {
 			Happiness = state.Stats and state.Stats.Happiness or 50,
 			Health = state.Stats and state.Stats.Health or 50,
@@ -38770,6 +38853,20 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			Looks = state.Stats and state.Stats.Looks or 50,
 		}
 		local postMoney = state.Money or 0
+
+		-- Prevent minigame from killing player outright (parity with resolvePendingEvent).
+		-- Player should see the result popup ("You lost to Vortex!") BEFORE death.
+		-- Death happens naturally at the next age-up when health is still low.
+		if state.Stats.Health <= 0 and preStats.Health > 0 then
+			state.Stats.Health = 1
+			state.Health = 1
+			if state.Flags then
+				state.Flags.dead = nil
+				state.Flags.deceased = nil
+			end
+			state.IsDead = nil
+			state.DeathReason = nil
+		end
 
 		local eventTitle = eventDef.title
 		if type(eventTitle) == "function" then
@@ -38797,6 +38894,12 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			else
 				bodyText = rawFeedTextBody or (won and "You won the challenge!" or "You were defeated.")
 			end
+		end
+
+		-- Clear PendingFeed after extracting popup body to prevent it leaking
+		-- into the NEXT age's feed text (same fix as resolvePendingEvent line 25782)
+		if bodyText and bodyText ~= "" and state.PendingFeed then
+			state.PendingFeed = nil
 		end
 
 		local resultData = {
