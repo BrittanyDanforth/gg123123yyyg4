@@ -234,6 +234,57 @@ GamepassCache._s = function(val, fallback)
 	return tostring(val)
 end
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- LOCALIZATION LAYER - Intercept text at display points for auto-translation
+-- Roblox's auto-localization catches SOME GUI text, but dynamically generated
+-- event text (function-based titles, onResolve feed messages, concatenated
+-- choice text) often bypasses it. This layer gives every player-facing string
+-- a second pass through Roblox's Translator API.
+-- Stored on GamepassCache to avoid the 200-local-variable limit.
+-- ═══════════════════════════════════════════════════════════════════════════════
+do
+	local LocalizationService = game:GetService("LocalizationService")
+	local translator = nil
+	local fallbackTranslator = nil
+	local playerLocale = LocalizationService.RobloxLocaleId or "en-us"
+	local isEnglish = playerLocale:sub(1, 2) == "en"
+
+	if not isEnglish then
+		pcall(function()
+			translator = LocalizationService:GetTranslatorForPlayerAsync(player)
+		end)
+		pcall(function()
+			fallbackTranslator = LocalizationService:GetTranslatorForLocaleAsync(playerLocale)
+		end)
+	end
+
+	GamepassCache._t = function(text)
+		if not text or text == "" then return text end
+		if isEnglish then return text end
+		if type(text) ~= "string" then return tostring(text) end
+
+		if translator then
+			local ok, translated = pcall(function()
+				return translator:Translate(game, text)
+			end)
+			if ok and translated and translated ~= "" then
+				return translated
+			end
+		end
+
+		if fallbackTranslator then
+			local ok, translated = pcall(function()
+				return fallbackTranslator:Translate(game, text)
+			end)
+			if ok and translated and translated ~= "" then
+				return translated
+			end
+		end
+
+		return text
+	end
+end
+
 local GodModeUI = {} -- overlay, button, modal stored here
 local destroyGodModeModal, showGodModeModal, updateGodModeButtonAppearance
 
@@ -2005,7 +2056,7 @@ local function showResultPopup(data, callback)
 	ResultUI.okButton.BackgroundColor3 = shellColor
 
 	ResultUI.emoji.Text = GamepassCache._s(data.emoji, isPositive and "✨" or "😢")
-	ResultUI.title.Text = GamepassCache._s(data.title, "What Happened")
+	ResultUI.title.Text = GamepassCache._t(GamepassCache._s(data.title, "What Happened"))
 	-- CRITICAL UI FIX: More descriptive default body text
 	local bodyText = GamepassCache._s(data.body, "Something happened, but the details are unclear.")
 	-- CRITICAL FIX: Collapse multiple newlines in result popups too
@@ -2095,7 +2146,7 @@ local function showResultPopup(data, callback)
 	-- CRITICAL FIX: Use safe text size setter to prevent UITextSizeConstraint errors
 	safeSetTextSize(ResultUI.body, adjustedResultTextSize)
 	ResultUI.body.LineHeight = adjustedResultLineHeight
-	ResultUI.body.Text = bodyText
+	ResultUI.body.Text = GamepassCache._t(bodyText)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Instead of hard-truncating long text, add a scroll wrapper.
@@ -2810,7 +2861,7 @@ feedLayout.Parent = feedScroll
 local feedEntryCount = 0
 
 local function addFeedEntry(text, emoji, wasSuccess)
-	text = GamepassCache._s(text)
+	text = GamepassCache._t(GamepassCache._s(text))
 	if text == "" then return end
 	feedEntryCount += 1
 
@@ -6177,7 +6228,7 @@ showEvent = function(payload)
 		end
 
 		EventUI.emoji.Text     = GamepassCache._s(payload.emoji, "🙂")
-		EventUI.title.Text     = GamepassCache._s(payload.title, "Life Event")
+		EventUI.title.Text     = GamepassCache._t(GamepassCache._s(payload.title, "Life Event"))
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Dynamic text sizing - only shrink for VERY long text
@@ -6227,8 +6278,8 @@ showEvent = function(payload)
 		-- CRITICAL FIX: Use safe text size setter to prevent UITextSizeConstraint errors
 		safeSetTextSize(EventUI.body, adjustedBodyTextSize)
 		EventUI.body.LineHeight = adjustedLineHeight
-		EventUI.body.Text = bodyText
-		EventUI.question.Text  = payload.question or "What will you do?"
+		EventUI.body.Text = GamepassCache._t(bodyText)
+		EventUI.question.Text  = GamepassCache._t(payload.question or "What will you do?")
 
 		-- Body container uses AutomaticSize - NO scrolling, card expands to fit text
 
@@ -6629,19 +6680,17 @@ showEvent = function(payload)
 			-- User feedback: "should just grey them out saying (cant afford)"
 			-- Players can SEE all options but know which ones they can't pick!
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			local displayText = choice.text
+			local displayText = GamepassCache._t(choice.text)
 			if cannotAfford then
-				displayText = "💰 " .. displayText .. " (Can't Afford)"
-				btn.TextColor3 = Color3.fromRGB(180, 180, 180)  -- Dimmed text
+				displayText = "💰 " .. displayText .. " " .. GamepassCache._t("(Can't Afford)")
+				btn.TextColor3 = Color3.fromRGB(180, 180, 180)
 			elseif isUnavailable then
-				-- Server marked this unavailable for non-money reasons (e.g., "need a job")
-				-- Shorten long reasons for mobile display
 				local shortReason = unavailableReason
 				if #shortReason > 30 then
 					shortReason = string.sub(shortReason, 1, 27) .. "..."
 				end
-				displayText = "🚫 " .. displayText .. " (" .. shortReason .. ")"
-				btn.TextColor3 = Color3.fromRGB(180, 180, 180)  -- Dimmed text
+				displayText = "🚫 " .. displayText .. " (" .. GamepassCache._t(shortReason) .. ")"
+				btn.TextColor3 = Color3.fromRGB(180, 180, 180)
 			end
 			btn.Text = displayText
 			
@@ -6664,7 +6713,7 @@ showEvent = function(payload)
 			sizeConstraint.Parent = btn
 
 			if choice.minigame then
-				btn.Text = "🎮 " .. (cannotAfford and displayText or choice.text)
+				btn.Text = "🎮 " .. (cannotAfford and displayText or GamepassCache._t(choice.text))
 			end
 			
 			-- CRITICAL FIX: Add "🔒" indicator if player doesn't own required gamepass
@@ -6684,9 +6733,9 @@ showEvent = function(payload)
 						and (currentState.Flags.superhero_path_started or currentState.Flags.has_powers
 						or currentState.Flags.pursuing_powers)
 					if gp == "SUPERHERO" and isOnSuperheroPath then
-						btn.Text = "⭐ " .. choice.text
+						btn.Text = "⭐ " .. GamepassCache._t(choice.text)
 					else
-						btn.Text = "🔒 " .. choice.text
+						btn.Text = "🔒 " .. GamepassCache._t(choice.text)
 					end
 				end
 			end
