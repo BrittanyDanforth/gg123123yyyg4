@@ -195,9 +195,19 @@ local function applyChoiceRotation(allChoices, state)
 		local reserveForRotation = #nonPriority > 0 and 1 or 0
 		local priorityCap = maxPremium - reserveForRotation
 
+		local availablePriority = {}
 		for _, gp in ipairs(PRIORITY_GAMEPASSES) do
-			if countSelected() < priorityCap and premiumByGP[gp] then
-				addGP(gp)
+			if premiumByGP[gp] and not selectedGPs[gp] then
+				table.insert(availablePriority, gp)
+			end
+		end
+		if #availablePriority <= priorityCap then
+			for _, gp in ipairs(availablePriority) do addGP(gp) end
+		else
+			local startIdx = age % #availablePriority
+			for i = 1, priorityCap do
+				local idx = ((startIdx + i - 1) % #availablePriority) + 1
+				addGP(availablePriority[idx])
 			end
 		end
 
