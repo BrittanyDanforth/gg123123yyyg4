@@ -23331,6 +23331,36 @@ function LifeBackend:handleAgeUp(player)
 				end)
 			end
 		end
+
+		-- SUPERHERO GAMEPASS: Strategic prompts at key superhero moments
+		-- The Superhero pass has ZERO proactive prompts (unlike every other pass).
+		-- These moments are when players are most excited about their powers.
+		if state.Flags and state.Flags.has_powers and not self:checkGamepassOwnership(player, "SUPERHERO") then
+			local flags = state.Flags
+			local shouldPrompt = false
+
+			-- Just discovered powers (awakening stage) - THE highest conversion moment
+			if flags.powers_awakened and not flags._superhero_prompted_awakening then
+				flags._superhero_prompted_awakening = true
+				shouldPrompt = true
+			-- Reached training stage - player is invested, tease premium content
+			elseif flags.power_trained and not flags._superhero_prompted_training then
+				flags._superhero_prompted_training = true
+				shouldPrompt = true
+			-- Reached rising stage - show what they're missing (nemesis, team, crises)
+			elseif flags.rising_power and not flags._superhero_prompted_rising then
+				flags._superhero_prompted_rising = true
+				shouldPrompt = true
+			end
+
+			if shouldPrompt then
+				task.delay(2, function()
+					if player and player.Parent then
+						self:promptGamepassPurchase(player, "SUPERHERO", true)
+					end
+				end)
+			end
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -25586,6 +25616,20 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					print("[PREMIUM->PATH] 👑 Auto-activated Royal path from premium choice!")
 				end
 			end
+
+			-- SUPERHERO: Auto-activate superhero path
+			if (gamepassType == "SUPERHERO" or gamepassType == "superhero") then
+				if not state.Paths.active or state.Paths.active == "" then
+					state.Paths.active = "superhero"
+					state.Paths.superhero = state.Paths.superhero or 0
+					state.ActivePath = "superhero"
+					state.Flags.pursuing_powers = true
+					state.Flags.superhero_aspirant = true
+					state.Flags.superhero_gamepass = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
+					print("[PREMIUM->PATH] 🦸 Auto-activated Superhero path from premium choice!")
+				end
+			end
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -25685,6 +25729,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			state.Flags.royal_aspirant = true
 			state.Flags.royalty_gamepass = true
 			print("[PREMIUM->PATH] 👑 Royal path auto-activated from EventEngine premium choice!")
+		end
+
+		-- SUPERHERO path activation
+		if (gp == "SUPERHERO" or gp == "superhero") and (not state.Paths.active or state.Paths.active == "") then
+			state.Paths.active = "superhero"
+			state.Paths.superhero = state.Paths.superhero or 0
+			state.ActivePath = "superhero"
+			state.Flags.pursuing_powers = true
+			state.Flags.superhero_aspirant = true
+			state.Flags.superhero_gamepass = true
+			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
+			print("[PREMIUM->PATH] 🦸 Superhero path auto-activated from EventEngine premium choice!")
 		end
 	end
 
@@ -25848,6 +25904,16 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 				task.delay(1.5, function()
 					if player and player.Parent then
 						self:promptGamepassPurchase(player, "CELEBRITY", true)
+					end
+				end)
+			end
+		end
+		if state.Flags.prompt_superhero_purchase then
+			state.Flags.prompt_superhero_purchase = nil
+			if not self:checkGamepassOwnership(player, "SUPERHERO") then
+				task.delay(1.5, function()
+					if player and player.Parent then
+						self:promptGamepassPurchase(player, "SUPERHERO", true)
 					end
 				end)
 			end
