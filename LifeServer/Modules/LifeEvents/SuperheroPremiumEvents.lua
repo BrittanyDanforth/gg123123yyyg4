@@ -123,9 +123,6 @@ local function modifyAlignment(state, amount)
 	elseif amount < 0 then
 		state.Flags.villain_alignment = currentVillain + math.abs(amount)
 	end
-	local progressGain = math.ceil(math.abs(amount) / 5)
-	state.Flags.superhero_progress = safeNumFlag(state, "superhero_progress", 0) + progressGain
-	state.Flags.power_progress = safeNumFlag(state, "power_progress", 0) + progressGain
 	local heroVal = safeNumFlag(state, "hero_alignment", 0)
 	local villainVal = safeNumFlag(state, "villain_alignment", 0)
 	local alignment = heroVal - villainVal

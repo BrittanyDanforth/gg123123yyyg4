@@ -823,6 +823,7 @@ local StageThresholds = {
 		{ stage = "rising", threshold = 35, title = "Rising Power" },
 		{ stage = "renowned", threshold = 60, title = "Renowned" },
 		{ stage = "legendary", threshold = 100, title = "Legendary" },
+		{ stage = "legendary", threshold = 100, title = "Legendary" },
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DOUBLE LIVES/SECRET IDENTITY PATH THRESHOLDS

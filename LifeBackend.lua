@@ -23342,22 +23342,22 @@ function LifeBackend:handleAgeUp(player)
 		end
 
 		-- SUPERHERO GAMEPASS: Strategic prompts at key superhero moments
-		-- The Superhero pass has ZERO proactive prompts (unlike every other pass).
 		-- These moments are when players are most excited about their powers.
 		if state.Flags and state.Flags.has_powers and not self:checkGamepassOwnership(player, "SUPERHERO") then
 			local flags = state.Flags
 			local shouldPrompt = false
+			local shStage = type(flags.superhero_stage) == "number" and flags.superhero_stage or 0
 
 			-- Just discovered powers (awakening stage) - THE highest conversion moment
-			if flags.powers_awakened and not flags._superhero_prompted_awakening then
+			if flags.superhero_awakened and not flags._superhero_prompted_awakening then
 				flags._superhero_prompted_awakening = true
 				shouldPrompt = true
-			-- Reached training stage - player is invested, tease premium content
-			elseif flags.power_trained and not flags._superhero_prompted_training then
+			-- Reached training stage (stage 3) - player is invested, tease premium content
+			elseif shStage >= 3 and not flags._superhero_prompted_training then
 				flags._superhero_prompted_training = true
 				shouldPrompt = true
-			-- Reached rising stage - show what they're missing (nemesis, team, crises)
-			elseif flags.rising_power and not flags._superhero_prompted_rising then
+			-- Reached rising stage (stage 4) - show what they're missing (nemesis, team, crises)
+			elseif shStage >= 4 and not flags._superhero_prompted_rising then
 				flags._superhero_prompted_rising = true
 				shouldPrompt = true
 			end
