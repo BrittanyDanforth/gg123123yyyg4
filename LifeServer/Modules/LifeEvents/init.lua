@@ -5078,6 +5078,32 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PREMIUM POWER UPGRADE INJECTION
+	-- Player has free powers + just bought gamepass = they need the premium_power_upgrade
+	-- event to evolve into exclusive premium powers (Time, Reality, Shadow, Cosmic).
+	-- Without this, premium_power_awakening is blocked (has_powers=true) and
+	-- players who buy the gamepass AFTER discovering powers can NEVER access
+	-- the 4 exclusive premium power types - the #1 selling point of the pass.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasGamepass = flags.superhero_gamepass or (state.GamepassOwnership and state.GamepassOwnership.superhero)
+	if flags.has_powers and hasGamepass and not flags.premium_power and currentActivePath == "superhero" then
+		local upgradeEvent = AllEvents["premium_power_upgrade"]
+		if upgradeEvent then
+			local occurCount = (history.occurrences and history.occurrences["premium_power_upgrade"]) or 0
+			if occurCount == 0 then
+				local currentPower = flags.superhero_power_type or flags.power_type
+				local isAlreadyPremium = currentPower == "time_manipulation" or currentPower == "reality_warp" or currentPower == "shadow" or currentPower == "cosmic"
+				if currentPower and not isAlreadyPremium then
+					print("[LifeEvents] 🌌 PREMIUM POWER UPGRADE - Player has free power (" .. tostring(currentPower) .. ") + gamepass, injecting upgrade event!")
+					table.insert(selectedEvents, upgradeEvent)
+					recordEventShown(state, upgradeEvent)
+					return selectedEvents
+				end
+			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #ALIGNMENT-INJECTION: Force alignment event IMMEDIATELY after awakening
 	-- User reported: "powers_confirmed_what_now showed up at age 24 - way too late!"
 	-- This ensures the player chooses hero/villain path BEFORE any mission events fire
