@@ -38763,6 +38763,14 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			end
 		end
 
+		-- Apply clearFlags (parity with resolvePendingEvent)
+		if choice.clearFlags then
+			state.Flags = state.Flags or {}
+			for flagName, _ in pairs(choice.clearFlags) do
+				state.Flags[flagName] = nil
+			end
+		end
+
 		local postStats = {
 			Happiness = state.Stats and state.Stats.Happiness or 50,
 			Health = state.Stats and state.Stats.Health or 50,
@@ -38770,6 +38778,20 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			Looks = state.Stats and state.Stats.Looks or 50,
 		}
 		local postMoney = state.Money or 0
+
+		-- Prevent minigame from killing player outright (parity with resolvePendingEvent).
+		-- Player should see the result popup ("You lost to Vortex!") BEFORE death.
+		-- Death happens naturally at the next age-up when health is still low.
+		if state.Stats.Health <= 0 and preStats.Health > 0 then
+			state.Stats.Health = 1
+			state.Health = 1
+			if state.Flags then
+				state.Flags.dead = nil
+				state.Flags.deceased = nil
+			end
+			state.IsDead = nil
+			state.DeathReason = nil
+		end
 
 		local eventTitle = eventDef.title
 		if type(eventTitle) == "function" then
@@ -38797,6 +38819,12 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 			else
 				bodyText = rawFeedTextBody or (won and "You won the challenge!" or "You were defeated.")
 			end
+		end
+
+		-- Clear PendingFeed after extracting popup body to prevent it leaking
+		-- into the NEXT age's feed text (same fix as resolvePendingEvent line 25782)
+		if bodyText and bodyText ~= "" and state.PendingFeed then
+			state.PendingFeed = nil
 		end
 
 		local resultData = {
