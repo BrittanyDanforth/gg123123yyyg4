@@ -4884,6 +4884,7 @@ function LifeBackend:setupGamepassPurchaseListener()
 				elseif purchasedKey == "SUPERHERO" then
 					state.Flags.superhero_gamepass = true
 					state.GamepassOwnership.superhero = true
+					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "superhero"
 					if not state.Flags.has_powers then
 						state.Flags.pursuing_powers = true
 						state.Flags.superhero_aspirant = true
@@ -4896,6 +4897,14 @@ function LifeBackend:setupGamepassPurchaseListener()
 						end
 						state.ActivePath = state.ActivePath or "superhero"
 						print("[LifeBackend] ⚡ SUPERHERO GAMEPASS PURCHASED - Path auto-started!")
+					else
+						-- Player already has powers - give immediate reward so the purchase feels impactful
+						local progress = state.Flags.power_progress or 0
+						state.Flags.power_progress = math.min(100, progress + 10)
+						state.Flags.superhero_progress = state.Flags.power_progress
+						state.Fame = math.min(100, (state.Fame or 0) + 10)
+						state.Flags.premium_power_boost = true
+						print("[LifeBackend] ⚡ SUPERHERO GAMEPASS PURCHASED - Instant power boost for existing hero!")
 					end
 				elseif purchasedKey == "TIME_MACHINE" then
 					state.Flags.time_machine_gamepass = true
