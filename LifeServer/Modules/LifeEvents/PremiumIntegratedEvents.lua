@@ -91,10 +91,12 @@ end
 -- Royalty (#1 seller) and Celebrity (#2 seller) are prioritized.
 -- Remaining gamepasses (Mafia, God Mode, Superhero) rotate based on player age.
 -- If a player OWNS a gamepass, that choice ALWAYS shows (they paid for it).
+-- SUPERHERO added to priority: 2nd most expensive pass (150R) was getting
+-- ~50% visibility vs ~66% for others, contributing to 38 vs 108+ sales gap.
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-local PRIORITY_GAMEPASSES = { "ROYALTY", "GOD_MODE", "CELEBRITY" }
-local MAX_CHOICES = 5
+local PRIORITY_GAMEPASSES = { "ROYALTY", "GOD_MODE", "CELEBRITY", "SUPERHERO" }
+local MAX_CHOICES = 6
 
 local GP_TO_OWNERSHIP = {
 	MAFIA = "mafia", GOD_MODE = "godMode", CELEBRITY = "celebrity",

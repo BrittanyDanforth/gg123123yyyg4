@@ -5292,11 +5292,16 @@ function LifeEvents.buildYearQueue(state, options)
 				end
 			else
 				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_training" }
+				if trainingSessions >= 2 then
+					table.insert(allCategories, "superhero_reputation")
+				end
 				if trainingSessions >= 3 then
 					table.insert(allCategories, "superhero_nemesis")
 					table.insert(allCategories, "superhero_faction")
 					table.insert(allCategories, "superhero_team")
 					table.insert(allCategories, "superhero_government")
+					table.insert(allCategories, "superhero_sidekick")
+					table.insert(allCategories, "superhero_mission_chain")
 				end
 				if trainingSessions >= 5 then
 					table.insert(allCategories, "superhero_crisis")
@@ -5304,6 +5309,7 @@ function LifeEvents.buildYearQueue(state, options)
 					table.insert(allCategories, "superhero_redemption")
 					table.insert(allCategories, "superhero_evolution")
 					table.insert(allCategories, "superhero_world_crisis")
+					table.insert(allCategories, "superhero_legacy")
 				end
 				for _, catName in ipairs(allCategories) do
 					local catEvents = EventsByCategory[catName] or {}
