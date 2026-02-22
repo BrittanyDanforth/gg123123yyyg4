@@ -4692,6 +4692,7 @@ PremiumIntegratedEvents.events = {
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 2)
 					state.Flags.superhero_progress = state.Flags.power_progress
 					state.Flags.felt_power_surge = true
+					state.Flags.prompt_superhero_purchase = true
 					safeAddFeed(state, "🧘 You meditated deeply. The surge faded, but you feel slightly stronger. There's definitely more potential inside you...")
 				end,
 			},
@@ -4704,6 +4705,7 @@ PremiumIntegratedEvents.events = {
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 3)
 					state.Flags.superhero_progress = state.Flags.power_progress
 					state.Flags.training_sessions = safeNumFlag(state, "training_sessions", 0) + 1
+					state.Flags.prompt_superhero_purchase = true
 					safeAddFeed(state, "💪 You trained hard through the surge! Your powers stabilized at a slightly higher level. But you KNOW there's WAY more potential locked inside!")
 				end,
 			},
@@ -4759,6 +4761,7 @@ PremiumIntegratedEvents.events = {
 					state.Flags.rival_awareness = true
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 2)
 					state.Flags.superhero_progress = state.Flags.power_progress
+					state.Flags.prompt_superhero_purchase = true
 					safeAddFeed(state, "🔍 You did some digging. This rival is REAL and they're getting stronger. You need to be ready for when you finally meet face to face.")
 				end,
 			},
@@ -4832,6 +4835,7 @@ PremiumIntegratedEvents.events = {
 					state.Flags.met_other_powered = true
 					state.Flags.power_progress = math.min(100, safeNumFlag(state, "power_progress", 0) + 3)
 					state.Flags.superhero_progress = state.Flags.power_progress
+					state.Flags.prompt_superhero_purchase = true
 					safeAddFeed(state, "🤝 You met with them. They're legit - real powers, real skills. Having a team could change everything. But can you trust them?")
 				end,
 			},
