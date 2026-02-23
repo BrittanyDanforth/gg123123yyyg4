@@ -220,6 +220,12 @@ local GamepassCache = { godMode = false, royalty = false, mafia = false, celebri
 -- causing the ENTIRE script to fail silently (no UI loads at all).
 -- Access via short alias 'GamepassCache._s' at call sites, or define local aliases
 -- inside inner functions (which have their own separate 200-local limit).
+GamepassCache._n = function(val, fallback)
+	if type(val) == "number" then return val end
+	if type(val) == "string" then local n = tonumber(val) if n then return n end end
+	return fallback or 0
+end
+
 GamepassCache._s = function(val, fallback)
 	if val == nil then return fallback or "" end
 	if type(val) == "string" then return val end
@@ -329,8 +335,8 @@ local function refreshRoyaltyStatus()
 	return GamepassCache.royalty
 end
 
-refreshGodModeStatus()
-refreshRoyaltyStatus()
+task.spawn(refreshGodModeStatus)
+task.spawn(refreshRoyaltyStatus)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Listen for gamepass purchases to update UI smoothly
@@ -713,7 +719,7 @@ local showEvent, hideEvent, showIntro, hideIntro, showTutorial, hideTutorial, sh
 
 -- Helper: Calculate current year from age
 local function getCurrentYear(age)
-	return BIRTH_YEAR + (age or 0)
+	return BIRTH_YEAR + GamepassCache._n(age, 0)
 end
 
 ----------------------------------------------------------------
@@ -969,6 +975,7 @@ end
 
 local function formatMoney(n)
 	if not n then return "$0" end
+	if type(n) ~= "number" then n = tonumber(n) or 0 end
 	-- CRITICAL FIX: Show billions properly! $1550.7M should be $1.6B
 	-- User complaint: "1550.7M DOSENT SAY B CORRECTLY THATS BILLION NOW"
 	if n >= 1_000_000_000 then
@@ -1997,12 +2004,12 @@ local function showResultPopup(data, callback)
 		local hasPositive = false
 		local hasNegative = false
 		
-		-- Check all stat deltas
-		local happiness = data.happiness or 0
-		local health = data.health or 0
-		local smarts = data.smarts or 0
-		local looks = data.looks or 0
-		local money = data.money or 0
+		-- Check all stat deltas (use _n to guard against boolean/string values from server)
+		local happiness = GamepassCache._n(data.happiness, 0)
+		local health = GamepassCache._n(data.health, 0)
+		local smarts = GamepassCache._n(data.smarts, 0)
+		local looks = GamepassCache._n(data.looks, 0)
+		local money = GamepassCache._n(data.money, 0)
 		
 		-- Negative indicators (significant losses)
 		if happiness < -5 then hasNegative = true end
@@ -3628,7 +3635,7 @@ showGodModeModal = function()
 	-- Sync stat inputs from current player state
 	if currentState and currentState.Stats then
 		for key, data in pairs(godModeStatInputs) do
-			local val = currentState.Stats[key] or currentState[key] or 50
+			local val = GamepassCache._n(currentState.Stats[key], GamepassCache._n(currentState[key], 50))
 			data.input.Text = tostring(math.floor(val))
 			data.fill.Size = UDim2.new(val / 100, 0, 1, 0)
 		end
@@ -5452,7 +5459,7 @@ end
 
 showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	local name = currentState.Name or "Unknown"
-	local finalAge = age or currentState.Age or 0
+	local finalAge = GamepassCache._n(age, GamepassCache._n(currentState.Age, 0))
 	local birthYear = 2024 - finalAge
 	local deathYear = 2024
 	
@@ -5525,7 +5532,7 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 		if canContinueAsKid and continueAsKidData and continueAsKidData.child then
 			local child = continueAsKidData.child
 			DeathUI.continueAsKidBtn.Visible = true
-			DeathUI.continueAsKidBtn.Text = string.format("👶 Continue as %s (Age %d)", child.name or "Your Child", child.age or 18)
+			DeathUI.continueAsKidBtn.Text = string.format("👶 Continue as %s (Age %d)", child.name or "Your Child", GamepassCache._n(child.age, 18))
 			
 			-- Store data for the button click handler
 			DeathUI._continueAsKidData = continueAsKidData
@@ -5558,11 +5565,12 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 
 	-- Gather comprehensive stats
 	local stats = currentState.Stats or {}
-	local money = currentState.Money or 0
-	local happiness = stats.Happiness or currentState.Happiness or 50
-	local health = stats.Health or currentState.Health or 0
-	local smarts = stats.Smarts or currentState.Smarts or 50
-	local looks = stats.Looks or currentState.Looks or 50
+	local _n = GamepassCache._n
+	local money = _n(currentState.Money, 0)
+	local happiness = _n(stats.Happiness, _n(currentState.Happiness, 50))
+	local health = _n(stats.Health, _n(currentState.Health, 0))
+	local smarts = _n(stats.Smarts, _n(currentState.Smarts, 50))
+	local looks = _n(stats.Looks, _n(currentState.Looks, 50))
 	local education = GamepassCache._s(currentState.Education, "None")
 	
 	-- CRITICAL FIX: Use career history if no current job (e.g., retired, fired, etc.)
@@ -5681,17 +5689,17 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	local netWorth = money -- Start with cash
 	if assets.Properties then
 		for _, prop in ipairs(assets.Properties) do
-			netWorth = netWorth + (prop.value or prop.price or 0)
+			netWorth = netWorth + _n(prop.value, _n(prop.price, 0))
 		end
 	end
 	if assets.Vehicles then
 		for _, vehicle in ipairs(assets.Vehicles) do
-			netWorth = netWorth + (vehicle.value or vehicle.price or 0)
+			netWorth = netWorth + _n(vehicle.value, _n(vehicle.price, 0))
 		end
 	end
 	if assets.Items then
 		for _, item in ipairs(assets.Items) do
-			netWorth = netWorth + (item.value or item.price or 0)
+			netWorth = netWorth + _n(item.value, _n(item.price, 0))
 		end
 	end
 	
@@ -5838,7 +5846,7 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	-- Career achievements - CRITICAL FIX: Check career history, not just current job
 	local hadCareer = career and career ~= "Unemployed" and career ~= ""
 	local hasCareerHistory = currentState.CareerInfo and currentState.CareerInfo.careerHistory and #currentState.CareerInfo.careerHistory > 0
-	local workedYears = currentState.CareerInfo and currentState.CareerInfo.totalYearsWorked or 0
+	local workedYears = GamepassCache._n(currentState.CareerInfo and currentState.CareerInfo.totalYearsWorked, 0)
 	
 	if hadCareer or hasCareerHistory or workedYears > 0 then
 		if flags.ceo or flags.executive then
@@ -6611,7 +6619,7 @@ showEvent = function(payload)
 			
 			-- Compare with player's money
 			if choiceCost > 0 then
-				local playerMoney = currentState and currentState.Money or 0
+				local playerMoney = currentState and GamepassCache._n(currentState.Money, 0) or 0
 				if playerMoney < choiceCost then
 					cannotAfford = true
 				end
@@ -6914,25 +6922,27 @@ showEvent = function(payload)
 						title = minigameTitle,
 						powerType = choice.powerType,
 					}
-					minigamesInstance:play(minigameType, function(won, data)
-						print("[CHOICE DEBUG] 🎮 Minigame complete! Won:", won)
+				minigamesInstance:play(minigameType, function(won, data)
+					print("[CHOICE DEBUG] 🎮 Minigame complete! Won:", won)
 					print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
 					if SubmitChoice then
 						SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex)
 					end
-						if MinigameResult then
-							MinigameResult:FireServer(won, data)
-						end
-						pendingMinigameEventId     = nil
-						pendingMinigameChoiceIndex = nil
-					end, choiceMinigameOptions)
-				else
+					if MinigameResult then
+						MinigameResult:FireServer(won, data)
+					end
+					pendingMinigameEventId     = nil
+					pendingMinigameChoiceIndex = nil
+				end, choiceMinigameOptions)
+			else
 				print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
-				if SubmitChoice then
+				if SubmitChoice and EventUI.currentEventId then
 					SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
+				elseif SubmitChoice then
+					warn("[LifeClient] ❌ SubmitChoice blocked: nil eventId!")
 				end
 				hideEvent()
-				end
+			end
 			end
 
 			btn.MouseButton1Click:Connect(handleChoice)
@@ -9575,10 +9585,10 @@ function updateFromState()
 	nameLabel.Text = currentState.Name or "New Life"
 	ageYearLabel.Text = string.format(
 		"Age %d • %d",
-		currentState.Age or 0,
+		GamepassCache._n(currentState.Age, 0),
 		getCurrentYear(currentState.Age)
 	)
-	moneyLabel.Text = formatMoney(currentState.Money or 0)
+	moneyLabel.Text = formatMoney(GamepassCache._n(currentState.Money, 0))
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Gender AND Ethnicity-aware avatar emoji selection
@@ -9618,7 +9628,7 @@ function updateFromState()
 	-- Random = no modifier (yellow default)
 	
 	-- CRITICAL FIX: Avatar emoji based on age, gender, AND ethnicity
-	local age = currentState.Age or 0
+	local age = GamepassCache._n(currentState.Age, 0)
 	if age < 2 then
 		-- Baby
 		avatarEmoji.Text = isFemale and "👶" .. skinTone .. "🎀" or "👶" .. skinTone
@@ -9645,16 +9655,15 @@ function updateFromState()
 		avatarEmoji.Text = isFemale and "👵" .. skinTone or "👴" .. skinTone
 	end
 
+	local _n = GamepassCache._n
 	for key, card in pairs(statCards) do
 		-- CRITICAL FIX: Check BOTH locations for stat values
 		-- Server sends state.Health, activities update state.Stats.Health - check both!
-		local val = currentState[key]
-		if val == nil and currentState.Stats then
-			val = currentState.Stats[key]
+		local raw = currentState[key]
+		if raw == nil and currentState.Stats then
+			raw = currentState.Stats[key]
 		end
-		if val == nil then
-			val = 50  -- Default fallback
-		end
+		local val = _n(raw, 50)
 		card.percentLabel.Text = math.floor(val) .. "%"
 		tween(card.barFill, TweenInfo.new(0.3), {
 			Size = UDim2.new(math.clamp(val/100, 0, 1), 0, 1, 0),
@@ -9931,12 +9940,12 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			-- Bug: "WHEN I CLICK GO BACK TO BABY IT BRINGS ME BACK TO THE SELECT GENDER"
 			-- Time Machine to Baby should preserve identity (same person, just restarted)
 			Name = (isContinuedAsChild or isTimeMachineToBaby) and state.Name or nil,
-			Age = state.Age or 0,
-			Money = state.Money or 0,
-			Happiness = state.Happiness or 50,
-			Health = state.Health or 100,
-			Smarts = state.Smarts or 50,
-			Looks = state.Looks or 50,
+			Age = GamepassCache._n(state.Age, 0),
+			Money = GamepassCache._n(state.Money, 0),
+			Happiness = GamepassCache._n(state.Happiness, 50),
+			Health = GamepassCache._n(state.Health, 100),
+			Smarts = GamepassCache._n(state.Smarts, 50),
+			Looks = GamepassCache._n(state.Looks, 50),
 			Gender = (isContinuedAsChild or isTimeMachineToBaby) and state.Gender or nil,
 			-- CRITICAL: Include Assets and other fields from server state
 			Assets = state.Assets or { Properties = {}, Vehicles = {}, Items = {} },
@@ -9977,13 +9986,13 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 
 		-- Reset header UI
 		nameLabel.Text = "New Life"
-		ageYearLabel.Text = string.format("Age %d • %d", state.Age or 0, getCurrentYear(state.Age))
-		moneyLabel.Text = formatMoney(state.Money or 0)
+		ageYearLabel.Text = string.format("Age %d • %d", GamepassCache._n(state.Age, 0), getCurrentYear(state.Age))
+		moneyLabel.Text = formatMoney(GamepassCache._n(state.Money, 0))
 		avatarEmoji.Text = "👶"
 
 		-- Reset stats UI
 		for key, card in pairs(statCards) do
-			local val = state[key] or (state.Stats and state.Stats[key]) or 50
+			local val = GamepassCache._n(state[key]) or GamepassCache._n(state.Stats and state.Stats[key]) or 50
 			card.percentLabel.Text = val .. "%"
 			card.barFill.Size = UDim2.new(math.clamp(val/100, 0, 1), 0, 1, 0)
 		end
@@ -10053,8 +10062,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			if state.Name and state.Name ~= "" then
 				nameLabel.Text = state.Name
 			end
-			ageYearLabel.Text = string.format("Age %d • %d", state.Age or 18, getCurrentYear(state.Age))
-			moneyLabel.Text = formatMoney(state.Money or 0)
+			ageYearLabel.Text = string.format("Age %d • %d", GamepassCache._n(state.Age, 18), getCurrentYear(state.Age))
+			moneyLabel.Text = formatMoney(GamepassCache._n(state.Money, 0))
 			avatarEmoji.Text = state.Gender == "Female" and "👩" or "👨"
 			
 			-- ═══════════════════════════════════════════════════════════════════════════════
@@ -10114,8 +10123,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			if state.Name and state.Name ~= "" then
 				nameLabel.Text = state.Name
 			end
-			ageYearLabel.Text = string.format("Age %d • %d", state.Age or 0, getCurrentYear(state.Age))
-			moneyLabel.Text = formatMoney(state.Money or 0)
+			ageYearLabel.Text = string.format("Age %d • %d", GamepassCache._n(state.Age, 0), getCurrentYear(state.Age))
+			moneyLabel.Text = formatMoney(GamepassCache._n(state.Money, 0))
 			avatarEmoji.Text = "👶" -- Baby emoji since they're age 0
 			
 			-- Update all screen instances with the reset state
@@ -10183,20 +10192,21 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 
 	-- Calculate deltas for result popup
 	local deltas = {}
+	local _n = GamepassCache._n
 	if previousState.Happiness and state.Happiness then
-		deltas.happiness = state.Happiness - previousState.Happiness
+		deltas.happiness = _n(state.Happiness, 50) - _n(previousState.Happiness, 50)
 	end
 	if previousState.Health and state.Health then
-		deltas.health = state.Health - previousState.Health
+		deltas.health = _n(state.Health, 100) - _n(previousState.Health, 100)
 	end
 	if previousState.Smarts and state.Smarts then
-		deltas.smarts = state.Smarts - previousState.Smarts
+		deltas.smarts = _n(state.Smarts, 50) - _n(previousState.Smarts, 50)
 	end
 	if previousState.Looks and state.Looks then
-		deltas.looks = state.Looks - previousState.Looks
+		deltas.looks = _n(state.Looks, 50) - _n(previousState.Looks, 50)
 	end
 	if previousState.Money and state.Money then
-		deltas.money = state.Money - previousState.Money
+		deltas.money = _n(state.Money, 0) - _n(previousState.Money, 0)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -10265,7 +10275,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 	
 	-- Prison status
 	currentState.InJail = state.InJail or false
-	currentState.JailYearsLeft = state.JailYearsLeft or 0
+	currentState.JailYearsLeft = GamepassCache._n(state.JailYearsLeft, 0)
 	
 	-- CRITICAL FIX #431: Update gamepass caches from server state on every sync
 	-- ONLY upgrade to true, never downgrade (server might have stale data)
@@ -10344,7 +10354,8 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 
 	-- CRITICAL FIX: Check for death FIRST before showing any popups
 	-- This prevents the DOUBLE DEATH SCREEN bug where both result popup and death overlay show
-	local isDead = (resultData and resultData.fatal) or (currentState.Health and currentState.Health <= 0)
+	local _curHealth = GamepassCache._n(currentState.Health, 100)
+	local isDead = (resultData and resultData.fatal) or (_curHealth <= 0)
 	
 	-- Show result popup if server says to (showPopup = true) and player is alive
 	local shouldShowPopup = resultData and resultData.showPopup and not isDead and not resultData.skipClientPopup
@@ -10364,11 +10375,11 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			emoji = popupEmoji,
 			title = resultData.title or "Result",
 			body = resultData.body or lastFeedText or "Life continues...",
-			happiness = resultData.happiness or deltas.happiness,
-			health = resultData.health or deltas.health,
-			smarts = resultData.smarts or deltas.smarts,
-			looks = resultData.looks or deltas.looks,
-			money = resultData.money or deltas.money,
+			happiness = _n(resultData.happiness, deltas.happiness),
+			health = _n(resultData.health, deltas.health),
+			smarts = _n(resultData.smarts, deltas.smarts),
+			looks = _n(resultData.looks, deltas.looks),
+			money = _n(resultData.money, deltas.money),
 			wasSuccess = popupWasSuccess, -- IMPORTANT: Pass through success flag for minigames
 			suggestedProduct = resultData.suggestedProduct, -- Contextual purchase suggestion
 		}, function()
@@ -10401,7 +10412,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		local causeText = GamepassCache._s(resultData.cause or resultData.body or lastFeedText, "You passed away.")
 		-- CRITICAL FEATURE: Pass continue as kid data to death overlay
 		showDeathOverlay(causeText, state.Age, resultData.canContinueAsKid, resultData.continueAsKidData)
-	elseif currentState.Health and currentState.Health <= 0 then
+	elseif _curHealth <= 0 then
 		showDeathOverlay("Health depleted.", state.Age, false, nil)
 	else
 		hideDeathOverlay()
