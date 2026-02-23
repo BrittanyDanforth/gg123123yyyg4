@@ -2211,7 +2211,7 @@ local function showResultPopup(data, callback)
 			lbl.TextSize = statTextSize
 			lbl.TextColor3 = C.Gray600
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
-			lbl.Text = stat.icon .. " " .. stat.key
+			lbl.Text = stat.icon .. " " .. GamepassCache._t(stat.key)
 			lbl.ZIndex = 86
 			lbl.Parent = row
 
@@ -2244,7 +2244,7 @@ local function showResultPopup(data, callback)
 		lbl.TextSize = statTextSize
 		lbl.TextColor3 = C.Gray600
 		lbl.TextXAlignment = Enum.TextXAlignment.Left
-		lbl.Text = "💵 Money"
+		lbl.Text = "💵 " .. GamepassCache._t("Money")
 		lbl.ZIndex = 86
 		lbl.Parent = row
 
@@ -2276,8 +2276,8 @@ local function showResultPopup(data, callback)
 
 		if data.suggestedProduct and data.suggestedProduct.key and data.suggestedProduct.message then
 			local sp = data.suggestedProduct
-			ResultUI.suggestText.Text = (sp.emoji or "💎") .. " " .. sp.message
-			ResultUI.suggestBtn.Text = sp.isGamepass and "Unlock Now!" or "Get It!"
+			ResultUI.suggestText.Text = (sp.emoji or "💎") .. " " .. GamepassCache._t(sp.message)
+			ResultUI.suggestBtn.Text = GamepassCache._t(sp.isGamepass and "Unlock Now!" or "Get It!")
 			ResultUI.suggestBanner.Visible = true
 
 			ResultUI._suggestConn = ResultUI.suggestBtn.MouseButton1Click:Connect(function()
@@ -5465,9 +5465,9 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	end
 	
 	DeathUI.title.Text = name
-	DeathUI.lifespan.Text = string.format("%d - %d (%d years)", birthYear, deathYear, finalAge)
-	DeathUI.cause.Text = causeText or "Natural causes"
-	DeathUI.restart.Text = "🔄 Start New Life"
+	DeathUI.lifespan.Text = string.format("%d - %d (%d " .. GamepassCache._t("years") .. ")", birthYear, deathYear, finalAge)
+	DeathUI.cause.Text = GamepassCache._t(causeText or "Natural causes")
+	DeathUI.restart.Text = "🔄 " .. GamepassCache._t("Start New Life")
 	DeathUI.scroll.CanvasPosition = Vector2.new(0, 0)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -5962,7 +5962,7 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	end
 	
 	-- Random selection
-	DeathUI.epitaph.Text = "\"" .. epitaphs[math.random(1, #epitaphs)] .. "\""
+	DeathUI.epitaph.Text = "\"" .. GamepassCache._t(epitaphs[math.random(1, #epitaphs)]) .. "\""
 end
 
 hideDeathOverlay = function()
