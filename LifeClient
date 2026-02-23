@@ -2277,7 +2277,7 @@ local function showResultPopup(data, callback)
 
 		if data.suggestedProduct and data.suggestedProduct.key and data.suggestedProduct.message then
 			local sp = data.suggestedProduct
-			ResultUI.suggestText.Text = (sp.emoji or "💎") .. " " .. GamepassCache._t(sp.message)
+			ResultUI.suggestText.Text = GamepassCache._s(sp.emoji, "💎") .. " " .. GamepassCache._t(GamepassCache._s(sp.message, ""))
 			ResultUI.suggestBtn.Text = GamepassCache._t(sp.isGamepass and "Unlock Now!" or "Get It!")
 			ResultUI.suggestBanner.Visible = true
 
@@ -5331,7 +5331,7 @@ local function buildDeathUI()
 				end
 			else
 				-- Failed - show error
-				local errorMsg = (result and result.message) or (not ok and tostring(result)) or "Failed"
+				local errorMsg = GamepassCache._s((result and result.message) or (not ok and tostring(result)), "Failed")
 				print("[LifeClient] FAILED:", errorMsg)
 				DeathUI.continueAsKidBtn.Text = "❌ " .. errorMsg
 				task.delay(3, function()
@@ -5563,7 +5563,7 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	local health = stats.Health or currentState.Health or 0
 	local smarts = stats.Smarts or currentState.Smarts or 50
 	local looks = stats.Looks or currentState.Looks or 50
-	local education = currentState.Education or "None"
+	local education = GamepassCache._s(currentState.Education, "None")
 	
 	-- CRITICAL FIX: Use career history if no current job (e.g., retired, fired, etc.)
 	-- This fixes the bug where death screen shows "Unemployed" even when player had jobs
@@ -5971,7 +5971,7 @@ hideDeathOverlay = function()
 	DeathUI.overlay.BackgroundTransparency = 0
 	DeathUI.scroll.Visible = true -- Reset for next time
 	DeathUI.scroll.ScrollingEnabled = true
-	DeathUI.restart.Text = "Start New Life"
+	DeathUI.restart.Text = "🔄 " .. GamepassCache._t("Start New Life")
 end
 
 ----------------------------------------------------------------
@@ -6280,7 +6280,7 @@ showEvent = function(payload)
 		safeSetTextSize(EventUI.body, adjustedBodyTextSize)
 		EventUI.body.LineHeight = adjustedLineHeight
 		EventUI.body.Text = GamepassCache._t(bodyText)
-		EventUI.question.Text  = GamepassCache._t(payload.question or "What will you do?")
+		EventUI.question.Text  = GamepassCache._t(GamepassCache._s(payload.question, "What will you do?"))
 
 		-- Body container uses AutomaticSize - NO scrolling, card expands to fit text
 
@@ -6588,7 +6588,7 @@ showEvent = function(payload)
 			-- This includes eligibility function checks (e.g., "need a job", "need partner")
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			local isUnavailable = choice.unavailable == true
-			local unavailableReason = choice.unavailableReason or "Not available"
+			local unavailableReason = GamepassCache._s(choice.unavailableReason, "Not available")
 			
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #AFFORD-1: Check if player can AFFORD this choice!
@@ -6686,7 +6686,7 @@ showEvent = function(payload)
 				displayText = "💰 " .. displayText .. " " .. GamepassCache._t("(Can't Afford)")
 				btn.TextColor3 = Color3.fromRGB(180, 180, 180)
 			elseif isUnavailable then
-				local shortReason = unavailableReason or ""
+				local shortReason = GamepassCache._s(unavailableReason, "")
 				if #shortReason > 30 then
 					shortReason = string.sub(shortReason, 1, 27) .. "..."
 				end
@@ -10349,7 +10349,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 		-- Now we pass a callback that adds the choice result to the feed on dismiss.
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- Prefer resultData.feedText (specific choice outcome) over lastFeedText (may include age summary)
-		local popupFeedText = (resultData and resultData.feedText and resultData.feedText ~= "") and resultData.feedText or lastFeedText
+		local popupFeedText = (resultData and type(resultData.feedText) == "string" and resultData.feedText ~= "") and resultData.feedText or lastFeedText
 		local popupEmoji = resultData.emoji or "📋"
 		local popupWasSuccess = resultData.wasSuccess
 		showResultPopup({
@@ -10390,7 +10390,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 
 	-- Check for death (from result data or health hitting 0)
 	if resultData and resultData.fatal then
-		local causeText = resultData.cause or resultData.body or lastFeedText or "You passed away."
+		local causeText = GamepassCache._s(resultData.cause or resultData.body or lastFeedText, "You passed away.")
 		-- CRITICAL FEATURE: Pass continue as kid data to death overlay
 		showDeathOverlay(causeText, state.Age, resultData.canContinueAsKid, resultData.continueAsKidData)
 	elseif currentState.Health and currentState.Health <= 0 then
