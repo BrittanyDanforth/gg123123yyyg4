@@ -1164,7 +1164,7 @@ function MafiaScreen:buildMobDashboard(mobState)
 	specialHeader.BackgroundColor3 = MafiaColors.Blood
 	
 	-- Bank Robbery (always available if rank >= 3)
-	if mobState.rankLevel >= 3 then
+	if (mobState.rankLevel or 0) >= 3 then
 		self:createBankRobberyCard(101)
 	else
 		local lockedCard = self:createCard("🔒 Rank Up Required", 101)
@@ -2202,7 +2202,8 @@ function MafiaScreen:doOperation(operationId, modifiers)
 					self.playerState.Money = self.playerState.Money + result.money
 				end
 				if result.promoted then
-					self.playerState.MobState.rankLevel = (self.playerState.MobState.rankLevel or 1) + 1
+					local curRank = self.playerState.MobState.rankLevel
+				self.playerState.MobState.rankLevel = (type(curRank) == "number" and curRank or 1) + 1
 				end
 			end
 		else
