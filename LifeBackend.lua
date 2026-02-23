@@ -22220,6 +22220,11 @@ function LifeBackend:generateYearSummary(state)
 			"Another year of growing up.",
 			"Learning new things every day.",
 			"Time flies when you're little.",
+			"You're getting bigger every day!",
+			"Everything is an adventure at this age.",
+			"You discovered something new today.",
+			"Your personality is really starting to show.",
+			"Each day brings a new milestone.",
 		}
 		ageContext = toddlerLines[RANDOM:NextInteger(1, #toddlerLines)]
 		emoji = "👶"
@@ -22228,6 +22233,13 @@ function LifeBackend:generateYearSummary(state)
 			"School keeps you busy.",
 			"Another year of growing up.",
 			"Childhood continues.",
+			"You made some fun memories this year.",
+			"Your imagination runs wild.",
+			"You spent the summer having adventures.",
+			"Homework, friends, and everything in between.",
+			"This year went by so fast.",
+			"You're starting to figure out what you like.",
+			"Recess is still the best part of the day.",
 		}
 		ageContext = childLines[RANDOM:NextInteger(1, #childLines)]
 		emoji = "🧒"
@@ -22236,6 +22248,13 @@ function LifeBackend:generateYearSummary(state)
 			"Another year of high school.",
 			"Teen life continues.",
 			"Growing up fast.",
+			"Drama, homework, and figuring things out.",
+			"You're counting the days until graduation.",
+			"Your social life is getting more complex.",
+			"You're starting to think about the future.",
+			"High school has its ups and downs.",
+			"You feel like you're finally becoming yourself.",
+			"Freedom is so close you can taste it.",
 		}
 		ageContext = teenLines[RANDOM:NextInteger(1, #teenLines)]
 		emoji = "🎒"
@@ -22244,6 +22263,12 @@ function LifeBackend:generateYearSummary(state)
 			"Building your future.",
 			"Young adulthood continues.",
 			"Finding your path.",
+			"The world feels full of possibilities.",
+			"You're figuring out this whole 'adulting' thing.",
+			"Independence tastes sweet.",
+			"Life is what you make of it.",
+			"Every choice feels like it matters more now.",
+			"You're becoming the person you want to be.",
 		}
 		ageContext = youngAdultLines[RANDOM:NextInteger(1, #youngAdultLines)]
 		emoji = "🌟"
@@ -22252,6 +22277,12 @@ function LifeBackend:generateYearSummary(state)
 			"Life continues.",
 			"Staying busy.",
 			"Making progress.",
+			"You've settled into your routine.",
+			"Time seems to move faster now.",
+			"You know what matters to you.",
+			"Work-life balance is a daily juggle.",
+			"You're building something meaningful.",
+			"The little things bring the most joy.",
 		}
 		ageContext = adultLines[RANDOM:NextInteger(1, #adultLines)]
 		emoji = "💼"
@@ -23234,7 +23265,21 @@ function LifeBackend:handleAgeUp(player)
 	end
 
 	state.Stats = state.Stats or {}
-	state.Stats.Health = clamp((state.Stats.Health or 0) - RANDOM:NextInteger(0, 2))
+	local currentHealth = state.Stats.Health or 50
+	local healthDrift
+	if state.Age < 30 then
+		healthDrift = RANDOM:NextInteger(-1, 1)
+	elseif state.Age < 50 then
+		healthDrift = RANDOM:NextInteger(-2, 1)
+	elseif state.Age < 70 then
+		healthDrift = RANDOM:NextInteger(-3, 0)
+	else
+		healthDrift = RANDOM:NextInteger(-4, -1)
+	end
+	if currentHealth >= 80 and state.Age < 50 then
+		healthDrift = math.max(healthDrift, RANDOM:NextInteger(-1, 1))
+	end
+	state.Stats.Health = clamp(currentHealth + healthDrift)
 	state.Stats.Happiness = clamp((state.Stats.Happiness or 0) + RANDOM:NextInteger(-1, 2))
 	state.Stats.Smarts = clamp((state.Stats.Smarts or 0) + RANDOM:NextInteger(-1, 2))
 	state.Health = state.Stats.Health
@@ -23295,11 +23340,39 @@ function LifeBackend:handleAgeUp(player)
 	-- BitLife style: ONE event per age up, not multiple stacked events
 	local queue = {}
 
-	-- Stage transition -> fold into feed text, not a separate choice event
+	-- Stage transition -> present as interactive choice event (not just feed text)
 	local transitionEvent = LifeStageSystem.getTransitionEvent(oldAge, state.Age)
 	if transitionEvent then
 		local stageName = transitionEvent.title or "a new stage"
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or ("You entered " .. stageName), feedText)
+
+		-- Build a presentable event from the transition data
+		if transitionEvent.choices and #transitionEvent.choices > 0 then
+			local transChoices = {}
+			for i, c in ipairs(transitionEvent.choices) do
+				table.insert(transChoices, {
+					text = c.text or ("Option " .. i),
+					effects = c.effects or {},
+					setFlags = c.setFlags,
+					clearFlags = c.clearFlags,
+					hintCareer = c.hintCareer,
+					feedText = c.feed or c.feedText or "Life moves on.",
+					index = i,
+				})
+			end
+			local transEventForQueue = {
+				id = transitionEvent.id or ("stage_transition_" .. state.Age),
+				title = transitionEvent.title or "A New Chapter",
+				emoji = transitionEvent.emoji or "🎂",
+				text = transitionEvent.text or ("You've entered " .. stageName .. "!"),
+				question = transitionEvent.question or "How do you approach this new stage?",
+				choices = transChoices,
+				category = "milestone",
+				isMilestone = true,
+				source = "stage_transition",
+			}
+			table.insert(queue, transEventForQueue)
+		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- STRATEGIC GAMEPASS PROMPTS AT KEY LIFE MILESTONES
@@ -23567,6 +23640,22 @@ function LifeBackend:handleAgeUp(player)
 			table.insert(queue, careerEvent)
 		elseif RANDOM:NextNumber() < 0.4 then
 			queue[1] = careerEvent
+		end
+	end
+
+	if #queue == 0 then
+		if state.Flags and state.Flags._last_year_was_quiet then
+			local retryEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1, forceEvent = true }) or {}
+			if #retryEvents > 0 then
+				retryEvents[1].source = "lifeevents_retry"
+				table.insert(queue, retryEvents[1])
+			end
+		end
+		state.Flags = state.Flags or {}
+		state.Flags._last_year_was_quiet = (#queue == 0)
+	else
+		if state.Flags then
+			state.Flags._last_year_was_quiet = nil
 		end
 	end
 
