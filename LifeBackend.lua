@@ -3130,7 +3130,7 @@ function LifeBackend:validateFameState(state)
 				end
 				fameState.careerPath = inferred or "content_creator"
 				fixes = fixes + 1
-			elseif (fameState.subscribers or 0) > 0 or (fameState.followers or 0) > 0 then
+			elseif (type(fameState.subscribers) == "number" and fameState.subscribers or 0) > 0 or (type(fameState.followers) == "number" and fameState.followers or 0) > 0 then
 				-- Ghost fame state - clear silently (no warn spam)
 				state.FameState = nil
 				flags.is_famous = nil
@@ -3157,8 +3157,10 @@ function LifeBackend:validateFameState(state)
 		end
 
 		-- AAA FIX: Ensure fame level is bounded
-		if fameState.level then
-			fameState.level = math.max(0, math.min(100, fameState.level or 0))
+		if type(fameState.level) == "number" then
+			fameState.level = math.max(0, math.min(100, fameState.level))
+		elseif fameState.level then
+			fameState.level = 1
 		end
 
 		-- AAA FIX: monthlyIncome should be a number
@@ -11021,7 +11023,7 @@ local ActivityCatalog = {
 				state.Flags.sidekick_name = sidekickNames[math.random(#sidekickNames)]
 			end
 			local skName = state.Flags.sidekick_name
-			local sessions = (state.Flags.mentor_sessions or 0) + 1
+			local sessions = (type(state.Flags.mentor_sessions) == "number" and state.Flags.mentor_sessions or 0) + 1
 			state.Flags.mentor_sessions = sessions
 			local messages = {
 				"🦸‍♂️ " .. skName .. " is improving fast! They looked up to you with stars in their eyes.",
@@ -18049,15 +18051,15 @@ function LifeBackend:tickCareer(state)
 										}
 										local stageInfo = celebrityStages[nextId]
 										if stageInfo then
-											state.Flags.celebrity_progress = math.max(state.Flags.celebrity_progress or 0, stageInfo.progress)
-											state.Flags.celebrity_stage = math.max(state.Flags.celebrity_stage or 1, stageInfo.stage)
+											state.Flags.celebrity_progress = math.max(type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0, stageInfo.progress)
+											state.Flags.celebrity_stage = math.max(type(state.Flags.celebrity_stage) == "number" and state.Flags.celebrity_stage or 1, stageInfo.stage)
 											state.Flags.celebrity_current_stage = stageInfo.name
 											state.Flags[stageInfo.name .. "_reached"] = true
 											state.Fame = math.max(state.Fame or 0, math.min(100, stageInfo.progress))
 											print("[AUTO-PROMO->PATH] Celebrity path progressed to:", stageInfo.name, "Progress:", stageInfo.progress)
 										else
 											local fameGain = math.max(10, math.min(20, math.floor((nextJob.salary or 0) / 50000) + 5))
-											state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + fameGain)
+											state.Flags.celebrity_progress = math.min(120, (type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0) + fameGain)
 											state.Fame = math.min(100, (state.Fame or 0) + math.max(5, math.floor(fameGain / 2)))
 											print("[AUTO-PROMO->PATH] Celebrity path progress +", fameGain)
 										end
@@ -19876,8 +19878,9 @@ function LifeBackend:applyCreditCardInterest(state)
 
 	-- Fix corrupted boolean flag
 	if type(state.Flags.credit_card_debt) == "boolean" then
+		local wasTruthy = state.Flags.credit_card_debt == true
 		state.Flags.credit_card_debt = nil
-		if state.Flags.credit_card_debt == true then
+		if wasTruthy then
 			state.Flags.has_credit_card_debt = true
 		end
 		return -- No actual debt to process
@@ -20112,8 +20115,11 @@ function LifeBackend:applyMortgagePayments(state)
 
 	-- Fix corrupted boolean flag
 	if type(state.Flags.mortgage_debt) == "boolean" then
+		local wasTruthy = state.Flags.mortgage_debt == true
 		state.Flags.mortgage_debt = nil
-		state.Flags.has_mortgage = state.Flags.mortgage_debt
+		if wasTruthy then
+			state.Flags.has_mortgage = true
+		end
 		return -- No actual debt to process
 	end
 
@@ -25559,17 +25565,17 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					state.Flags.fame_career = true
 					state.Flags.celebrity_gamepass = true
 					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
-					state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
-					state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
-					state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
+				state.Flags.celebrity_progress = type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0
+				state.Flags.celebrity_stage = type(state.Flags.celebrity_stage) == "number" and state.Flags.celebrity_stage or 1
+				state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
 					-- Initialize FameState
-					state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100 }
-					state.Fame = math.max(state.Fame or 0, 1)
-					print("[PREMIUM->PATH] ⭐ Auto-activated Celebrity path from premium choice!")
-				end
+				state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100 }
+				state.Fame = math.max(type(state.Fame) == "number" and state.Fame or 0, 1)
+				print("[PREMIUM->PATH] ⭐ Auto-activated Celebrity path from premium choice!")
+			end
 				-- Always boost fame when using celebrity choices
-				state.Fame = math.min(100, (state.Fame or 0) + 3)
-				state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 5)
+			state.Fame = math.min(100, (type(state.Fame) == "number" and state.Fame or 0) + 3)
+				state.Flags.celebrity_progress = math.min(120, (type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0) + 5)
 			end
 			
 			-- MAFIA: Auto-activate mafia path AND join the mob
@@ -25685,17 +25691,17 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			state.Flags.fame_career = true
 			state.Flags.celebrity_gamepass = true
 			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
-			state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
-			state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
+			state.Flags.celebrity_progress = type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0
+			state.Flags.celebrity_stage = type(state.Flags.celebrity_stage) == "number" and state.Flags.celebrity_stage or 1
 			state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
 			state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100, totalVideos = 0 }
-			state.Fame = math.max(state.Fame or 0, 1)
+			state.Fame = math.max(type(state.Fame) == "number" and state.Fame or 0, 1)
 			print("[PREMIUM->PATH] ⭐ Celebrity path auto-activated from EventEngine premium choice!")
 		end
 		-- Always boost fame/progress on celebrity choices
 		if (gp == "CELEBRITY" or gp == "celebrity") then
-			state.Fame = math.min(100, (state.Fame or 0) + 3)
-			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 5)
+			state.Fame = math.min(100, (type(state.Fame) == "number" and state.Fame or 0) + 3)
+			state.Flags.celebrity_progress = math.min(120, (type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0) + 5)
 		end
 		
 		-- MAFIA path + auto-join mob
