@@ -6916,8 +6916,10 @@ showEvent = function(payload)
 					}
 					minigamesInstance:play(minigameType, function(won, data)
 						print("[CHOICE DEBUG] 🎮 Minigame complete! Won:", won)
-						print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
+					print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
+					if SubmitChoice then
 						SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex)
+					end
 						if MinigameResult then
 							MinigameResult:FireServer(won, data)
 						end
@@ -6925,9 +6927,11 @@ showEvent = function(payload)
 						pendingMinigameChoiceIndex = nil
 					end, choiceMinigameOptions)
 				else
-					print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
+				print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
+				if SubmitChoice then
 					SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
-					hideEvent()
+				end
+				hideEvent()
 				end
 			end
 
@@ -8296,7 +8300,9 @@ end)()
 			end
 			cName = (n and #n > 0) and n[1] or (GodModeCreateData.gender == "Male" and "John Doe" or "Jane Doe")
 		end
-		SetLifeInfo:FireServer(cName, GodModeCreateData.gender)
+		if SetLifeInfo then
+			SetLifeInfo:FireServer(cName, GodModeCreateData.gender)
+		end
 		-- CRITICAL FIX #28: Pass royal birth information to server
 		local p = { 
 			name = cName, 
@@ -8506,7 +8512,9 @@ for i = 1, 3 do
 	nameBtn.MouseButton1Click:Connect(function()
 		local chosenName = nameBtn.Text:match("^.-%s(.+)$") or nameBtn.Text
 		-- CRITICAL FIX: Now include country in SetLifeInfo call
-		SetLifeInfo:FireServer(chosenName, selectedGender, selectedCountry)
+		if SetLifeInfo then
+			SetLifeInfo:FireServer(chosenName, selectedGender, selectedCountry)
+		end
 
 		-- Store gender and country in currentState immediately
 		currentState.Gender = selectedGender
@@ -10603,7 +10611,9 @@ ageButton.MouseButton1Click:Connect(function()
 
 	hideTutorial()
 	pulseAge()
-	RequestAgeUp:FireServer()
+	if RequestAgeUp then
+		RequestAgeUp:FireServer()
+	end
 end)
 
 ageButton.MouseEnter:Connect(function()
