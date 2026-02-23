@@ -7544,7 +7544,11 @@ function LifeEvents.buildYearQueue(state, options)
 		quietChance = quietChance * 0.5  -- 50% less likely to be quiet
 	end
 	
-	if #candidateEvents == 0 or RANDOM:NextNumber() < quietChance then
+	local forceEvent = options and options.forceEvent
+	if #candidateEvents == 0 then
+		return {}
+	end
+	if not forceEvent and RANDOM:NextNumber() < quietChance then
 		return {}
 	end
 	

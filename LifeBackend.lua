@@ -3130,7 +3130,7 @@ function LifeBackend:validateFameState(state)
 				end
 				fameState.careerPath = inferred or "content_creator"
 				fixes = fixes + 1
-			elseif (fameState.subscribers or 0) > 0 or (fameState.followers or 0) > 0 then
+			elseif (type(fameState.subscribers) == "number" and fameState.subscribers or 0) > 0 or (type(fameState.followers) == "number" and fameState.followers or 0) > 0 then
 				-- Ghost fame state - clear silently (no warn spam)
 				state.FameState = nil
 				flags.is_famous = nil
@@ -3157,8 +3157,10 @@ function LifeBackend:validateFameState(state)
 		end
 
 		-- AAA FIX: Ensure fame level is bounded
-		if fameState.level then
-			fameState.level = math.max(0, math.min(100, fameState.level or 0))
+		if type(fameState.level) == "number" then
+			fameState.level = math.max(0, math.min(100, fameState.level))
+		elseif fameState.level then
+			fameState.level = 1
 		end
 
 		-- AAA FIX: monthlyIncome should be a number
@@ -5145,20 +5147,24 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	
 	-- Prune relationships: remove those who shouldn't exist at target age
 	if state.Relationships then
+		local toRemove = {}
 		for relId, rel in pairs(state.Relationships) do
 			if type(rel) == "table" then
 				-- Remove children born after target age
 				if rel.role and (rel.role == "Son" or rel.role == "Daughter" or rel.role == "Child") then
 					local childBirthAge = (rel.birthYear and state.Year) and (state.Year - rel.birthYear) or nil
 					if childBirthAge and childBirthAge > targetAge then
-						state.Relationships[relId] = nil
+						table.insert(toRemove, relId)
 					end
 				end
 				-- Remove partners met after target age
 				if rel.metAtAge and rel.metAtAge > targetAge then
-					state.Relationships[relId] = nil
+					table.insert(toRemove, relId)
 				end
 			end
+		end
+		for _, relId in ipairs(toRemove) do
+			state.Relationships[relId] = nil
 		end
 	end
 	
@@ -6704,6 +6710,9 @@ local EducationDisplayNames = {
 
 local function formatEducation(educationLevel)
 	if not educationLevel or educationLevel == "" then
+		return "No Formal Education"
+	end
+	if type(educationLevel) ~= "string" then
 		return "No Formal Education"
 	end
 	return EducationDisplayNames[educationLevel:lower()] or educationLevel:gsub("_", " "):gsub("(%a)([%w_']*)", function(first, rest) return first:upper()..rest:lower() end)
@@ -11017,7 +11026,7 @@ local ActivityCatalog = {
 				state.Flags.sidekick_name = sidekickNames[math.random(#sidekickNames)]
 			end
 			local skName = state.Flags.sidekick_name
-			local sessions = (state.Flags.mentor_sessions or 0) + 1
+			local sessions = (type(state.Flags.mentor_sessions) == "number" and state.Flags.mentor_sessions or 0) + 1
 			state.Flags.mentor_sessions = sessions
 			local messages = {
 				"🦸‍♂️ " .. skName .. " is improving fast! They looked up to you with stars in their eyes.",
@@ -15283,7 +15292,7 @@ function LifeBackend:setupRemotes()
 		-- Day 5: Give free rewind(s) - usable once on death without Time Machine gamepass
 		if reward.special == "rewind" then
 			state.Flags = state.Flags or {}
-			local currentFreeRewinds = state.Flags.free_rewinds or 0
+			local currentFreeRewinds = type(state.Flags.free_rewinds) == "number" and state.Flags.free_rewinds or 0
 			
 			if isInGroup then
 				-- Group members get 2x free rewinds
@@ -17058,6 +17067,7 @@ function LifeBackend:advanceRelationships(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local familyDeaths = {}
 
+	local jailBreakups = {}
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and rel.alive ~= false then
 			-- Normal fluctuation: -2 to +3
@@ -17071,40 +17081,9 @@ function LifeBackend:advanceRelationships(state)
 			rel.relationship = clamp((rel.relationship or 60) + change, 0, 100)
 
 			-- Partner might leave if relationship drops too low during jail
-			-- CRITICAL FIX: Partner leaving is a BREAKUP, not death! Don't set alive=false!
 			if isInJail and rel.type == "romance" and rel.relationship < 20 then
-				if RANDOM:NextNumber() < 0.4 then -- 40% chance partner leaves
-					-- Store ex for history (they're still alive, just not with you)
-					state.Relationships.ex_partners = state.Relationships.ex_partners or {}
-					table.insert(state.Relationships.ex_partners, {
-						name = rel.name or "Your partner",
-						wasMarried = state.Flags.married or false,
-						endedYear = state.Year or 2025,
-						reason = "left_during_jail",
-					})
-
-					-- Clear the relationship properly
-					state.Flags.recently_single = true
-					state.Flags.has_partner = nil
-					state.Flags.dating = nil
-					state.Flags.committed_relationship = nil
-					state.Flags.engaged = nil
-					if state.Flags.married then
-						state.Flags.divorced = true
-						state.Flags.married = nil
-					end
-
-					-- Remove from relationships (don't mark as dead!)
-					local partner = state.Relationships.partner
-					if partner and type(partner) == "table" and partner.id == rel.id then
-						state.Relationships.partner = nil
-					end
-					-- Also remove by ID
-					if rel.id and state.Relationships[rel.id] then
-						state.Relationships[rel.id] = nil
-					end
-
-					state.PendingFeed = "💔 " .. (rel.name or "Your partner") .. " couldn't handle the separation while you were in prison and left you."
+				if RANDOM:NextNumber() < 0.4 then
+					table.insert(jailBreakups, { relId = relId, rel = rel })
 				end
 			end
 
@@ -17221,6 +17200,36 @@ function LifeBackend:advanceRelationships(state)
 				state.PendingFeed = (rel.name or "A loved one") .. " passed away."
 			end
 		end
+	end
+
+	-- Process jail breakups AFTER the iteration loop to avoid table mutation during pairs()
+	for _, breakup in ipairs(jailBreakups) do
+		local rel = breakup.rel
+		local relId = breakup.relId
+		state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+		table.insert(state.Relationships.ex_partners, {
+			name = rel.name or "Your partner",
+			wasMarried = state.Flags.married or false,
+			endedYear = state.Year or 2025,
+			reason = "left_during_jail",
+		})
+		state.Flags.recently_single = true
+		state.Flags.has_partner = nil
+		state.Flags.dating = nil
+		state.Flags.committed_relationship = nil
+		state.Flags.engaged = nil
+		if state.Flags.married then
+			state.Flags.divorced = true
+			state.Flags.married = nil
+		end
+		local partner = state.Relationships.partner
+		if partner and type(partner) == "table" and partner.id == rel.id then
+			state.Relationships.partner = nil
+		end
+		if rel.id and state.Relationships[rel.id] then
+			state.Relationships[rel.id] = nil
+		end
+		state.PendingFeed = "💔 " .. (rel.name or "Your partner") .. " couldn't handle the separation while you were in prison and left you."
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18045,15 +18054,15 @@ function LifeBackend:tickCareer(state)
 										}
 										local stageInfo = celebrityStages[nextId]
 										if stageInfo then
-											state.Flags.celebrity_progress = math.max(state.Flags.celebrity_progress or 0, stageInfo.progress)
-											state.Flags.celebrity_stage = math.max(state.Flags.celebrity_stage or 1, stageInfo.stage)
+											state.Flags.celebrity_progress = math.max(type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0, stageInfo.progress)
+											state.Flags.celebrity_stage = math.max(type(state.Flags.celebrity_stage) == "number" and state.Flags.celebrity_stage or 1, stageInfo.stage)
 											state.Flags.celebrity_current_stage = stageInfo.name
 											state.Flags[stageInfo.name .. "_reached"] = true
 											state.Fame = math.max(state.Fame or 0, math.min(100, stageInfo.progress))
 											print("[AUTO-PROMO->PATH] Celebrity path progressed to:", stageInfo.name, "Progress:", stageInfo.progress)
 										else
 											local fameGain = math.max(10, math.min(20, math.floor((nextJob.salary or 0) / 50000) + 5))
-											state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + fameGain)
+											state.Flags.celebrity_progress = math.min(120, (type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0) + fameGain)
 											state.Fame = math.min(100, (state.Fame or 0) + math.max(5, math.floor(fameGain / 2)))
 											print("[AUTO-PROMO->PATH] Celebrity path progress +", fameGain)
 										end
@@ -19647,6 +19656,7 @@ function LifeBackend:applyRelationshipDecay(state)
 	)
 
 	-- Process non-friend relationships (family, romantic, etc.)
+	local decayBreakups = {}
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and rel.alive ~= false then
 			-- Skip friends - already handled by RelationshipDecaySystem above
@@ -19680,51 +19690,49 @@ function LifeBackend:applyRelationshipDecay(state)
 				rel.relationship = math.max(0, (rel.relationship or 50) - decay)
 
 				-- Very low romantic relationships may end naturally
-				-- CRITICAL FIX: Person is NOT dead - relationship ended! Don't use alive=false!
 				if rel.relationship <= 10 and rel.type == "romantic" then
-					if RANDOM:NextNumber() < 0.3 then -- 30% chance relationship ends
-						-- Store in ex_partners (they're alive, just not with you)
-						state.Relationships.ex_partners = state.Relationships.ex_partners or {}
-						table.insert(state.Relationships.ex_partners, {
-							name = rel.name or "Your partner",
-							wasMarried = state.Flags and state.Flags.married or false,
-							endedYear = state.Year or 2025,
-							reason = "drifted_apart",
-						})
-
-						-- CRITICAL FIX: Show as proper popup card, not feed text!
-						state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
-						table.insert(state.QueuedRelationshipPopups, {
-							emoji = "💔",
-							title = "Relationship Ended",
-							body = string.format("You and %s have drifted apart.\n\nWithout effort to maintain the relationship, the spark just... faded.\n\nThe relationship is over.", 
-								rel.name or "your partner"),
-							happiness = -25,
-						})
-
-						-- Clear all relationship flags
-						state.Flags = state.Flags or {}
-						state.Flags.has_partner = nil
-						state.Flags.dating = nil
-						state.Flags.engaged = nil
-						state.Flags.committed_relationship = nil
-						state.Flags.recently_single = true
-						if state.Flags.married then
-							state.Flags.divorced = true
-							state.Flags.married = nil
-						end
-
-						-- Remove from relationships (NOT alive=false!)
-						if relId == "partner" and state.Relationships then
-							state.Relationships.partner = nil
-						end
-						-- Also remove by specific ID
-						if rel.id and state.Relationships[rel.id] then
-							state.Relationships[rel.id] = nil
-						end
+					if RANDOM:NextNumber() < 0.3 then
+						table.insert(decayBreakups, { relId = relId, rel = rel })
 					end
 				end
 			end
+		end
+	end
+
+	-- Process breakups AFTER iteration to avoid table mutation during pairs()
+	for _, breakup in ipairs(decayBreakups) do
+		local rel = breakup.rel
+		local relId = breakup.relId
+		state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+		table.insert(state.Relationships.ex_partners, {
+			name = rel.name or "Your partner",
+			wasMarried = state.Flags and state.Flags.married or false,
+			endedYear = state.Year or 2025,
+			reason = "drifted_apart",
+		})
+		state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+		table.insert(state.QueuedRelationshipPopups, {
+			emoji = "💔",
+			title = "Relationship Ended",
+			body = string.format("You and %s have drifted apart.\n\nWithout effort to maintain the relationship, the spark just... faded.\n\nThe relationship is over.", 
+				rel.name or "your partner"),
+			happiness = -25,
+		})
+		state.Flags = state.Flags or {}
+		state.Flags.has_partner = nil
+		state.Flags.dating = nil
+		state.Flags.engaged = nil
+		state.Flags.committed_relationship = nil
+		state.Flags.recently_single = true
+		if state.Flags.married then
+			state.Flags.divorced = true
+			state.Flags.married = nil
+		end
+		if relId == "partner" and state.Relationships then
+			state.Relationships.partner = nil
+		end
+		if rel.id and state.Relationships[rel.id] then
+			state.Relationships[rel.id] = nil
 		end
 	end
 end
@@ -19873,8 +19881,9 @@ function LifeBackend:applyCreditCardInterest(state)
 
 	-- Fix corrupted boolean flag
 	if type(state.Flags.credit_card_debt) == "boolean" then
+		local wasTruthy = state.Flags.credit_card_debt == true
 		state.Flags.credit_card_debt = nil
-		if state.Flags.credit_card_debt == true then
+		if wasTruthy then
 			state.Flags.has_credit_card_debt = true
 		end
 		return -- No actual debt to process
@@ -20109,8 +20118,11 @@ function LifeBackend:applyMortgagePayments(state)
 
 	-- Fix corrupted boolean flag
 	if type(state.Flags.mortgage_debt) == "boolean" then
+		local wasTruthy = state.Flags.mortgage_debt == true
 		state.Flags.mortgage_debt = nil
-		state.Flags.has_mortgage = state.Flags.mortgage_debt
+		if wasTruthy then
+			state.Flags.has_mortgage = true
+		end
 		return -- No actual debt to process
 	end
 
@@ -22208,6 +22220,11 @@ function LifeBackend:generateYearSummary(state)
 			"Another year of growing up.",
 			"Learning new things every day.",
 			"Time flies when you're little.",
+			"You're getting bigger every day!",
+			"Everything is an adventure at this age.",
+			"You discovered something new today.",
+			"Your personality is really starting to show.",
+			"Each day brings a new milestone.",
 		}
 		ageContext = toddlerLines[RANDOM:NextInteger(1, #toddlerLines)]
 		emoji = "👶"
@@ -22216,6 +22233,13 @@ function LifeBackend:generateYearSummary(state)
 			"School keeps you busy.",
 			"Another year of growing up.",
 			"Childhood continues.",
+			"You made some fun memories this year.",
+			"Your imagination runs wild.",
+			"You spent the summer having adventures.",
+			"Homework, friends, and everything in between.",
+			"This year went by so fast.",
+			"You're starting to figure out what you like.",
+			"Recess is still the best part of the day.",
 		}
 		ageContext = childLines[RANDOM:NextInteger(1, #childLines)]
 		emoji = "🧒"
@@ -22224,6 +22248,13 @@ function LifeBackend:generateYearSummary(state)
 			"Another year of high school.",
 			"Teen life continues.",
 			"Growing up fast.",
+			"Drama, homework, and figuring things out.",
+			"You're counting the days until graduation.",
+			"Your social life is getting more complex.",
+			"You're starting to think about the future.",
+			"High school has its ups and downs.",
+			"You feel like you're finally becoming yourself.",
+			"Freedom is so close you can taste it.",
 		}
 		ageContext = teenLines[RANDOM:NextInteger(1, #teenLines)]
 		emoji = "🎒"
@@ -22232,6 +22263,12 @@ function LifeBackend:generateYearSummary(state)
 			"Building your future.",
 			"Young adulthood continues.",
 			"Finding your path.",
+			"The world feels full of possibilities.",
+			"You're figuring out this whole 'adulting' thing.",
+			"Independence tastes sweet.",
+			"Life is what you make of it.",
+			"Every choice feels like it matters more now.",
+			"You're becoming the person you want to be.",
 		}
 		ageContext = youngAdultLines[RANDOM:NextInteger(1, #youngAdultLines)]
 		emoji = "🌟"
@@ -22240,6 +22277,12 @@ function LifeBackend:generateYearSummary(state)
 			"Life continues.",
 			"Staying busy.",
 			"Making progress.",
+			"You've settled into your routine.",
+			"Time seems to move faster now.",
+			"You know what matters to you.",
+			"Work-life balance is a daily juggle.",
+			"You're building something meaningful.",
+			"The little things bring the most joy.",
 		}
 		ageContext = adultLines[RANDOM:NextInteger(1, #adultLines)]
 		emoji = "💼"
@@ -23222,7 +23265,21 @@ function LifeBackend:handleAgeUp(player)
 	end
 
 	state.Stats = state.Stats or {}
-	state.Stats.Health = clamp((state.Stats.Health or 0) - RANDOM:NextInteger(0, 2))
+	local currentHealth = state.Stats.Health or 50
+	local healthDrift
+	if state.Age < 30 then
+		healthDrift = RANDOM:NextInteger(-1, 1)
+	elseif state.Age < 50 then
+		healthDrift = RANDOM:NextInteger(-2, 1)
+	elseif state.Age < 70 then
+		healthDrift = RANDOM:NextInteger(-3, 0)
+	else
+		healthDrift = RANDOM:NextInteger(-4, -1)
+	end
+	if currentHealth >= 80 and state.Age < 50 then
+		healthDrift = math.max(healthDrift, RANDOM:NextInteger(-1, 1))
+	end
+	state.Stats.Health = clamp(currentHealth + healthDrift)
 	state.Stats.Happiness = clamp((state.Stats.Happiness or 0) + RANDOM:NextInteger(-1, 2))
 	state.Stats.Smarts = clamp((state.Stats.Smarts or 0) + RANDOM:NextInteger(-1, 2))
 	state.Health = state.Stats.Health
@@ -23283,11 +23340,39 @@ function LifeBackend:handleAgeUp(player)
 	-- BitLife style: ONE event per age up, not multiple stacked events
 	local queue = {}
 
-	-- Stage transition -> fold into feed text, not a separate choice event
+	-- Stage transition -> present as interactive choice event (not just feed text)
 	local transitionEvent = LifeStageSystem.getTransitionEvent(oldAge, state.Age)
 	if transitionEvent then
 		local stageName = transitionEvent.title or "a new stage"
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or ("You entered " .. stageName), feedText)
+
+		-- Build a presentable event from the transition data
+		if transitionEvent.choices and #transitionEvent.choices > 0 then
+			local transChoices = {}
+			for i, c in ipairs(transitionEvent.choices) do
+				table.insert(transChoices, {
+					text = c.text or ("Option " .. i),
+					effects = c.effects or {},
+					setFlags = c.setFlags,
+					clearFlags = c.clearFlags,
+					hintCareer = c.hintCareer,
+					feedText = c.feed or c.feedText or "Life moves on.",
+					index = i,
+				})
+			end
+			local transEventForQueue = {
+				id = transitionEvent.id or ("stage_transition_" .. state.Age),
+				title = transitionEvent.title or "A New Chapter",
+				emoji = transitionEvent.emoji or "🎂",
+				text = transitionEvent.text or ("You've entered " .. stageName .. "!"),
+				question = transitionEvent.question or "How do you approach this new stage?",
+				choices = transChoices,
+				category = "milestone",
+				isMilestone = true,
+				source = "stage_transition",
+			}
+			table.insert(queue, transEventForQueue)
+		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- STRATEGIC GAMEPASS PROMPTS AT KEY LIFE MILESTONES
@@ -23555,6 +23640,22 @@ function LifeBackend:handleAgeUp(player)
 			table.insert(queue, careerEvent)
 		elseif RANDOM:NextNumber() < 0.4 then
 			queue[1] = careerEvent
+		end
+	end
+
+	if #queue == 0 then
+		if state.Flags and state.Flags._last_year_was_quiet then
+			local retryEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1, forceEvent = true }) or {}
+			if #retryEvents > 0 then
+				retryEvents[1].source = "lifeevents_retry"
+				table.insert(queue, retryEvents[1])
+			end
+		end
+		state.Flags = state.Flags or {}
+		state.Flags._last_year_was_quiet = (#queue == 0)
+	else
+		if state.Flags then
+			state.Flags._last_year_was_quiet = nil
 		end
 	end
 
@@ -25556,17 +25657,17 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 					state.Flags.fame_career = true
 					state.Flags.celebrity_gamepass = true
 					state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
-					state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
-					state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
-					state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
+				state.Flags.celebrity_progress = type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0
+				state.Flags.celebrity_stage = type(state.Flags.celebrity_stage) == "number" and state.Flags.celebrity_stage or 1
+				state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
 					-- Initialize FameState
-					state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100 }
-					state.Fame = math.max(state.Fame or 0, 1)
-					print("[PREMIUM->PATH] ⭐ Auto-activated Celebrity path from premium choice!")
-				end
+				state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100 }
+				state.Fame = math.max(type(state.Fame) == "number" and state.Fame or 0, 1)
+				print("[PREMIUM->PATH] ⭐ Auto-activated Celebrity path from premium choice!")
+			end
 				-- Always boost fame when using celebrity choices
-				state.Fame = math.min(100, (state.Fame or 0) + 3)
-				state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 5)
+			state.Fame = math.min(100, (type(state.Fame) == "number" and state.Fame or 0) + 3)
+				state.Flags.celebrity_progress = math.min(120, (type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0) + 5)
 			end
 			
 			-- MAFIA: Auto-activate mafia path AND join the mob
@@ -25682,17 +25783,17 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			state.Flags.fame_career = true
 			state.Flags.celebrity_gamepass = true
 			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
-			state.Flags.celebrity_progress = state.Flags.celebrity_progress or 0
-			state.Flags.celebrity_stage = state.Flags.celebrity_stage or 1
+			state.Flags.celebrity_progress = type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0
+			state.Flags.celebrity_stage = type(state.Flags.celebrity_stage) == "number" and state.Flags.celebrity_stage or 1
 			state.Flags.celebrity_current_stage = state.Flags.celebrity_current_stage or "aspiring"
 			state.FameState = state.FameState or { fame = 0, careerPath = "aspiring", socialFollowers = 100, totalVideos = 0 }
-			state.Fame = math.max(state.Fame or 0, 1)
+			state.Fame = math.max(type(state.Fame) == "number" and state.Fame or 0, 1)
 			print("[PREMIUM->PATH] ⭐ Celebrity path auto-activated from EventEngine premium choice!")
 		end
 		-- Always boost fame/progress on celebrity choices
 		if (gp == "CELEBRITY" or gp == "celebrity") then
-			state.Fame = math.min(100, (state.Fame or 0) + 3)
-			state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + 5)
+			state.Fame = math.min(100, (type(state.Fame) == "number" and state.Fame or 0) + 3)
+			state.Flags.celebrity_progress = math.min(120, (type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0) + 5)
 		end
 		
 		-- MAFIA path + auto-join mob
@@ -39688,6 +39789,9 @@ function LifeBackend:getGodModeInfo(player)
 end
 
 function LifeBackend:handleTimeMachine(player, yearsBack)
+	if type(yearsBack) ~= "number" then
+		return { success = false, message = "Invalid time travel request." }
+	end
 	-- CRITICAL FIX #362: Check for gamepass (unlimited) OR developer product (one-time)
 	local hasGamepass = self:checkGamepassOwnership(player, "TIME_MACHINE")
 	
@@ -39698,7 +39802,8 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local state = self:getState(player)
 	local hasFreeRewind = false
-	if state and state.Flags and state.Flags.free_rewinds and state.Flags.free_rewinds > 0 then
+	local freeRewindCount = state and state.Flags and type(state.Flags.free_rewinds) == "number" and state.Flags.free_rewinds or 0
+	if freeRewindCount > 0 then
 		hasFreeRewind = true
 	end
 
@@ -39752,11 +39857,13 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 	-- CONSUME FREE REWIND: If player used a free rewind (not gamepass), decrement count
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not hasGamepass and hasFreeRewind then
-		state.Flags.free_rewinds = state.Flags.free_rewinds - 1
-		if state.Flags.free_rewinds <= 0 then
-			state.Flags.free_rewinds = nil -- Clean up flag when all used
+		local remaining = freeRewindCount - 1
+		if remaining <= 0 then
+			state.Flags.free_rewinds = nil
+		else
+			state.Flags.free_rewinds = remaining
 		end
-		print("[LifeBackend] ⏪ Free rewind consumed! Player:", player.Name, "Remaining:", state.Flags.free_rewinds or 0)
+		print("[LifeBackend] ⏪ Free rewind consumed! Player:", player.Name, "Remaining:", remaining)
 	end
 
 	-- User has gamepass or free rewind - proceed with time travel

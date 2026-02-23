@@ -3149,12 +3149,15 @@ function Minigames:endBeamClash(won)
 
 	self.beamInstruction.Text = won and "Your power overwhelmed theirs!" or "They pushed through your defenses..."
 
+	local storedCallback = self.callback
+	self.callback = nil
+	self.activeGame = nil
+
 	task.delay(1.8, function()
 		self.beamOverlay.Visible = false
-		self.activeGame = nil
 		self.beamTitle.TextColor3 = Color3.fromRGB(255, 220, 100)
-		if self.callback then
-			self.callback(won, { score = won and 100 or 0 })
+		if storedCallback then
+			storedCallback(won, { score = won and 100 or 0 })
 		end
 	end)
 end
@@ -4741,6 +4744,23 @@ function Minigames:cancel()
 	if self.combatEndFrame then self.combatEndFrame.Visible = false end
 	disconnectAll(self._combatConnections)
 	self._combatConnections = {}
+
+	-- Beam Clash cleanup
+	if self.beamOverlay then self.beamOverlay.Visible = false end
+	self._beamDone = true
+	disconnect(self._beamTapConn)
+	self._beamTapConn = nil
+	if self._beamThread then
+		pcall(function() task.cancel(self._beamThread) end)
+		self._beamThread = nil
+	end
+
+	-- Court cleanup
+	if self.courtOverlay then self.courtOverlay.Visible = false end
+	for _, conn in pairs(self._courtConnections or {}) do
+		if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+	end
+	self._courtConnections = {}
 
 	self.callback = nil
 end

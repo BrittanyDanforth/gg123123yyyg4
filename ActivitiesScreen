@@ -4615,7 +4615,7 @@ function ActivitiesScreen:createActivityCard(parent, item, order, accentColor, p
 	titleLabel.Parent = card
 
 	-- Effect badge (CRITICAL FIX: Dynamic width + responsive)
-	local effectText = item.effect
+	local effectText = item.effect or ""
 	local displayEffect = effectText
 	if cost > 0 then
 		displayEffect = effectText .. " 💵$" .. cost
@@ -5114,7 +5114,7 @@ function ActivitiesScreen:createPrisonCard(parent, item, order)
 	titleLabel.Parent = card
 
 	-- Badge (CRITICAL FIX: Dynamic width for longer text)
-	local badgeText = item.risk and ("Risk: " .. item.risk .. "%") or item.effect
+	local badgeText = item.risk and ("Risk: " .. item.risk .. "%") or item.effect or ""
 	local badgeBg = item.risk and C.RedPale or C.GreenPale
 	local badgeColor = item.risk and C.RedDark or C.GreenDark
 
