@@ -2762,8 +2762,8 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 	person.id = person.id or ("person_" .. tostring(order))
 	person.name = person.name or person.Name or "Unknown"
 	person.role = person.role or person.type or "Person"
-	person.relationship = person.relationship or 50
-	person.age = person.age or 0
+	person.relationship = (type(person.relationship) == "number") and person.relationship or 50
+	person.age = (type(person.age) == "number") and person.age or 0
 	
 	local isAlive = person.alive ~= false
 	local accentDark = accentColor:Lerp(C.Black, 0.2)

@@ -854,41 +854,38 @@ function StoryPathsScreen:getPathProgress(pathId)
 	-- This ensures progress shown matches the actual game systems
 	local flags = state.Flags or {}
 
-	if pathId == "mafia" then
-		-- Mafia: Use MobState.respect (canonical source from MafiaSystem)
-		local mobState = state.MobState or {}
-		return mobState.respect or flags.mafia_progress or 0
-	elseif pathId == "celebrity" then
-		-- Celebrity: Use celebrity_progress first (uncapped, up to 120 for icon stage)
-		-- state.Fame is capped at 100 and would prevent the UI from ever showing icon stage
-		return flags.celebrity_progress or state.Fame or 0
-	elseif pathId == "criminal" then
-		-- Criminal: Use crime_reputation flag
-		return flags.crime_reputation or flags.criminal_progress or 0
-	elseif pathId == "political" then
-		-- Political: Use political_influence flag
-		return flags.political_influence or flags.political_progress or 0
-	elseif pathId == "royal" or pathId == "royal_born" then
-		-- Royal: Use royal_favor flag
-		return flags.royal_favor or flags.royal_progress or 0
-	elseif pathId == "superhero" then
-		-- Superhero: Use power_progress flag (type-safe for boolean corruption)
-		local pp = flags.power_progress
-		if type(pp) == "number" then return pp end
-		local sp = flags.superhero_progress
-		if type(sp) == "number" then return sp end
+	-- CRITICAL FIX: Helper to safely get a numeric value from flags.
+	-- Flags can be corrupted to boolean `true` instead of a number,
+	-- which crashes arithmetic. The `or 0` pattern does NOT catch booleans.
+	local function numFlag(...)
+		for _, val in ipairs({...}) do
+			if type(val) == "number" then return val end
+		end
 		return 0
+	end
+
+	if pathId == "mafia" then
+		local mobState = state.MobState or {}
+		return numFlag(mobState.respect, flags.mafia_progress)
+	elseif pathId == "celebrity" then
+		return numFlag(flags.celebrity_progress, state.Fame)
+	elseif pathId == "criminal" then
+		return numFlag(flags.crime_reputation, flags.criminal_progress)
+	elseif pathId == "political" then
+		return numFlag(flags.political_influence, flags.political_progress)
+	elseif pathId == "royal" or pathId == "royal_born" then
+		return numFlag(flags.royal_favor, flags.royal_progress)
+	elseif pathId == "superhero" then
+		return numFlag(flags.power_progress, flags.superhero_progress)
 	elseif pathId == "double_lives" then
-		-- Double Lives: Use mission_xp or double_lives_progress
-		return flags.mission_xp or flags.double_lives_progress or 0
+		return numFlag(flags.mission_xp, flags.double_lives_progress)
 	elseif pathId == "hacker" then
-		-- Hacker: Use hacker_progress flag
-		return flags.hacker_progress or 0
+		return numFlag(flags.hacker_progress)
 	end
 
 	-- Default fallback to flags-based progress
 	local progressKey = pathId .. "_progress"
-	return flags[progressKey] or 0
+	return numFlag(flags[progressKey])
 end
 
 function StoryPathsScreen:getPathStageIndex(pathId)
