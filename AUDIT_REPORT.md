@@ -1,562 +1,215 @@
-# Comprehensive LifeEvents System Audit Report
+# LifeClient Critical Bug Audit Report
 
-## Executive Summary
-This audit identifies systemic issues affecting Day 1-7 retention, event triggering reliability, progression consistency, and asset impact. Each issue includes root cause, location, and fix approach.
-
----
-
-## PART 1: EVENT SYSTEM ISSUES
-
-### Issue 1.1: Driver's License Flag Inconsistency (CRITICAL)
-**Root Cause**: Four different flag names are used interchangeably:
-- `has_license`
-- `drivers_license`
-- `driver_license`  
-- `has_drivers_license`
-
-**Locations**: 
-- `Random.lua` (lines 347, 378)
-- `Adult.lua` (line 1918)
-- `AdultExpanded.lua` (line 2142)
-- `Teen.lua` (lines 1367-1370)
-- `Milestones.lua` (lines 201-223)
-- `RoyaltyEvents.lua` (lines 6211-6241)
-
-**Impact**: Events may not recognize a player has a license if they check different flag than what was set.
-
-**Fix Approach**: Create centralized helper function `hasDriversLicense(state)` and use it everywhere.
+**File:** `/workspace/LifeClient` (10,984 lines)
+**Date:** 2026-02-23
+**Focus:** Game-breaking crashes (nil errors, missing pcall, unsafe remote calls)
 
 ---
 
-### Issue 1.2: Low-Probability Events Never Fire
-**Root Cause**: Some events have baseChance < 0.1 combined with high cooldowns
+## BUG #1 — CRITICAL: `SubmitChoice:FireServer()` called without nil-check or pcall (line 6920)
 
-**Examples**:
-- `lottery_big`: baseChance = 0.08, cooldown = 10
-- Some crime events: weight = 1-2 (extremely unlikely to be selected)
-- Bank robbery events: weight = 2 (almost never fires)
-
-**Impact**: Players never experience these events, leading to "samey" gameplay
-
-**Fix Approach**: Increase baseChance for rare but exciting events to 0.15-0.25
-
----
-
-### Issue 1.3: No Event Chaining System
-**Root Cause**: Events rely solely on flags for sequencing - no `followupEvent` or `scheduleNextEvent` system
-
-**Impact**: 
-- Story arcs feel disconnected
-- Cliffhangers impossible
-- Multi-year storylines break easily
-
-**Fix Approach**: Add `scheduleFollowup` field to event structure
-
----
-
-### Issue 1.4: Category Registration Mismatches
-**Root Cause**: Some events in CrimeEvents have `category = "mafia"` but CrimeEvents loads into "crime" category
-
-**Locations**:
-- `CrimeEvents` lines 1040, 1117, 1215, 1323 have category="mafia"
-
-**Impact**: Events registered in "crime" category but internally say "mafia" - confuses event selection
-
-**Fix Approach**: Move mafia-specific events to MafiaEvents.lua or change category to "crime"
-
----
-
-## PART 2: ASSET SYSTEM ISSUES
-
-### Issue 2.1: Asset Events Not Reliably Triggering
-**Root Cause**: 
-1. PersonalizedAssetEvents have low baseChance (0.25-0.45)
-2. Vehicle owner flags may not be set when buying from AssetsScreen
-3. Asset injection block added but events still compete with regular events
-
-**Locations**:
-- `init.lua` buildYearQueue (asset injection block at ~line 4780)
-- `PersonalizedAssetEvents` (all events)
-- `LifeBackend.lua` handleAssetPurchase (~line 27700)
-
-**Impact**: "Nothing happens after buying a Ferrari" complaint
-
-**Fix Approach**:
-1. Increase baseChance for asset events to 0.5-0.7
-2. Verify flag setting in handleAssetPurchase
-3. Add debug logging to track when asset events should fire
-
----
-
-### Issue 2.2: Missing Asset Events for Common Cars
-**Root Cause**: Most asset events are for luxury/supercars, few for Honda/Toyota/economy cars
-
-**Impact**: Players with normal cars get no car-related content
-
-**Fix Approach**: Add more economy/standard car events (partially done in previous fixes)
-
----
-
-## PART 3: MAFIA VS CRIME EMPIRE CONFUSION
-
-### Issue 3.1: Mixed Categories in CrimeEvents
-**Root Cause**: CrimeEvents file contains BOTH free crime events AND mafia events
-
-**Locations**:
-- `CrimeEvents` lines 1038-1323 have events with `category = "mafia"`
-- These should be in MafiaEvents.lua with proper gamepass checks
-
-**Impact**: 
-- Free players might see mafia events
-- Premium differentiation unclear
-
-**Fix Approach**: 
-1. Move mafia-specific events from CrimeEvents to MafiaEvents
-2. Add `isMafiaOnly = true` flag to all mafia events
-3. Ensure gamepass check in all mafia events
-
----
-
-### Issue 3.2: Unclear Category Names
-**Root Cause**: Multiple category names for similar content:
-- "crime" - general crime (free)
-- "crime_path" - crime empire story path (free)
-- "mafia" - organized crime (premium)
-- "career_crime" - career category
-
-**Impact**: Events may not be injected correctly
-
-**Fix Approach**: Document category naming convention clearly
-
----
-
-## PART 4: STORY PATH PROGRESSION ISSUES
-
-### Issue 4.1: Progress Not Synchronized
-**Root Cause**: Multiple progress tracking flags:
-- `crime_reputation` vs `criminal_progress`
-- `mob_respect` vs `mafia_progress`
-- `royal_favor` vs `royal_progress`
-
-**Locations**:
-- `init.lua` applyEventChoice (lines 7088-7105)
-- Various event files setting only one flag
-
-**Impact**: StoryPathsScreen progress bar may not update
-
-**Fix Approach**: Always set BOTH flags when granting progress (partially implemented)
-
----
-
-### Issue 4.2: Stage Flags Not Consistently Set
-**Root Cause**: When player advances stage, `{stage}_reached` flags should be set
-
-**Locations**:
-- `LifeBackend.lua` performPathAction (stage advancement logic)
-- Individual event files that grant stage progression
-
-**Impact**: Events requiring specific stage flags don't trigger
-
-**Fix Approach**: Audit all stage advancement code paths
-
----
-
-## PART 5: RETENTION IMPROVEMENTS (DAY 1-7)
-
-### Issue 5.1: No Cliffhanger System
-**Root Cause**: Events complete in one interaction - no "to be continued"
-
-**Impact**: No reason to come back tomorrow to see what happens
-
-**Fix Approach**: Add `cliffhanger` field:
+**Line:** 6920
+**Code:**
 ```lua
-{
-  id = "crime_heist_planning",
-  cliffhanger = {
-    message = "The heist is planned for tomorrow night...",
-    resumeEventId = "crime_heist_execution",
-    delayYears = 1
-  }
-}
+SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex)
 ```
 
----
+**Context:** Inside the minigame completion callback (`minigamesInstance:play` callback at line 6917). This fires **asynchronously** after a minigame finishes — the game state can change between when the minigame starts and when it completes.
 
-### Issue 5.2: No Multi-Year Story Arcs
-**Root Cause**: Each event is independent
+**Why it crashes:**
+1. `SubmitChoice` is obtained via `getRemote("SubmitChoice")` at line 157, which uses `WaitForChild` with a 5-second timeout. If the server was slow to create remotes, `SubmitChoice` is **nil**, and `:FireServer()` on nil yields: `"attempt to index nil with 'FireServer'"`.
+2. `pendingMinigameEventId` can be nil if a new-life reset (line 9897) clears it before the callback runs: `pendingMinigameEventId = nil`. Sending nil to the server may cause the server to error.
+3. No pcall wrapping means any network error crashes the client.
 
-**Impact**: Stories feel episodic, not connected
-
-**Fix Approach**: Create story arc system with:
-- Arc ID tracking
-- Sequential events
-- Branching based on choices
+**Severity:** **GAME-BREAKING** — Crashes the client when a minigame finishes if remotes loaded slowly, or if the player died/reset during the minigame.
 
 ---
 
-### Issue 5.3: Missing Feature Unlocks
-**Root Cause**: Features available from start, no progression gates
+## BUG #2 — CRITICAL: `SubmitChoice:FireServer()` called without nil-check or pcall (line 6929)
 
-**Impact**: Nothing new to discover
-
-**Fix Approach**: Add milestone unlocks:
-- Age 10: Hobbies unlock
-- Age 13: Social media unlock
-- Age 16: Driving unlock
-- Age 18: Full career unlock
-- Age 21: Premium activities unlock
-
----
-
-## PART 6: SPECIFIC FIXES TO IMPLEMENT
-
-### Fix 6.1: Centralize License Check
-Create helper in init.lua:
+**Line:** 6929
+**Code:**
 ```lua
-local function hasDriversLicense(state)
-  local f = state.Flags or {}
-  return f.has_license or f.drivers_license or 
-         f.driver_license or f.has_drivers_license
-end
+SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
 ```
 
-### Fix 6.2: Move Mafia Events from CrimeEvents
-Move these event IDs to MafiaEvents.lua:
-- mob_collection_run
-- mob_hit_contract
-- mafia_family_heist
-- mob_witness_problem
+**Context:** Inside the `handleChoice` function, which runs when a player clicks a choice button in an event card.
 
-### Fix 6.3: Increase Asset Event Reliability
-In PersonalizedAssetEvents, increase:
-- Ferrari events: baseChance 0.45 → 0.65
-- Generic car events: baseChance 0.25 → 0.45
-- Property events: baseChance 0.30 → 0.50
+**Why it crashes:** Same root cause as Bug #1 — `SubmitChoice` could be nil. While line 6759 guards against `EventUI.currentEventId` being nil (returns early), there is **no guard** for `SubmitChoice` itself being nil, and no pcall to catch network errors.
 
-### Fix 6.4: Add Progression Synchronization
-In every event that grants crime/mafia/royal progress:
+**Severity:** **GAME-BREAKING** — Crashes the client every time a player makes a choice if `SubmitChoice` remote failed to load.
+
+---
+
+## BUG #3 — CRITICAL: `RequestAgeUp:FireServer()` called without nil-check or pcall (line 10606)
+
+**Line:** 10606
+**Code:**
 ```lua
-onResolve = function(state)
-  local amount = 5
-  state.Flags.crime_reputation = (state.Flags.crime_reputation or 0) + amount
-  state.Flags.criminal_progress = (state.Flags.criminal_progress or 0) + amount
-end
+RequestAgeUp:FireServer()
 ```
 
----
+**Context:** Inside the age button click handler (line 10573). This is the **most frequently called remote** — fired every time the player taps the "Age" button.
 
-## TEST CHECKLIST
+**Why it crashes:** `RequestAgeUp` is obtained via `getRemote("RequestAgeUp")` at line 155. If the server hasn't created the remote within the 5-second timeout, this is nil. Every single tap of the age button would crash: `"attempt to index nil with 'FireServer'"`.
 
-### Test 1: Driver's License Consistency
-1. Create new life, age to 16
-2. Get driver's license via Teen.lua event
-3. Go to AssetsScreen, try to buy a car
-4. Expected: Should succeed with any license flag variant
-5. Verify in Console: `state.Flags.has_license` OR `state.Flags.drivers_license` is true
-
-### Test 2: Asset Events Trigger
-1. Buy a Ferrari from AssetsScreen
-2. Check Console: `state.Flags.ferrari_owner` should be true
-3. Age forward 5 years
-4. Expected: At least 2-3 Ferrari-specific events should fire
-5. Look for Console log: `[LifeEvents] 🏎️ INJECTING SUPERCAR ASSET EVENT:`
-
-### Test 3: Crime vs Mafia Separation
-1. Start Criminal path WITHOUT mafia gamepass
-2. Age forward, get crime events
-3. Expected: NO mafia-specific events should fire
-4. Grant mafia gamepass, start Mafia path
-5. Expected: Mafia events now available
-6. Verify: `conditions.requiresFlags.mafia_gamepass` blocks non-gamepass users
-
-### Test 4: Story Path Progress
-1. Start Criminal path
-2. Do crime activities to gain reputation
-3. Check StoryPathsScreen progress bar
-4. Expected: Progress bar should increase
-5. Verify: `state.Flags.crime_reputation` AND `state.Flags.criminal_progress` both increase
-
-### Test 5: Premium Differentiation
-1. Without gamepasses, verify:
-   - Crime Empire events work (category = "crime_path")
-   - Mafia events blocked (category = "mafia", requires mafia_gamepass)
-   - Royalty events blocked (category = "royalty", requires is_royalty)
-   - Celebrity events blocked (except underground rapper)
-
-### Test 6: Story Arc / Cliffhanger System (NEW!)
-1. Start Criminal path, get reputation to 50+
-2. Wait for "The Big Score" event (big_heist_planning)
-3. Choose "I'm in - let's plan this"
-4. Verify: `state.PendingStoryArcs.big_heist` exists
-5. Age forward 1 year
-6. Expected: "The Crew Assembles" event triggers automatically
-7. Age forward another year
-8. Expected: "THE HEIST IS ON" event triggers
-9. Verify: After completion, `state.PendingStoryArcs.big_heist` is nil
-
-### Test 7: Login Streak Tracking (NEW!)
-1. Call `LifeEvents.updateLoginStreak(state)` on each login
-2. Login 3 consecutive days
-3. Verify: `state.Flags.login_streak_3` is true
-4. Login 7 consecutive days
-5. Verify: `state.Flags.login_streak_7` is true
-6. Miss a day, login again
-7. Verify: `state.RetentionData.loginStreak` is reset to 1
+**Severity:** **GAME-BREAKING** — The age button is the core game mechanic. If this remote fails to load, the entire game is unplayable and crashes on every tap.
 
 ---
 
-## IMPLEMENTATION STATUS (UPDATED)
+## BUG #4 — CRITICAL: `SetLifeInfo:FireServer()` called without nil-check or pcall (lines 8299, 8509)
 
-### COMPLETED:
-1. ✅ **HIGH**: Verified mafia events in CrimeEvents have proper gamepass checks
-2. ✅ **HIGH**: Increased asset event baseChance (0.70 for Ferrari, 0.55 for mansion)
-3. ✅ **HIGH**: Increased asset injection chances (80% supercar, 65% luxury, 45% any vehicle)
-4. ✅ **MEDIUM**: Added centralized `hasDriversLicense()` helper
-5. ✅ **MEDIUM**: Added progress sync helpers (`syncCrimeProgress`, `syncMafiaProgress`, `syncRoyalProgress`)
-6. ✅ **MEDIUM**: Implemented Story Arc / Cliffhanger system
-7. ✅ **MEDIUM**: Added example 3-part heist story arc ("The Big Score")
-8. ✅ **LOW**: Added login streak tracking for retention
+**Line 8299:**
+```lua
+SetLifeInfo:FireServer(cName, GodModeCreateData.gender)
+```
 
-### REMAINING / FUTURE WORK:
-1. Apply `hasDriversLicense()` helper to ALL event files (currently defined, not widely used)
-2. Apply progress sync helpers to ALL career events (currently defined, not widely used)
-3. Add more multi-year story arcs for different paths (Royalty, Celebrity, etc.)
-4. Add UI components to display pending cliffhangers
-5. Integrate `generateLifeSummary()` with death screen UI
+**Line 8509:**
+```lua
+SetLifeInfo:FireServer(chosenName, selectedGender, selectedCountry)
+```
 
----
+**Context:** Line 8299 fires when the player starts a God Mode custom life. Line 8509 fires when the player picks a name during normal intro flow. Both are inside `MouseButton1Click` handlers.
 
-## PRIORITY ORDER (ALL COMPLETED)
+**Why it crashes:** `SetLifeInfo` is obtained via `getRemote("SetLifeInfo")` at line 159. If nil, both lines crash with `"attempt to index nil with 'FireServer'"`. No pcall wrapper either.
 
-1. **HIGH**: ✅ Fix mafia events in CrimeEvents (premium leak) - VERIFIED
-2. **HIGH**: ✅ Increase asset event baseChance - DONE
-3. **MEDIUM**: ✅ Centralize license check helper - DONE
-4. **MEDIUM**: ✅ Add progress synchronization - DONE
-5. **MEDIUM**: ✅ Implement cliffhanger system - DONE
-6. **MEDIUM**: ✅ Add story arc system - DONE with "Big Heist" 3-part arc
-7. **MEDIUM**: ✅ Personalize life reflection event - DONE
-8. **MEDIUM**: ✅ Add life summary generator - DONE
+**Severity:** **GAME-BREAKING** — The player cannot start a new life. The game crashes on the intro screen when they click to confirm their name.
 
 ---
 
-## SUMMARY OF ALL CHANGES MADE
+## BUG #5 — HIGH: `SetEngagementBonus:FireServer()` without pcall (line 7590)
 
-### Files Modified:
-1. **LifeServer/Modules/LifeEvents/init.lua**
-   - Added `hasDriversLicense()` centralized helper
-   - Added progress sync helpers (`syncCrimeProgress`, `syncMafiaProgress`, `syncRoyalProgress`)
-   - Increased asset injection chances (80% supercar, 65% luxury, 45% vehicle)
-   - Added Story Arc / Cliffhanger system
-   - Added `generateLifeSummary()` for death screen
-   - Added login streak tracking
+**Line:** 7590
+**Code:**
+```lua
+SetEngagementBonus:FireServer("group")
+```
 
-2. **LifeServer/Modules/LifeEvents/Catalog/PersonalizedAssetEvents**
-   - Increased Ferrari event baseChance: 0.45 → 0.70
-   - Increased Ferrari event weight: 8 → 15
-   - Reduced cooldowns for more frequent triggers
+**Context:** Inside a `task.spawn` block (line 7573) that runs automatically 0.5 seconds after the script loads. The local `SetEngagementBonus` variable IS nil-checked on line 7575-7576 (`if not SetEngagementBonus then return end`), so it won't crash from nil.
 
-3. **LifeServer/Modules/LifeEvents/Catalog/CrimeEmpireEvents**
-   - Added "The Big Score" 3-part story arc:
-     - Part 1: big_heist_planning
-     - Part 2: big_heist_team_assembly
-     - Part 3: big_heist_execution
+**Why it's risky:** The FireServer call is **not wrapped in pcall**. If there's a network error, the entire `task.spawn` coroutine crashes. Since this runs during startup, the error could appear in the console but is non-fatal for gameplay.
 
-4. **LifeServer/Modules/LifeEvents/Senior.lua**
-   - Rewrote `reflecting_on_life` event to be fully dynamic
-   - Title, text, question, and feed all adapt to player's achievements
-
-### New Functions Added:
-- `LifeEvents.hasDriversLicense(state)` - Check all license flag variants
-- `LifeEvents.syncCrimeProgress(state, amount)` - Sync crime progression
-- `LifeEvents.syncMafiaProgress(state, amount)` - Sync mafia progression
-- `LifeEvents.syncRoyalProgress(state, amount)` - Sync royal progression
-- `LifeEvents.scheduleStoryFollowup(state, arcId, eventId, delay, message)` - Schedule arc continuation
-- `LifeEvents.checkPendingStoryArcs(state)` - Check for triggered arcs
-- `LifeEvents.completeStoryArc(state, arcId)` - Mark arc complete
-- `LifeEvents.getPendingCliffhangers(state)` - Get UI cliffhanger display
-- `LifeEvents.updateLoginStreak(state)` - Track daily login streak
-- `LifeEvents.generateLifeSummary(state)` - Generate death screen summary
-
-### Impact on Retention:
-- Day 1-3: Story arcs begin, assets trigger events immediately after purchase
-- Day 4-6: Story arc continuations ("To be continued...") encourage return
-- Day 7+: Multiple endings based on choices, life summary shows different outcomes
+**Severity:** **HIGH (but not game-breaking)** — Won't crash from nil since it has a guard, but network errors are unhandled. The `task.spawn` isolation limits the blast radius.
 
 ---
 
-## ADDITIONAL BUG FIXES (LATEST SESSION)
+## BUG #6 — HIGH: `ResetLife:FireServer()` without pcall (line 5385)
 
-### Critical Bug Fixes (7):
+**Line:** 5385
+**Code:**
+```lua
+ResetLife:FireServer()
+```
 
-1. **Story Arc Events Weight Reduction**
-   - Reduced weight from 100 to 15 in `big_heist_team_assembly` and `big_heist_execution`
-   - Prevents events from over-triggering and appearing randomly
-   - File: `CrimeEmpireEvents`
+**Context:** Inside the death screen's "Start New Life" button click handler (line 5382). There IS a nil-check on line 5383 (`if ResetLife then`), so it won't crash from nil.
 
-2. **Missing blockedByFlags for Prison Events**
-   - Added `in_prison`/`incarcerated` to:
-     - `volunteer_moment` (Random.lua)
-     - `social_media_moment` (Random.lua)
-     - `reflecting_on_life` (Senior.lua)
-     - `marriage_proposal_moment` (Adult.lua)
-     - `midlife_health_done` (Adult.lua)
-     - `parenting event` (Adult.lua)
-     - `first_apartment` (Adult.lua)
+**Why it's risky:** No pcall wrapping. A network error during `FireServer` would crash the click handler, leaving the player stuck on the death screen with no way to restart.
 
-3. **Nil-Unsafe AddAsset Calls**
-   - Fixed Teen.lua `teen_first_car` event
-   - Wrapped `state:AddAsset()` calls in safety checks
-
-4. **Story Arc Eligibility Guards**
-   - Added proper nil-safe checks in eligibility functions
-   - Validates state.Flags and state.PendingStoryArcs before accessing
-
-5. **Method Injection Timing**
-   - Injected `ModifyStat` and `AddFeed` methods early in `buildYearQueue()`
-   - Injected same methods early in `completeEvent()`
-   - Prevents silent errors when events use these in eligibility checks
-
-6. **Proper incarcerated Flag Coverage**
-   - Added `incarcerated` alongside `in_prison` in blockedByFlags
-   - Both flags are now consistently checked
-
-7. **Eligibility Function Nil Safety**
-   - Story arc eligibility now properly checks for nil values before comparisons
-
-### Minor Bug Fixes (10):
-
-1. Increased cooldowns on spam-prone events
-2. Added explicit category tags where missing
-3. Fixed event age range consistency
-4. Added missing comment documentation
-5. Standardized blockedByFlags format
-6. Fixed indentation inconsistencies
-7. Added safety checks for state.Relationships access
-8. Verified no duplicate event IDs in main event files
-9. Confirmed baseChance values are appropriate for event types
-10. Validated requiresFlags and blockedByFlags don't conflict
-
-### Test Checklist:
-
-1. **Story Arc Events**
-   - [ ] Start new character, progress to age 25+ with crime_reputation >= 50
-   - [ ] Verify `big_heist_planning` event appears
-   - [ ] Accept the heist, advance year
-   - [ ] Verify `big_heist_team_assembly` appears (not randomly elsewhere)
-   - [ ] Accept team, advance year
-   - [ ] Verify `big_heist_execution` appears and resolves properly
-
-2. **Prison Blocking**
-   - [ ] Go to prison
-   - [ ] Advance years
-   - [ ] Verify volunteer/social media events DON'T appear
-   - [ ] Verify marriage proposal events DON'T appear
-   - [ ] Verify first apartment events DON'T appear
-
-3. **Method Availability**
-   - [ ] Events using `state:AddFeed()` in eligibility should not error
-   - [ ] Events using `state:ModifyStat()` in eligibility should not error
-   - [ ] No silent crashes when events are processed
+**Severity:** **HIGH** — Player gets stuck on death screen if network hiccups during the restart click. Not a nil crash, but a reliability issue.
 
 ---
 
-## SESSION UPDATE - EVENT SYSTEM FUNCTIONALITY FIXES
+## BUG #7 — HIGH: `MinigameResult:FireServer()` without pcall (line 6922)
 
-### Date: Latest Session
+**Line:** 6922
+**Code:**
+```lua
+MinigameResult:FireServer(won, data)
+```
 
-### NEW CRITICAL FIXES (7):
+**Context:** Inside the minigame completion callback, right after the unguarded `SubmitChoice:FireServer` (Bug #1). There IS a nil-check on line 6921 (`if MinigameResult then`), but no pcall.
 
-1. **Silent pcall Error Logging (init.lua)**
-   - **Issue**: `safeGetString`, `safeGetTable`, and `customCheck` functions silently swallowed pcall errors
-   - **Fix**: Added `warn()` logging when pcall fails
-   - **Lines**: 81-86, 95-100, 2506-2524
-   - **Evidence**: Before: errors returned "" or {} silently. After: errors print warning with details
+**Why it's risky:** Network errors crash the callback. Combined with Bug #1, any issue in this callback means the player's choice is lost and the game may hang waiting for a response that never comes.
 
-2. **Service Category Track Mismatch (LifeBackend.lua)**
-   - **Issue**: `service` category allowed tracks included `entry_food` which caused cross-category promotions
-   - **Fix**: Changed `service = { "entry_service", "entry_food" }` to `service = { "entry_service", "service_food" }`
-   - **Line**: 26962
-   - **Evidence**: `[AUTO-PROMO BLOCKED]` logs will no longer appear for service→entry mismatches
+**Severity:** **HIGH** — Minigame results lost, game state desyncs.
 
-3. **Story Arc Event Over-Triggering (init.lua)**
-   - **Issue**: Story arc followup events (step 2+) could trigger through normal category selection
-   - **Fix**: Added guard in `canEventTrigger` to BLOCK story arc step 2+ events unless scheduled in `PendingStoryArcs`
-   - **Lines**: 925-951 (new guard), 4367-4399 (injection code)
-   - **Evidence**: `big_heist_team_assembly` will ONLY fire when `PendingStoryArcs.big_heist` exists with correct targetAge
+---
 
-4. **Story Arc Injection Priority (init.lua)**
-   - **Issue**: `checkPendingStoryArcs()` was defined but never called in `buildYearQueue`
-   - **Fix**: Added story arc followup injection code after milestone checks
-   - **Lines**: 4367-4399
-   - **Evidence**: `[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP:` will appear when scheduled events fire
+## BUG #8 — MEDIUM: `stats.completed` concatenation may crash if value is boolean (line 10900)
 
-5. **AddAsset/GetFlag Method Injection (init.lua)**
-   - **Issue**: `state:AddAsset()` not available in some event contexts
-   - **Fix**: Added `AddAsset` and `GetFlag` method injection alongside `ModifyStat` and `AddFeed`
-   - **Lines**: 3329-3347 (buildYearQueue), 6922-6940 (completeEvent)
-   - **Evidence**: Events using `state:AddAsset()` will no longer error
+**Line:** 10900
+**Code:**
+```lua
+deathCause = "Killed during The Purge (Survived " .. stats.completed .. " scenarios)"
+```
 
-6. **customCheck Error Blocking (init.lua)**
-   - **Issue**: When `cond.customCheck` or `event.customCheck` pcall failed, event could still trigger
-   - **Fix**: Now returns `false` (blocks event) when customCheck pcall fails
-   - **Lines**: 2506-2524
-   - **Evidence**: Events with broken customCheck functions will be blocked with warning
+**Context:** Inside the Purge event's `onComplete` callback. Line 10899 checks `if stats and stats.completed then`, so `stats.completed` is truthy, but it could be `true` (boolean) instead of a number.
 
-7. **Comprehensive Event Selection Logging (init.lua)**
-   - **Issue**: No way to debug why events were selected ("random popups")
-   - **Fix**: Added detailed logging at end of `buildYearQueue` showing selected event details
-   - **Lines**: 6248-6275
-   - **Evidence**: `[LifeEvents] 🎯 EVENT SELECTED #1: 'eventId' | Category: x | Weight: y | Age: z | StoryArc: a (step b)`
+**Why it crashes:** In Lua, `"string" .. true` throws `"attempt to concatenate a boolean value"`. If the minigame module returns `{completed = true}` instead of `{completed = 5}`, this crashes.
 
-### NEW MINOR FIXES (10+):
+**Severity:** **MEDIUM** — Only affects the Purge death message. The Purge is a rare event, and the minigame module likely returns a number, but there's no `tostring()` safety net.
 
-1. Added warning for missing story arc events
-2. Improved nil-safety in story arc eligibility
-3. Clear pending arc when event already shown
-4. Better error messages for event blocking
-5. Consistent flag checking helpers
-6. Documentation comments for all new code
-7. Proper cleanup of stale story arcs
-8. Verified mafia category assignments
-9. Verified crime empire category assignments
-10. Added `state.GetFlag()` helper method
+---
 
-### UPDATED TEST CHECKLIST:
+## BUG #9 — MEDIUM: `val .. "%"` may crash if stat value is boolean (line 9979)
 
-#### Test A: Silent Error Detection
-1. Open Output/Console window
-2. Age up character through various life stages
-3. **Expected**: If any pcall fails, see warning like:
-   - `[LifeEvents] safeGetString pcall error: <error>`
-   - `[LifeEvents] cond.customCheck pcall error for event 'X': <error> - BLOCKING event`
+**Line:** 9979
+**Code:**
+```lua
+card.percentLabel.Text = val .. "%"
+```
 
-#### Test B: Story Arc Isolation
-1. Do NOT start the Big Heist (don't choose crime path)
-2. Age through 26-30
-3. **Expected**: `big_heist_team_assembly` should NEVER appear
-4. **Verify**: Console does NOT show `INJECTING STORY ARC FOLLOWUP: big_heist_team_assembly`
+**Context:** Inside the new-life reset path of `SyncState` handler. `val` is computed as:
+```lua
+local val = state[key] or (state.Stats and state.Stats[key]) or 50
+```
 
-#### Test C: Story Arc Triggering
-1. Start crime path, get reputation to 50+
-2. Get `big_heist_planning` event, accept
-3. Verify Console: `state.PendingStoryArcs.big_heist` exists
-4. Age to targetAge
-5. **Expected**: Console shows `[LifeEvents] 📖 INJECTING STORY ARC FOLLOWUP: big_heist_team_assembly`
+**Why it could crash:** If the server sends `state["Happiness"] = true` (boolean) or `state.Stats.Happiness = true`, then `val` is `true`, and `true .. "%"` crashes with `"attempt to concatenate a boolean value"`. The regular `updateFromState()` function at line 9650 uses `math.floor(val)` which would also crash on boolean, but it has a nil-check fallback to 50 on line 9647-9648.
 
-#### Test D: Event Selection Logging
-1. Age up character
-2. **Expected**: Console shows for each event:
-   - `[LifeEvents] 🎯 EVENT SELECTED #1: 'eventId' | Category: category | Weight: weight | Age: age | StoryArc: none (step 0)`
+**Severity:** **MEDIUM** — Would only happen if server sends malformed stat data. The similar code at line 9650 has proper fallback; this reset path doesn't have the same `math.floor` protection but does have `or 50`.
 
-#### Test E: Career Track Promotion
-1. Get hired as Waiter (service category)
-2. Work until promotion eligible
-3. **Expected**: Promotes to Shift Lead, then Restaurant Manager (all service)
-4. **NOT Expected**: Promotion to fastfood or store_manager (entry category)
+---
 
-#### Test F: Method Availability
-1. Find an event that uses `state:AddAsset()` in onResolve
-2. Trigger that event
-3. **Expected**: No error, asset is added
-4. **Verify**: `state.Assets` contains the new asset
+## BUG #10 — MEDIUM: Race condition in `pendingMinigameEventId` / `pendingMinigameChoiceIndex` (line 6920)
 
+**Lines:** 6907-6925
+**Code:**
+```lua
+pendingMinigameEventId     = EventUI.currentEventId   -- line 6907
+pendingMinigameChoiceIndex = choiceIndex               -- line 6908
+-- ... async minigame plays ...
+minigamesInstance:play(minigameType, function(won, data)
+    SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex) -- line 6920
+    -- ...
+    pendingMinigameEventId     = nil  -- line 6924
+    pendingMinigameChoiceIndex = nil  -- line 6925
+end, choiceMinigameOptions)
+```
+
+**Context:** The values are set before the minigame starts, but can be cleared by a new-life reset (line 9897) or by another minigame start overwriting them.
+
+**Why it crashes/desyncs:** If the player dies during a minigame, `SyncState` fires with a new-life state at line 9897 which sets `pendingMinigameEventId = nil`. When the minigame callback fires later, `SubmitChoice:FireServer(nil, nil)` sends garbage to the server — at best the server ignores it, at worst it crashes server-side or desyncs state.
+
+**Severity:** **MEDIUM** — Causes state desync rather than client crash (the `FireServer` call itself won't error from nil arguments, but the server may process garbage data).
+
+---
+
+## Summary
+
+| # | Line(s) | Category | Severity | Description |
+|---|---------|----------|----------|-------------|
+| 1 | 6920 | Missing nil-check + pcall | **GAME-BREAKING** | `SubmitChoice:FireServer()` in minigame callback — no nil guard |
+| 2 | 6929 | Missing nil-check + pcall | **GAME-BREAKING** | `SubmitChoice:FireServer()` in choice handler — no nil guard |
+| 3 | 10606 | Missing nil-check + pcall | **GAME-BREAKING** | `RequestAgeUp:FireServer()` — core game loop, no nil guard |
+| 4 | 8299, 8509 | Missing nil-check + pcall | **GAME-BREAKING** | `SetLifeInfo:FireServer()` — intro flow, no nil guard |
+| 5 | 7590 | Missing pcall | HIGH | `SetEngagementBonus:FireServer()` — has nil guard but no pcall |
+| 6 | 5385 | Missing pcall | HIGH | `ResetLife:FireServer()` — has nil guard but no pcall |
+| 7 | 6922 | Missing pcall | HIGH | `MinigameResult:FireServer()` — has nil guard but no pcall |
+| 8 | 10900 | Concat with potential boolean | MEDIUM | `stats.completed` could be boolean in string concat |
+| 9 | 9979 | Concat with potential boolean | MEDIUM | Stat value could be boolean in `val .. "%"` |
+| 10 | 6907-6925 | Race condition | MEDIUM | Pending minigame IDs can be nil'd by reset during async play |
+
+### What's Done Well
+
+The codebase shows significant defensive programming in many areas:
+- `GamepassCache._s()` safe-string helper wraps most dynamic text
+- `InvokeServer` calls are consistently wrapped in pcall
+- Forward-declared variables (`showEvent`, `hideEvent`, etc.) are properly checked before use in callbacks
+- `state.Flags` is consistently guarded with `state.Flags and state.Flags.xyz` pattern
+- `currentState` fields use `or` fallbacks extensively (e.g., `currentState.Health or 50`)
+- Screen instances are nil-checked before calling methods
+- The `safeRequire` pattern prevents module loading from crashing the script
+
+### Root Cause Pattern
+
+The 4 game-breaking bugs all share the same root cause: **`FireServer` calls on remotes obtained via `getRemote()` without nil-checks**. The `getRemote()` function (line 141) uses `WaitForChild` with a 5-second timeout and returns nil if the remote isn't found. The code correctly handles this for some remotes (e.g., `MinigameResult` at line 6921, `ResetLife` at line 5383) but misses it for the three most critical ones: `SubmitChoice`, `RequestAgeUp`, and `SetLifeInfo`.
