@@ -1,215 +1,315 @@
-# LifeClient Critical Bug Audit Report
+# LifeBackend.lua Crash Bug Audit Report
 
-**File:** `/workspace/LifeClient` (10,984 lines)
-**Date:** 2026-02-23
-**Focus:** Game-breaking crashes (nil errors, missing pcall, unsafe remote calls)
-
----
-
-## BUG #1 — CRITICAL: `SubmitChoice:FireServer()` called without nil-check or pcall (line 6920)
-
-**Line:** 6920
-**Code:**
-```lua
-SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex)
-```
-
-**Context:** Inside the minigame completion callback (`minigamesInstance:play` callback at line 6917). This fires **asynchronously** after a minigame finishes — the game state can change between when the minigame starts and when it completes.
-
-**Why it crashes:**
-1. `SubmitChoice` is obtained via `getRemote("SubmitChoice")` at line 157, which uses `WaitForChild` with a 5-second timeout. If the server was slow to create remotes, `SubmitChoice` is **nil**, and `:FireServer()` on nil yields: `"attempt to index nil with 'FireServer'"`.
-2. `pendingMinigameEventId` can be nil if a new-life reset (line 9897) clears it before the callback runs: `pendingMinigameEventId = nil`. Sending nil to the server may cause the server to error.
-3. No pcall wrapping means any network error crashes the client.
-
-**Severity:** **GAME-BREAKING** — Crashes the client when a minigame finishes if remotes loaded slowly, or if the player died/reset during the minigame.
-
----
-
-## BUG #2 — CRITICAL: `SubmitChoice:FireServer()` called without nil-check or pcall (line 6929)
-
-**Line:** 6929
-**Code:**
-```lua
-SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
-```
-
-**Context:** Inside the `handleChoice` function, which runs when a player clicks a choice button in an event card.
-
-**Why it crashes:** Same root cause as Bug #1 — `SubmitChoice` could be nil. While line 6759 guards against `EventUI.currentEventId` being nil (returns early), there is **no guard** for `SubmitChoice` itself being nil, and no pcall to catch network errors.
-
-**Severity:** **GAME-BREAKING** — Crashes the client every time a player makes a choice if `SubmitChoice` remote failed to load.
-
----
-
-## BUG #3 — CRITICAL: `RequestAgeUp:FireServer()` called without nil-check or pcall (line 10606)
-
-**Line:** 10606
-**Code:**
-```lua
-RequestAgeUp:FireServer()
-```
-
-**Context:** Inside the age button click handler (line 10573). This is the **most frequently called remote** — fired every time the player taps the "Age" button.
-
-**Why it crashes:** `RequestAgeUp` is obtained via `getRemote("RequestAgeUp")` at line 155. If the server hasn't created the remote within the 5-second timeout, this is nil. Every single tap of the age button would crash: `"attempt to index nil with 'FireServer'"`.
-
-**Severity:** **GAME-BREAKING** — The age button is the core game mechanic. If this remote fails to load, the entire game is unplayable and crashes on every tap.
-
----
-
-## BUG #4 — CRITICAL: `SetLifeInfo:FireServer()` called without nil-check or pcall (lines 8299, 8509)
-
-**Line 8299:**
-```lua
-SetLifeInfo:FireServer(cName, GodModeCreateData.gender)
-```
-
-**Line 8509:**
-```lua
-SetLifeInfo:FireServer(chosenName, selectedGender, selectedCountry)
-```
-
-**Context:** Line 8299 fires when the player starts a God Mode custom life. Line 8509 fires when the player picks a name during normal intro flow. Both are inside `MouseButton1Click` handlers.
-
-**Why it crashes:** `SetLifeInfo` is obtained via `getRemote("SetLifeInfo")` at line 159. If nil, both lines crash with `"attempt to index nil with 'FireServer'"`. No pcall wrapper either.
-
-**Severity:** **GAME-BREAKING** — The player cannot start a new life. The game crashes on the intro screen when they click to confirm their name.
-
----
-
-## BUG #5 — HIGH: `SetEngagementBonus:FireServer()` without pcall (line 7590)
-
-**Line:** 7590
-**Code:**
-```lua
-SetEngagementBonus:FireServer("group")
-```
-
-**Context:** Inside a `task.spawn` block (line 7573) that runs automatically 0.5 seconds after the script loads. The local `SetEngagementBonus` variable IS nil-checked on line 7575-7576 (`if not SetEngagementBonus then return end`), so it won't crash from nil.
-
-**Why it's risky:** The FireServer call is **not wrapped in pcall**. If there's a network error, the entire `task.spawn` coroutine crashes. Since this runs during startup, the error could appear in the console but is non-fatal for gameplay.
-
-**Severity:** **HIGH (but not game-breaking)** — Won't crash from nil since it has a guard, but network errors are unhandled. The `task.spawn` isolation limits the blast radius.
-
----
-
-## BUG #6 — HIGH: `ResetLife:FireServer()` without pcall (line 5385)
-
-**Line:** 5385
-**Code:**
-```lua
-ResetLife:FireServer()
-```
-
-**Context:** Inside the death screen's "Start New Life" button click handler (line 5382). There IS a nil-check on line 5383 (`if ResetLife then`), so it won't crash from nil.
-
-**Why it's risky:** No pcall wrapping. A network error during `FireServer` would crash the click handler, leaving the player stuck on the death screen with no way to restart.
-
-**Severity:** **HIGH** — Player gets stuck on death screen if network hiccups during the restart click. Not a nil crash, but a reliability issue.
-
----
-
-## BUG #7 — HIGH: `MinigameResult:FireServer()` without pcall (line 6922)
-
-**Line:** 6922
-**Code:**
-```lua
-MinigameResult:FireServer(won, data)
-```
-
-**Context:** Inside the minigame completion callback, right after the unguarded `SubmitChoice:FireServer` (Bug #1). There IS a nil-check on line 6921 (`if MinigameResult then`), but no pcall.
-
-**Why it's risky:** Network errors crash the callback. Combined with Bug #1, any issue in this callback means the player's choice is lost and the game may hang waiting for a response that never comes.
-
-**Severity:** **HIGH** — Minigame results lost, game state desyncs.
-
----
-
-## BUG #8 — MEDIUM: `stats.completed` concatenation may crash if value is boolean (line 10900)
-
-**Line:** 10900
-**Code:**
-```lua
-deathCause = "Killed during The Purge (Survived " .. stats.completed .. " scenarios)"
-```
-
-**Context:** Inside the Purge event's `onComplete` callback. Line 10899 checks `if stats and stats.completed then`, so `stats.completed` is truthy, but it could be `true` (boolean) instead of a number.
-
-**Why it crashes:** In Lua, `"string" .. true` throws `"attempt to concatenate a boolean value"`. If the minigame module returns `{completed = true}` instead of `{completed = 5}`, this crashes.
-
-**Severity:** **MEDIUM** — Only affects the Purge death message. The Purge is a rare event, and the minigame module likely returns a number, but there's no `tostring()` safety net.
-
----
-
-## BUG #9 — MEDIUM: `val .. "%"` may crash if stat value is boolean (line 9979)
-
-**Line:** 9979
-**Code:**
-```lua
-card.percentLabel.Text = val .. "%"
-```
-
-**Context:** Inside the new-life reset path of `SyncState` handler. `val` is computed as:
-```lua
-local val = state[key] or (state.Stats and state.Stats[key]) or 50
-```
-
-**Why it could crash:** If the server sends `state["Happiness"] = true` (boolean) or `state.Stats.Happiness = true`, then `val` is `true`, and `true .. "%"` crashes with `"attempt to concatenate a boolean value"`. The regular `updateFromState()` function at line 9650 uses `math.floor(val)` which would also crash on boolean, but it has a nil-check fallback to 50 on line 9647-9648.
-
-**Severity:** **MEDIUM** — Would only happen if server sends malformed stat data. The similar code at line 9650 has proper fallback; this reset path doesn't have the same `math.floor` protection but does have `or 50`.
-
----
-
-## BUG #10 — MEDIUM: Race condition in `pendingMinigameEventId` / `pendingMinigameChoiceIndex` (line 6920)
-
-**Lines:** 6907-6925
-**Code:**
-```lua
-pendingMinigameEventId     = EventUI.currentEventId   -- line 6907
-pendingMinigameChoiceIndex = choiceIndex               -- line 6908
--- ... async minigame plays ...
-minigamesInstance:play(minigameType, function(won, data)
-    SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex) -- line 6920
-    -- ...
-    pendingMinigameEventId     = nil  -- line 6924
-    pendingMinigameChoiceIndex = nil  -- line 6925
-end, choiceMinigameOptions)
-```
-
-**Context:** The values are set before the minigame starts, but can be cleared by a new-life reset (line 9897) or by another minigame start overwriting them.
-
-**Why it crashes/desyncs:** If the player dies during a minigame, `SyncState` fires with a new-life state at line 9897 which sets `pendingMinigameEventId = nil`. When the minigame callback fires later, `SubmitChoice:FireServer(nil, nil)` sends garbage to the server — at best the server ignores it, at worst it crashes server-side or desyncs state.
-
-**Severity:** **MEDIUM** — Causes state desync rather than client crash (the `FireServer` call itself won't error from nil arguments, but the server may process garbage data).
+**File:** `/workspace/LifeBackend.lua` (40,259 lines)  
+**Date:** 2026-02-23  
+**Auditor:** Claude (automated deep audit)
 
 ---
 
 ## Summary
 
-| # | Line(s) | Category | Severity | Description |
-|---|---------|----------|----------|-------------|
-| 1 | 6920 | Missing nil-check + pcall | **GAME-BREAKING** | `SubmitChoice:FireServer()` in minigame callback — no nil guard |
-| 2 | 6929 | Missing nil-check + pcall | **GAME-BREAKING** | `SubmitChoice:FireServer()` in choice handler — no nil guard |
-| 3 | 10606 | Missing nil-check + pcall | **GAME-BREAKING** | `RequestAgeUp:FireServer()` — core game loop, no nil guard |
-| 4 | 8299, 8509 | Missing nil-check + pcall | **GAME-BREAKING** | `SetLifeInfo:FireServer()` — intro flow, no nil guard |
-| 5 | 7590 | Missing pcall | HIGH | `SetEngagementBonus:FireServer()` — has nil guard but no pcall |
-| 6 | 5385 | Missing pcall | HIGH | `ResetLife:FireServer()` — has nil guard but no pcall |
-| 7 | 6922 | Missing pcall | HIGH | `MinigameResult:FireServer()` — has nil guard but no pcall |
-| 8 | 10900 | Concat with potential boolean | MEDIUM | `stats.completed` could be boolean in string concat |
-| 9 | 9979 | Concat with potential boolean | MEDIUM | Stat value could be boolean in `val .. "%"` |
-| 10 | 6907-6925 | Race condition | MEDIUM | Pending minigame IDs can be nil'd by reset during async play |
+The codebase is **well-defended overall** — the authors clearly knew about nil/boolean crash patterns and proactively added many guards (`safeNumFlag`, `clamp` with `tonumber`, `or 0` patterns, pcall wrappers). However, **16 unprotected `OnServerInvoke` handlers** bypass the `safeHandler` pcall wrapper, meaning any unhandled error in those code paths will **crash the entire Roblox server** (disconnecting all players). Several concrete crash bugs exist in those unprotected paths.
 
-### What's Done Well
+---
 
-The codebase shows significant defensive programming in many areas:
-- `GamepassCache._s()` safe-string helper wraps most dynamic text
-- `InvokeServer` calls are consistently wrapped in pcall
-- Forward-declared variables (`showEvent`, `hideEvent`, etc.) are properly checked before use in callbacks
-- `state.Flags` is consistently guarded with `state.Flags and state.Flags.xyz` pattern
-- `currentState` fields use `or` fallbacks extensively (e.g., `currentState.Health or 50`)
-- Screen instances are nil-checked before calling methods
-- The `safeRequire` pattern prevents module loading from crashing the script
+## BUG #1 — `handleTimeMachine`: Nil `yearsBack` from client crashes server
 
-### Root Cause Pattern
+**Line:** 39778  
+**Severity:** CRITICAL  
+**Code:**
+```lua
+-- Line 39777-39784
+local currentAge = state.Age
+local targetAge = yearsBack == -1 and 0 or (currentAge - yearsBack)
 
-The 4 game-breaking bugs all share the same root cause: **`FireServer` calls on remotes obtained via `getRemote()` without nil-checks**. The `getRemote()` function (line 141) uses `WaitForChild` with a 5-second timeout and returns nil if the remote isn't found. The code correctly handles this for some remotes (e.g., `MinigameResult` at line 6921, `ResetLife` at line 5383) but misses it for the three most critical ones: `SubmitChoice`, `RequestAgeUp`, and `SetLifeInfo`.
+if targetAge < 0 then
+    targetAge = 0
+end
+
+local yearsRewound = currentAge - targetAge
+```
+
+**Why it crashes:** `handleTimeMachine` is an **unprotected** `OnServerInvoke` handler (line 14954). The `yearsBack` parameter comes directly from the client with **no validation**. If a client sends `nil` (or any non-number), then:
+- `currentAge - yearsBack` → `number - nil` → **"attempt to perform arithmetic (sub) on number and nil"**
+- Even if `currentAge` is also nil: `nil < 0` → **"attempt to compare two nil values"**
+
+Additionally, line 39799: `state.Year - yearsRewound` will crash if `state.Year` is nil.
+
+**Fix:** Add at the top of the function:
+```lua
+if not yearsBack or type(yearsBack) ~= "number" then
+    return { success = false, message = "Invalid time travel request." }
+end
+if not state or not state.Age or type(state.Age) ~= "number" then
+    return { success = false, message = "State not ready." }
+end
+```
+
+---
+
+## BUG #2 — `handleTimeMachine`: Boolean `free_rewinds` flag crashes server
+
+**Line:** 39710  
+**Severity:** CRITICAL  
+**Code:**
+```lua
+-- Line 39710
+if state and state.Flags and state.Flags.free_rewinds and state.Flags.free_rewinds > 0 then
+```
+
+**Why it crashes:** If `state.Flags.free_rewinds` is boolean `true` (which can happen if any event definition accidentally uses `setFlags = { free_rewinds = true }`), then `true > 0` crashes with **"attempt to compare boolean and number"**. This is in an **unprotected** handler.
+
+Also line 39764: `state.Flags.free_rewinds - 1` would crash with `true - 1` = **"attempt to perform arithmetic (sub) on boolean and number"**.
+
+And line 15292 (in `ClaimDailyReward`, also unprotected):
+```lua
+local currentFreeRewinds = state.Flags.free_rewinds or 0
+```
+If `free_rewinds` is `true`, then `true or 0` = `true`, then `true + 2` on line 15296 crashes.
+
+**Fix:** Use `safeNumFlag` consistently:
+```lua
+local freeRewinds = safeNumFlag(state, "free_rewinds", 0)
+if state and freeRewinds > 0 then
+```
+
+---
+
+## BUG #3 — 16 unprotected `OnServerInvoke` handlers can crash the server
+
+**Lines:** 14872, 14876, 14880, 14884, 14954, 14960, 14976, 14986, 14991, 14996, 15000, 15004, 15013, 15059, 15128, 15349  
+**Severity:** CRITICAL  
+
+**Code (examples):**
+```lua
+-- Line 14872 - NOT wrapped in safeHandler
+self.remotes.JoinMob.OnServerInvoke = function(player, familyId)
+    return self:handleJoinMob(player, familyId)
+end
+
+-- Line 14880 - NOT wrapped in safeHandler
+self.remotes.DoMobOperation.OnServerInvoke = function(player, operationId, modifiers)
+    return self:handleMobOperation(player, operationId, modifiers)
+end
+
+-- Line 14954 - NOT wrapped in safeHandler
+self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
+    return self:handleTimeMachine(player, yearsBack)
+end
+```
+
+**Why it crashes:** In Roblox, an unhandled error in an `OnServerInvoke` callback **crashes the server thread**. The other handlers (DoActivity, CommitCrime, ApplyForJob, etc.) are properly wrapped in `safeHandler` which uses pcall. These 16 handlers are NOT wrapped, so any error (nil access, type mismatch, external module failure) will crash the server.
+
+Affected handlers:
+1. `JoinMob` (14872)
+2. `LeaveMob` (14876)
+3. `DoMobOperation` (14880)
+4. `CheckGamepass` (14884)
+5. `UseTimeMachine` (14954)
+6. `UseExtraLife` (14960)
+7. `ContinueAsKid` (14976)
+8. `GodModeEdit` (14986)
+9. `GetGodModeInfo` (14991)
+10. `DoRoyalDuty` (14996)
+11. `Abdicate` (15000)
+12. `GetRoyalInfo` (15004)
+13. `GetGlobalLeaderboard` (15013)
+14. `GetDailyRewards` (15059)
+15. `ClaimDailyReward` (15128)
+16. `NameBaby` (15349)
+
+**Fix:** Wrap all 16 in `safeHandler`:
+```lua
+self.remotes.JoinMob.OnServerInvoke = safeHandler(function(self, player, familyId)
+    return self:handleJoinMob(player, familyId)
+end)
+```
+
+---
+
+## BUG #4 — `handleGodModeEdit`: Calls undefined methods on state object
+
+**Line:** 39231, 39237  
+**Severity:** HIGH  
+**Code:**
+```lua
+-- Line 39229-39237
+if payload.clearCareer then
+    if state.CurrentJob then
+        state:ClearCareer()   -- Line 39231
+        table.insert(summaries, "Career cleared")
+    end
+elseif payload.careerId and type(payload.careerId) == "string" and payload.careerId ~= "" then
+    local jobData = self:findJobByInput(payload.careerId)
+    if jobData then
+        state:SetCareer(jobData)  -- Line 39237
+```
+
+**Why it crashes:** `state:ClearCareer()` and `state:SetCareer()` call methods that must exist on the state object (defined externally, presumably in LifeState module). Unlike `state:SetFlag` (which is guarded with `if state.SetFlag then` at line 24897), these are called without checking if the method exists. If the state was loaded from a save and the metatable isn't set up, or the LifeState module changed, the server crashes. And `handleGodModeEdit` is an **unprotected** handler.
+
+**Fix:**
+```lua
+if state.ClearCareer then
+    state:ClearCareer()
+else
+    state.CurrentJob = nil
+    state.Flags.employed = nil
+    state.Flags.has_job = nil
+end
+```
+
+---
+
+## BUG #5 — `formatEducation`: Crashes on non-string `state.Education`
+
+**Line:** 6715  
+**Severity:** HIGH  
+**Code:**
+```lua
+-- Line 6711-6715
+local function formatEducation(educationLevel)
+    if not educationLevel or educationLevel == "" then
+        return "No Formal Education"
+    end
+    return EducationDisplayNames[educationLevel:lower()] or educationLevel:gsub(...)
+end
+```
+
+**Why it crashes:** If `state.Education` is boolean `true` or a number (from data corruption or a `setFlags` directive), the nil check at line 6712 passes (`not true` = false, `true == ""` = false), then `:lower()` crashes with **"attempt to call method 'lower' (a nil value)"** since booleans/numbers don't have string methods.
+
+Called from:
+- `generateObituary` (line 7230) — during death processing
+- `buildDeathMeta` (line 7420) — during death processing  
+- `enrollEducation` (line 32227) — in a `safeHandler`-wrapped handler
+
+The first two are called from `completeAgeCycle` which is called from `handleAgeUp` which IS pcall-wrapped. So this won't crash the server, but it will silently break the death flow, potentially causing a softlock (player dies but never sees death screen).
+
+**Fix:**
+```lua
+local function formatEducation(educationLevel)
+    if not educationLevel or type(educationLevel) ~= "string" or educationLevel == "" then
+        return "No Formal Education"
+    end
+```
+
+---
+
+## BUG #6 — `bail_violations` read uses `or 0` instead of `safeNumFlag`
+
+**Line:** 22531  
+**Severity:** MEDIUM  
+**Code:**
+```lua
+-- Line 22531
+local hadIncidents = state.Flags.bail_violations or 0
+-- Line 22536
+if hadIncidents > 0 then convictionChance = convictionChance + (hadIncidents * 15) end
+```
+
+**Why it crashes:** While `bail_violations` is consistently SET via `safeNumFlag` (lines 27166, 27892, 34116, 34893, 35371), it is READ here with `or 0`. If any event definition or external code sets `setFlags = { bail_violations = true }`, then `true or 0` = `true`, and `true > 0` crashes with **"attempt to compare boolean and number"**. This code runs during `handleAgeUp` which IS pcall-protected, so it won't crash the server, but it will break the court date processing silently.
+
+**Fix:**
+```lua
+local hadIncidents = safeNumFlag(state, "bail_violations", 0)
+```
+
+---
+
+## BUG #7 — `resetLife` doesn't clear `HousingState`
+
+**Line:** 23595–24051  
+**Severity:** MEDIUM  
+**Code:**
+```lua
+function LifeBackend:resetLife(player)
+    -- ... extensive flag clearing ...
+    -- MISSING: No HousingState reset!
+end
+```
+
+**Why it's a bug:** The `resetLife` function meticulously clears career, education, prison, crime, fame, mob, royal, death, assets, and path flags. But it never resets `state.HousingState`. This means a new baby could inherit housing status like `"renter"`, `"homeless"`, or have a non-zero `rent` from the previous life. The `applyLivingExpenses` function (line 18632) checks `state.HousingState` and would charge rent to a baby.
+
+The function creates a fresh state via `createInitialState` (line 23635), which may or may not initialize `HousingState` — but then the explicit flag clearing afterwards doesn't touch it.
+
+**Fix:** Add after line 23930:
+```lua
+newState.HousingState = {
+    status = "with_parents",
+    type = "family_home",
+    rent = 0,
+    moveInYear = nil,
+    yearsWithoutPayingRent = 0,
+}
+newState.Flags.living_with_parents = true
+newState.Flags.homeless = nil
+newState.Flags.renter = nil
+newState.Flags.moved_out = nil
+newState.Flags.has_apartment = nil
+newState.Flags.has_own_place = nil
+```
+
+---
+
+## BUG #8 — `resetLife` doesn't clear addiction state
+
+**Line:** 23595–24051  
+**Severity:** MEDIUM  
+**Code:** The `resetLife` function doesn't clear addiction-related state fields.
+
+**Why it's a bug:** The `processAddictions` function is called every year during `handleAgeUp` (line 22717). If `state.Addictions` or addiction-related flags persist from a previous life, a newborn baby could have addiction effects applied. The reset function clears crime flags, education flags, career flags, etc., but doesn't explicitly reset `state.Addictions` or addiction flags like `addicted_to_*`, `in_rehab`, `substance_use`, etc.
+
+**Fix:** Add to `resetLife`:
+```lua
+newState.Addictions = {}
+newState.Flags.addicted = nil
+newState.Flags.in_rehab = nil
+newState.Flags.substance_use = nil
+newState.Flags.recovering_addict = nil
+```
+
+---
+
+## NON-ISSUES (Verified Safe)
+
+The following areas were audited and found to be properly guarded:
+
+1. **`handleAgeUp` arithmetic** (lines 22462-22467): `state.Age = (state.Age or 0) + 1` — properly nil-guarded.
+
+2. **`resolvePendingEvent` choice handling** (lines 25139-25194): Properly handles nil choices (line 25188), out-of-bounds choice index (line 25191), and clears `awaitingDecision` on all error paths.
+
+3. **`EventEngine.completeEvent`** (line 25337-25339): Wrapped in pcall. Result checked for nil/failed.
+
+4. **`onResolve` callbacks** (lines 25664-25668): All pcall-protected.
+
+5. **`onComplete` callbacks** (lines 25657-25661): All pcall-protected.
+
+6. **`OnServerEvent` handlers** (AgeUp, SubmitChoice, MinigameResult, etc.): All pcall-wrapped.
+
+7. **`addMoney`** (line 16211): Validates type before arithmetic.
+
+8. **`clamp`** (line 5527): Uses `tonumber()` with fallback — nil-safe.
+
+9. **`formatMoney`** (line 5615): Checks `type(amount) ~= "number"` — nil-safe.
+
+10. **`safeNumFlag`** (line 293): Properly handles boolean flags in arithmetic.
+
+11. **`string.format` with `%s`**: Lua's `%s` calls `tostring()` implicitly — nil prints as "nil", no crash.
+
+12. **`FireClient` calls**: Don't crash if player has disconnected.
+
+13. **No `InvokeClient` calls**: The file only uses `OnServerInvoke` (server responds to client), never `InvokeClient` (server calls client and waits). No hang risk.
+
+14. **`resetLife` covers most state**: Career, education, prison, crime, death, assets, events, paths, fame, mob, royal state all properly reset.
+
+---
+
+## Priority Fix Order
+
+1. **BUG #3** — Wrap 16 unprotected `OnServerInvoke` handlers in `safeHandler` (5 min, prevents ALL server crashes from those paths)
+2. **BUG #1** — Validate `yearsBack` parameter in `handleTimeMachine` (1 min)
+3. **BUG #2** — Use `safeNumFlag` for `free_rewinds` reads (1 min)
+4. **BUG #4** — Guard `ClearCareer`/`SetCareer` method calls (2 min)
+5. **BUG #5** — Add type check in `formatEducation` (1 min)
+6. **BUG #6** — Use `safeNumFlag` for `bail_violations` read (1 min)
+7. **BUG #7** — Reset `HousingState` in `resetLife` (2 min)
+8. **BUG #8** — Reset addiction state in `resetLife` (1 min)
