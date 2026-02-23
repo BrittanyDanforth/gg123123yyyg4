@@ -8558,11 +8558,9 @@ function ActivitiesScreen:populatePowers()
 	local flags = self.playerState and self.playerState.Flags or {}
 	local powerType = flags.power_type or "unknown"
 	local powerLevel = flags.power_level or 1
-	local alignment = flags.moral_alignment or 50
-	-- CRITICAL FIX: hero_alignment/villain_alignment are NUMBERs tracking total actions
-	-- Use hero_path/villain_path (booleans set by SuperheroEvents modifyAlignment)
-	-- CRITICAL FIX: Also check hero_mindset/villain_mindset as fallback for players
-	-- affected by the alignment threshold bug (threshold was 30 but choice gave +/-20)
+	local heroAlign = type(flags.hero_alignment) == "number" and flags.hero_alignment or 0
+	local villainAlign = type(flags.villain_alignment) == "number" and flags.villain_alignment or 0
+	local alignment = heroAlign - villainAlign
 	local isHero = flags.hero_path or flags.is_hero or flags.hero_mindset or flags.protected_innocent
 	local isVillain = flags.villain_path or flags.is_villain or flags.villain_mindset or flags.aided_crime
 	
@@ -8589,6 +8587,10 @@ function ActivitiesScreen:populatePowers()
 		elemental = "🔥 Elemental Control",
 		healing = "💚 Healing Powers",
 		tech = "🤖 Tech Genius",
+		time_manipulation = "⏳ Time Control",
+		reality_warp = "🌀 Reality Warping",
+		shadow = "🌑 Shadow Control",
+		cosmic = "🌌 Cosmic Energy",
 		-- Legacy power type names (backwards compatibility)
 		fire = "🔥 Pyrokinesis",
 		mental = "🧠 Telepathy",
@@ -8650,7 +8652,8 @@ function ActivitiesScreen:populatePowers()
 	statsText.Font = F.Medium or Enum.Font.GothamMedium
 	statsText.TextSize = 12
 	statsText.TextColor3 = C.White
-	statsText.Text = alignmentText .. " | Power Lvl: " .. powerLevel .. " | Alignment: " .. alignment
+	local progressVal = type(flags.power_progress) == "number" and flags.power_progress or 0
+	statsText.Text = alignmentText .. " | Power Lvl: " .. powerLevel .. " | Progress: " .. progressVal .. "%"
 	statsText.ZIndex = 84
 	statsText.Parent = statsBadge
 	

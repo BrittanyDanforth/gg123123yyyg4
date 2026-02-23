@@ -23342,22 +23342,22 @@ function LifeBackend:handleAgeUp(player)
 		end
 
 		-- SUPERHERO GAMEPASS: Strategic prompts at key superhero moments
-		-- The Superhero pass has ZERO proactive prompts (unlike every other pass).
 		-- These moments are when players are most excited about their powers.
 		if state.Flags and state.Flags.has_powers and not self:checkGamepassOwnership(player, "SUPERHERO") then
 			local flags = state.Flags
 			local shouldPrompt = false
+			local shStage = type(flags.superhero_stage) == "number" and flags.superhero_stage or 0
 
 			-- Just discovered powers (awakening stage) - THE highest conversion moment
-			if flags.powers_awakened and not flags._superhero_prompted_awakening then
+			if flags.superhero_awakened and not flags._superhero_prompted_awakening then
 				flags._superhero_prompted_awakening = true
 				shouldPrompt = true
-			-- Reached training stage - player is invested, tease premium content
-			elseif flags.power_trained and not flags._superhero_prompted_training then
+			-- Reached training stage (stage 3) - player is invested, tease premium content
+			elseif shStage >= 3 and not flags._superhero_prompted_training then
 				flags._superhero_prompted_training = true
 				shouldPrompt = true
-			-- Reached rising stage - show what they're missing (nemesis, team, crises)
-			elseif flags.rising_power and not flags._superhero_prompted_rising then
+			-- Reached rising stage (stage 4) - show what they're missing (nemesis, team, crises)
+			elseif shStage >= 4 and not flags._superhero_prompted_rising then
 				flags._superhero_prompted_rising = true
 				shouldPrompt = true
 			end
@@ -37043,14 +37043,28 @@ function LifeBackend:cleanupPathState(state, pathId)
 		superhero = {
 			"superhero_path", "pursuing_powers", "superhero_aspirant", "has_powers",
 			"power_discovered", "superhero_path_started", "superhero_confirmed",
+			"superhero_awakened", "superhero_stage", "superhero_current_stage",
 			"hero_path", "villain_path", "hero_mindset", "villain_mindset",
-			"powers_path_chosen", "power_type", "power_level", "power_control",
-			"power_progress", "superhero_progress", "training_sessions",
-			"last_superhero_event_age", "awaiting_powers", "power_interest",
-			"power_evolved", "has_nemesis", "nemesis_defeated", "public_hero",
-			"public_villain", "hero_reputation", "first_alignment_choice",
+			"is_hero", "is_villain", "antihero_path",
+			"hero_alignment", "villain_alignment",
+			"powers_path_chosen", "power_type", "superhero_power_type",
+			"power_level", "power_control", "power_progress", "superhero_progress",
+			"training_sessions", "last_superhero_event_age",
+			"awaiting_powers", "power_interest",
+			"power_evolved", "power_type_upgraded", "premium_power",
+			"premium_power_boost", "previous_power_type", "power_mastery_chosen",
+			"has_nemesis", "nemesis_defeated", "nemesis_name", "nemesis_type",
+			"nemesis_encounters", "nemesis_rivalry_intensity", "nemesis_last_result",
+			"public_hero", "public_villain", "hero_reputation",
+			"first_alignment_choice", "first_public_save",
 			"saved_the_world", "world_savior", "has_team", "team_size",
-			"secret_identity_exposed", "inner_circle",
+			"has_headquarters", "hq_type", "hq_level",
+			"has_sidekick", "sidekick_name", "sidekick_skill", "sidekick_loyalty",
+			"secret_identity_exposed", "inner_circle", "identity_decision_made",
+			"strength_power", "speed_power", "telepathy_power", "flight_power",
+			"invisibility_power", "elemental_power", "healing_power", "tech_power",
+			"time_manipulation_power", "reality_warp_power", "shadow_power", "cosmic_power",
+			"_superhero_prompted_awakening", "_superhero_prompted_training", "_superhero_prompted_rising",
 		},
 		double_lives = {
 			"double_lives_path_started", "pursuing_secret_life", "double_lives_aspirant",

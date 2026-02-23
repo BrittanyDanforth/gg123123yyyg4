@@ -1429,49 +1429,61 @@ SuperheroEvents.AlignmentEvents = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "power_surge_event",
-		title = function(state)
-			local power = getPowerType(state) or "strength"
-			local titles = {
-				strength = "💪 Strength Surge!",
-				speed = "⚡ Speed Breakthrough!",
-				telepathy = "🧠 Psychic Expansion!",
-				flight = "🦅 Flight Upgrade!",
-				invisibility = "👻 Invisibility Mastery!",
-				elemental = "🔥 Elemental Evolution!",
-				healing = "💚 Healing Amplified!",
-				tech = "🤖 Tech Upgrade!",
-			}
-			return titles[power] or "⚡ Power Surge!"
-		end,
-		emoji = "⚡",
-		text = function(state)
-			local power = getPowerType(state) or "strength"
-			local descriptions = {
-				strength = "Your muscles tense and you feel RAW POWER coursing through you! You accidentally crush the doorknob in your hand. Your strength is growing beyond anything you imagined!",
-				speed = "Your body vibrates with energy! You blink and suddenly you're across the room. Your speed just hit a new level - you're moving faster than ever before!",
-				telepathy = "A rush of mental energy floods your mind! Suddenly you can hear thoughts from BLOCKS away. Your telepathic range just expanded massively!",
-				flight = "Your body lifts off the ground without even trying! You shoot upward faster and higher than ever. The clouds are getting closer!",
-				invisibility = "Your entire body flickers and phases! For a moment you can see through your own hand. Your invisibility is becoming more powerful!",
-				elemental = "The elements RESPOND to your emotions! Fire dances at your fingertips, wind swirls around you. Your connection to the elements is deepening!",
-				healing = "A warm golden glow radiates from your hands! You feel you could heal anything. Even old scars on your body begin to fade!",
-				tech = "Your mind connects to every device in the room simultaneously! Phones, computers, traffic lights - you can control them ALL. Your technopathy is evolving!",
-			}
-			return descriptions[power] or "You feel your powers growing STRONGER! Something inside you is evolving!"
-		end,
-		question = function(state)
-			local power = getPowerType(state) or "strength"
-			local questions = {
-				strength = "Your raw strength is evolving! How do you handle this surge?",
-				speed = "You're faster than ever! What do you do with this new speed?",
-				telepathy = "Your mind is expanding! How do you handle the flood of thoughts?",
-				flight = "You can fly higher and faster! What's your next move?",
-				invisibility = "Your invisibility is more powerful! What do you do?",
-				elemental = "The elements obey you more! How do you channel this?",
-				healing = "Your healing power amplified! What do you do with it?",
-				tech = "You can interface with more tech than ever! What's your play?",
-			}
-			return questions[power] or "How do you embrace this growth?"
-		end,
+	title = function(state)
+		local power = getPowerType(state) or "strength"
+		local titles = {
+			strength = "💪 Strength Surge!",
+			speed = "⚡ Speed Breakthrough!",
+			telepathy = "🧠 Psychic Expansion!",
+			flight = "🦅 Flight Upgrade!",
+			invisibility = "👻 Invisibility Mastery!",
+			elemental = "🔥 Elemental Evolution!",
+			healing = "💚 Healing Amplified!",
+			tech = "🤖 Tech Upgrade!",
+			time_manipulation = "⏳ Temporal Surge!",
+			reality_warp = "🌀 Reality Fracture!",
+			shadow = "🌑 Shadow Expansion!",
+			cosmic = "🌌 Cosmic Amplification!",
+		}
+		return titles[power] or "⚡ Power Surge!"
+	end,
+	emoji = "⚡",
+	text = function(state)
+		local power = getPowerType(state) or "strength"
+		local descriptions = {
+			strength = "Your muscles tense and you feel RAW POWER coursing through you! You accidentally crush the doorknob in your hand. Your strength is growing beyond anything you imagined!",
+			speed = "Your body vibrates with energy! You blink and suddenly you're across the room. Your speed just hit a new level - you're moving faster than ever before!",
+			telepathy = "A rush of mental energy floods your mind! Suddenly you can hear thoughts from BLOCKS away. Your telepathic range just expanded massively!",
+			flight = "Your body lifts off the ground without even trying! You shoot upward faster and higher than ever. The clouds are getting closer!",
+			invisibility = "Your entire body flickers and phases! For a moment you can see through your own hand. Your invisibility is becoming more powerful!",
+			elemental = "The elements RESPOND to your emotions! Fire dances at your fingertips, wind swirls around you. Your connection to the elements is deepening!",
+			healing = "A warm golden glow radiates from your hands! You feel you could heal anything. Even old scars on your body begin to fade!",
+			tech = "Your mind connects to every device in the room simultaneously! Phones, computers, traffic lights - you can control them ALL. Your technopathy is evolving!",
+			time_manipulation = "Time GLITCHES around you! Clocks run backwards, moments replay. Your temporal control has expanded into a new dimension - you can feel EVERY timeline simultaneously!",
+			reality_warp = "The walls ripple like water! Objects phase in and out of existence around you. Your reality warping has deepened - you can reshape the world with a THOUGHT now!",
+			shadow = "Every shadow in the room REACHES for you! Darkness pools at your feet like a living thing. Your shadow powers are growing - the void between dimensions is whispering your name!",
+			cosmic = "Stars FLARE behind your eyes! Energy crackles across your skin like aurora borealis. Your cosmic connection has intensified - you can feel the heartbeat of distant galaxies!",
+		}
+		return descriptions[power] or "You feel your powers growing STRONGER! Something inside you is evolving!"
+	end,
+	question = function(state)
+		local power = getPowerType(state) or "strength"
+		local questions = {
+			strength = "Your raw strength is evolving! How do you handle this surge?",
+			speed = "You're faster than ever! What do you do with this new speed?",
+			telepathy = "Your mind is expanding! How do you handle the flood of thoughts?",
+			flight = "You can fly higher and faster! What's your next move?",
+			invisibility = "Your invisibility is more powerful! What do you do?",
+			elemental = "The elements obey you more! How do you channel this?",
+			healing = "Your healing power amplified! What do you do with it?",
+			tech = "You can interface with more tech than ever! What's your play?",
+			time_manipulation = "Your temporal powers are evolving! How do you handle this surge?",
+			reality_warp = "Your reality warping is stronger than ever! What do you do?",
+			shadow = "Your shadow powers are expanding! How do you channel this?",
+			cosmic = "Your cosmic energy has amplified! What's your next move?",
+		}
+		return questions[power] or "How do you embrace this growth?"
+	end,
 		category = "superhero_training",
 		weight = 15,
 		baseChance = 0.40,
@@ -1484,26 +1496,34 @@ SuperheroEvents.AlignmentEvents = {
 		choices = function(state)
 			local power = getPowerType(state) or "strength"
 			local powerEmoji = getPowerEmoji(power)
-			local pushTexts = {
-				strength = powerEmoji .. " Push it further! MAXIMUM STRENGTH!",
-				speed = powerEmoji .. " Run FASTER! Break the sound barrier!",
-				telepathy = powerEmoji .. " Open your mind WIDER! Read everyone!",
-				flight = powerEmoji .. " Fly HIGHER! Touch the stratosphere!",
-				invisibility = powerEmoji .. " Phase through EVERYTHING! Total ghost!",
-				elemental = powerEmoji .. " Unleash ALL elements at once!",
-				healing = powerEmoji .. " Try healing someone from a DISTANCE!",
-				tech = powerEmoji .. " Hack into EVERYTHING simultaneously!",
-			}
-			local controlTexts = {
-				strength = "🧘 Learn to hold back - precision over power",
-				speed = "🧘 Practice stopping on a dime - control your speed",
-				telepathy = "🧘 Build mental shields - filter the noise",
-				flight = "🧘 Practice hovering perfectly still - control is key",
-				invisibility = "🧘 Learn to stay invisible longer - focus",
-				elemental = "🧘 Separate the elements - master one at a time",
-				healing = "🧘 Focus your healing precisely - surgical control",
-				tech = "🧘 Filter the data streams - controlled access",
-			}
+		local pushTexts = {
+			strength = powerEmoji .. " Push it further! MAXIMUM STRENGTH!",
+			speed = powerEmoji .. " Run FASTER! Break the sound barrier!",
+			telepathy = powerEmoji .. " Open your mind WIDER! Read everyone!",
+			flight = powerEmoji .. " Fly HIGHER! Touch the stratosphere!",
+			invisibility = powerEmoji .. " Phase through EVERYTHING! Total ghost!",
+			elemental = powerEmoji .. " Unleash ALL elements at once!",
+			healing = powerEmoji .. " Try healing someone from a DISTANCE!",
+			tech = powerEmoji .. " Hack into EVERYTHING simultaneously!",
+			time_manipulation = powerEmoji .. " Freeze time COMPLETELY! Stop the whole world!",
+			reality_warp = powerEmoji .. " Reshape EVERYTHING! Rewrite the laws of physics!",
+			shadow = powerEmoji .. " Consume ALL light! Become absolute darkness!",
+			cosmic = powerEmoji .. " Channel a SUPERNOVA! Unleash stellar fury!",
+		}
+		local controlTexts = {
+			strength = "🧘 Learn to hold back - precision over power",
+			speed = "🧘 Practice stopping on a dime - control your speed",
+			telepathy = "🧘 Build mental shields - filter the noise",
+			flight = "🧘 Practice hovering perfectly still - control is key",
+			invisibility = "🧘 Learn to stay invisible longer - focus",
+			elemental = "🧘 Separate the elements - master one at a time",
+			healing = "🧘 Focus your healing precisely - surgical control",
+			tech = "🧘 Filter the data streams - controlled access",
+			time_manipulation = "🧘 Learn to hold time steady - precision temporal control",
+			reality_warp = "🧘 Practice small reality edits - surgical changes",
+			shadow = "🧘 Learn to shape shadows precisely - controlled darkness",
+			cosmic = "🧘 Filter cosmic energy carefully - measured power",
+		}
 			return {
 				{
 					text = pushTexts[power] or "💪 Push it further! MAX POWER!",
@@ -1583,43 +1603,59 @@ SuperheroEvents.AlignmentEvents = {
 			local isHero = isHeroPath(state)
 
 			local names = {}
-			if powerType == "strength" then
-				names = isHero 
-					and { "Titan", "Colossus", "Fortress", "Boulder" }
-					or { "Crusher", "Demolisher", "Wrecker", "Brute" }
-			elseif powerType == "speed" then
-				names = isHero
-					and { "Velocity", "Flash", "Swift", "Blur" }
-					or { "Phantom", "Ghost Runner", "Speed Demon", "Quicksilver" }
-			elseif powerType == "telepathy" then
-				names = isHero
-					and { "Oracle", "Mindkeeper", "Psi", "Thoughtweaver" }
-					or { "Mindbender", "Puppetmaster", "Whisper", "Brainstorm" }
-			elseif powerType == "flight" then
-				names = isHero
-					and { "Skyward", "Icarus", "Horizon", "Soar" }
-					or { "Nightwing", "Reaper", "Shadowflight", "Vulture" }
-			elseif powerType == "invisibility" then
-				names = isHero
-					and { "Shade", "Unseen", "Specter", "Phantom" }
-					or { "Wraith", "Shadow", "Stalker", "Void" }
-			elseif powerType == "elemental" then
-				names = isHero
-					and { "Storm", "Inferno", "Tempest", "Blaze" }
-					or { "Wildfire", "Cataclysm", "Havoc", "Ragnarok" }
-			elseif powerType == "healing" then
-				names = isHero
-					and { "Remedy", "Beacon", "Lifegiver", "Hope" }
-					or { "Plague", "Decay", "Blight", "Corruption" }
-			elseif powerType == "tech" then
-				names = isHero
-					and { "Nexus", "Circuit", "Mainframe", "Gear" }
-					or { "Override", "Virus", "Glitch", "Malware" }
-			else
-				names = isHero
-					and { "Guardian", "Sentinel", "Protector", "Aegis" }
-					or { "Menace", "Terror", "Chaos", "Doom" }
-			end
+		if powerType == "strength" then
+			names = isHero 
+				and { "Titan", "Colossus", "Fortress", "Boulder" }
+				or { "Crusher", "Demolisher", "Wrecker", "Brute" }
+		elseif powerType == "speed" then
+			names = isHero
+				and { "Velocity", "Flash", "Swift", "Blur" }
+				or { "Phantom", "Ghost Runner", "Speed Demon", "Quicksilver" }
+		elseif powerType == "telepathy" then
+			names = isHero
+				and { "Oracle", "Mindkeeper", "Psi", "Thoughtweaver" }
+				or { "Mindbender", "Puppetmaster", "Whisper", "Brainstorm" }
+		elseif powerType == "flight" then
+			names = isHero
+				and { "Skyward", "Icarus", "Horizon", "Soar" }
+				or { "Nightwing", "Reaper", "Shadowflight", "Vulture" }
+		elseif powerType == "invisibility" then
+			names = isHero
+				and { "Shade", "Unseen", "Specter", "Phantom" }
+				or { "Wraith", "Shadow", "Stalker", "Void" }
+		elseif powerType == "elemental" then
+			names = isHero
+				and { "Storm", "Inferno", "Tempest", "Blaze" }
+				or { "Wildfire", "Cataclysm", "Havoc", "Ragnarok" }
+		elseif powerType == "healing" then
+			names = isHero
+				and { "Remedy", "Beacon", "Lifegiver", "Hope" }
+				or { "Plague", "Decay", "Blight", "Corruption" }
+		elseif powerType == "tech" then
+			names = isHero
+				and { "Nexus", "Circuit", "Mainframe", "Gear" }
+				or { "Override", "Virus", "Glitch", "Malware" }
+		elseif powerType == "time_manipulation" then
+			names = isHero
+				and { "Chronos", "Timekeeper", "Epoch", "Rewind" }
+				or { "Paradox", "Entropy", "Timewreck", "Decay" }
+		elseif powerType == "reality_warp" then
+			names = isHero
+				and { "Architect", "Prism", "Weaver", "Canvas" }
+				or { "Rift", "Distortion", "Unmaker", "Warp" }
+		elseif powerType == "shadow" then
+			names = isHero
+				and { "Nightfall", "Umbra", "Eclipse", "Duskwalker" }
+				or { "Abyss", "Blackout", "Nyx", "Voidborn" }
+		elseif powerType == "cosmic" then
+			names = isHero
+				and { "Supernova", "Starborn", "Constellation", "Pulsar" }
+				or { "Singularity", "Dark Matter", "Black Hole", "Neutron" }
+		else
+			names = isHero
+				and { "Guardian", "Sentinel", "Protector", "Aegis" }
+				or { "Menace", "Terror", "Chaos", "Doom" }
+		end
 
 			return names
 		end,
@@ -1715,49 +1751,61 @@ SuperheroEvents.AlignmentEvents = {
 SuperheroEvents.TrainingEvents = {
 	{
 		id = "power_training_basic",
-		title = function(state)
-			local power = getPowerType(state) or "strength"
-			local titles = {
-				strength = "💪 Strength Training",
-				speed = "⚡ Speed Training",
-				telepathy = "🧠 Mind Training",
-				flight = "🦅 Flight Practice",
-				invisibility = "👻 Stealth Training",
-				elemental = "🔥 Element Control",
-				healing = "💚 Healing Practice",
-				tech = "🤖 Tech Training",
-			}
-			return titles[power] or "⚡ Training Your Powers"
-		end,
-		emoji = "⚡",
-		text = function(state)
-			local power = getPowerType(state) or "strength"
-			local descriptions = {
-				strength = "You sneak out to an abandoned junkyard to practice. Lifting heavier things each time - cars, dumpsters, concrete blocks. Your strength is growing with every session.",
-				speed = "You found an empty stretch of highway at 3 AM. Time to push your speed limits! Each night you run faster - the world blurs around you as you break your personal record.",
-				telepathy = "In a quiet room, you practice extending your mental reach. Focusing on hearing thoughts from further away, building mental walls, filtering the noise.",
-				flight = "Under cover of darkness, you soar above the clouds. Higher each night. Faster each attempt. The wind rushes past as you push your flight abilities.",
-				invisibility = "You practice turning invisible in front of a mirror. Each time you hold it longer, make it more complete. Even your SHADOW is starting to disappear.",
-				elemental = "In a secluded spot, you practice commanding the elements. Fire dances between your fingers, water obeys your will. Your control is sharpening.",
-				healing = "You practice healing on small injuries - cuts, bruises. Each time the golden glow comes faster, stronger. You're learning to direct the healing energy precisely.",
-				tech = "Surrounded by old electronics, you practice your technopathy. Rewriting code with your mind, controlling devices from across the room. Your digital reach is expanding.",
-			}
-			return descriptions[power] or "You've been practicing in secret. Your control is getting better."
-		end,
-		question = function(state)
-			local power = getPowerType(state) or "strength"
-			local questions = {
-				strength = "How do you train your super strength tonight?",
-				speed = "How do you push your speed tonight?",
-				telepathy = "How do you train your telepathy?",
-				flight = "How do you practice flying?",
-				invisibility = "How do you train your invisibility?",
-				elemental = "How do you practice your elemental control?",
-				healing = "How do you practice your healing?",
-				tech = "How do you train your technopathy?",
-			}
-			return questions[power] or "How do you train?"
-		end,
+	title = function(state)
+		local power = getPowerType(state) or "strength"
+		local titles = {
+			strength = "💪 Strength Training",
+			speed = "⚡ Speed Training",
+			telepathy = "🧠 Mind Training",
+			flight = "🦅 Flight Practice",
+			invisibility = "👻 Stealth Training",
+			elemental = "🔥 Element Control",
+			healing = "💚 Healing Practice",
+			tech = "🤖 Tech Training",
+			time_manipulation = "⏳ Temporal Training",
+			reality_warp = "🌀 Reality Training",
+			shadow = "🌑 Shadow Training",
+			cosmic = "🌌 Cosmic Training",
+		}
+		return titles[power] or "⚡ Training Your Powers"
+	end,
+	emoji = "⚡",
+	text = function(state)
+		local power = getPowerType(state) or "strength"
+		local descriptions = {
+			strength = "You sneak out to an abandoned junkyard to practice. Lifting heavier things each time - cars, dumpsters, concrete blocks. Your strength is growing with every session.",
+			speed = "You found an empty stretch of highway at 3 AM. Time to push your speed limits! Each night you run faster - the world blurs around you as you break your personal record.",
+			telepathy = "In a quiet room, you practice extending your mental reach. Focusing on hearing thoughts from further away, building mental walls, filtering the noise.",
+			flight = "Under cover of darkness, you soar above the clouds. Higher each night. Faster each attempt. The wind rushes past as you push your flight abilities.",
+			invisibility = "You practice turning invisible in front of a mirror. Each time you hold it longer, make it more complete. Even your SHADOW is starting to disappear.",
+			elemental = "In a secluded spot, you practice commanding the elements. Fire dances between your fingers, water obeys your will. Your control is sharpening.",
+			healing = "You practice healing on small injuries - cuts, bruises. Each time the golden glow comes faster, stronger. You're learning to direct the healing energy precisely.",
+			tech = "Surrounded by old electronics, you practice your technopathy. Rewriting code with your mind, controlling devices from across the room. Your digital reach is expanding.",
+			time_manipulation = "You find a quiet place where nobody will notice time behaving strangely. Practicing slowing moments, replaying seconds, freezing raindrops mid-air. Your temporal control is sharpening.",
+			reality_warp = "In an empty room, you practice bending reality. Making objects appear and disappear, creating small pocket dimensions, altering the properties of matter. Each session you push further.",
+			shadow = "Under the cover of night, you train with the darkness itself. Melting into shadows, creating constructs from pure darkness, teleporting between dark spaces. The void responds to your will.",
+			cosmic = "On a hilltop under the stars, you open yourself to the cosmos. Drawing energy from distant suns, creating miniature nebulae in your hands, sensing cosmic events light-years away.",
+		}
+		return descriptions[power] or "You've been practicing in secret. Your control is getting better."
+	end,
+	question = function(state)
+		local power = getPowerType(state) or "strength"
+		local questions = {
+			strength = "How do you train your super strength tonight?",
+			speed = "How do you push your speed tonight?",
+			telepathy = "How do you train your telepathy?",
+			flight = "How do you practice flying?",
+			invisibility = "How do you train your invisibility?",
+			elemental = "How do you practice your elemental control?",
+			healing = "How do you practice your healing?",
+			tech = "How do you train your technopathy?",
+			time_manipulation = "How do you train your temporal powers tonight?",
+			reality_warp = "How do you practice your reality warping?",
+			shadow = "How do you train your shadow control?",
+			cosmic = "How do you practice your cosmic connection?",
+		}
+		return questions[power] or "How do you train?"
+	end,
 		category = "superhero_training",
 		weight = 20,
 		baseChance = 0.65,
@@ -1902,16 +1950,20 @@ SuperheroEvents.TrainingEvents = {
 		emoji = "🧙",
 		text = function(state)
 			local power = getPowerType(state)
-			local powerText = {
-				strength = "Someone who can lift cars with one hand",
-				speed = "Someone who moves faster than your eyes can track",
-				telepathy = "Someone who finished your sentence before you thought it",
-				flight = "Someone who descended from the sky",
-				invisibility = "Someone who appeared from thin air",
-				elemental = "Someone surrounded by a faint aura of energy",
-				healing = "Someone with an impossibly healthy glow",
-				tech = "Someone with advanced tech you've never seen",
-			}
+		local powerText = {
+			strength = "Someone who can lift cars with one hand",
+			speed = "Someone who moves faster than your eyes can track",
+			telepathy = "Someone who finished your sentence before you thought it",
+			flight = "Someone who descended from the sky",
+			invisibility = "Someone who appeared from thin air",
+			elemental = "Someone surrounded by a faint aura of energy",
+			healing = "Someone with an impossibly healthy glow",
+			tech = "Someone with advanced tech you've never seen",
+			time_manipulation = "Someone who seemed to FLICKER through time itself",
+			reality_warp = "Someone who made the air shimmer and distort around them",
+			shadow = "Someone who emerged from a shadow that shouldn't exist",
+			cosmic = "Someone surrounded by a faint starlight aura",
+		}
 			return (powerText[power] or "Someone with powers") .. " approaches you. They say: 'I've been watching you. You have potential, but you're wasting it.'"
 		end,
 		question = "They offer to train you. What do you do?",
@@ -1966,16 +2018,20 @@ SuperheroEvents.TrainingEvents = {
 		emoji = "🚨",
 		text = function(state)
 			local power = getPowerType(state)
-			local situations = {
-				strength = "A car accident! Someone's trapped under the vehicle!",
-				speed = "A child just ran into traffic! You have a split second to act!",
-				telepathy = "You sense someone nearby in extreme distress - they're about to make a terrible decision!",
-				flight = "Someone fell from a building! They're plummeting toward the ground!",
-				invisibility = "A mugging in progress! The victim can't see you, but you see everything!",
-				elemental = "A fire is spreading toward trapped people! Your powers could stop it!",
-				healing = "A severely injured person - paramedics are 10 minutes away but they don't have 10 minutes!",
-				tech = "A malfunctioning machine is about to explode! Only you can hack it in time!",
-			}
+		local situations = {
+			strength = "A car accident! Someone's trapped under the vehicle!",
+			speed = "A child just ran into traffic! You have a split second to act!",
+			telepathy = "You sense someone nearby in extreme distress - they're about to make a terrible decision!",
+			flight = "Someone fell from a building! They're plummeting toward the ground!",
+			invisibility = "A mugging in progress! The victim can't see you, but you see everything!",
+			elemental = "A fire is spreading toward trapped people! Your powers could stop it!",
+			healing = "A severely injured person - paramedics are 10 minutes away but they don't have 10 minutes!",
+			tech = "A malfunctioning machine is about to explode! Only you can hack it in time!",
+			time_manipulation = "A bridge is collapsing with people on it! If you could slow time, you could save them all!",
+			reality_warp = "A gas explosion is about to level a building! If you could reshape reality around the blast!",
+			shadow = "A kidnapper is fleeing into a dark alley with a child! The shadows could stop them!",
+			cosmic = "A satellite is crashing toward a populated area! Your cosmic energy could deflect it!",
+		}
 			return (situations[power] or "An emergency situation!") .. " This is your chance to actually USE your powers!"
 		end,
 		question = "Will you reveal yourself to save them?",
@@ -1990,16 +2046,20 @@ SuperheroEvents.TrainingEvents = {
 		choices = function(state)
 			local power = getPowerType(state) or "strength"
 			local powerEmoji = getPowerEmoji(power)
-			local actions = {
-				strength = "💪 Lift the car and free them!",
-				speed = "⚡ Move faster than anyone can see!",
-				telepathy = "🧠 Reach into their mind and calm them!",
-				flight = "🦅 Dive down and catch them mid-air!",
-				invisibility = "👻 Take down the mugger from the shadows!",
-				elemental = "🔥 Unleash your power to stop the flames!",
-				healing = "💚 Heal them with your gift!",
-				tech = "🤖 Hack the system and shut it down!",
-			}
+		local actions = {
+			strength = "💪 Lift the car and free them!",
+			speed = "⚡ Move faster than anyone can see!",
+			telepathy = "🧠 Reach into their mind and calm them!",
+			flight = "🦅 Dive down and catch them mid-air!",
+			invisibility = "👻 Take down the mugger from the shadows!",
+			elemental = "🔥 Unleash your power to stop the flames!",
+			healing = "💚 Heal them with your gift!",
+			tech = "🤖 Hack the system and shut it down!",
+			time_manipulation = "⏳ Freeze time and save everyone!",
+			reality_warp = "🌀 Warp reality to contain the blast!",
+			shadow = "🌑 Pull the kidnapper into darkness!",
+			cosmic = "🌌 Blast the satellite off course with cosmic energy!",
+		}
 			return {
 				{
 					text = actions[power] or "Use your powers to help!",
@@ -2066,16 +2126,20 @@ SuperheroEvents.TrainingEvents = {
 		emoji = "⬆️",
 		text = function(state)
 			local power = getPowerType(state)
-			local upgrades = {
-				strength = "While training, you lifted something heavier than ever before. Your strength is GROWING.",
-				speed = "Time seemed to slow down. You moved so fast everything was frozen. You're getting FASTER.",
-				telepathy = "You heard thoughts from blocks away. Your range is EXPANDING.",
-				flight = "You flew higher than you've ever dared. The clouds were within reach. You're getting STRONGER.",
-				invisibility = "You made an OBJECT invisible along with yourself. Your power is EVOLVING.",
-				elemental = "Your flames burned hotter, your ice froze faster. Your control is INTENSIFYING.",
-				healing = "You healed a deep wound in seconds. Your power is getting MORE POTENT.",
-				tech = "You interfaced with a system using only your MIND. You're becoming something more.",
-			}
+		local upgrades = {
+			strength = "While training, you lifted something heavier than ever before. Your strength is GROWING.",
+			speed = "Time seemed to slow down. You moved so fast everything was frozen. You're getting FASTER.",
+			telepathy = "You heard thoughts from blocks away. Your range is EXPANDING.",
+			flight = "You flew higher than you've ever dared. The clouds were within reach. You're getting STRONGER.",
+			invisibility = "You made an OBJECT invisible along with yourself. Your power is EVOLVING.",
+			elemental = "Your flames burned hotter, your ice froze faster. Your control is INTENSIFYING.",
+			healing = "You healed a deep wound in seconds. Your power is getting MORE POTENT.",
+			tech = "You interfaced with a system using only your MIND. You're becoming something more.",
+			time_manipulation = "You froze a WHOLE ROOM in time for 3 seconds. Not just slowing - full STOP. Your temporal reach is EXPANDING.",
+			reality_warp = "You created a small pocket dimension that lasted 10 minutes. Your own private reality. Your warping is DEEPENING.",
+			shadow = "You teleported through shadows across an entire building. The dark dimension is becoming your highway. Your shadow reach is GROWING.",
+			cosmic = "You drew energy from a star 4 light-years away. You felt SIRIUS respond to your call. Your cosmic connection is STRENGTHENING.",
+		}
 			return upgrades[power] or "Your powers are evolving! You can feel yourself getting stronger!"
 		end,
 		question = "Your power is changing. How do you approach this growth?",
@@ -2143,16 +2207,20 @@ SuperheroEvents.TrainingEvents = {
 		emoji = "🌙",
 		text = function(state)
 			local power = getPowerType(state)
-			local practices = {
-				strength = "You sneak out to an abandoned lot at night. Time to see just how much you can lift when no one's watching.",
-				speed = "The city is quiet at 3 AM. The streets are empty. Perfect for testing your true speed.",
-				telepathy = "Late night in a sleeping neighborhood. Can you control whose thoughts you hear?",
-				flight = "Clear night sky, no witnesses. How high can you actually go?",
-				invisibility = "You practice staying invisible longer. How long before you flicker back?",
-				elemental = "An abandoned building. The perfect place to unleash without burning anything important.",
-				healing = "You've been deliberately getting small cuts. How fast can you heal now?",
-				tech = "You've been building something in secret. Time to test it.",
-			}
+		local practices = {
+			strength = "You sneak out to an abandoned lot at night. Time to see just how much you can lift when no one's watching.",
+			speed = "The city is quiet at 3 AM. The streets are empty. Perfect for testing your true speed.",
+			telepathy = "Late night in a sleeping neighborhood. Can you control whose thoughts you hear?",
+			flight = "Clear night sky, no witnesses. How high can you actually go?",
+			invisibility = "You practice staying invisible longer. How long before you flicker back?",
+			elemental = "An abandoned building. The perfect place to unleash without burning anything important.",
+			healing = "You've been deliberately getting small cuts. How fast can you heal now?",
+			tech = "You've been building something in secret. Time to test it.",
+			time_manipulation = "Midnight. You freeze the clock on the wall and watch the second hand hover. How long can you hold time still?",
+			reality_warp = "An empty parking garage. You practice reshaping the concrete, bending the pillars, creating doorways that shouldn't exist.",
+			shadow = "Complete darkness. You merge with it, becoming one with every shadow in the building. How far can you travel through the dark?",
+			cosmic = "Under the stars, you reach out to the cosmos. Drawing energy, feeling the pull of distant celestial bodies. How much can you channel?",
+		}
 			return practices[power] or "You've been practicing your powers in secret."
 		end,
 		question = "How does your secret training session go?",
@@ -2349,16 +2417,20 @@ SuperheroEvents.TrainingEvents = {
 		emoji = "⚠️",
 		text = function(state)
 			local power = getPowerType(state)
-			local malfunctions = {
-				strength = "You grabbed a door handle and RIPPED IT clean off! In public!",
-				speed = "You moved too fast and ran into a wall! The impact left a you-shaped dent!",
-				telepathy = "You ACCIDENTALLY broadcast your thoughts to everyone nearby! They all heard!",
-				flight = "You SNEEZED and shot 20 feet into the air in front of people!",
-				invisibility = "You went invisible in the middle of a conversation! People are freaking out!",
-				elemental = "Your emotions flared and so did your powers! Something caught fire/froze!",
-				healing = "You healed a papercut INSTANTLY and someone definitely noticed!",
-				tech = "All the electronics around you just went haywire! People are staring!",
-			}
+		local malfunctions = {
+			strength = "You grabbed a door handle and RIPPED IT clean off! In public!",
+			speed = "You moved too fast and ran into a wall! The impact left a you-shaped dent!",
+			telepathy = "You ACCIDENTALLY broadcast your thoughts to everyone nearby! They all heard!",
+			flight = "You SNEEZED and shot 20 feet into the air in front of people!",
+			invisibility = "You went invisible in the middle of a conversation! People are freaking out!",
+			elemental = "Your emotions flared and so did your powers! Something caught fire/froze!",
+			healing = "You healed a papercut INSTANTLY and someone definitely noticed!",
+			tech = "All the electronics around you just went haywire! People are staring!",
+			time_manipulation = "Time STUTTERED around you! Everyone nearby experienced a 3-second loop!",
+			reality_warp = "The floor under your feet turned to WATER for a second! People are staring at the wet spot!",
+			shadow = "Every shadow in the room LUNGED toward you! People stumbled as their shadows moved!",
+			cosmic = "Your eyes GLOWED with starlight for a full second! Everyone in the room saw it!",
+		}
 			return malfunctions[power] or "Your powers activated unexpectedly in public!"
 		end,
 		question = "People saw something strange. What do you do?",
@@ -3714,17 +3786,21 @@ SuperheroEvents.CrisisEvents = {
 		emoji = "🏙️",
 		text = function(state)
 			local power = getPowerType(state) or "strength"
-			local scenarios = {
-				strength = "BREAKING NEWS: A massive explosion rocks downtown! Buildings are crumbling, people are trapped under rubble. Sirens fill the air. Your hands start trembling - not from fear, but from the power building inside you.",
-				speed = "BREAKING NEWS: A chain reaction of explosions is moving through the city! Each blast closer than the last. People are running, screaming. Time seems to slow around you as your power activates.",
-				telepathy = "BREAKING NEWS: Chaos erupts downtown! But you sense something the news doesn't show - dozens of terrified minds, trapped, screaming for help. The psychic echo is overwhelming.",
-				flight = "BREAKING NEWS: The city skyline is on fire! From your vantage point above, you can see the full scale of destruction. Helicopters can't get close enough. Only you can reach them.",
-				invisibility = "BREAKING NEWS: Armed attackers have seized a city block! Hostages everywhere. Police are locked in a standoff. But you... you can walk right through their lines unseen.",
-				elemental = "BREAKING NEWS: A gas line rupture has caused fires across three blocks! The fire department is overwhelmed. But fire is YOUR element - you can feel the flames calling to you.",
-				healing = "BREAKING NEWS: Mass casualties reported downtown! Hospitals are overflowing. Ambulances can't keep up. But your healing touch could save dozens... if you're fast enough.",
-				tech = "BREAKING NEWS: A cyberattack has disabled the city's infrastructure! Traffic lights dead, emergency services offline, power grid failing. Your tech can interface with all of it.",
-			}
-			return scenarios[power] or scenarios.strength
+		local scenarios = {
+			strength = "BREAKING NEWS: A massive explosion rocks downtown! Buildings are crumbling, people are trapped under rubble. Sirens fill the air. Your hands start trembling - not from fear, but from the power building inside you.",
+			speed = "BREAKING NEWS: A chain reaction of explosions is moving through the city! Each blast closer than the last. People are running, screaming. Time seems to slow around you as your power activates.",
+			telepathy = "BREAKING NEWS: Chaos erupts downtown! But you sense something the news doesn't show - dozens of terrified minds, trapped, screaming for help. The psychic echo is overwhelming.",
+			flight = "BREAKING NEWS: The city skyline is on fire! From your vantage point above, you can see the full scale of destruction. Helicopters can't get close enough. Only you can reach them.",
+			invisibility = "BREAKING NEWS: Armed attackers have seized a city block! Hostages everywhere. Police are locked in a standoff. But you... you can walk right through their lines unseen.",
+			elemental = "BREAKING NEWS: A gas line rupture has caused fires across three blocks! The fire department is overwhelmed. But fire is YOUR element - you can feel the flames calling to you.",
+			healing = "BREAKING NEWS: Mass casualties reported downtown! Hospitals are overflowing. Ambulances can't keep up. But your healing touch could save dozens... if you're fast enough.",
+			tech = "BREAKING NEWS: A cyberattack has disabled the city's infrastructure! Traffic lights dead, emergency services offline, power grid failing. Your tech can interface with all of it.",
+			time_manipulation = "BREAKING NEWS: A nuclear meltdown is imminent! The reactor core is 60 seconds from detonation. But YOU can freeze those 60 seconds into an eternity - enough time to fix everything.",
+			reality_warp = "BREAKING NEWS: Reality itself is tearing apart downtown! Buildings are merging, streets are folding. Only someone who can RESHAPE reality can undo this.",
+			shadow = "BREAKING NEWS: A city-wide blackout has plunged everything into chaos! Looters, panicked crowds, emergency services blind. But you THRIVE in darkness - the whole city is your domain now.",
+			cosmic = "BREAKING NEWS: An unknown energy signature is destabilizing the city! Scientists are baffled. But you feel it - it's cosmic energy, same as yours. Only you can neutralize it.",
+		}
+		return scenarios[power] or scenarios.strength
 		end,
 		question = "🚨 This is it. The city needs you. How do you respond?",
 		category = "superhero_crisis",
@@ -6396,17 +6472,21 @@ SuperheroEvents.MissionChainEvents = {
 		emoji = "🌙",
 		text = function(state)
 			local power = getPowerType(state) or "strength"
-			local scenarios = {
-				strength = "You hear screaming from a dark alley. A mugger has cornered someone. Your fists clench - you can feel the power coursing through you.",
-				speed = "A purse snatcher sprints past you. Time seems to slow down. You know you could catch them easily.",
-				telepathy = "You sense pure terror radiating from someone nearby. Their thoughts scream for help. A robbery is happening.",
-				flight = "From your rooftop perch, you spot a mugging below. You could swoop down in seconds.",
-				invisibility = "You turn a corner invisibly and witness a crime in progress. They can't see you.",
-				elemental = "A gang is threatening a store owner. The fire hydrant next to you starts trembling with your power.",
-				healing = "Someone is badly hurt after being attacked. The attacker is still there, standing over them.",
-				tech = "Your scanner picks up a distress signal. Someone's being robbed two blocks away. Your suit powers up.",
-			}
-			return scenarios[power] or scenarios.strength
+		local scenarios = {
+			strength = "You hear screaming from a dark alley. A mugger has cornered someone. Your fists clench - you can feel the power coursing through you.",
+			speed = "A purse snatcher sprints past you. Time seems to slow down. You know you could catch them easily.",
+			telepathy = "You sense pure terror radiating from someone nearby. Their thoughts scream for help. A robbery is happening.",
+			flight = "From your rooftop perch, you spot a mugging below. You could swoop down in seconds.",
+			invisibility = "You turn a corner invisibly and witness a crime in progress. They can't see you.",
+			elemental = "A gang is threatening a store owner. The fire hydrant next to you starts trembling with your power.",
+			healing = "Someone is badly hurt after being attacked. The attacker is still there, standing over them.",
+			tech = "Your scanner picks up a distress signal. Someone's being robbed two blocks away. Your suit powers up.",
+			time_manipulation = "You feel it before you see it - a crime unfolding in slow motion. You could freeze this moment and end it before it begins.",
+			reality_warp = "Reality ripples as you sense distress. A hostage situation in the building next door. You could walk through the wall itself.",
+			shadow = "The darkness whispers to you. Through the shadows, you see a crime happening three blocks away. You could be there instantly.",
+			cosmic = "Cosmic awareness floods your senses. Someone is in mortal danger nearby. Energy crackles at your fingertips, ready to protect.",
+		}
+		return scenarios[power] or scenarios.strength
 		end,
 		question = "This is it. Your first real test. What do you do?",
 		category = "superhero_mission",
@@ -7121,53 +7201,53 @@ SuperheroEvents.PremiumPowerUpgradeEvents = {
 					text = "⏳ Time SLOWS around me... I can control TIME itself!",
 					effects = { Happiness = 25, Smarts = 10 },
 					feedText = "⏳ Your powers EVOLVED into TIME MANIPULATION!",
-					onResolve = function(s)
-						s.Flags = s.Flags or {}
-						s.Flags.previous_power_type = currentPower
-						confirmPowerType(s, "time_manipulation")
-						s.Flags.premium_power = true
-						s.Flags.power_evolved = true
-						s:AddFeed("⏳ Your " .. currentEmoji .. " powers have EVOLVED! You can now CONTROL TIME! Slow it, stop it, rewind moments. This is a power beyond anything normal!")
-					end,
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					s.Flags.previous_power_type = currentPower
+					confirmPowerType(s, "time_manipulation")
+					s.Flags.premium_power = true
+					s.Flags.power_type_upgraded = true
+					s:AddFeed("⏳ Your " .. currentEmoji .. " powers have EVOLVED! You can now CONTROL TIME! Slow it, stop it, rewind moments. This is a power beyond anything normal!")
+				end,
 				},
 				{
 					text = "🌀 Reality BENDS to my will... I can reshape the world!",
 					effects = { Happiness = 25, Smarts = 15 },
 					feedText = "🌀 Your powers EVOLVED into REALITY WARPING!",
-					onResolve = function(s)
-						s.Flags = s.Flags or {}
-						s.Flags.previous_power_type = currentPower
-						confirmPowerType(s, "reality_warp")
-						s.Flags.premium_power = true
-						s.Flags.power_evolved = true
-						s:AddFeed("🌀 Your " .. currentEmoji .. " powers have EVOLVED! You can RESHAPE REALITY! Create illusions, alter physics, bend space itself!")
-					end,
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					s.Flags.previous_power_type = currentPower
+					confirmPowerType(s, "reality_warp")
+					s.Flags.premium_power = true
+					s.Flags.power_type_upgraded = true
+					s:AddFeed("🌀 Your " .. currentEmoji .. " powers have EVOLVED! You can RESHAPE REALITY! Create illusions, alter physics, bend space itself!")
+				end,
 				},
 				{
 					text = "🌑 The shadows OBEY me... darkness is my weapon!",
 					effects = { Happiness = 20, Looks = 10 },
 					feedText = "🌑 Your powers EVOLVED into SHADOW CONTROL!",
-					onResolve = function(s)
-						s.Flags = s.Flags or {}
-						s.Flags.previous_power_type = currentPower
-						confirmPowerType(s, "shadow")
-						s.Flags.premium_power = true
-						s.Flags.power_evolved = true
-						s:AddFeed("🌑 Your " .. currentEmoji .. " powers have EVOLVED! You COMMAND SHADOWS! Teleport through darkness, become invisible in any shade!")
-					end,
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					s.Flags.previous_power_type = currentPower
+					confirmPowerType(s, "shadow")
+					s.Flags.premium_power = true
+					s.Flags.power_type_upgraded = true
+					s:AddFeed("🌑 Your " .. currentEmoji .. " powers have EVOLVED! You COMMAND SHADOWS! Teleport through darkness, become invisible in any shade!")
+				end,
 				},
 				{
 					text = "🌌 COSMIC ENERGY surges through me... I feel the stars!",
 					effects = { Happiness = 25, Health = 10 },
 					feedText = "🌌 Your powers EVOLVED into COSMIC ENERGY!",
-					onResolve = function(s)
-						s.Flags = s.Flags or {}
-						s.Flags.previous_power_type = currentPower
-						confirmPowerType(s, "cosmic")
-						s.Flags.premium_power = true
-						s.Flags.power_evolved = true
-						s:AddFeed("🌌 Your " .. currentEmoji .. " powers have EVOLVED! You channel the POWER OF THE COSMOS! Energy blasts, stellar shields, cosmic awareness!")
-					end,
+				onResolve = function(s)
+					s.Flags = s.Flags or {}
+					s.Flags.previous_power_type = currentPower
+					confirmPowerType(s, "cosmic")
+					s.Flags.premium_power = true
+					s.Flags.power_type_upgraded = true
+					s:AddFeed("🌌 Your " .. currentEmoji .. " powers have EVOLVED! You channel the POWER OF THE COSMOS! Energy blasts, stellar shields, cosmic awareness!")
+				end,
 				},
 				{
 					text = currentEmoji .. " Keep my " .. currentPower .. " powers - they're part of who I am!",
@@ -7962,7 +8042,7 @@ SuperheroEvents.WorldCrisisEvents = {
 
 		successChance = function(state)
 			local powerLevel = safeNumFlag(state, "power_progress", 0)
-			local evolvedBonus = (state.Flags and state.Flags.power_evolved) and 20 or 0
+			local evolvedBonus = (state.Flags and (state.Flags.power_evolved or state.Flags.premium_power)) and 20 or 0
 			local teamBonus = (state.Flags and state.Flags.has_team) and (safeNumFlag(state, "team_size", 0) * 5) or 0
 			return math.min(85, 35 + math.floor(powerLevel / 2) + evolvedBonus + teamBonus)
 		end,
