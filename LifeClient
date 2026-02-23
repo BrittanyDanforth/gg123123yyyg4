@@ -259,15 +259,16 @@ do
 	end
 
 	GamepassCache._t = function(text)
-		if not text or text == "" then return text end
+		if text == nil then return "" end
+		if text == "" then return "" end
+		if type(text) ~= "string" then text = tostring(text) end
 		if isEnglish then return text end
-		if type(text) ~= "string" then return tostring(text) end
 
 		if translator then
 			local ok, translated = pcall(function()
 				return translator:Translate(game, text)
 			end)
-			if ok and translated and translated ~= "" then
+			if ok and type(translated) == "string" and translated ~= "" then
 				return translated
 			end
 		end
@@ -276,7 +277,7 @@ do
 			local ok, translated = pcall(function()
 				return fallbackTranslator:Translate(game, text)
 			end)
-			if ok and translated and translated ~= "" then
+			if ok and type(translated) == "string" and translated ~= "" then
 				return translated
 			end
 		end
@@ -5465,7 +5466,7 @@ showDeathOverlay = function(causeText, age, canContinueAsKid, continueAsKidData)
 	end
 	
 	DeathUI.title.Text = name
-	DeathUI.lifespan.Text = string.format("%d - %d (%d " .. GamepassCache._t("years") .. ")", birthYear, deathYear, finalAge)
+	DeathUI.lifespan.Text = string.format("%d - %d (%d %s)", birthYear, deathYear, finalAge, GamepassCache._t("years"))
 	DeathUI.cause.Text = GamepassCache._t(causeText or "Natural causes")
 	DeathUI.restart.Text = "🔄 " .. GamepassCache._t("Start New Life")
 	DeathUI.scroll.CanvasPosition = Vector2.new(0, 0)
@@ -6680,12 +6681,12 @@ showEvent = function(payload)
 			-- User feedback: "should just grey them out saying (cant afford)"
 			-- Players can SEE all options but know which ones they can't pick!
 			-- ═══════════════════════════════════════════════════════════════════════════════
-			local displayText = GamepassCache._t(choice.text)
+			local displayText = GamepassCache._t(choice.text or "")
 			if cannotAfford then
 				displayText = "💰 " .. displayText .. " " .. GamepassCache._t("(Can't Afford)")
 				btn.TextColor3 = Color3.fromRGB(180, 180, 180)
 			elseif isUnavailable then
-				local shortReason = unavailableReason
+				local shortReason = unavailableReason or ""
 				if #shortReason > 30 then
 					shortReason = string.sub(shortReason, 1, 27) .. "..."
 				end
@@ -6713,7 +6714,7 @@ showEvent = function(payload)
 			sizeConstraint.Parent = btn
 
 			if choice.minigame then
-				btn.Text = "🎮 " .. (cannotAfford and displayText or GamepassCache._t(choice.text))
+				btn.Text = "🎮 " .. (cannotAfford and displayText or GamepassCache._t(choice.text or ""))
 			end
 			
 			-- CRITICAL FIX: Add "🔒" indicator if player doesn't own required gamepass
@@ -6733,9 +6734,9 @@ showEvent = function(payload)
 						and (currentState.Flags.superhero_path_started or currentState.Flags.has_powers
 						or currentState.Flags.pursuing_powers)
 					if gp == "SUPERHERO" and isOnSuperheroPath then
-						btn.Text = "⭐ " .. GamepassCache._t(choice.text)
+						btn.Text = "⭐ " .. GamepassCache._t(choice.text or "")
 					else
-						btn.Text = "🔒 " .. GamepassCache._t(choice.text)
+						btn.Text = "🔒 " .. GamepassCache._t(choice.text or "")
 					end
 				end
 			end
