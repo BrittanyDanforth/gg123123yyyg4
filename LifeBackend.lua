@@ -5145,20 +5145,24 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 	
 	-- Prune relationships: remove those who shouldn't exist at target age
 	if state.Relationships then
+		local toRemove = {}
 		for relId, rel in pairs(state.Relationships) do
 			if type(rel) == "table" then
 				-- Remove children born after target age
 				if rel.role and (rel.role == "Son" or rel.role == "Daughter" or rel.role == "Child") then
 					local childBirthAge = (rel.birthYear and state.Year) and (state.Year - rel.birthYear) or nil
 					if childBirthAge and childBirthAge > targetAge then
-						state.Relationships[relId] = nil
+						table.insert(toRemove, relId)
 					end
 				end
 				-- Remove partners met after target age
 				if rel.metAtAge and rel.metAtAge > targetAge then
-					state.Relationships[relId] = nil
+					table.insert(toRemove, relId)
 				end
 			end
+		end
+		for _, relId in ipairs(toRemove) do
+			state.Relationships[relId] = nil
 		end
 	end
 	
@@ -17058,6 +17062,7 @@ function LifeBackend:advanceRelationships(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local familyDeaths = {}
 
+	local jailBreakups = {}
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and rel.alive ~= false then
 			-- Normal fluctuation: -2 to +3
@@ -17071,40 +17076,9 @@ function LifeBackend:advanceRelationships(state)
 			rel.relationship = clamp((rel.relationship or 60) + change, 0, 100)
 
 			-- Partner might leave if relationship drops too low during jail
-			-- CRITICAL FIX: Partner leaving is a BREAKUP, not death! Don't set alive=false!
 			if isInJail and rel.type == "romance" and rel.relationship < 20 then
-				if RANDOM:NextNumber() < 0.4 then -- 40% chance partner leaves
-					-- Store ex for history (they're still alive, just not with you)
-					state.Relationships.ex_partners = state.Relationships.ex_partners or {}
-					table.insert(state.Relationships.ex_partners, {
-						name = rel.name or "Your partner",
-						wasMarried = state.Flags.married or false,
-						endedYear = state.Year or 2025,
-						reason = "left_during_jail",
-					})
-
-					-- Clear the relationship properly
-					state.Flags.recently_single = true
-					state.Flags.has_partner = nil
-					state.Flags.dating = nil
-					state.Flags.committed_relationship = nil
-					state.Flags.engaged = nil
-					if state.Flags.married then
-						state.Flags.divorced = true
-						state.Flags.married = nil
-					end
-
-					-- Remove from relationships (don't mark as dead!)
-					local partner = state.Relationships.partner
-					if partner and type(partner) == "table" and partner.id == rel.id then
-						state.Relationships.partner = nil
-					end
-					-- Also remove by ID
-					if rel.id and state.Relationships[rel.id] then
-						state.Relationships[rel.id] = nil
-					end
-
-					state.PendingFeed = "💔 " .. (rel.name or "Your partner") .. " couldn't handle the separation while you were in prison and left you."
+				if RANDOM:NextNumber() < 0.4 then
+					table.insert(jailBreakups, { relId = relId, rel = rel })
 				end
 			end
 
@@ -17221,6 +17195,36 @@ function LifeBackend:advanceRelationships(state)
 				state.PendingFeed = (rel.name or "A loved one") .. " passed away."
 			end
 		end
+	end
+
+	-- Process jail breakups AFTER the iteration loop to avoid table mutation during pairs()
+	for _, breakup in ipairs(jailBreakups) do
+		local rel = breakup.rel
+		local relId = breakup.relId
+		state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+		table.insert(state.Relationships.ex_partners, {
+			name = rel.name or "Your partner",
+			wasMarried = state.Flags.married or false,
+			endedYear = state.Year or 2025,
+			reason = "left_during_jail",
+		})
+		state.Flags.recently_single = true
+		state.Flags.has_partner = nil
+		state.Flags.dating = nil
+		state.Flags.committed_relationship = nil
+		state.Flags.engaged = nil
+		if state.Flags.married then
+			state.Flags.divorced = true
+			state.Flags.married = nil
+		end
+		local partner = state.Relationships.partner
+		if partner and type(partner) == "table" and partner.id == rel.id then
+			state.Relationships.partner = nil
+		end
+		if rel.id and state.Relationships[rel.id] then
+			state.Relationships[rel.id] = nil
+		end
+		state.PendingFeed = "💔 " .. (rel.name or "Your partner") .. " couldn't handle the separation while you were in prison and left you."
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -19647,6 +19651,7 @@ function LifeBackend:applyRelationshipDecay(state)
 	)
 
 	-- Process non-friend relationships (family, romantic, etc.)
+	local decayBreakups = {}
 	for relId, rel in pairs(state.Relationships) do
 		if type(rel) == "table" and rel.alive ~= false then
 			-- Skip friends - already handled by RelationshipDecaySystem above
@@ -19680,51 +19685,49 @@ function LifeBackend:applyRelationshipDecay(state)
 				rel.relationship = math.max(0, (rel.relationship or 50) - decay)
 
 				-- Very low romantic relationships may end naturally
-				-- CRITICAL FIX: Person is NOT dead - relationship ended! Don't use alive=false!
 				if rel.relationship <= 10 and rel.type == "romantic" then
-					if RANDOM:NextNumber() < 0.3 then -- 30% chance relationship ends
-						-- Store in ex_partners (they're alive, just not with you)
-						state.Relationships.ex_partners = state.Relationships.ex_partners or {}
-						table.insert(state.Relationships.ex_partners, {
-							name = rel.name or "Your partner",
-							wasMarried = state.Flags and state.Flags.married or false,
-							endedYear = state.Year or 2025,
-							reason = "drifted_apart",
-						})
-
-						-- CRITICAL FIX: Show as proper popup card, not feed text!
-						state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
-						table.insert(state.QueuedRelationshipPopups, {
-							emoji = "💔",
-							title = "Relationship Ended",
-							body = string.format("You and %s have drifted apart.\n\nWithout effort to maintain the relationship, the spark just... faded.\n\nThe relationship is over.", 
-								rel.name or "your partner"),
-							happiness = -25,
-						})
-
-						-- Clear all relationship flags
-						state.Flags = state.Flags or {}
-						state.Flags.has_partner = nil
-						state.Flags.dating = nil
-						state.Flags.engaged = nil
-						state.Flags.committed_relationship = nil
-						state.Flags.recently_single = true
-						if state.Flags.married then
-							state.Flags.divorced = true
-							state.Flags.married = nil
-						end
-
-						-- Remove from relationships (NOT alive=false!)
-						if relId == "partner" and state.Relationships then
-							state.Relationships.partner = nil
-						end
-						-- Also remove by specific ID
-						if rel.id and state.Relationships[rel.id] then
-							state.Relationships[rel.id] = nil
-						end
+					if RANDOM:NextNumber() < 0.3 then
+						table.insert(decayBreakups, { relId = relId, rel = rel })
 					end
 				end
 			end
+		end
+	end
+
+	-- Process breakups AFTER iteration to avoid table mutation during pairs()
+	for _, breakup in ipairs(decayBreakups) do
+		local rel = breakup.rel
+		local relId = breakup.relId
+		state.Relationships.ex_partners = state.Relationships.ex_partners or {}
+		table.insert(state.Relationships.ex_partners, {
+			name = rel.name or "Your partner",
+			wasMarried = state.Flags and state.Flags.married or false,
+			endedYear = state.Year or 2025,
+			reason = "drifted_apart",
+		})
+		state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+		table.insert(state.QueuedRelationshipPopups, {
+			emoji = "💔",
+			title = "Relationship Ended",
+			body = string.format("You and %s have drifted apart.\n\nWithout effort to maintain the relationship, the spark just... faded.\n\nThe relationship is over.", 
+				rel.name or "your partner"),
+			happiness = -25,
+		})
+		state.Flags = state.Flags or {}
+		state.Flags.has_partner = nil
+		state.Flags.dating = nil
+		state.Flags.engaged = nil
+		state.Flags.committed_relationship = nil
+		state.Flags.recently_single = true
+		if state.Flags.married then
+			state.Flags.divorced = true
+			state.Flags.married = nil
+		end
+		if relId == "partner" and state.Relationships then
+			state.Relationships.partner = nil
+		end
+		if rel.id and state.Relationships[rel.id] then
+			state.Relationships[rel.id] = nil
 		end
 	end
 end
