@@ -6712,6 +6712,9 @@ local function formatEducation(educationLevel)
 	if not educationLevel or educationLevel == "" then
 		return "No Formal Education"
 	end
+	if type(educationLevel) ~= "string" then
+		return "No Formal Education"
+	end
 	return EducationDisplayNames[educationLevel:lower()] or educationLevel:gsub("_", " "):gsub("(%a)([%w_']*)", function(first, rest) return first:upper()..rest:lower() end)
 end
 
@@ -15289,7 +15292,7 @@ function LifeBackend:setupRemotes()
 		-- Day 5: Give free rewind(s) - usable once on death without Time Machine gamepass
 		if reward.special == "rewind" then
 			state.Flags = state.Flags or {}
-			local currentFreeRewinds = state.Flags.free_rewinds or 0
+			local currentFreeRewinds = type(state.Flags.free_rewinds) == "number" and state.Flags.free_rewinds or 0
 			
 			if isInGroup then
 				-- Group members get 2x free rewinds
@@ -39697,6 +39700,9 @@ function LifeBackend:getGodModeInfo(player)
 end
 
 function LifeBackend:handleTimeMachine(player, yearsBack)
+	if type(yearsBack) ~= "number" then
+		return { success = false, message = "Invalid time travel request." }
+	end
 	-- CRITICAL FIX #362: Check for gamepass (unlimited) OR developer product (one-time)
 	local hasGamepass = self:checkGamepassOwnership(player, "TIME_MACHINE")
 	
@@ -39707,7 +39713,8 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local state = self:getState(player)
 	local hasFreeRewind = false
-	if state and state.Flags and state.Flags.free_rewinds and state.Flags.free_rewinds > 0 then
+	local freeRewindCount = state and state.Flags and type(state.Flags.free_rewinds) == "number" and state.Flags.free_rewinds or 0
+	if freeRewindCount > 0 then
 		hasFreeRewind = true
 	end
 
@@ -39761,11 +39768,13 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 	-- CONSUME FREE REWIND: If player used a free rewind (not gamepass), decrement count
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if not hasGamepass and hasFreeRewind then
-		state.Flags.free_rewinds = state.Flags.free_rewinds - 1
-		if state.Flags.free_rewinds <= 0 then
-			state.Flags.free_rewinds = nil -- Clean up flag when all used
+		local remaining = freeRewindCount - 1
+		if remaining <= 0 then
+			state.Flags.free_rewinds = nil
+		else
+			state.Flags.free_rewinds = remaining
 		end
-		print("[LifeBackend] ⏪ Free rewind consumed! Player:", player.Name, "Remaining:", state.Flags.free_rewinds or 0)
+		print("[LifeBackend] ⏪ Free rewind consumed! Player:", player.Name, "Remaining:", remaining)
 	end
 
 	-- User has gamepass or free rewind - proceed with time travel

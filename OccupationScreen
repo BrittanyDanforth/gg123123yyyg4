@@ -10073,7 +10073,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	-- Only estimate if difficulty wasn't provided in job data
 	if not job.difficulty then
 		-- Fallback estimation based on requirements
-		if job.salary >= 100000 then difficulty = math.min(10, math.floor(job.salary / 50000)) end
+		if (job.salary or 0) >= 100000 then difficulty = math.min(10, math.floor((job.salary or 0) / 50000)) end
 		if job.requirement == "master" or job.requirement == "phd" then difficulty = math.max(difficulty, 6) end
 		if job.requirement == "medical" or job.requirement == "law" then difficulty = math.max(difficulty, 7) end
 	end
