@@ -425,8 +425,8 @@ local function confirmPowerType(state, powerType)
 	-- CRITICAL FIX: Set initial power_progress so StoryPathsScreen shows progress
 	-- StoryPathsScreen uses power_progress for stage thresholds:
 	-- awakening: 0, training: 15, rising: 35, renowned: 60, legendary: 100
-	state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 5)
-	state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 5)
+	state.Flags.superhero_progress = math.max(safeNumFlag(state, "superhero_progress", 0), 5)
+	state.Flags.power_progress = math.max(safeNumFlag(state, "power_progress", 0), 5)
 	state.Flags.power_level = 1
 	state.Flags.power_control = 10
 
@@ -441,8 +441,8 @@ local function advanceToTraining(state)
 		state.Flags.superhero_stage = 3
 		state.Flags.superhero_current_stage = "training"
 		-- CRITICAL FIX: Ensure progress reaches training threshold (15)
-		state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 15)
-		state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 15)
+		state.Flags.power_progress = math.max(safeNumFlag(state, "power_progress", 0), 15)
+		state.Flags.superhero_progress = math.max(safeNumFlag(state, "superhero_progress", 0), 15)
 		print("[SuperheroEvents] 💪 TRAINING STAGE - Player is now Stage 3, Progress:", state.Flags.power_progress)
 	end
 end
@@ -455,8 +455,8 @@ local function advanceToExposure(state)
 		state.Flags.superhero_stage = 4
 		state.Flags.superhero_current_stage = "exposure"
 		-- CRITICAL FIX: Ensure progress reaches rising threshold (35)
-		state.Flags.power_progress = math.max(state.Flags.power_progress or 0, 35)
-		state.Flags.superhero_progress = math.max(state.Flags.superhero_progress or 0, 35)
+		state.Flags.power_progress = math.max(safeNumFlag(state, "power_progress", 0), 35)
+		state.Flags.superhero_progress = math.max(safeNumFlag(state, "superhero_progress", 0), 35)
 		-- Now allow fan encounters, media, etc.
 		print("[SuperheroEvents] 🌟 EXPOSURE STAGE - Player is now publicly known (Stage 4), Progress:", state.Flags.power_progress)
 	end
@@ -477,8 +477,9 @@ end
 
 -- Check if player is at required stage (uses power_progress for compatibility)
 local function requiresStage(state, minStage)
-	local currentStage = state.Flags and state.Flags.superhero_stage or 0
-	local progress = state.Flags and state.Flags.power_progress or 0
+	if not state or not state.Flags then return false end
+	local currentStage = safeNumFlag(state, "superhero_stage", 0)
+	local progress = safeNumFlag(state, "power_progress", 0)
 	
 	-- Also check progress thresholds as fallback
 	-- CRITICAL FIX: Each threshold maps to a UNIQUE stage number
@@ -500,8 +501,9 @@ end
 
 -- Check if player has enough progress for public events (35+ = rising stage)
 local function requiresPublicStage(state)
-	local progress = state.Flags and state.Flags.power_progress or 0
-	local stage = state.Flags and state.Flags.superhero_stage or 0
+	if not state or not state.Flags then return false end
+	local progress = safeNumFlag(state, "power_progress", 0)
+	local stage = safeNumFlag(state, "superhero_stage", 0)
 	return progress >= 35 or stage >= 4
 end
 
@@ -1405,8 +1407,8 @@ SuperheroEvents.AlignmentEvents = {
 						state.Flags.secret_leaked = true
 						state.Flags.suspicious_powers = safeNumFlag(state, "suspicious_powers", 0) + 2
 						state:AddFeed("💔 They told someone! Your secret is spreading!")
-						if (state.Flags.suspicious_powers or 0) >= 3 then
-							advanceToExposure(state)
+					if safeNumFlag(state, "suspicious_powers", 0) >= 3 then
+						advanceToExposure(state)
 						end
 					end
 				end,
@@ -2861,7 +2863,7 @@ SuperheroEvents.PowerDailyEvents = {
 					state.Flags.suspicious_powers = safeNumFlag(state, "suspicious_powers", 0) + 1
 					state:AddFeed("🦸 HERO! But people are asking questions...")
 					-- Check for stage advancement
-					if (state.Flags.suspicious_powers or 0) >= 3 then
+					if safeNumFlag(state, "suspicious_powers", 0) >= 3 then
 						advanceToExposure(state)
 					end
 				end,
@@ -4119,7 +4121,7 @@ SuperheroEvents.CrisisEvents = {
 			local stopTactic = PowerContext.stopThreat[powerType] or PowerContext.stopThreat.strength
 			local successMsg = PowerContext.successText[powerType] or "Your powers saved the day!"
 			local control = getPowerControl(state)
-			local stage = state.Flags and state.Flags.superhero_stage or 2
+			local stage = safeNumFlag(state, "superhero_stage", 2)
 			local baseSuccessChance = 40 + (control / 2) + (stage * 5)
 			return {
 			{
@@ -4726,11 +4728,11 @@ local MoreNemesisEvents = {
 				text = "⚡ Fight them NOW! End this before it starts!",
 				effects = { Health = -15, Happiness = 10 },
 				feedText = "⚔️ You fought your nemesis!",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					local powerLevel = state.Flags.power_level or 1
-					if roll <= 40 + (powerLevel * 5) then
-						state:AddFeed("🏆 You defeated your nemesis... for now. They'll be back.")
+			onResolve = function(state)
+				local roll = RANDOM:NextInteger(1, 100)
+				local powerLevel = safeNumFlag(state, "power_level", 1)
+				if roll <= 40 + (powerLevel * 5) then
+					state:AddFeed("🏆 You defeated your nemesis... for now. They'll be back.")
 						state.Flags.has_nemesis = true
 						state.Flags.nemesis_defeated = true
 					else
@@ -4962,10 +4964,10 @@ local MoreCrisisEvents = {
 					text = powerEmoji .. " Lead the defense using my " .. (powerType or "powers") .. "!",
 					effects = { Health = -12, Happiness = 25 }, -- CRITICAL FIX: Reduced from -30 Health. Crisis shouldn't instant-kill.
 					feedText = "🌟 YOU SAVED THE WORLD!",
-					onResolve = function(s)
-						local roll = RANDOM:NextInteger(1, 100)
-						local powerLevel = s.Flags.power_level or 1
-						if roll <= 30 + (powerLevel * 10) then
+				onResolve = function(s)
+					local roll = RANDOM:NextInteger(1, 100)
+					local powerLevel = safeNumFlag(s, "power_level", 1)
+					if roll <= 30 + (powerLevel * 10) then
 							modifyAlignment(s, 100)
 							s.Fame = 100
 							s.Flags.world_saved = true
@@ -5375,11 +5377,11 @@ local AdditionalVillainEvents = {
 				text = "⚔️ Fight them! Show them true power!",
 				effects = { Health = -15, Happiness = 15 },
 				feedText = "⚔️ Epic villain vs hero battle!",
-				onResolve = function(state)
-					local roll = RANDOM:NextInteger(1, 100)
-					local powerLevel = state.Flags.power_level or 1
-					if roll <= 40 + (powerLevel * 7) then
-						modifyAlignment(state, -25)
+			onResolve = function(state)
+				local roll = RANDOM:NextInteger(1, 100)
+				local powerLevel = safeNumFlag(state, "power_level", 1)
+				if roll <= 40 + (powerLevel * 7) then
+					modifyAlignment(state, -25)
 						state:AddFeed("😈 You DEFEATED the hero! Nothing can stop you!")
 						state.Flags.hero_slayer = true
 						state.Fame = (state.Fame or 0) + 15
