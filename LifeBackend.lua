@@ -23994,13 +23994,15 @@ function LifeBackend:handleAgeUp(player)
 		end -- Close canShowMoreThisYear else block
 	end
 
-	-- Get just ONE event from the year queue (BitLife style) if no priority event
+	-- Get events from the year queue — 2 events per year for variety, unless a
+	-- priority event already claimed this year's slot
 	local yearlyEvents = {}
 	if #queue == 0 then
+		yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 2 }) or {}
+	elseif #queue <= 1 then
 		yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1 }) or {}
 	end
-	if #yearlyEvents > 0 then
-		local eventDef = yearlyEvents[1]
+	for _, eventDef in ipairs(yearlyEvents) do
 		eventDef.source = "lifeevents"
 		table.insert(queue, eventDef)
 	end

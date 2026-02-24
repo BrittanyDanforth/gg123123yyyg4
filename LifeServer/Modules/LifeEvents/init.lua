@@ -177,14 +177,14 @@ local LifeStages = {
 	-- CRITICAL FIX #715-722: DRASTICALLY reduced quietChance for MUCH MORE events per year!
 	-- Old values caused too many "quiet years" where nothing happened - BORING!
 	-- Players should get EVENTS almost every year for engaging gameplay
-	{ id = "baby",        minAge = 0,  maxAge = 2,   quietChance = 0.05 },  -- CRITICAL FIX #715: Was 0.1
-	{ id = "toddler",     minAge = 3,  maxAge = 4,   quietChance = 0.05 },  -- CRITICAL FIX #716: Was 0.15
-	{ id = "child",       minAge = 5,  maxAge = 12,  quietChance = 0.08 },  -- CRITICAL FIX #717: Was 0.2
-	{ id = "teen",        minAge = 13, maxAge = 17,  quietChance = 0.05 },  -- CRITICAL FIX #718: Was 0.15
-	{ id = "young_adult", minAge = 18, maxAge = 29,  quietChance = 0.08 },  -- CRITICAL FIX #719: Was 0.2
-	{ id = "adult",       minAge = 30, maxAge = 49,  quietChance = 0.1 },   -- CRITICAL FIX #720: Was 0.25
-	{ id = "middle_age",  minAge = 50, maxAge = 64,  quietChance = 0.12 },  -- CRITICAL FIX #721: Was 0.3
-	{ id = "senior",      minAge = 65, maxAge = 999, quietChance = 0.15 },  -- CRITICAL FIX #722: Was 0.35
+	{ id = "baby",        minAge = 0,  maxAge = 2,   quietChance = 0.02 },
+	{ id = "toddler",     minAge = 3,  maxAge = 4,   quietChance = 0.02 },
+	{ id = "child",       minAge = 5,  maxAge = 12,  quietChance = 0.03 },
+	{ id = "teen",        minAge = 13, maxAge = 17,  quietChance = 0.02 },
+	{ id = "young_adult", minAge = 18, maxAge = 29,  quietChance = 0.03 },
+	{ id = "adult",       minAge = 30, maxAge = 49,  quietChance = 0.05 },
+	{ id = "middle_age",  minAge = 50, maxAge = 64,  quietChance = 0.06 },
+	{ id = "senior",      minAge = 65, maxAge = 999, quietChance = 0.08 },
 }
 
 -- Category mappings per life stage
@@ -889,7 +889,7 @@ local function recordEventShown(state, event)
 	if type(history.recentCategories) == "table" then
 		local category = event._category or event.category or "general"
 		table.insert(history.recentCategories, category)
-		while #history.recentCategories > 5 do
+		while #history.recentCategories > 12 do
 			table.remove(history.recentCategories, 1)
 		end
 	end
@@ -897,7 +897,7 @@ local function recordEventShown(state, event)
 	-- Track recent events
 	if type(history.recentEvents) == "table" then
 		table.insert(history.recentEvents, eventId)
-		while #history.recentEvents > 10 do
+		while #history.recentEvents > 25 do
 			table.remove(history.recentEvents, 1)
 		end
 	end
@@ -1923,18 +1923,18 @@ local function canEventTrigger(event, state)
 		-- CRITICAL FIX #SPAM-3: Increased cooldowns to reduce event spam
 		-- User complaint: "FIX SPAMMY LIFE EVENTS"
 		local categoryCooldowns = {
-			injury = 5,        -- CRITICAL FIX #910: At least 5 years between injury events (was 4)
-			illness = 4,       -- CRITICAL FIX #911: At least 4 years between illness events (was 3)
-			mental_health = 6, -- CRITICAL FIX #912: At least 6 years between mental health events (was 5)
-			disaster = 8,      -- CRITICAL FIX #913: At least 8 years between disasters (was 6)
-			crime = 4,         -- CRITICAL FIX #914: At least 4 years between crime events (was 3)
-			social_media = 5,  -- CRITICAL FIX #915: Prevent viral post spam (was 4)
-			celebrity = 4,     -- CRITICAL FIX #916: At least 4 years between celebrity events (was 3)
-			viral = 6,         -- CRITICAL FIX #917: At least 6 years between viral events (was 5)
-			fame = 4,          -- CRITICAL FIX #918: At least 4 years between fame events (was 3)
-			hater = 5,         -- CRITICAL FIX #919: At least 5 years between hater events (was 4)
-			career_workplace = 5, -- CRITICAL FIX: At least 5 years between office drama events (was 4)
-			career_office = 5,    -- CRITICAL FIX: At least 5 years between office-specific events (was 4)
+			injury = 3,
+			illness = 3,
+			mental_health = 4,
+			disaster = 5,
+			crime = 3,
+			social_media = 3,
+			celebrity = 3,
+			viral = 4,
+			fame = 3,
+			hater = 3,
+			career_workplace = 3,
+			career_office = 3,
 			-- CRITICAL FIX: Fast food / service career events were spamming
 			career_service = 3,   -- At least 3 years between fast food/service events (was 2)
 			career_food = 3,      -- At least 3 years between food service events (was 2)
@@ -1978,24 +1978,22 @@ local function canEventTrigger(event, state)
 			superhero_mission_chain = 3, -- Mission chains every 3 years
 			superhero_legacy = 10,     -- Legacy events are once-in-a-lifetime
 			superhero_reputation = 3,  -- Reputation events every 3 years
-			-- Life category cooldowns - CRITICAL FIX #920-930: Increased to reduce spam
-			family = 4,           -- CRITICAL FIX: At least 4 years between family events (was 3)
-			romance = 4,          -- CRITICAL FIX: At least 4 years between romance events (was 3)
-			friends = 4,          -- CRITICAL FIX: At least 4 years between friend events (was 3)
-			pets = 5,             -- CRITICAL FIX: At least 5 years between pet events (was 4)
-			hobbies = 4,          -- CRITICAL FIX: At least 4 years between hobby events (was 3)
-			travel = 4,           -- CRITICAL FIX: At least 4 years between travel events (was 3)
-			financial = 5,        -- CRITICAL FIX: At least 5 years between financial events (was 4)
-			legal = 6,            -- CRITICAL FIX: At least 6 years between legal events (was 5)
-			housing = 5,          -- CRITICAL FIX: At least 5 years between housing events (was 4)
-			homeless = 4,         -- CRITICAL FIX: At least 4 years between homeless events (was 3)
-			-- NEW CATEGORY COOLDOWNS - CRITICAL FIX #931-936
-			consequence = 5,      -- CRITICAL FIX: At least 5 years between consequence events (was 4)
-			daily = 3,            -- CRITICAL FIX: At least 3 years between daily life events (was 2)
-			experience = 4,       -- CRITICAL FIX: At least 4 years between life experience events (was 3)
-			achievement = 5,      -- CRITICAL FIX: At least 5 years between achievement events (was 4)
-			random = 3,           -- CRITICAL FIX: At least 3 years between random events (was 2)
-			milestones = 4,       -- CRITICAL FIX: At least 4 years between milestone events (was 3)
+			family = 2,
+			romance = 2,
+			friends = 2,
+			pets = 3,
+			hobbies = 2,
+			travel = 3,
+			financial = 3,
+			legal = 4,
+			housing = 3,
+			homeless = 3,
+			consequence = 3,
+			daily = 2,
+			experience = 2,
+			achievement = 3,
+			random = 2,
+			milestones = 2,
 		}
 		
 		local catCooldown = categoryCooldowns[eventCategory]
@@ -3222,7 +3220,7 @@ local function calculateEventWeight(event, state)
 	if isAgeMilestoneEvent(event.id, age) then
 		local eventOccurred = (history.occurrences[event.id] or 0) > 0
 		if not eventOccurred then
-			weight = weight * 100 -- MASSIVE boost to guarantee it triggers
+			weight = weight * 8 -- Strong boost but doesn't dominate entire pool
 		end
 	end
 	
