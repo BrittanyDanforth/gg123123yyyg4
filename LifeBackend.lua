@@ -15351,6 +15351,139 @@ function LifeBackend:setupRemotes()
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAY 7-30 RETENTION SYSTEM: WEEKLY CHALLENGES
+	-- Rotating weekly objectives that give players clear short-term goals and
+	-- meaningful rewards.  Challenges refresh every 7 real-time days.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	local WEEKLY_CHALLENGE_POOL = {
+		{ id = "ageup5",        text = "Age Up 5 Times",              target = 5,  stat = "ageups",        reward = 20000,  xp = 50 },
+		{ id = "relationships3", text = "Improve 3 Relationships",    target = 3,  stat = "rel_improved",  reward = 15000,  xp = 40 },
+		{ id = "career_promo",  text = "Get a Promotion",             target = 1,  stat = "promotions",    reward = 35000,  xp = 80 },
+		{ id = "study3",        text = "Study 3 Times",               target = 3,  stat = "studies",       reward = 10000,  xp = 30 },
+		{ id = "workout5",      text = "Work Out 5 Times",            target = 5,  stat = "workouts",      reward = 12000,  xp = 35 },
+		{ id = "crime_success", text = "Commit a Successful Crime",   target = 1,  stat = "crimes_done",   reward = 25000,  xp = 60 },
+		{ id = "buy_property",  text = "Buy a Property",              target = 1,  stat = "props_bought",  reward = 30000,  xp = 70 },
+		{ id = "buy_car",       text = "Buy a Vehicle",               target = 1,  stat = "cars_bought",   reward = 20000,  xp = 50 },
+		{ id = "earn50k",       text = "Earn $50,000",                target = 50000, stat = "money_earned", reward = 25000, xp = 55 },
+		{ id = "marry",         text = "Get Married",                 target = 1,  stat = "marriages",     reward = 40000,  xp = 90 },
+		{ id = "have_baby",     text = "Have a Baby",                 target = 1,  stat = "babies",        reward = 30000,  xp = 70 },
+		{ id = "hobby3",        text = "Do 3 Hobby Activities",       target = 3,  stat = "hobbies",       reward = 12000,  xp = 35 },
+		{ id = "social5",       text = "Socialize 5 Times",           target = 5,  stat = "socials",       reward = 10000,  xp = 30 },
+		{ id = "survive_event", text = "Survive a Random Event",      target = 1,  stat = "events_survived", reward = 15000, xp = 40 },
+		{ id = "reach_100k",    text = "Reach $100,000 Net Worth",    target = 1,  stat = "wealth_goal",   reward = 50000,  xp = 100 },
+	}
+
+	self.remotes.GetWeeklyChallenges = self:createRemote("GetWeeklyChallenges", "RemoteFunction")
+	self.remotes.GetWeeklyChallenges.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then return { success = false } end
+
+		state.WeeklyChallenges = state.WeeklyChallenges or {}
+		local wc = state.WeeklyChallenges
+		local now = os.time()
+		local WEEK = 604800
+
+		local needsRefresh = not wc.challenges or not wc.refreshTimestamp or (now - (wc.refreshTimestamp or 0)) >= WEEK
+		if needsRefresh then
+			local pool = {}
+			for i, c in ipairs(WEEKLY_CHALLENGE_POOL) do pool[i] = c end
+			local picked = {}
+			for _ = 1, math.min(3, #pool) do
+				local idx = RANDOM:NextInteger(1, #pool)
+				table.insert(picked, { id = pool[idx].id, text = pool[idx].text, target = pool[idx].target, stat = pool[idx].stat, reward = pool[idx].reward, xp = pool[idx].xp, progress = 0, completed = false })
+				table.remove(pool, idx)
+			end
+			wc.challenges = picked
+			wc.refreshTimestamp = now
+			wc.weekNumber = (wc.weekNumber or 0) + 1
+		end
+
+		local secondsLeft = WEEK - (now - (wc.refreshTimestamp or now))
+		return { success = true, challenges = wc.challenges, secondsLeft = math.max(0, secondsLeft), weekNumber = wc.weekNumber or 1 }
+	end
+
+	self.remotes.ClaimWeeklyReward = self:createRemote("ClaimWeeklyReward", "RemoteFunction")
+	self.remotes.ClaimWeeklyReward.OnServerInvoke = function(player, challengeId)
+		local state = self:getState(player)
+		if not state or not state.WeeklyChallenges or not state.WeeklyChallenges.challenges then
+			return { success = false, message = "No active challenges." }
+		end
+		for _, ch in ipairs(state.WeeklyChallenges.challenges) do
+			if ch.id == challengeId and ch.completed and not ch.claimed then
+				state.Money = (state.Money or 0) + (ch.reward or 0)
+				ch.claimed = true
+				self:pushState(player)
+				return { success = true, message = string.format("Claimed %s reward!", ch.text), cash = ch.reward }
+			end
+		end
+		return { success = false, message = "Challenge not ready to claim." }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- DAY 7-30 RETENTION SYSTEM: LIFE GOALS / BUCKET LIST
+	-- Long-term aspirational goals that persist across the entire life, giving
+	-- players direction and a reason to keep playing.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	local LIFE_GOALS_CATALOG = {
+		{ id = "millionaire",   text = "Become a Millionaire",          category = "wealth",   checkFn = "money_gte_1m",     reward = 100000, emoji = "💰" },
+		{ id = "billionaire",   text = "Become a Billionaire",          category = "wealth",   checkFn = "money_gte_1b",     reward = 1000000, emoji = "💎" },
+		{ id = "centenarian",   text = "Live to 100",                   category = "life",     checkFn = "age_gte_100",      reward = 200000, emoji = "🎂" },
+		{ id = "big_family",    text = "Have 5+ Children",              category = "family",   checkFn = "children_gte_5",   reward = 50000,  emoji = "👨‍👩‍👧‍👦" },
+		{ id = "famous",        text = "Become Famous",                 category = "career",   checkFn = "is_famous",        reward = 75000,  emoji = "⭐" },
+		{ id = "crime_lord",    text = "Commit 20 Crimes Without Jail", category = "crime",    checkFn = "crimes_no_jail_20",reward = 80000,  emoji = "🦹" },
+		{ id = "scholar",       text = "Get a PhD",                     category = "education",checkFn = "has_phd",          reward = 60000,  emoji = "🎓" },
+		{ id = "homeowner5",    text = "Own 5 Properties",              category = "wealth",   checkFn = "props_gte_5",      reward = 100000, emoji = "🏘️" },
+		{ id = "married_50yrs", text = "Stay Married 50 Years",         category = "family",   checkFn = "married_50",       reward = 150000, emoji = "💍" },
+		{ id = "perfect_stats", text = "Max All 4 Stats",               category = "life",     checkFn = "all_stats_90",     reward = 120000, emoji = "🌟" },
+		{ id = "world_traveler",text = "Travel to 10 Countries",        category = "life",     checkFn = "countries_10",     reward = 80000,  emoji = "✈️" },
+		{ id = "car_collector", text = "Own 3 Vehicles",                category = "wealth",   checkFn = "cars_gte_3",       reward = 60000,  emoji = "🚗" },
+	}
+
+	self.remotes.GetLifeGoals = self:createRemote("GetLifeGoals", "RemoteFunction")
+	self.remotes.GetLifeGoals.OnServerInvoke = function(player)
+		local state = self:getState(player)
+		if not state then return { success = false } end
+
+		state.LifeGoals = state.LifeGoals or { goals = {}, completedIds = {} }
+		local lg = state.LifeGoals
+
+		if not lg.goals or #lg.goals == 0 then
+			local pool = {}
+			for i, g in ipairs(LIFE_GOALS_CATALOG) do pool[i] = g end
+			local picked = {}
+			for _ = 1, math.min(5, #pool) do
+				local idx = RANDOM:NextInteger(1, #pool)
+				table.insert(picked, { id = pool[idx].id, text = pool[idx].text, category = pool[idx].category, reward = pool[idx].reward, emoji = pool[idx].emoji, completed = false })
+				table.remove(pool, idx)
+			end
+			lg.goals = picked
+		end
+
+		return { success = true, goals = lg.goals, completedIds = lg.completedIds or {} }
+	end
+
+	self.remotes.ClaimLifeGoal = self:createRemote("ClaimLifeGoal", "RemoteFunction")
+	self.remotes.ClaimLifeGoal.OnServerInvoke = function(player, goalId)
+		local state = self:getState(player)
+		if not state or not state.LifeGoals or not state.LifeGoals.goals then
+			return { success = false, message = "No life goals." }
+		end
+		for _, g in ipairs(state.LifeGoals.goals) do
+			if g.id == goalId and g.completed and not g.claimed then
+				state.Money = (state.Money or 0) + (g.reward or 0)
+				g.claimed = true
+				state.LifeGoals.completedIds = state.LifeGoals.completedIds or {}
+				state.LifeGoals.completedIds[goalId] = true
+				self:pushState(player)
+				return { success = true, message = string.format("Life Goal complete: %s!", g.text), cash = g.reward }
+			end
+		end
+		return { success = false, message = "Goal not ready to claim." }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BABY NAMING HANDLER: Filter and apply baby names
 	-- User review: "we should be able to choose our children's names"
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -18163,6 +18296,7 @@ function LifeBackend:tickCareer(state)
 		end
 
 		self:addMoney(state, salary)
+		self:advanceWeeklyChallenge(state, "money_earned", salary)
 		debugPrint("Salary paid:", salary, "(base:", baseSalary, "+ bonus:", bonusAmount, ") to player. New balance:", state.Money)
 
 		-- CRITICAL FIX: Store last paid salary for pension calculation
@@ -22960,6 +23094,7 @@ function LifeBackend:handleAgeUp(player)
 				-- Handle career promotions
 				if event.type == "promotion" then
 					state.Flags.got_promotion = true
+					self:advanceWeeklyChallenge(state, "promotions", 1)
 				end
 			end
 		end
@@ -23398,6 +23533,179 @@ function LifeBackend:handleAgeUp(player)
 		state.awaitingDecision = false
 		self:completeAgeCycle(player, state, feedText)
 		return
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RETENTION: DECADE REVIEW — every 10 years show a milestone popup with rewards
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local age = state.Age or 0
+	if age > 0 and age % 10 == 0 and age <= 100 then
+		local decadeReward = age * 500
+		state.Money = (state.Money or 0) + decadeReward
+		local reviewLines = {
+			[10]  = "You finished your first decade! Childhood memories made.",
+			[20]  = "Your 20s begin — the world is full of possibilities!",
+			[30]  = "Three decades down! You're hitting your stride.",
+			[40]  = "The big 4-0! Experience is your superpower now.",
+			[50]  = "Half a century of life! You've seen it all.",
+			[60]  = "60 years strong — retirement is on the horizon.",
+			[70]  = "Seven decades of memories and stories to tell.",
+			[80]  = "80 years! Very few make it this far.",
+			[90]  = "Nine decades — you're a living legend!",
+			[100] = "A CENTURY! You made it to 100 years old!",
+		}
+		local body = reviewLines[age] or string.format("You turned %d!", age)
+		state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+		table.insert(state.QueuedRelationshipPopups, {
+			emoji = "🎉",
+			title = string.format("Decade Milestone: Age %d!", age),
+			body = string.format("%s\n\nMilestone bonus: +$%s", body, formatMoney(decadeReward)),
+			happiness = 15,
+		})
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RETENTION: WEEKLY CHALLENGE PROGRESS — increment ageups counter each year
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.WeeklyChallenges and state.WeeklyChallenges.challenges then
+		for _, ch in ipairs(state.WeeklyChallenges.challenges) do
+			if not ch.completed then
+				if ch.stat == "ageups" then
+					ch.progress = (ch.progress or 0) + 1
+				end
+				if ch.stat == "wealth_goal" and (state.Money or 0) >= 100000 then
+					ch.progress = 1
+				end
+				if ch.progress >= ch.target then
+					ch.completed = true
+					state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+					table.insert(state.QueuedRelationshipPopups, {
+						emoji = "🏆",
+						title = "Weekly Challenge Complete!",
+						body = string.format("%s\n\nClaim your $%s reward!", ch.text, formatMoney(ch.reward or 0)),
+						happiness = 10,
+					})
+				end
+			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RETENTION: LIFE GOAL PROGRESS CHECK — evaluate goals each year
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.LifeGoals and state.LifeGoals.goals then
+		for _, g in ipairs(state.LifeGoals.goals) do
+			if not g.completed then
+				local met = false
+				if g.id == "millionaire" and (state.Money or 0) >= 1000000 then met = true end
+				if g.id == "billionaire" and (state.Money or 0) >= 1000000000 then met = true end
+				if g.id == "centenarian" and age >= 100 then met = true end
+				if g.id == "famous" and state.Flags and (state.Flags.is_famous or state.Flags.became_famous) then met = true end
+				if g.id == "perfect_stats" then
+					local h = state.Happiness or 0
+					local hp = state.Health or 0
+					local s = state.Smarts or 0
+					local l = state.Looks or 0
+					if h >= 90 and hp >= 90 and s >= 90 and l >= 90 then met = true end
+				end
+				if g.id == "scholar" and state.Flags and state.Flags.has_phd then met = true end
+				if g.id == "big_family" then
+					local childCount = 0
+					if state.Relationships then
+						for _, rel in pairs(state.Relationships) do
+							if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter" or rel.role == "Child") then
+								childCount = childCount + 1
+							end
+						end
+					end
+					if childCount >= 5 then met = true end
+				end
+				if g.id == "homeowner5" then
+					local propCount = state.Assets and state.Assets.Properties and #state.Assets.Properties or 0
+					if propCount >= 5 then met = true end
+				end
+				if g.id == "car_collector" then
+					local carCount = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles or 0
+					if carCount >= 3 then met = true end
+				end
+				if g.id == "married_50yrs" and state.Flags and state.Flags.married then
+					local marriedAge = state.Flags.married_at_age or age
+					if (age - marriedAge) >= 50 then met = true end
+				end
+				if met then
+					g.completed = true
+					state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+					table.insert(state.QueuedRelationshipPopups, {
+						emoji = g.emoji or "🌟",
+						title = "Life Goal Achieved!",
+						body = string.format("%s\n\nClaim your $%s reward!", g.text, formatMoney(g.reward or 0)),
+						happiness = 20,
+					})
+				end
+			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RETENTION: SURPRISE PLOT-TWIST EVENTS — break monotony with unexpected moments
+	-- These fire with low probability (~8%) to keep each year feeling fresh.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local surpriseRoll = RANDOM:NextInteger(1, 100)
+	if surpriseRoll <= 8 and age >= 5 and not state.InJail then
+		local surpriseEvents = {
+			{ emoji = "🎰", title = "Lucky Day!", body = "You found a winning scratch-off ticket on the ground!", cash = RANDOM:NextInteger(500, 25000), happiness = 15 },
+			{ emoji = "📬", title = "Mysterious Letter", body = "A distant relative you never knew left you a small inheritance!", cash = RANDOM:NextInteger(5000, 50000), happiness = 10 },
+			{ emoji = "🌪️", title = "Natural Disaster!", body = "A severe storm damaged your neighborhood. You spent money on repairs.", cash = -RANDOM:NextInteger(1000, 10000), happiness = -10 },
+			{ emoji = "🎤", title = "Random Encounter!", body = "You bumped into a local celebrity at the grocery store! They took a selfie with you.", cash = 0, happiness = 20 },
+			{ emoji = "🐕", title = "Stray Animal", body = "A friendly stray dog followed you home. You decided to keep it!", cash = -500, happiness = 15 },
+			{ emoji = "💡", title = "Bright Idea!", body = "You had a brilliant idea that earned you some quick cash from a side hustle!", cash = RANDOM:NextInteger(2000, 15000), happiness = 12 },
+			{ emoji = "🔑", title = "Lost and Found", body = "You returned a lost wallet to its owner. They gave you a generous reward!", cash = RANDOM:NextInteger(1000, 8000), happiness = 10 },
+			{ emoji = "🎪", title = "Unexpected Talent!", body = "You discovered a hidden talent and won a local competition!", cash = RANDOM:NextInteger(3000, 20000), happiness = 18 },
+			{ emoji = "📰", title = "In the News!", body = "You were mentioned in the local newspaper for something positive!", cash = 0, happiness = 15 },
+			{ emoji = "🤒", title = "Food Poisoning!", body = "You ate something bad and spent the week in bed.", cash = -RANDOM:NextInteger(200, 2000), happiness = -8, health = -5 },
+			{ emoji = "🎁", title = "Secret Admirer", body = "Someone left an anonymous gift at your door!", cash = RANDOM:NextInteger(500, 5000), happiness = 12 },
+			{ emoji = "🏆", title = "Random Contest Win!", body = "You entered a contest on a whim and actually won!", cash = RANDOM:NextInteger(5000, 30000), happiness = 20 },
+		}
+
+		if age >= 18 then
+			table.insert(surpriseEvents, { emoji = "📈", title = "Investment Luck!", body = "A random stock tip paid off big time!", cash = RANDOM:NextInteger(10000, 100000), happiness = 25 })
+			table.insert(surpriseEvents, { emoji = "📉", title = "Market Crash!", body = "Your investments took a hit in a sudden market downturn.", cash = -RANDOM:NextInteger(5000, 30000), happiness = -15 })
+			table.insert(surpriseEvents, { emoji = "💼", title = "Business Opportunity", body = "A friend offered you a cut of their business venture. It paid off!", cash = RANDOM:NextInteger(15000, 75000), happiness = 18 })
+			table.insert(surpriseEvents, { emoji = "🏠", title = "Property Value Surge!", body = "Property values in your area skyrocketed!", cash = RANDOM:NextInteger(20000, 80000), happiness = 15 })
+		end
+
+		local surprise = surpriseEvents[RANDOM:NextInteger(1, #surpriseEvents)]
+		if surprise.cash ~= 0 then
+			state.Money = math.max(0, (state.Money or 0) + surprise.cash)
+		end
+		if surprise.health then
+			state.Health = math.max(0, math.min(100, (state.Health or 50) + surprise.health))
+		end
+
+		state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+		table.insert(state.QueuedRelationshipPopups, {
+			emoji = surprise.emoji,
+			title = surprise.title,
+			body = surprise.body .. (surprise.cash > 0 and string.format("\n\n+$%s", formatMoney(surprise.cash)) or (surprise.cash < 0 and string.format("\n\n-$%s", formatMoney(math.abs(surprise.cash))) or "")),
+			happiness = surprise.happiness or 0,
+		})
+		self:applyStatChanges(state, { Happiness = surprise.happiness or 0 })
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RETENTION: STREAK BONUS — players on a login streak get extra stat gains
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local loginStreak = state.DailyRewards and state.DailyRewards.loginStreak or 0
+	if loginStreak >= 3 then
+		local streakMultiplier = math.min(loginStreak, 30) / 100
+		local bonusHappiness = math.floor(5 * streakMultiplier)
+		if bonusHappiness > 0 then
+			self:applyStatChanges(state, { Happiness = bonusHappiness })
+		end
+		if loginStreak >= 7 and RANDOM:NextInteger(1, 100) <= 25 then
+			local bonusCash = RANDOM:NextInteger(1000, 5000) * math.min(math.floor(loginStreak / 7), 4)
+			state.Money = (state.Money or 0) + bonusCash
+		end
 	end
 
 	-- BitLife style: ONE event per age up, not multiple stacked events
@@ -26217,6 +26525,18 @@ end
 -- Activities / Crimes / Prison
 -- ============================================================================
 
+function LifeBackend:advanceWeeklyChallenge(state, stat, amount)
+	if not state or not state.WeeklyChallenges or not state.WeeklyChallenges.challenges then return end
+	for _, ch in ipairs(state.WeeklyChallenges.challenges) do
+		if not ch.completed and ch.stat == stat then
+			ch.progress = (ch.progress or 0) + (amount or 1)
+			if ch.progress >= ch.target then
+				ch.completed = true
+			end
+		end
+	end
+end
+
 function LifeBackend:handleActivity(player, activityId, bonus)
 	local state = self:getState(player)
 	if not state then
@@ -26957,6 +27277,16 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	end
 
 	self:applyStatChanges(state, deltas)
+
+	-- RETENTION: Track weekly challenge progress from activities
+	local GYM_IDS = { gym = true, run = true, yoga = true, prison_workout = true }
+	local STUDY_IDS = { study = true, library = true, read = true, prison_study = true }
+	local SOCIAL_IDS = { hangout = true, party = true, date_night = true, call_friend = true, socialize = true }
+	local HOBBY_IDS = { paint = true, music = true, garden = true, cook = true, dance = true, fishing = true, photography = true }
+	if GYM_IDS[activityId] then self:advanceWeeklyChallenge(state, "workouts", 1) end
+	if STUDY_IDS[activityId] then self:advanceWeeklyChallenge(state, "studies", 1) end
+	if SOCIAL_IDS[activityId] then self:advanceWeeklyChallenge(state, "socials", 1) end
+	if HOBBY_IDS[activityId] then self:advanceWeeklyChallenge(state, "hobbies", 1) end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Handle setFlag for activities (especially mischief activities)
@@ -28761,6 +29091,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
 		end
 
+		self:advanceWeeklyChallenge(state, "crimes_done", 1)
+		self:advanceWeeklyChallenge(state, "money_earned", payout)
 		return { success = true, caught = false, message = message, money = payout, crimeName = crimeName }
 	end
 end
@@ -33630,6 +33962,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	debugPrint("    state.Assets.Vehicles:", state.Assets.Vehicles and #state.Assets.Vehicles or 0)
 	debugPrint("    state.Assets.Items:", state.Assets.Items and #state.Assets.Items or 0)
 
+	-- RETENTION: Track weekly challenge progress for purchases
+	if assetType == "Properties" then self:advanceWeeklyChallenge(state, "props_bought", 1) end
+	if assetType == "Vehicles" then self:advanceWeeklyChallenge(state, "cars_bought", 1) end
+
 	-- Push state with optional popup for major purchases
 	if showPopup and popupData then
 		popupData.showPopup = true
@@ -36788,7 +37124,16 @@ function LifeBackend:handleInteraction(player, payload)
 	-- Apply relationship strength change
 	-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
 	if action.delta then
-		relationship.relationship = clamp((relationship.relationship or 50) + action.delta, 0, 100)
+		local oldStrength = relationship.relationship or 50
+		relationship.relationship = clamp(oldStrength + action.delta, 0, 100)
+		if action.delta > 0 then
+			self:advanceWeeklyChallenge(state, "rel_improved", 1)
+		end
+	end
+
+	-- Track marriages and babies for weekly challenges / life goals
+	if actionId == "get_married" or actionId == "propose" then
+		self:advanceWeeklyChallenge(state, "marriages", 1)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
