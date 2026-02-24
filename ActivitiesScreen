@@ -4342,15 +4342,28 @@ function ActivitiesScreen:populatePrison()
 	sentenceText.ZIndex = 84
 	sentenceText.Parent = sentenceBadge
 
+	local subText = "Choose your actions wisely..."
+	local subColor = C.Gray400
+	local fl = self:getFlags()
+	if fl.awaiting_trial and not fl.serving_sentence then
+		if fl.court_date_scheduled then
+			subText = string.format("Court date scheduled — age %s", tostring(fl.court_date_age or "?"))
+			subColor = Color3.fromRGB(59, 130, 246)
+		else
+			subText = "Awaiting trial — request a court date or post bail"
+			subColor = Color3.fromRGB(234, 179, 8)
+		end
+	end
+
 	local headerSub = Instance.new("TextLabel")
 	headerSub.Size = UDim2.new(1, -85, 0, 20)
 	headerSub.Position = UDim2.new(0, 80, 0, 70)
 	headerSub.BackgroundTransparency = 1
 	headerSub.Font = F.Body
 	headerSub.TextSize = 13
-	headerSub.TextColor3 = C.Gray400
+	headerSub.TextColor3 = subColor
 	headerSub.TextXAlignment = Enum.TextXAlignment.Left
-	headerSub.Text = "Choose your actions wisely..."
+	headerSub.Text = subText
 	headerSub.ZIndex = 83
 	headerSub.Parent = headerCard
 
@@ -4400,6 +4413,7 @@ function ActivitiesScreen:populatePrison()
 	local flags = self:getFlags()
 	local isAwaitingTrial = flags.awaiting_trial == true
 	local isServingSentence = flags.serving_sentence == true or flags.convicted_this_case == true
+	local courtScheduled = flags.court_date_scheduled == true
 
 	local filteredIndex = 0
 	for _, item in ipairs(PrisonActivities) do
@@ -4408,6 +4422,9 @@ function ActivitiesScreen:populatePrison()
 			show = false
 		end
 		if item.requiresServingSentence and not isServingSentence then
+			show = false
+		end
+		if item.id == "prison_court" and courtScheduled then
 			show = false
 		end
 		if show then
@@ -7998,13 +8015,6 @@ function ActivitiesScreen:doPrisonActivity(item)
 	log("Server response:", result and "received" or "nil")
 
 	if result then
-		-- "Go to Court" returns plea deal chain data — show the chain popups
-		if result.pleaDealChain and #result.pleaDealChain > 0 then
-			log("=== PLEA DEAL CHAIN (GO TO COURT) ===")
-			self:showPleaDealChain(result.pleaDealChain, result.pleaDealMeta, item)
-			return
-		end
-
 		log("Success:", result.success, "Message:", result.message)
 		local emoji = result.success and "✅" or "❌"
 		if item.id == "prison_snitch" then emoji = result.success and "🤫" or "😱" end

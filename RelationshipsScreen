@@ -2311,11 +2311,18 @@ function RelationshipsScreen:populateRomance()
 					local partnerRole = rel.role or "Partner"
 					local partnerGender = rel.gender or rel.Gender or ""
 					
-					-- If role is generic "Partner", try to make it more specific based on relationship state
+					-- If role is generic "Partner", determine status from the relationship
+					-- first, then fall back to player flags only for the current partner
 					if partnerRole == "Partner" or partnerRole == "" then
-						if rel.isSpouse or rel.married or flags.married then
+						local isMarried = rel.isSpouse or rel.married or (rel.type == "spouse")
+						local isEngaged = rel.isEngaged or rel.engaged or (rel.type == "fiance")
+						if not isMarried and not isEngaged then
+							isMarried = flags.married and (id == "partner" or id == "spouse")
+							isEngaged = flags.engaged and (id == "partner" or id == "fiance")
+						end
+						if isMarried then
 							partnerRole = safeLower(partnerGender) == "female" and "Wife" or "Husband"
-						elseif rel.isEngaged or rel.engaged or flags.engaged then
+						elseif isEngaged then
 							partnerRole = "Fiancé"
 						elseif safeLower(partnerGender) == "female" then
 							partnerRole = "Girlfriend"
@@ -2678,9 +2685,9 @@ function RelationshipsScreen:populateEnemies()
 						id           = rel.id or id,
 						name         = rel.name,
 						role         = "Enemy",
-						emoji        = enemyEmoji,  -- CRITICAL FIX: Add emoji!
+						emoji        = enemyEmoji,
 						gender       = enemyGender,
-						relationship = rel.relationship or 20,
+						relationship = math.max(0, rel.relationship or 0),
 						age          = rel.age or self:getAge(),
 						alive        = isAliveFromRel(rel),
 					})
@@ -4305,11 +4312,10 @@ function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOver
 
 	if not ok then
 		logWarn("DoInteraction failed:", result)
+		self:show()
 		self:showResultModal("Error", "Something went wrong while performing that action.")
 		self:updateInfoBar()
-		if self.isVisible then
-			self:switchTab(self.currentTab)
-		end
+		self:switchTab(self.currentTab)
 		return
 	end
 
@@ -4333,22 +4339,17 @@ function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOver
 		if message then
 			local title = getActionDisplayName(actionId, relType)
 			
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Use LifeClient's event card for results!
-			-- User feedback: "it's using custom result not same as LifeClient"
-			-- Show proper BitLife-style result card via LifeClient's showEvent
-			-- ═══════════════════════════════════════════════════════════════════════════════
 			task.delay(0.15, function()
 				self:showRelationshipResultCard(actionId, title, message, successFlag, relType, person)
 			end)
 		else
-			-- No message = just refresh the tab
+			self._needsRefreshOnShow = true
 			if self.isVisible then
 				self:switchTab(self.currentTab)
 			end
 		end
 	else
-		-- No result table, just refresh
+		self._needsRefreshOnShow = true
 		self:updateInfoBar()
 		if self.isVisible then
 			self:switchTab(self.currentTab)
@@ -4490,21 +4491,21 @@ function RelationshipsScreen:show(tabId)
 		pcall(self.showBlur)
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #1: Add slide-in animation matching OccupationScreen
-	-- User feedback: "RelationshipsScreen just opens right up instantly"
-	-- All other screens are animated nicely - this one needs to match!
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	UI.slideInScreen(self.overlay, "right")
 
 	self:updateInfoBar()
+
+	local shouldRefresh = self._needsRefreshOnShow
+	self._needsRefreshOnShow = false
+
 	if tabId then
 		self:switchTab(tabId)
+	elseif shouldRefresh then
+		self:switchTab(self.currentTab or "family")
 	else
 		self:switchTab(self.currentTab or "family")
 	end
 	
-	-- Apply theme after rebuilding UI
 	self:applyTheme()
 end
 

@@ -23556,34 +23556,7 @@ function LifeBackend:handleAgeUp(player)
 		return
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- RETENTION: DECADE REVIEW — every 10 years show a milestone popup with rewards
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	local age = state.Age or 0
-	if age > 0 and age % 10 == 0 and age <= 100 then
-		local decadeReward = age * 500
-		state.Money = (state.Money or 0) + decadeReward
-		local reviewLines = {
-			[10]  = "You finished your first decade! Childhood memories made.",
-			[20]  = "Your 20s begin — the world is full of possibilities!",
-			[30]  = "Three decades down! You're hitting your stride.",
-			[40]  = "The big 4-0! Experience is your superpower now.",
-			[50]  = "Half a century of life! You've seen it all.",
-			[60]  = "60 years strong — retirement is on the horizon.",
-			[70]  = "Seven decades of memories and stories to tell.",
-			[80]  = "80 years! Very few make it this far.",
-			[90]  = "Nine decades — you're a living legend!",
-			[100] = "A CENTURY! You made it to 100 years old!",
-		}
-		local body = reviewLines[age] or string.format("You turned %d!", age)
-		state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
-		table.insert(state.QueuedRelationshipPopups, {
-			emoji = "🎉",
-			title = string.format("Decade Milestone: Age %d!", age),
-			body = string.format("%s\n\nMilestone bonus: +$%s", body, formatMoney(decadeReward)),
-			happiness = 15,
-		})
-	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- RETENTION: WEEKLY CHALLENGE PROGRESS — increment ageups counter each year
