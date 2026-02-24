@@ -346,8 +346,8 @@ function ProgressScreen:createUI()
 	self:createHeader()
 	self:createTabBar()
 	self:createContentContainer()
+	self:buildChallengesTab()
 	self:buildAwardsTab()
-	-- CRITICAL FIX: Removed buildPastLivesTab() as user requested removal of Lives tab!
 	self:buildLeaderboardsTab()
 	self:buildGiveUpTab()
 	
@@ -419,7 +419,7 @@ function ProgressScreen:createTabBar()
 	
 	-- Use grid layout for even distribution
 	local tabGrid = Instance.new("UIGridLayout")
-	tabGrid.CellSize = UDim2.new(0.25, -4, 1, -8)
+	tabGrid.CellSize = UDim2.new(0.25, -5, 1, -8)
 	tabGrid.CellPadding = UDim2.new(0, 4, 0, 0)
 	tabGrid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	tabGrid.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -434,8 +434,8 @@ function ProgressScreen:createTabBar()
 	
 	self.tabButtons = {}
 	
-	-- CRITICAL FIX: Removed "pastlives" tab as requested by user!
 	local tabs = {
+		{ id = "challenges", name = "Challenges", icon = "🎯", color = Color3.fromRGB(59, 130, 246) },
 		{ id = "awards", name = "Awards", icon = "🏆", color = C.Amber },
 		{ id = "leaderboards", name = "Leaderboard", icon = "🏅", color = C.Green },
 		{ id = "giveup", name = "Give Up", icon = "☠️", color = C.Red },
@@ -477,6 +477,240 @@ function ProgressScreen:createContentContainer()
 	self.contentContainer.Parent = self.overlay
 	
 	self.tabContents = {}
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CHALLENGES TAB — weekly challenges + life goals for retention
+-- ═══════════════════════════════════════════════════════════════════════════════
+function ProgressScreen:buildChallengesTab()
+	local container = Instance.new("ScrollingFrame")
+	container.Name = "ChallengesContent"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.ScrollBarThickness = 4
+	container.ScrollBarImageColor3 = C.Gray300
+	container.CanvasSize = UDim2.new(1, 0, 0, 800)
+	container.Visible = false
+	container.ZIndex = 81
+	container.Parent = self.contentContainer
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 10)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = container
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 12)
+	pad.PaddingRight = UDim.new(0, 12)
+	pad.PaddingTop = UDim.new(0, 10)
+	pad.Parent = container
+
+	self.challengesScroll = container
+	self.tabContents["challenges"] = container
+end
+
+function ProgressScreen:refreshChallenges()
+	if not self.challengesScroll then return end
+	for _, child in ipairs(self.challengesScroll:GetChildren()) do
+		if child:IsA("Frame") then child:Destroy() end
+	end
+
+	local state = self:getState()
+
+	-- Weekly challenges header
+	local weekHeader = Instance.new("Frame")
+	weekHeader.Size = UDim2.new(1, 0, 0, 40)
+	weekHeader.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
+	weekHeader.LayoutOrder = 0
+	weekHeader.ZIndex = 82
+	weekHeader.Parent = self.challengesScroll
+	UI.corner(weekHeader, 12)
+
+	local weekLabel = Instance.new("TextLabel")
+	weekLabel.Size = UDim2.fromScale(1, 1)
+	weekLabel.BackgroundTransparency = 1
+	weekLabel.Font = F.Bold
+	weekLabel.TextSize = 16
+	weekLabel.TextColor3 = C.White
+	weekLabel.Text = "🎯 Weekly Challenges"
+	weekLabel.ZIndex = 83
+	weekLabel.Parent = weekHeader
+
+	-- Fetch weekly challenges from server
+	local challenges = {}
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local remotes = ReplicatedStorage:FindFirstChild("LifeRemotes")
+	if remotes then
+		local getRemote = remotes:FindFirstChild("GetWeeklyChallenges")
+		if getRemote then
+			local ok, result = pcall(function()
+				return getRemote:InvokeServer()
+			end)
+			if ok and result and result.success and result.challenges then
+				challenges = result.challenges
+			end
+		end
+	end
+
+	if #challenges > 0 then
+		for i, ch in ipairs(challenges) do
+			local progress = ch.progress or 0
+			local target = ch.target or 1
+			local pct = math.min(1, progress / target)
+			local done = ch.completed or false
+
+			local card = Instance.new("Frame")
+			card.Size = UDim2.new(1, 0, 0, 70)
+			card.BackgroundColor3 = done and Color3.fromRGB(236, 253, 245) or C.White
+			card.LayoutOrder = i
+			card.ZIndex = 82
+			card.Parent = self.challengesScroll
+			UI.corner(card, 12)
+			UI.stroke(card, 1, 0.85, done and Color3.fromRGB(34, 197, 94) or C.Gray200)
+
+			local title = Instance.new("TextLabel")
+			title.Size = UDim2.new(1, -20, 0, 22)
+			title.Position = UDim2.new(0, 10, 0, 8)
+			title.BackgroundTransparency = 1
+			title.Font = F.Bold
+			title.TextSize = 14
+			title.TextColor3 = done and Color3.fromRGB(22, 163, 74) or C.Gray900
+			title.TextXAlignment = Enum.TextXAlignment.Left
+			title.Text = (done and "✅ " or "⬜ ") .. (ch.text or "Challenge")
+			title.ZIndex = 83
+			title.Parent = card
+
+			local progressBar = Instance.new("Frame")
+			progressBar.Size = UDim2.new(1, -20, 0, 8)
+			progressBar.Position = UDim2.new(0, 10, 0, 34)
+			progressBar.BackgroundColor3 = C.Gray100
+			progressBar.ZIndex = 83
+			progressBar.Parent = card
+			UI.corner(progressBar, 4)
+
+			local fill = Instance.new("Frame")
+			fill.Size = UDim2.new(pct, 0, 1, 0)
+			fill.BackgroundColor3 = done and Color3.fromRGB(34, 197, 94) or Color3.fromRGB(59, 130, 246)
+			fill.ZIndex = 84
+			fill.Parent = progressBar
+			UI.corner(fill, 4)
+
+			local detail = Instance.new("TextLabel")
+			detail.Size = UDim2.new(1, -20, 0, 16)
+			detail.Position = UDim2.new(0, 10, 0, 46)
+			detail.BackgroundTransparency = 1
+			detail.Font = F.Body
+			detail.TextSize = 11
+			detail.TextColor3 = C.Gray500
+			detail.TextXAlignment = Enum.TextXAlignment.Left
+			detail.Text = string.format("%d/%d — Reward: $%s", math.min(progress, target), target, tostring(ch.reward or 0))
+			detail.ZIndex = 83
+			detail.Parent = card
+		end
+	else
+		local empty = Instance.new("TextLabel")
+		empty.Size = UDim2.new(1, 0, 0, 50)
+		empty.BackgroundTransparency = 1
+		empty.Font = F.Body
+		empty.TextSize = 14
+		empty.TextColor3 = C.Gray400
+		empty.Text = "No active challenges. Play to unlock!"
+		empty.LayoutOrder = 1
+		empty.ZIndex = 82
+		empty.Parent = self.challengesScroll
+	end
+
+	-- Life goals header
+	local goalsHeader = Instance.new("Frame")
+	goalsHeader.Size = UDim2.new(1, 0, 0, 40)
+	goalsHeader.BackgroundColor3 = Color3.fromRGB(168, 85, 247)
+	goalsHeader.LayoutOrder = 100
+	goalsHeader.ZIndex = 82
+	goalsHeader.Parent = self.challengesScroll
+	UI.corner(goalsHeader, 12)
+
+	local goalsLabel = Instance.new("TextLabel")
+	goalsLabel.Size = UDim2.fromScale(1, 1)
+	goalsLabel.BackgroundTransparency = 1
+	goalsLabel.Font = F.Bold
+	goalsLabel.TextSize = 16
+	goalsLabel.TextColor3 = C.White
+	goalsLabel.Text = "🌟 Life Goals"
+	goalsLabel.ZIndex = 83
+	goalsLabel.Parent = goalsHeader
+
+	-- Fetch life goals from server
+	local goals = {}
+	if remotes then
+		local goalsRemote = remotes:FindFirstChild("GetLifeGoals")
+		if goalsRemote then
+			local ok, result = pcall(function()
+				return goalsRemote:InvokeServer()
+			end)
+			if ok and result and result.success and result.goals then
+				goals = result.goals
+			end
+		end
+	end
+
+	if #goals > 0 then
+		for i, g in ipairs(goals) do
+			local done = g.completed or false
+
+			local card = Instance.new("Frame")
+			card.Size = UDim2.new(1, 0, 0, 52)
+			card.BackgroundColor3 = done and Color3.fromRGB(245, 243, 255) or C.White
+			card.LayoutOrder = 100 + i
+			card.ZIndex = 82
+			card.Parent = self.challengesScroll
+			UI.corner(card, 12)
+			UI.stroke(card, 1, 0.85, done and Color3.fromRGB(168, 85, 247) or C.Gray200)
+
+			local goalText = Instance.new("TextLabel")
+			goalText.Size = UDim2.new(1, -20, 0, 22)
+			goalText.Position = UDim2.new(0, 10, 0, 6)
+			goalText.BackgroundTransparency = 1
+			goalText.Font = F.Bold
+			goalText.TextSize = 14
+			goalText.TextColor3 = done and Color3.fromRGB(126, 34, 206) or C.Gray900
+			goalText.TextXAlignment = Enum.TextXAlignment.Left
+			goalText.Text = (g.emoji or "🌟") .. " " .. (g.text or "Goal")
+			goalText.ZIndex = 83
+			goalText.Parent = card
+
+			local reward = Instance.new("TextLabel")
+			reward.Size = UDim2.new(1, -20, 0, 16)
+			reward.Position = UDim2.new(0, 10, 0, 30)
+			reward.BackgroundTransparency = 1
+			reward.Font = F.Body
+			reward.TextSize = 11
+			reward.TextColor3 = done and Color3.fromRGB(126, 34, 206) or C.Gray500
+			reward.TextXAlignment = Enum.TextXAlignment.Left
+			reward.Text = done and "✅ Completed!" or string.format("Reward: $%s", tostring(g.reward or 0))
+			reward.ZIndex = 83
+			reward.Parent = card
+		end
+	else
+		local empty = Instance.new("TextLabel")
+		empty.Size = UDim2.new(1, 0, 0, 50)
+		empty.BackgroundTransparency = 1
+		empty.Font = F.Body
+		empty.TextSize = 14
+		empty.TextColor3 = C.Gray400
+		empty.Text = "Start a life to get goals!"
+		empty.LayoutOrder = 101
+		empty.ZIndex = 82
+		empty.Parent = self.challengesScroll
+	end
+
+	-- Update canvas size
+	local totalHeight = 10
+	for _, child in ipairs(self.challengesScroll:GetChildren()) do
+		if child:IsA("Frame") or child:IsA("TextLabel") then
+			totalHeight = totalHeight + child.Size.Y.Offset + 10
+		end
+	end
+	self.challengesScroll.CanvasSize = UDim2.new(1, 0, 0, totalHeight + 20)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -1250,9 +1484,10 @@ function ProgressScreen:switchTab(tabId)
 		content.Visible = id == tabId
 	end
 	
-	if tabId == "awards" then
+	if tabId == "challenges" then
+		self:refreshChallenges()
+	elseif tabId == "awards" then
 		self:refreshAwards()
-	-- CRITICAL FIX: Removed pastlives case - tab was removed per user request!
 	elseif tabId == "leaderboards" then
 		self:refreshLeaderboards()
 	end
@@ -1626,7 +1861,7 @@ function ProgressScreen:show(tabId)
 	self.overlay.Visible = true
 	
 	UI.slideInScreen(self.overlay, "right")
-	self:switchTab(tabId or self.currentTab or "awards")
+	self:switchTab(tabId or self.currentTab or "challenges")
 	self:applyTheme() -- Apply theme after UI rebuild
 end
 
