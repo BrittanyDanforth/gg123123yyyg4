@@ -466,7 +466,7 @@ local Crimes = {
 -- CRITICAL FIX: Prison activities with stat numbers
 -- CRITICAL FIX: Added bail and parole options per user review
 local PrisonActivities = {
-	{ id = "prison_court", name = "Go to Court", emoji = "⚖️", effect = "Face your trial", minAge = 0, description = "Appear in court to face charges", requiresAwaitingTrial = true },
+	{ id = "prison_court", name = "Request Court Date", emoji = "⚖️", effect = "Schedule your trial", minAge = 0, description = "Request a court date — trial happens at your next age-up", requiresAwaitingTrial = true },
 	{ id = "prison_bail", name = "Post Bail", emoji = "💰", effect = "Pay to get out (pending trial)", minAge = 0, description = "Pay bail to be released while awaiting trial", requiresAwaitingTrial = true },
 	{ id = "prison_parole", name = "Apply for Parole", emoji = "📋", effect = "Early release for good behavior", minAge = 0, description = "Apply for early release (must serve 50%+ of sentence)", requiresServingSentence = true },
 	{ id = "prison_escape", name = "Escape Prison", emoji = "🔓", effect = "Freedom! (Risky)", minAge = 0, risk = 90, hasMinigame = true, minigameType = "prison_escape" },
