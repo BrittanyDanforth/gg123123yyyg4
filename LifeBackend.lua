@@ -11402,6 +11402,11 @@ local PrisonActions = {
 		cooldown = 1,
 		cooldownFlag = "last_parole_request_age"
 	},
+	prison_court = {
+		isCourtAction = true,
+		feed = "appeared in court for trial",
+		description = "Face the judge - your fate will be decided",
+	},
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -22636,6 +22641,64 @@ function LifeBackend:handleAgeUp(player)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- AUTO-TRIAL AT AGE-UP: If the player is in jail awaiting trial but never
+	-- clicked "Go to Court", the court summons them automatically. This prevents
+	-- players from sitting in jail forever without a trial.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state.InJail and state.Flags.awaiting_trial and not state.Flags.on_bail then
+		local pendingDeal = state.Flags._pending_plea_deal
+		if pendingDeal then
+			local maxSentence = pendingDeal.maxSentence or (state.JailYearsLeft or 5)
+			local pleaSentence = pendingDeal.pleaSentence or math.max(1, math.floor(maxSentence * 0.65))
+
+			local courtRoll = RANDOM:NextInteger(1, 100)
+			local acquittalChance = 15
+
+			if courtRoll <= acquittalChance then
+				state.InJail = false
+				state.JailYearsLeft = 0
+				state.Flags.in_prison = nil
+				state.Flags.incarcerated = nil
+				state.Flags.acquitted = true
+				state.Flags.awaiting_trial = nil
+				state.Flags.serving_sentence = nil
+				state.Flags._pending_plea_deal = nil
+				state.Flags.convicted_this_case = nil
+				if state.CareerInfo and state.CareerInfo.lastJobBeforeJail then
+					state.CurrentJob = state.CareerInfo.lastJobBeforeJail
+					state.Flags.employed = true
+					state.Flags.has_job = true
+					state.CareerInfo.lastJobBeforeJail = nil
+				end
+				self:applyStatChanges(state, { Happiness = 30 })
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "🎉",
+					title = "Court Summons: NOT GUILTY!",
+					body = "You were summoned to court for your pending charges. The jury found you NOT GUILTY!\n\nAll charges have been dropped and you're completely free!",
+					happiness = 30,
+				})
+			else
+				local trialSentence = RANDOM:NextInteger(math.max(1, pleaSentence), math.max(pleaSentence, maxSentence))
+				state.JailYearsLeft = trialSentence
+				state.Flags.original_sentence = trialSentence
+				state.Flags.serving_sentence = true
+				state.Flags.awaiting_trial = nil
+				state.Flags.convicted_this_case = true
+				state.Flags._pending_plea_deal = nil
+				self:applyStatChanges(state, { Happiness = -20 })
+				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+				table.insert(state.QueuedRelationshipPopups, {
+					emoji = "⚖️",
+					title = "Court Summons: GUILTY",
+					body = string.format("You were summoned to court for your pending charges. The jury found you GUILTY.\n\nYou have been sentenced to %d year%s in prison.", trialSentence, trialSentence == 1 and "" or "s"),
+					happiness = -20,
+				})
+			end
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: PAROLE TRACKING SYSTEM
 	-- If player is on parole, track progress and check for violations
 	-- NOTE: committed_crime_on_parole is cleared immediately when caught (handleCrime)
@@ -28638,27 +28701,20 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════
-		-- PLEA DEAL CHAIN: Include chain popup data in response for client to render
-		-- Client will display sequential popups: charges -> attorney -> plea deal
-		-- Like superhero crisis event chain system
+		-- TRIAL FLOW FIX: Do NOT fire the plea deal chain immediately on arrest.
+		-- The pending plea deal data is stored on state.Flags._pending_plea_deal
+		-- (set above). Player enters prison with awaiting_trial = true so they can:
+		--   1. Post bail (released, trial at next age-up)
+		--   2. "Go to Court" (triggers the plea deal chain from prison)
+		--   3. If neither, trial auto-fires at next age-up
+		-- Previously the trial fired as instant popups on arrest, giving no
+		-- window to post bail — the bail button then showed but did nothing.
 		-- ═══════════════════════════════════════════════════════════════════════════
+		local arrestDetail = message .. "\n\n⚖️ You are AWAITING TRIAL. You can post bail or go to court from the prison menu."
 		return { 
 			success = false, 
 			caught = true, 
-			message = message,
-			-- Plea deal chain data for client to render sequential popups
-			pleaDealChain = pleaDealChain and pleaDealChain.chain or nil,
-			pleaDealMeta = pleaDealChain and {
-				crimeId = crimeId,
-				crimeName = crime.name or crimeId,
-				charges = pleaDealChain.charges,
-				severity = pleaDealChain.severity,
-				maxSentence = pleaDealChain.maxSentence,
-				pleaDealSentence = pleaDealChain.pleaDealSentence,
-				bailAmount = pleaDealChain.bailAmount,
-				isJuvenile = pleaDealChain.isJuvenile,
-				totalYears = totalYears,
-			} or nil,
+			message = arrestDetail,
 		}
 	else
 		-- CRITICAL FIX: Guard against nil reward to prevent crash
@@ -28951,6 +29007,58 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		local message = string.format("⚖️ TEMPORARILY RELEASED ON BAIL\n\nYou posted %s bail and are FREE until your trial.\n\n⚠️ WARNING: You must appear in court next year. The judge will determine if you're guilty or not guilty.\n\nIf found GUILTY → you return to prison to serve your full sentence.\nIf found NOT GUILTY → charges dropped and bail refunded!", formatMoney(bailAmount))
 		self:pushState(player, message)
 		return { success = true, message = message, bailAmount = bailAmount }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GO TO COURT: Trigger the plea deal chain from prison (replaces the old
+	-- instant-on-arrest chain). Returns the chain data so the client can render it.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if action.isCourtAction then
+		if not state.Flags.awaiting_trial then
+			return { success = false, message = "You are not currently awaiting trial." }
+		end
+		if state.Flags.serving_sentence or state.Flags.convicted_this_case then
+			return { success = false, message = "Your case has already been resolved." }
+		end
+
+		local pendingDeal = state.Flags._pending_plea_deal
+		if not pendingDeal then
+			return { success = false, message = "No pending charges found." }
+		end
+
+		local crimeId = pendingDeal.crimeId or "unknown"
+		local maxSentence = pendingDeal.maxSentence or (state.JailYearsLeft or 5)
+
+		local courtChain = nil
+		if PleaDealEvents then
+			local chainSuccess, chainResult = pcall(function()
+				return PleaDealEvents.generateChain(crimeId, state, maxSentence)
+			end)
+			if chainSuccess and chainResult then
+				courtChain = chainResult
+			end
+		end
+
+		if courtChain and courtChain.chain then
+			return {
+				success = true,
+				message = "Your court date has arrived.",
+				pleaDealChain = courtChain.chain,
+				pleaDealMeta = {
+					crimeId = crimeId,
+					crimeName = pendingDeal.charges or crimeId,
+					charges = courtChain.charges,
+					severity = courtChain.severity,
+					maxSentence = courtChain.maxSentence,
+					pleaDealSentence = courtChain.pleaDealSentence,
+					bailAmount = courtChain.bailAmount,
+					isJuvenile = courtChain.isJuvenile,
+					totalYears = maxSentence,
+				},
+			}
+		else
+			return { success = false, message = "Court proceedings could not be arranged. Try again." }
+		end
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
