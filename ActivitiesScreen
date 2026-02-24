@@ -779,30 +779,17 @@ function ActivitiesScreen:updateState(newState)
 		end
 	end
 
-	if newState then 
+	if newState then
+		-- Capture old flags BEFORE overwriting playerState (continue-as-child detection)
+		local oldFlags = (self.playerState and self.playerState.Flags) or {}
 		self.playerState = newState
 		
-		-- ═══════════════════════════════════════════════════════════════════════
-		-- RUN UI STATE HEALER before any rendering
-		-- This catches ghost tabs, invalid premium paths, and state conflicts
-		-- ═══════════════════════════════════════════════════════════════════════
 		self:healUIState(newState) 
 
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX #24: Detect new life and rebuild UI completely
-		-- If age went from high to 0-1, this is a new life - need fresh UI
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX #CONTINUE-SCREEN-1: Also detect Continue as Child!
-		-- Continue as Child starts at age 18+, so age <= 1 doesn't catch it!
-		-- ═══════════════════════════════════════════════════════════════════════════════
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
 		
-		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
-		-- CRITICAL FIX #CONTINUE-SCREEN-1B: Only trigger on FIRST detection!
-		-- The flags persist forever, so check if we ALREADY had these flags
 		local isContinuedAsChild = false
-		local oldFlags = self.playerState and self.playerState.Flags or {}
 		local newFlags = newState.Flags or {}
 		
 		-- Only trigger if NEW state has the flag but OLD state didn't

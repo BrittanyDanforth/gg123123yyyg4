@@ -31327,14 +31327,14 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	end
 
 	state.CurrentJob = {
-		id = job.id,
-		name = job.name,
-		title = job.name, -- CRITICAL FIX: Set .title so event eligibility checks (JobSpecificEvents, Career) work
-		company = job.company,
-		salary = job.salary,
-		category = job.category,
-		difficulty = job.difficulty or 1, -- CRITICAL FIX: Pass difficulty to client
-		minStats = job.minStats, -- CRITICAL FIX: Pass stat requirements
+		id = job.id or "unknown",
+		name = job.name or job.id or "Unknown Job",
+		title = job.name or job.id or "Unknown Job",
+		company = job.company or "Unknown Company",
+		salary = job.salary or 30000,
+		category = job.category or "entry",
+		difficulty = job.difficulty or 1,
+		minStats = job.minStats,
 	}
 
 	state.CareerInfo.performance = 60
@@ -32271,11 +32271,12 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 		quitReason = "quit_ghost"
 	end
 
+	local cj = state.CurrentJob or {}
 	local historyEntry = {
-		title = state.CurrentJob.name,
-		company = state.CurrentJob.company,
-		salary = state.CurrentJob.salary,
-		category = state.CurrentJob.category,
+		title = cj.name or cj.id or "Unknown Job",
+		company = cj.company or "Unknown",
+		salary = cj.salary or 0,
+		category = cj.category or "entry",
 		yearsWorked = state.CareerInfo.yearsAtJob or 0,
 		performance = state.CareerInfo.performance or 60,
 		raises = state.CareerInfo.raises or 0,

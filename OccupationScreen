@@ -4510,7 +4510,9 @@ end
 function OccupationScreen:updateState(newState)
 	log("Updating state...")
 	if newState then 
-		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Save current flags BEFORE overwrite for continue-as-child detection
+		self._previousFlags = (self.playerState and self.playerState.Flags) or {}
+
 		-- CRITICAL FIX #2: Actually deep copy state to prevent reference issues
 		-- Previously was just a reference assignment, mutations would cause desync
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4541,7 +4543,7 @@ function OccupationScreen:updateState(newState)
 		-- CRITICAL FIX #CONTINUE-SCREEN-3B: Only trigger on FIRST detection!
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local isContinuedAsChild = false
-		local oldFlags = self.playerState and self.playerState.Flags or {}
+		local oldFlags = self._previousFlags or {}
 		local newFlags = newState.Flags or {}
 		
 		-- Only trigger if NEW state has the flag but OLD state didn't
@@ -7566,7 +7568,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	titleLabel.TextColor3 = C.Gray900
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	titleLabel.Text = job.name
+	titleLabel.Text = job.name or job.id or "Unknown Job"
 	titleLabel.ZIndex = 84
 	titleLabel.Parent = card
 
@@ -7580,7 +7582,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	companyLabel.TextSize = LABEL_SIZE
 	companyLabel.TextColor3 = C.Gray500
 	companyLabel.TextXAlignment = Enum.TextXAlignment.Left
-	companyLabel.Text = "at " .. (job.company or "Unknown Company")
+	companyLabel.Text = "at " .. (job.company or "Unknown")
 	companyLabel.ZIndex = 84
 	companyLabel.Parent = card
 
@@ -7672,7 +7674,7 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	salaryLabel.Font = F.Title
 	salaryLabel.TextSize = IS_TINY_PHONE and 10 or 12
 	salaryLabel.TextColor3 = C.GreenDark
-	salaryLabel.Text = "💵 " .. UI.formatMoney(job.salary) .. (IS_TINY_PHONE and "" or "/yr")
+	salaryLabel.Text = "💵 " .. UI.formatMoney(job.salary or 0) .. (IS_TINY_PHONE and "" or "/yr")
 	salaryLabel.ZIndex = 86
 	salaryLabel.Parent = salaryBadge
 
@@ -8250,7 +8252,7 @@ function OccupationScreen:showJobInfoModal(job)
 	self.jobInfoAge.Text = "🎂 Minimum Age: " .. (job.minAge or 14)
 
 	-- Description
-	self.jobInfoDesc.Text = job.desc or "You work here as a " .. job.name .. "."
+	self.jobInfoDesc.Text = job.desc or ("You work here as a " .. (job.name or "employee") .. ".")
 
 	-- Show modal with premium animation
 	self.jobInfoOverlay.Visible = true
@@ -9773,7 +9775,7 @@ function OccupationScreen:applyForPathUnlockedJob(job, pathInfo)
 				end
 				
 				-- Show success using the existing result modal
-				self:showResult(true, "You got the job as " .. job.name .. "!\n\n🔓 Unlocked via " .. pathInfo.name .. " path!", pathInfo.emoji)
+				self:showResult(true, "You got the job as " .. (job.name or "this position") .. "!\n\n🔓 Unlocked via " .. (pathInfo.name or "story") .. " path!", pathInfo.emoji)
 				
 				-- CRITICAL FIX: Wait for SyncState then refresh
 				task.delay(0.3, function()
@@ -10040,7 +10042,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	salaryLabel.Font = F.Button
 	salaryLabel.TextSize = SALARY_SIZE
 	salaryLabel.TextColor3 = canApply and C.GreenDark or C.Gray500
-	salaryLabel.Text = "💵 " .. UI.formatMoney(job.salary)
+	salaryLabel.Text = "💵 " .. UI.formatMoney(job.salary or 0)
 	salaryLabel.ZIndex = 86
 	salaryLabel.Parent = salaryBadge
 
