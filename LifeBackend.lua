@@ -22417,38 +22417,64 @@ function LifeBackend:generateYearSummary(state)
 		ageContext = youngAdultLines[RANDOM:NextInteger(1, #youngAdultLines)]
 		emoji = "🌟"
 	elseif age <= 40 then
-		local adultLines = {
-			"Life continues.",
-			"Staying busy.",
-			"Making progress.",
-			"You've settled into your routine.",
+		local adultPool = {
 			"Time seems to move faster now.",
 			"You know what matters to you.",
-			"Work-life balance is a daily juggle.",
-			"You're building something meaningful.",
 			"The little things bring the most joy.",
+			"Another year, another set of lessons.",
+			"You're starting to feel settled.",
+			"Adulting is harder than you thought.",
+			"Some days are better than others.",
+			"You spent the weekend doing absolutely nothing and loved it.",
+			"You realized you sound exactly like your parents now.",
+			"You went to bed at 9 PM and it was glorious.",
 		}
-		ageContext = adultLines[RANDOM:NextInteger(1, #adultLines)]
+		local jobName = state.CurrentJob and state.CurrentJob.name
+		if jobName then
+			table.insert(adultPool, string.format("Work at %s keeps you busy.", jobName))
+			table.insert(adultPool, string.format("Another year as a %s.", jobName))
+			table.insert(adultPool, string.format("Your career as a %s is going steady.", jobName))
+		else
+			table.insert(adultPool, "Job hunting continues.")
+			table.insert(adultPool, "You're between opportunities right now.")
+		end
+		ageContext = adultPool[RANDOM:NextInteger(1, #adultPool)]
 		emoji = "💼"
 	elseif age <= 60 then
-		local middleAgeLines = {
+		local midPool = {
 			"Wisdom comes with age.",
-			"You've learned what matters most.",
-			"Life experience is your greatest asset.",
 			"The years fly by faster now.",
-			"You're in the prime of your life.",
+			"You appreciate the quiet moments.",
+			"You've stopped caring what others think.",
+			"You know who your real friends are.",
+			"Middle age suits you.",
+			"You've earned every gray hair.",
+			"Your back hurts for no reason sometimes.",
+			"You caught yourself making that old person noise when sitting down.",
+			"You went to a concert and it was too loud.",
 		}
-		ageContext = middleAgeLines[RANDOM:NextInteger(1, #middleAgeLines)]
+		local jobName = state.CurrentJob and state.CurrentJob.name
+		if jobName then
+			table.insert(midPool, string.format("Your experience as a %s is invaluable.", jobName))
+		end
+		ageContext = midPool[RANDOM:NextInteger(1, #midPool)]
 		emoji = "🍷"
 	else
-		local seniorLines = {
-			"You've lived a full life.",
-			"Every day is a blessing.",
+		local seniorPool = {
+			"Every day is a gift.",
 			"You have stories to tell.",
-			"Reflecting on a life well lived.",
 			"Cherishing the golden years.",
+			"You've seen the world change so much.",
+			"The grandkids keep you young at heart.",
+			"Morning walks have become your favorite ritual.",
+			"You took a nap and it was the highlight of your day.",
+			"You complained about 'kids these days' and meant it.",
+			"You forgot why you walked into a room, then laughed about it.",
+			"You watched the news and shook your head the entire time.",
+			"You told the same story twice and nobody corrected you.",
+			"You went to a doctor's appointment. Then another one. Then another.",
 		}
-		ageContext = seniorLines[RANDOM:NextInteger(1, #seniorLines)]
+		ageContext = seniorPool[RANDOM:NextInteger(1, #seniorPool)]
 		emoji = "👴"
 	end
 
@@ -22482,25 +22508,71 @@ function LifeBackend:generateYearSummary(state)
 	if age >= 18 then
 		if state.CurrentJob then
 			local job = state.CurrentJob
-			-- CRITICAL FIX: Nil safety for job.company
 			local safeCompany = tostring(job.company or "your workplace")
+			local safeTitle = tostring(job.name or "your job")
 			if state.CareerInfo and (state.CareerInfo.yearsAtJob or 0) > 0 then
 				local years = state.CareerInfo.yearsAtJob
+				local jobLines = {}
 				if years >= 10 then
-					table.insert(summaryParts, string.format("You've been at %s for %d years now.", safeCompany, years))
+					jobLines = {
+						string.format("You've been a %s at %s for %d years now.", safeTitle, safeCompany, years),
+						string.format("After %d years as a %s, the routine feels natural.", years, safeTitle),
+						string.format("Your career as a %s is well established.", safeTitle),
+					}
 				elseif years >= 5 then
-					table.insert(summaryParts, string.format("You're well established at %s.", safeCompany))
+					jobLines = {
+						string.format("You're well established at %s.", safeCompany),
+						string.format("Being a %s at %s suits you.", safeTitle, safeCompany),
+					}
+				elseif years >= 1 then
+					jobLines = {
+						string.format("Work at %s keeps you busy.", safeCompany),
+						string.format("Your role as %s is going well.", safeTitle),
+					}
+				end
+				if #jobLines > 0 then
+					table.insert(summaryParts, jobLines[RANDOM:NextInteger(1, #jobLines)])
 				end
 			else
-				-- Just mention they have a job occasionally
-				if RANDOM:NextNumber() < 0.3 then
-					table.insert(summaryParts, string.format("Work at %s keeps you busy.", safeCompany))
+				if RANDOM:NextNumber() < 0.4 then
+					table.insert(summaryParts, string.format("You just started as a %s.", safeTitle))
 				end
 			end
-		elseif age < 65 and not (state.Flags and (state.Flags.retired or state.Flags.in_school or state.Flags.fame_career or state.Flags.in_mob or state.Flags.is_royalty)) then
-			if RANDOM:NextNumber() < 0.5 then
+		elseif state.Flags and state.Flags.retired then
+			if RANDOM:NextNumber() < 0.3 then
+				table.insert(summaryParts, "Retirement life has its perks.")
+			end
+		elseif age < 65 and not (state.Flags and (state.Flags.in_school or state.Flags.fame_career or state.Flags.in_mob or state.Flags.is_royalty)) then
+			if RANDOM:NextNumber() < 0.4 then
 				table.insert(summaryParts, "You're currently between jobs.")
 			end
+		end
+	end
+
+	-- Children references
+	if state.Relationships and age >= 20 then
+		local childCount = 0
+		local youngestChild = nil
+		for _, rel in pairs(state.Relationships) do
+			if type(rel) == "table" and rel.alive ~= false then
+				local r = rel.role or ""
+				if r == "Son" or r == "Daughter" or r == "Child" or r == "Teenage Son" or r == "Teenage Daughter" or r == "Adult Son" or r == "Adult Daughter" then
+					childCount = childCount + 1
+					if not youngestChild or (rel.age or 99) < (youngestChild.age or 99) then
+						youngestChild = rel
+					end
+				end
+			end
+		end
+		if childCount > 0 and RANDOM:NextNumber() < 0.25 then
+			local kidLines = {
+				string.format("Raising %d kid%s keeps you on your toes.", childCount, childCount == 1 and "" or "s"),
+				"Parenthood is the hardest and best thing you've ever done.",
+			}
+			if youngestChild and youngestChild.name then
+				table.insert(kidLines, string.format("%s keeps you laughing.", youngestChild.name))
+			end
+			table.insert(summaryParts, kidLines[RANDOM:NextInteger(1, #kidLines)])
 		end
 	end
 
@@ -22972,6 +23044,90 @@ function LifeBackend:handleAgeUp(player)
 	self:applyHealthInsuranceCosts(state) -- CRITICAL FIX #25: Health insurance costs
 	self:applyCarLoanPayments(state) -- CRITICAL FIX #31: Car loan payments
 	self:processAddictions(state) -- CRITICAL FIX #32: Addiction consequences
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PERSONALIZED LIFE EVENTS: Anniversary, child milestones, aging effects
+	-- These fire as QueuedRelationshipPopups so they appear as card popups
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+
+	-- ANNIVERSARIES
+	if state.Flags and state.Flags.married and state.Flags.married_at_age then
+		local yearsMarried = age - (state.Flags.married_at_age or age)
+		local partnerName = "your spouse"
+		if state.Relationships then
+			local p = state.Relationships.partner or state.Relationships.spouse
+			if p and type(p) == "table" then partnerName = p.name or partnerName end
+		end
+		local anniversaryMessages = {
+			[1]  = { emoji = "💕", title = "1st Anniversary!", body = "You and %s celebrate one year of marriage!" },
+			[5]  = { emoji = "💍", title = "5th Anniversary!", body = "Five years with %s! You've built something real together." },
+			[10] = { emoji = "🥂", title = "10th Anniversary!", body = "A decade of marriage with %s. Through thick and thin!" },
+			[25] = { emoji = "🥈", title = "Silver Anniversary!", body = "25 years with %s! A quarter century of love." },
+			[50] = { emoji = "🥇", title = "Golden Anniversary!", body = "50 years with %s! A lifetime of memories together." },
+		}
+		local anniv = anniversaryMessages[yearsMarried]
+		if anniv then
+			table.insert(state.QueuedRelationshipPopups, {
+				emoji = anniv.emoji,
+				title = anniv.title,
+				body = string.format(anniv.body, partnerName),
+				happiness = math.min(yearsMarried, 20),
+			})
+			self:applyStatChanges(state, { Happiness = math.min(yearsMarried, 10) })
+		end
+	end
+
+	-- CHILD MILESTONES — fire popups when children hit key ages
+	if state.Relationships then
+		for relId, rel in pairs(state.Relationships) do
+			if type(rel) == "table" and rel.alive ~= false and not rel.deceased then
+				local role = rel.role or ""
+				local isChild = role == "Son" or role == "Daughter" or role == "Child"
+					or role == "Teenage Son" or role == "Teenage Daughter"
+					or role == "Adult Son" or role == "Adult Daughter"
+				if isChild and rel.age then
+					local childName = rel.name or "Your child"
+					local childAge = rel.age
+					local milestoneMsg = nil
+					if childAge == 5 then
+						milestoneMsg = { emoji = "🎒", title = childName .. " Starts School!", body = childName .. " is starting kindergarten! They were so nervous this morning." }
+					elseif childAge == 13 then
+						milestoneMsg = { emoji = "🎂", title = childName .. " Is a Teenager!", body = childName .. " just turned 13. The teenage years begin..." }
+					elseif childAge == 16 then
+						milestoneMsg = { emoji = "🚗", title = childName .. " Wants to Drive!", body = childName .. " is begging you for driving lessons." }
+					elseif childAge == 18 then
+						milestoneMsg = { emoji = "🎓", title = childName .. " Graduates!", body = childName .. " graduated high school! They're talking about moving out." }
+					elseif childAge == 21 then
+						milestoneMsg = { emoji = "🏠", title = childName .. " Moves Out!", body = childName .. " has moved into their own place. The house feels emptier." }
+					end
+					if milestoneMsg then
+						table.insert(state.QueuedRelationshipPopups, milestoneMsg)
+					end
+				end
+			end
+		end
+	end
+
+	-- AGING EFFECTS — health and looks naturally decline with age
+	if age >= 40 then
+		local healthDecline = 0
+		local looksDecline = 0
+		if age >= 70 then
+			healthDecline = RANDOM:NextInteger(2, 5)
+			looksDecline = RANDOM:NextInteger(1, 3)
+		elseif age >= 55 then
+			healthDecline = RANDOM:NextInteger(1, 3)
+			looksDecline = RANDOM:NextInteger(0, 2)
+		elseif age >= 40 then
+			healthDecline = RANDOM:NextInteger(0, 1)
+			looksDecline = RANDOM:NextInteger(0, 1)
+		end
+		if healthDecline > 0 or looksDecline > 0 then
+			self:applyStatChanges(state, { Health = -healthDecline, Looks = -looksDecline })
+		end
+	end
+
 	local mobEvents = MafiaSystem:onYearPass(state)
 	if mobEvents and #mobEvents > 0 then
 		for _, event in ipairs(mobEvents) do
