@@ -15723,11 +15723,11 @@ end
 function LifeBackend:createInitialState(player)
 	local state = LifeState.new(player)
 
-	-- CRITICAL FIX: Ensure data_restored is FALSE for new lives!
-	-- This prevents the "restored from save" spam bug
+	state.UnlockedAwards = state.UnlockedAwards or {}
+
 	state.Flags = state.Flags or {}
-	state.Flags.data_restored = nil  -- Explicitly clear this flag for new lives
-	state.Flags.intro_complete = nil -- Allow intro for new lives
+	state.Flags.data_restored = nil
+	state.Flags.intro_complete = nil
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #11: BITIZENSHIP BENEFITS
@@ -16812,9 +16812,11 @@ function LifeBackend:onPlayerAdded(player)
 		-- User complaint: "ENSURE AWARDS DONT KEEP RESETTING EVERY TIME I DIE AND START NEW LIFE"
 		-- Awards are PERMANENT achievements that persist forever once unlocked!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if savedData.UnlockedAwards then
-			state.UnlockedAwards = savedData.UnlockedAwards
-			print("[LifeBackend] 🏆 Restored UnlockedAwards -", #(savedData.UnlockedAwards or {}), "awards")
+		state.UnlockedAwards = savedData.UnlockedAwards or {}
+		local awardCount = 0
+		for _ in pairs(state.UnlockedAwards) do awardCount = awardCount + 1 end
+		if awardCount > 0 then
+			print("[LifeBackend] 🏆 Restored UnlockedAwards -", awardCount, "awards")
 		end
 		
 		-- Restore PastLives (for leaderboard/history)
@@ -16847,6 +16849,9 @@ function LifeBackend:onPlayerAdded(player)
 	end
 
 	self.playerStates[player] = state
+
+	state.UnlockedAwards = state.UnlockedAwards or {}
+	checkAndUnlockAwards(state)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #5 & #9: CAREER FLAG REPAIR ON DATA LOAD
