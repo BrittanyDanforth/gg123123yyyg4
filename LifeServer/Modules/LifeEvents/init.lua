@@ -4970,7 +4970,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local hasSuperheroWish = flags.pursuing_powers or flags.superhero_aspirant or 
 		flags.power_interest or flags.superhero_path_started or flags.awaiting_powers
 	
-	if hasSuperheroWish and not flags.has_powers and currentActivePath == "superhero" then
+	if hasSuperheroWish and not flags.has_powers and not flags.rejected_powers and currentActivePath == "superhero" then
 		print("[LifeEvents] ⚡ SUPERHERO PATH ACTIVE - Checking for power discovery event...")
 		
 		-- Check if player has the gamepass for premium exclusive powers
@@ -5012,14 +5012,9 @@ function LifeEvents.buildYearQueue(state, options)
 						print("[LifeEvents] ⚡ INJECTING POWER DISCOVERY EVENT!")
 						table.insert(selectedEvents, discoveryEvent)
 						recordEventShown(state, discoveryEvent)
-						return selectedEvents -- This is critical!
-					else
-						print("[LifeEvents] ⚡ canEventTrigger returned false - investigating...")
-						-- Force it anyway since player explicitly started path
-						print("[LifeEvents] ⚡ FORCE INJECTING - player started path explicitly!")
-						table.insert(selectedEvents, discoveryEvent)
-						recordEventShown(state, discoveryEvent)
 						return selectedEvents
+					else
+						print("[LifeEvents] ⚡ canEventTrigger returned false - skipping (player may have declined)")
 					end
 				else
 					print("[LifeEvents] ⚡ Event already occurred. occurCount:", occurCount)
@@ -7445,14 +7440,28 @@ function LifeEvents.buildYearQueue(state, options)
 			if canEventTrigger(event, state) then
 				local weight = calculateEventWeight(event, state)
 				
-				-- CRITICAL FIX: Check if this is an age milestone that hasn't triggered
 				local isAgeMilestone = isAgeMilestoneEvent(event.id, age)
 				local eventOccurred = (history.occurrences[event.id] or 0) > 0
-				
+
+				-- Only truly critical milestones (stage transitions, graduation, legal
+				-- milestones like DMV/turning 18) should be priority.  Generic childhood
+				-- milestones (learned_tie_shoes, discovered_passion, etc.) compete in
+				-- the normal pool so every life doesn't play the same sequence.
+				local isCriticalMilestone = event.priority == "high" or event.isMilestone
+				local eventIdLower = (event.id or ""):lower()
+				if isAgeMilestone and not eventOccurred then
+					local isStageTrans = eventIdLower:find("stage_transition") ~= nil
+					local isGraduation = eventIdLower:find("graduation") or eventIdLower:find("diploma")
+					local isLegalAge = eventIdLower:find("driving_license") or eventIdLower:find("turning_18") or eventIdLower:find("legal_adult")
+					if isStageTrans or isGraduation or isLegalAge then
+						isCriticalMilestone = true
+					end
+				end
+
 				local candidate = {
 					event = event,
 					weight = weight,
-					isPriority = event.priority == "high" or event.isMilestone or (isAgeMilestone and not eventOccurred),
+					isPriority = isCriticalMilestone,
 				}
 				
 				if candidate.isPriority then
@@ -7475,9 +7484,11 @@ function LifeEvents.buildYearQueue(state, options)
 	-- 25% chance to pick from regular events instead of priority (if regular events exist)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if #priorityEvents > 0 then
-		-- VARIETY FIX: 25% chance to pick a random event instead of priority milestone
-		-- This breaks up the monotony of always getting the same milestones in order
-		if #candidateEvents > 0 and RANDOM:NextNumber() < 0.25 then
+		-- VARIETY FIX: 50% chance to pick a random event instead of priority milestone
+		-- Without this, every life plays the same sequence of milestones (baby_crawling,
+		-- first_words, learned_tie_shoes, discovered_passion, etc.) which feels repetitive.
+		-- Stage transitions and graduation remain high-priority via their weight boost.
+		if #candidateEvents > 0 and RANDOM:NextNumber() < 0.50 then
 			-- Skip to regular events for variety - don't return here
 			-- Fall through to the regular event selection below
 		else

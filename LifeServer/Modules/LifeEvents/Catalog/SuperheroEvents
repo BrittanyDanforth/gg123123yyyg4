@@ -7153,6 +7153,26 @@ SuperheroEvents.PremiumDiscoveryEvents = {
 					state:AddFeed("🌌 You channel the POWER OF THE COSMOS! Energy blasts, cosmic awareness, stellar shields. You're connected to the universe itself. Check your Powers tab!")
 				end,
 			},
+			{
+				text = "😴 No... this is just a dream. I'm imagining things.",
+				effects = { Happiness = -5 },
+				setFlags = { rejected_powers = true, power_denial = true },
+				feedText = "You convinced yourself it was just a vivid dream.",
+				onResolve = function(state)
+					if state.Flags then
+						state.Flags.has_powers = nil
+						state.Flags.power_discovered = nil
+						state.Flags.superhero_confirmed = nil
+						state.Flags.premium_power = nil
+					end
+					if state.ModifyStat then
+						state:ModifyStat("Happiness", -5)
+					end
+					if state.AddFeed then
+						state:AddFeed("You shook it off. Just a weird dream... right?")
+					end
+				end,
+			},
 		},
 	},
 }
