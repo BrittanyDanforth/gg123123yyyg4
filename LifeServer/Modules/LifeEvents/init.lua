@@ -3231,7 +3231,21 @@ local function calculateEventWeight(event, state)
 	elseif occurCount == 1 then
 		weight = weight * 1.5
 	end
-	
+
+	-- CROSS-LIFE MEMORY: Penalize events the player saw in PREVIOUS lives
+	-- so each new life feels fresh instead of replaying the same milestones.
+	local crossLife = state.CrossLifeEventMemory
+	if crossLife and occurCount == 0 then
+		local pastCount = crossLife[event.id] or 0
+		if pastCount >= 3 then
+			weight = weight * 0.15
+		elseif pastCount >= 2 then
+			weight = weight * 0.3
+		elseif pastCount >= 1 then
+			weight = weight * 0.5
+		end
+	end
+
 	-- BOOST: Milestone/priority events
 	if event.priority == "high" or event.isMilestone then
 		weight = weight * 3

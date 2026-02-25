@@ -480,6 +480,10 @@ local function serializeState(state)
 		serialized.PastLives = state.PastLives
 	end
 
+	if state.CrossLifeEventMemory then
+		serialized.CrossLifeEventMemory = state.CrossLifeEventMemory
+	end
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Save PetData to persist pet names and ages!
 	-- User bug: Pets losing their names/ages on rejoin
@@ -16825,6 +16829,8 @@ function LifeBackend:onPlayerAdded(player)
 			print("[LifeBackend] 📜 Restored PastLives -", #(savedData.PastLives or {}), "past lives")
 		end
 		
+		state.CrossLifeEventMemory = savedData.CrossLifeEventMemory or {}
+
 		-- Restore PetData
 		if savedData.PetData then
 			state.PetData = savedData.PetData
@@ -24233,6 +24239,23 @@ function LifeBackend:resetLife(player)
 		preservedUnlockedAwards = oldState.UnlockedAwards
 	end
 
+	-- Preserve cross-life event memory so subsequent lives feel fresh.
+	-- Without this, EventHistory resets every life → same milestones fire
+	-- at the same ages → Day 7 players see identical childhoods every time.
+	local preservedCrossLifeEvents = nil
+	if oldState and oldState.CrossLifeEventMemory then
+		preservedCrossLifeEvents = oldState.CrossLifeEventMemory
+	end
+	-- Merge current life's seen events into cross-life memory
+	if oldState and oldState.EventHistory and oldState.EventHistory.occurrences then
+		preservedCrossLifeEvents = preservedCrossLifeEvents or {}
+		for eventId, count in pairs(oldState.EventHistory.occurrences) do
+			if count and count > 0 then
+				preservedCrossLifeEvents[eventId] = (preservedCrossLifeEvents[eventId] or 0) + count
+			end
+		end
+	end
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #7-20: COMPREHENSIVE STATE RESET ON NEW LIFE
 	-- Previously, many state fields persisted across lives causing bugs like:
@@ -24652,6 +24675,8 @@ function LifeBackend:resetLife(player)
 		newState.UnlockedAwards = {}
 	end
 
+	newState.CrossLifeEventMemory = preservedCrossLifeEvents or {}
+
 	-- Store the new state
 	self.playerStates[player] = newState
 
@@ -25060,7 +25085,19 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STEP 7: CLEAR EVENT HISTORY - Child gets fresh events
 	-- User bug: "old past decisions still pop up"
+	-- Cross-life memory is preserved so the child's life doesn't replay
+	-- the same milestones the parent already experienced.
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	local parentCrossLife = state.CrossLifeEventMemory or {}
+	if state.EventHistory and state.EventHistory.occurrences then
+		for eventId, count in pairs(state.EventHistory.occurrences) do
+			if count and count > 0 then
+				parentCrossLife[eventId] = (parentCrossLife[eventId] or 0) + count
+			end
+		end
+	end
+	newState.CrossLifeEventMemory = parentCrossLife
+
 	newState.EventHistory = {
 		occurrences = {},
 		lastOccurrence = {},
