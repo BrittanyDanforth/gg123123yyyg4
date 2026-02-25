@@ -22800,13 +22800,13 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.on_bail = nil
 				state.Flags.awaiting_trial = nil
 				state.Flags.bail_court_date_age = nil
-				-- CRITICAL FIX: Track conviction to prevent future bail for this case
-				-- User bug: "got bail then got guilty then was allowed bail again"
+				state.Flags.court_date_scheduled = nil
+				state.Flags.court_date_age = nil
 				state.Flags.convicted_this_case = true
 				state.Flags.has_been_convicted = true
-				state.Flags.serving_sentence = true -- They're now serving a sentence, not awaiting trial
-				state.Flags.bail_amount_paid = nil -- Forfeit bail money
-				state.Flags.original_sentence = nil -- Clear so it's not used for future calculations
+				state.Flags.serving_sentence = true
+				state.Flags.bail_amount_paid = nil
+				state.Flags.original_sentence = nil
 
 				-- CRITICAL: Suspend education when convicted
 				suspendEducationForJail(state, "[CONVICTION]")
@@ -22831,11 +22831,13 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.on_bail = nil
 				state.Flags.awaiting_trial = nil
 				state.Flags.bail_court_date_age = nil
+				state.Flags.court_date_scheduled = nil
+				state.Flags.court_date_age = nil
 				state.Flags.original_sentence = nil
 				state.Flags.charges_dropped = true
-				-- CRITICAL FIX: Clear case-specific flags since acquitted
 				state.Flags.convicted_this_case = nil
 				state.Flags.serving_sentence = nil
+				state.Flags._pending_plea_deal = nil
 
 				-- CRITICAL FIX B: Refund bail amount - but only if not already refunded!
 				-- This prevents bail refund duping via multiple code paths
@@ -28878,6 +28880,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.original_sentence = years
 			state.Flags.good_behavior_count = 0
 			state.Flags.prison_incidents = 0
+			state.Flags.awaiting_trial = true
+			state.Flags.serving_sentence = nil
 
 			-- CRITICAL: Suspend education when arrested after combat knockout
 			suspendEducationForJail(state, "[COMBAT_KNOCKOUT_ARREST]")
@@ -29523,8 +29527,9 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		state.Flags.on_bail = true
 		state.Flags.bail_amount_paid = bailAmount
 		state.Flags.awaiting_trial = true
-		state.Flags.bail_court_date_age = (state.Age or 0) + 1 -- Trial in about a year
-		-- Keep original_sentence for if they have to return
+		state.Flags.bail_court_date_age = (state.Age or 0) + 1
+		state.Flags.court_date_scheduled = nil
+		state.Flags.court_date_age = nil
 
 		-- CRITICAL FIX: Clearer message about bail status
 		-- User was confused - thought "Guilty Verdict" came after posting bail

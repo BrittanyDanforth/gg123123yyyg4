@@ -668,6 +668,8 @@ function StoryPathsScreen:getGenderAwareTitle(title)
 end
 
 function StoryPathsScreen:getActivePath()
+	if self._leavingPath then return nil end
+
 	local state = self.playerState
 	if not state then return nil end
 
@@ -1291,10 +1293,14 @@ function StoryPathsScreen:createActivePathView(path)
 
 	if nextThreshold then
 		local currentMin = currentThreshold and currentThreshold.threshold or 0
-		local nextMin = nextThreshold.threshold
+		local nextMin = nextThreshold.threshold or 0
 		neededForNext = nextMin - currentMin
 		progressToNext = actualProgress - currentMin
-		progressPct = math.clamp(progressToNext / neededForNext, 0, 1)
+		if neededForNext > 0 then
+			progressPct = math.clamp(progressToNext / neededForNext, 0, 1)
+		else
+			progressPct = 1
+		end
 	else
 		-- At max stage
 		progressPct = 1
@@ -3462,6 +3468,10 @@ function StoryPathsScreen:leavePath(pathId)
 		if success and result then
 			log("Server leave response:", result.success, result.message)
 			if result.success then
+				-- Block getActivePath fallback until server state arrives
+				self._leavingPath = true
+				task.delay(3, function() self._leavingPath = nil end)
+
 				-- Clear local state
 				if self.playerState then
 					self.playerState.ActivePath = nil
