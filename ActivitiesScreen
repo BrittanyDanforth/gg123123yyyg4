@@ -1360,18 +1360,20 @@ function ActivitiesScreen:rebuildTabs()
 			self.currentTab = "fun"
 		end
 	elseif age < 18 then
-		-- TEEN MODE (13-17): Everything but serious crime + Education!
+		-- TEEN MODE (13-17): Mischief for 13-15, Crime tab unlocks at 16
 		tabs = {
 			{ id = "mindbody", text = "💪 Mind", color = C.Cyan },
 			{ id = "education", text = "📚 School", color = C.Amber },
 			{ id = "social", text = "👥 Social", color = C.Pink },
 			{ id = "mischief", text = "😈 Trouble", color = C.Red },
 		}
-		-- CRITICAL FIX: Show powers tab at ANY age if player has powers!
+		if age >= 16 then
+			table.insert(tabs, { id = "crime", text = "🔪 Crime", color = Color3.fromRGB(127, 29, 29) })
+		end
 		if hasPowers then
 			table.insert(tabs, { id = "powers", text = "⚡ Powers", color = Color3.fromRGB(138, 43, 226) })
 		end
-		if self.currentTab == "crime" then
+		if self.currentTab == "crime" and age < 16 then
 			self.currentTab = "mischief"
 		end
 	else

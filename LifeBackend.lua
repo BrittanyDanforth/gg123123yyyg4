@@ -15376,6 +15376,9 @@ function LifeBackend:setupRemotes()
 		{ id = "social5",       text = "Socialize 5 Times",           target = 5,  stat = "socials",       reward = 10000,  xp = 30 },
 		{ id = "survive_event", text = "Survive a Random Event",      target = 1,  stat = "events_survived", reward = 15000, xp = 40 },
 		{ id = "reach_100k",    text = "Reach $100,000 Net Worth",    target = 1,  stat = "wealth_goal",   reward = 50000,  xp = 100 },
+		{ id = "own_2_cars",    text = "Own 2 Vehicles",              target = 2,  stat = "vehicle_count",  reward = 25000,  xp = 55 },
+		{ id = "commit_crime16", text = "Commit a Crime as a Teen",   target = 1,  stat = "teen_crimes",    reward = 15000,  xp = 40 },
+		{ id = "max_health",    text = "Reach 100 Health",            target = 1,  stat = "health_max",     reward = 20000,  xp = 50 },
 	}
 
 	self.remotes.GetWeeklyChallenges = self:createRemote("GetWeeklyChallenges", "RemoteFunction")
@@ -23739,6 +23742,13 @@ function LifeBackend:handleAgeUp(player)
 				if ch.stat == "wealth_goal" and (state.Money or 0) >= 100000 then
 					ch.progress = 1
 				end
+				if ch.stat == "vehicle_count" then
+					local vc = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles or 0
+					ch.progress = math.max(ch.progress or 0, vc)
+				end
+				if ch.stat == "health_max" and (state.Health or 0) >= 100 then
+					ch.progress = 1
+				end
 				if ch.progress >= ch.target then
 					ch.completed = true
 					state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
@@ -29290,6 +29300,9 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 
 		self:advanceWeeklyChallenge(state, "crimes_done", 1)
 		self:advanceWeeklyChallenge(state, "money_earned", payout)
+		if (state.Age or 0) < 18 then
+			self:advanceWeeklyChallenge(state, "teen_crimes", 1)
+		end
 		return { success = true, caught = false, message = message, money = payout, crimeName = crimeName }
 	end
 end

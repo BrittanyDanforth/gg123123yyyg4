@@ -21,6 +21,20 @@ local function hasAssetType(state, assetType)
 	return #assets > 0
 end
 
+-- Helper to remove a vehicle by reference (not by index)
+local function removeVehicle(state, targetVehicle)
+	if not state.Assets or not state.Assets.Vehicles then return nil end
+	for i, v in ipairs(state.Assets.Vehicles) do
+		if v == targetVehicle or (v.id and targetVehicle and v.id == targetVehicle.id) then
+			return table.remove(state.Assets.Vehicles, i)
+		end
+	end
+	if #state.Assets.Vehicles > 0 then
+		return table.remove(state.Assets.Vehicles, 1)
+	end
+	return nil
+end
+
 -- Helper to get player's most valuable vehicle
 local function getBestVehicle(state)
 	if not state.Assets or not state.Assets.Vehicles then return nil end
@@ -821,7 +835,7 @@ local events = {
 						state.Flags.car_accident_survivor = true
 						-- Car might be totaled
 						if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-							table.remove(state.Assets.Vehicles, 1)
+							removeVehicle(state, vehicle)
 							if state.AddFeed then
 								state:AddFeed("🏥 Serious crash! " .. vehicleName .. " is totaled. You're in the hospital.")
 							end
@@ -940,12 +954,10 @@ local events = {
 							state:AddFeed("🚔 Police found your car! Minor damage but it's back.")
 						end
 					else
-						-- Remove a vehicle
-						if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-							local removed = table.remove(state.Assets.Vehicles, 1)
-							if state.AddFeed then
-								state:AddFeed("😢 Your " .. (removed.name or "car") .. " is gone forever.")
-							end
+						-- Remove the stolen vehicle
+						local removed = removeVehicle(state, getBestVehicle(state))
+						if removed and state.AddFeed then
+							state:AddFeed("😢 Your " .. (removed.name or "car") .. " is gone forever.")
 						end
 					end
 				end,
@@ -956,9 +968,7 @@ local events = {
 				effects = { Happiness = -5, Money = 10000 },
 				feedText = "Insurance paid out. Time to buy a new ride.",
 				onResolve = function(state)
-					if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-						table.remove(state.Assets.Vehicles, 1)
-					end
+					removeVehicle(state, getBestVehicle(state))
 				end,
 			},
 			{
@@ -983,11 +993,9 @@ local events = {
 						end
 					else
 						-- Never found
-						if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
-							local removed = table.remove(state.Assets.Vehicles, 1)
-							if state.AddFeed then
-								state:AddFeed("😤 Couldn't find it. " .. (removed.name or "Your car") .. " is gone.")
-							end
+						local removed = removeVehicle(state, getBestVehicle(state))
+						if removed and state.AddFeed then
+							state:AddFeed("😤 Couldn't find it. " .. (removed.name or "Your car") .. " is gone.")
 						end
 					end
 				end,
