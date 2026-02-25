@@ -15787,16 +15787,8 @@ function LifeBackend:createInitialState(player)
 	if hasSuperhero then
 		state.Flags.superhero_gamepass = true
 		state.GamepassOwnership.superhero = true
-		state.Flags.pursuing_powers = true
-		state.Flags.superhero_aspirant = true
-		state.Flags.power_interest = true
-		state.Flags.superhero_path_started = true
-		state.Paths = state.Paths or {}
-		if not state.Paths.active or state.Paths.active == "" then
-			state.Paths.active = "superhero"
-			state.Paths.superhero = 0
-		end
-		state.ActivePath = state.ActivePath or "superhero"
+		-- Only set ownership flags — do NOT auto-start the path.
+		-- The player chooses to start via StoryPathsScreen.
 	end
 
 	local hasTimeMachine = self:checkGamepassOwnership(player, "TIME_MACHINE")
@@ -23060,6 +23052,7 @@ function LifeBackend:handleAgeUp(player)
 	-- PERSONALIZED LIFE EVENTS: Anniversary, child milestones, aging effects
 	-- These fire as QueuedRelationshipPopups so they appear as card popups
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	local age = state.Age or 0
 	state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 
 	-- ANNIVERSARIES
@@ -23727,8 +23720,6 @@ function LifeBackend:handleAgeUp(player)
 		self:completeAgeCycle(player, state, feedText)
 		return
 	end
-
-	local age = state.Age or 0
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- RETENTION: WEEKLY CHALLENGE PROGRESS — increment ageups counter each year
