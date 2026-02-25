@@ -16825,6 +16825,8 @@ function LifeBackend:onPlayerAdded(player)
 		end
 		
 		state.CrossLifeEventMemory = savedData.CrossLifeEventMemory or {}
+		state.WeeklyChallenges = savedData.WeeklyChallenges or {}
+		state.LifeGoals = savedData.LifeGoals or {}
 
 		-- Restore PetData
 		if savedData.PetData then
@@ -28911,40 +28913,29 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			local message = string.format("😵 Embarrassing! They knocked you out cold! Lost %d health. Someone called the cops - you're sentenced to %.1f years!", healthLoss, years)
 			self:pushState(player, message)
 			
-			-- PLEA DEAL CHAIN for combat knockout arrests too
-			local pleaDealChain = nil
+			-- Store pending plea deal for deferred trial
 			if PleaDealEvents then
 				local chainSuccess, chainResult = pcall(function()
 					return PleaDealEvents.generateChain(crimeId, state, years)
 				end)
 				if chainSuccess and chainResult then
-					pleaDealChain = chainResult
 					state.Flags._pending_plea_deal = {
 						crimeId = crimeId,
 						maxSentence = years,
 						pleaSentence = chainResult.pleaDealSentence,
 						charges = chainResult.charges,
 						severity = chainResult.severity,
+						arrestAge = state.Age or 0,
 					}
 				end
 			end
-			
+
 			return { 
 				success = false, 
 				caught = true, 
 				knockedOut = true,
-				message = message, 
+				message = message .. "\n\nYou are AWAITING TRIAL. Post bail or request a court date.", 
 				healthLost = healthLoss,
-				pleaDealChain = pleaDealChain and pleaDealChain.chain or nil,
-				pleaDealMeta = pleaDealChain and {
-					crimeId = crimeId,
-					crimeName = crime.name or crimeId,
-					charges = pleaDealChain.charges,
-					severity = pleaDealChain.severity,
-					maxSentence = pleaDealChain.maxSentence,
-					pleaDealSentence = pleaDealChain.pleaDealSentence,
-					totalYears = years,
-				} or nil,
 			}
 		else
 			-- Just got beat up, no cops
@@ -28989,6 +28980,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			state.Flags.original_sentence = years
 			state.Flags.good_behavior_count = 0
 			state.Flags.prison_incidents = 0
+			state.Flags.awaiting_trial = true
+			state.Flags.serving_sentence = nil
 
 			-- CRITICAL FIX: Suspend education when caught for failed minigame crime!
 			-- User bug: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
@@ -29013,43 +29006,28 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			local message = string.format("❌ %s FAILED! You botched the job and got caught! Sentenced to %d years.", crimeName, years)
 			self:pushState(player, message)
 			
-			-- ═══════════════════════════════════════════════════════════════
-			-- PLEA DEAL CHAIN: Generate for minigame-fail caught path too!
-			-- Previously only the regular caught path had this.
-			-- Bug: "it just put me in jail didnt even go the court type system"
-			-- ═══════════════════════════════════════════════════════════════
-			local pleaDealChain = nil
+			-- Store pending plea deal for deferred trial
 			if PleaDealEvents then
 				local chainSuccess, chainResult = pcall(function()
 					return PleaDealEvents.generateChain(crimeId, state, years)
 				end)
 				if chainSuccess and chainResult then
-					pleaDealChain = chainResult
 					state.Flags._pending_plea_deal = {
 						crimeId = crimeId,
 						maxSentence = years,
 						pleaSentence = chainResult.pleaDealSentence,
 						charges = chainResult.charges,
 						severity = chainResult.severity,
+						arrestAge = state.Age or 0,
 					}
 				end
 			end
-			
+
 			return { 
 				success = false, 
 				caught = true, 
-				message = message, 
+				message = message .. "\n\nYou are AWAITING TRIAL. Post bail or request a court date.", 
 				minigameFailed = true,
-				pleaDealChain = pleaDealChain and pleaDealChain.chain or nil,
-				pleaDealMeta = pleaDealChain and {
-					crimeId = crimeId,
-					crimeName = crimeName,
-					charges = pleaDealChain.charges,
-					severity = pleaDealChain.severity,
-					maxSentence = pleaDealChain.maxSentence,
-					pleaDealSentence = pleaDealChain.pleaDealSentence,
-					totalYears = years,
-				} or nil,
 			}
 		else
 			-- Failed minigame but escaped - no reward, no jail
@@ -29172,9 +29150,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		end
 
 		-- CRITICAL FIX #903: Prompt GET OUT OF JAIL when arrested from crime!
-		-- Player just got caught - PERFECT time to offer instant freedom!
-		-- Delay slightly longer to allow plea deal chain to show first
-		task.delay(pleaDealChain and 8 or 1.5, function()
+		-- Prompt GET OUT OF JAIL when arrested
+		task.delay(2, function()
 			if player and player.Parent and self.gamepassSystem then
 				self.gamepassSystem:promptProduct(player, "GET_OUT_OF_JAIL")
 			end

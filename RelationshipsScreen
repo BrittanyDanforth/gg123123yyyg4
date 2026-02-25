@@ -4494,17 +4494,7 @@ function RelationshipsScreen:show(tabId)
 	UI.slideInScreen(self.overlay, "right")
 
 	self:updateInfoBar()
-
-	local shouldRefresh = self._needsRefreshOnShow
-	self._needsRefreshOnShow = false
-
-	if tabId then
-		self:switchTab(tabId)
-	elseif shouldRefresh then
-		self:switchTab(self.currentTab or "family")
-	else
-		self:switchTab(self.currentTab or "family")
-	end
+	self:switchTab(tabId or self.currentTab or "family")
 	
 	self:applyTheme()
 end
