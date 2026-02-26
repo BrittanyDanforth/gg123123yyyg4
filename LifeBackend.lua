@@ -32848,11 +32848,16 @@ function LifeBackend:getEducationInfo(player)
 	-- Problem: state.Education was nil but EducationData.Level had "trade"
 	-- Solution: Use education flags and EducationData as fallbacks for level
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local educationLevel = state.Education
-	
-	-- Derive educationLevel for display from multiple sources. Only sync to
-	-- state.Education for post-high-school levels (pre-HS stays "none" so
-	-- AdvanceAge transitions keep working).
+	-- When enrolled, the current program level takes priority over the
+	-- completed education level.  E.g. a high school graduate enrolling in
+	-- community college should see "community", not "high_school".
+	local educationLevel = nil
+	if edu.Status == "enrolled" and edu.Level then
+		educationLevel = edu.Level
+	else
+		educationLevel = state.Education
+	end
+
 	if (not educationLevel or educationLevel == "none" or educationLevel == "") and edu.Level then
 		local preHighSchoolLevels = {
 			elementary = true, middle_school = true, preschool = true, 
