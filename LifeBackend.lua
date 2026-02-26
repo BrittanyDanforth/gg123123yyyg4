@@ -17576,15 +17576,13 @@ function LifeBackend:updateEducationProgress(state)
 				or level == "doctorate" or level == "mba"
 			if isHigherEd then
 				state.Flags = state.Flags or {}
-				if not state.Flags.ready_to_graduate then
-					-- First year at 100%: signal readiness, let the event handle it
-					state.Flags.ready_to_graduate = true
-					state.Flags.graduation_level = level
-					state.Flags.graduation_institution = eduData.Institution
-					state.Flags.graduation_degree = eduData.Degree
-					return
-				end
-				-- Second year at 100% (event didn't fire): fall through to auto-graduate
+				state.Flags.ready_to_graduate = true
+				state.Flags.graduation_level = level
+				state.Flags.graduation_institution = eduData.Institution
+				state.Flags.graduation_degree = eduData.Degree
+				-- Fall through to auto-graduate immediately.
+				-- The graduation event can still fire for flavor text, but the
+				-- degree is granted here so the player is never stuck without it.
 			end
 
 			local isPreHighSchool = (level == "elementary" or level == "middle_school")
@@ -19423,11 +19421,11 @@ function LifeBackend:applyDebtInterest(state)
 		return -- Graduated - no interest
 	end
 
-	-- Check 2: Progress is 100% (backup check in case status wasn't set)
+	-- Check 2: Progress is 100% — graduation is imminent, skip interest
+	-- Do NOT set status here; the graduation handler in updateEducationProgress
+	-- needs Status == "enrolled" to trigger degree assignment and flag setting.
 	if (eduData.Progress or 0) >= 100 then
-		-- CRITICAL: Force status to completed if progress is 100%
-		eduData.Status = "completed"
-		return -- Graduated - no interest
+		return
 	end
 
 	-- Check 3: Player has higher education flags (DegreesEarned or degree flags)
