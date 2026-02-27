@@ -590,6 +590,30 @@ local function serializeState(state)
 		serialized.ActivityCooldowns = state.ActivityCooldowns
 	end
 	
+	-- CRITICAL FIX #SERIALIZE-GODMODE: Save GodModeState to DataStore!
+	-- BUG: GodModeState was only serialized in the client-sync method version
+	-- (LifeBackend:serializeState at line ~16243) but NOT in the DataStore
+	-- local function. The restore code at onPlayerAdded (line ~16772) was dead
+	-- code since savedData never contained GodModeState.
+	if state.GodModeState then
+		serialized.GodModeState = state.GodModeState
+	end
+	
+	-- CRITICAL FIX #SERIALIZE-CAREER: Save Career tracking data!
+	-- BUG: state.Career (track, education) was used in 33+ locations for career
+	-- path matching (e.g., state.Career.track == job.category) but was never
+	-- persisted. On rejoin, career track information was lost.
+	if state.Career then
+		serialized.Career = state.Career
+	end
+	
+	-- CRITICAL FIX #SERIALIZE-CAREERHINTS: Save CareerHints for childhood choices!
+	-- BUG: CareerHints were set during childhood events but never persisted.
+	-- On rejoin, childhood career guidance was lost.
+	if state.CareerHints then
+		serialized.CareerHints = state.CareerHints
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DAILY REWARDS: Save login streak and daily rewards progress!
 	-- CRITICAL for retention - day 7 retention was only 0.8%!
@@ -797,13 +821,13 @@ local AWARD_DEFINITIONS = {
 	{ id = "silver_anniversary", check = function(state)
 		if not state or not state.Flags then return false end
 		local marriedAge = state.Flags.married_at_age
-		if not marriedAge then return false end
+		if type(marriedAge) ~= "number" then return false end
 		return state.Flags.married and (state.Age or 0) >= marriedAge + 25
 	end },
 	{ id = "golden_anniversary", check = function(state)
 		if not state or not state.Flags then return false end
 		local marriedAge = state.Flags.married_at_age
-		if not marriedAge then return false end
+		if type(marriedAge) ~= "number" then return false end
 		return state.Flags.married and (state.Age or 0) >= marriedAge + 50
 	end },
 	
@@ -16178,7 +16202,11 @@ function LifeBackend:serializeState(state)
 		end
 
 		-- MAFIA STATE
-		serialized.MobState = MafiaSystem:serialize(state)
+		if MafiaSystem then
+			serialized.MobState = MafiaSystem:serialize(state)
+		else
+			serialized.MobState = state.MobState
+		end
 
 		-- CRITICAL FIX #258: Also sync the serialized Flags to include in_mob
 		serialized.Flags = serialized.Flags or {}
@@ -16692,6 +16720,8 @@ function LifeBackend:onPlayerAdded(player)
 				state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
 				state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on new life
 				state.ActivityCooldowns = {}  -- CRITICAL FIX: Clear activity cooldowns on new life
+				state.Career = {}  -- CRITICAL FIX: Clear career tracking on new life
+				state.CareerHints = {}  -- CRITICAL FIX: Clear career hints on new life
 				
 				-- Clear all internal underscore fields
 				state._lastDecayPopupAge = nil
@@ -16943,6 +16973,18 @@ function LifeBackend:onPlayerAdded(player)
 			state.ActivityCooldowns = savedData.ActivityCooldowns
 		end
 
+		-- CRITICAL FIX #RESTORE-CAREER: Restore Career tracking data!
+		-- BUG: state.Career.track was lost on rejoin, breaking career path matching
+		if savedData.Career and not state._isNewLife then
+			state.Career = savedData.Career
+		end
+		
+		-- CRITICAL FIX #RESTORE-CAREERHINTS: Restore CareerHints!
+		-- BUG: Childhood career hints were lost on rejoin
+		if savedData.CareerHints and not state._isNewLife then
+			state.CareerHints = savedData.CareerHints
+		end
+		
 		-- Clear internal restore flags
 		state._isNewLife = nil
 
@@ -18581,7 +18623,7 @@ function LifeBackend:collectPensionIncome(state)
 		-- Check for various career-specific retirement flags
 		if state.Flags.nfl_retired or state.Flags.retired_athlete then
 			-- NFL average pension is ~$43K/year for 10+ years
-			local yearsPlayed = state.Flags.nfl_draft_age and ((state.Age or 30) - (state.Flags.nfl_draft_age or 22)) or 8
+			local yearsPlayed = (type(state.Flags.nfl_draft_age) == "number") and ((state.Age or 30) - state.Flags.nfl_draft_age) or 8
 			pensionAmount = math.min(200000, 30000 + (yearsPlayed * 3000))
 
 			-- Bonus for achievements
@@ -18591,7 +18633,7 @@ function LifeBackend:collectPensionIncome(state)
 
 		elseif state.Flags.nba_retired then
 			-- NBA pension starts at ~$22K/year for 3+ years
-			local yearsPlayed = state.Flags.nba_draft_age and ((state.Age or 30) - (state.Flags.nba_draft_age or 21)) or 10
+			local yearsPlayed = (type(state.Flags.nba_draft_age) == "number") and ((state.Age or 30) - state.Flags.nba_draft_age) or 10
 			pensionAmount = math.min(250000, 22000 + (yearsPlayed * 5600))
 
 			-- Bonus for achievements  
@@ -23162,7 +23204,7 @@ function LifeBackend:handleAgeUp(player)
 	-- ════════════════════════════════════════════════════════════════════════════
 	if TimeMachine and state.Age then
 		local serializedState = nil
-		if state.Serialize then
+		if type(state.Serialize) == "function" then
 			serializedState = state:Serialize()
 		else
 			serializedState = shallowCopy(state)
@@ -23280,7 +23322,7 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 
-	local mobEvents = MafiaSystem:onYearPass(state)
+	local mobEvents = MafiaSystem and MafiaSystem:onYearPass(state)
 	if mobEvents and #mobEvents > 0 then
 		for _, event in ipairs(mobEvents) do
 			if event.message then
@@ -23356,7 +23398,7 @@ function LifeBackend:handleAgeUp(player)
 	-- Without this, royal players never advanced to King, never got jubilees, etc.!
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- Premium superhero yearly processing (sidekick growth, nemesis escalation, HQ maintenance, team morale)
-	local hasShGamepass = state.Flags and (state.Flags.superhero_gamepass == true) or (state.GamepassOwnership and state.GamepassOwnership.superhero == true)
+	local hasShGamepass = (state.Flags and state.Flags.superhero_gamepass == true) or (state.GamepassOwnership and state.GamepassOwnership.superhero == true)
 	if SuperheroPremiumEvents and state.Flags and state.Flags.has_powers and hasShGamepass then
 		local shEvents = SuperheroPremiumEvents.processYearlySuperheroUpdates(state)
 		if shEvents and #shEvents > 0 then
@@ -23941,7 +23983,7 @@ function LifeBackend:handleAgeUp(player)
 					if carCount >= 3 then met = true end
 				end
 				if g.id == "married_50yrs" and state.Flags and state.Flags.married then
-					local marriedAge = state.Flags.married_at_age or age
+					local marriedAge = type(state.Flags.married_at_age) == "number" and state.Flags.married_at_age or age
 					if (age - marriedAge) >= 50 then met = true end
 				end
 				if met then
@@ -34511,7 +34553,7 @@ function LifeBackend:createRelationship(state, relType, options)
 		type = relType,
 		role = options.role or defaultName,
 		relationship = options.startLevel or 60,
-		age = options.age or state.Age,
+		age = options.age or state.Age or 0,
 		gender = options.gender,
 		alive = options.alive ~= false,
 	}
@@ -38386,7 +38428,10 @@ function LifeBackend:startStoryPath(player, pathId)
 		
 		-- CRITICAL FIX: Use MafiaSystem:joinFamily instead of manually setting MobState!
 		-- Default to Italian family but player can change via MafiaScreen later
-		local joinSuccess, joinMsg = MafiaSystem:joinFamily(state, "italian")
+		local joinSuccess, joinMsg
+		if MafiaSystem then
+			joinSuccess, joinMsg = MafiaSystem:joinFamily(state, "italian")
+		end
 		if joinSuccess then
 			-- MafiaSystem sets all the correct flags and MobState
 			print("[MAFIA PATH] Successfully joined Italian family via MafiaSystem")
@@ -39025,7 +39070,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				state.MobState.respect = (state.MobState.respect or 0) + progressGained
 			end
 			-- Update progress tracking for StoryPathsScreen display
-			currentProgress = state.MobState and state.MobState.respect or currentProgress + progressGained
+			currentProgress = (state.MobState and type(state.MobState.respect) == "number") and state.MobState.respect or (currentProgress + progressGained)
 			state.Flags[progressKey] = currentProgress
 		end
 
@@ -39856,6 +39901,9 @@ function LifeBackend:handleJoinMob(player, familyId)
 		return { success = false, message = "State not found." }
 	end
 
+	if not MafiaSystem then
+		return { success = false, message = "Mafia system is not available right now." }
+	end
 	local canJoin, reason = MafiaSystem:canJoinMob(state)
 	if not canJoin then
 		return { success = false, message = reason or "You can't join the mob right now." }
@@ -39908,7 +39956,7 @@ function LifeBackend:handleJoinMob(player, familyId)
 	local msg = message or "You've joined the crime family."
 	self:pushState(player, msg)
 
-	return { success = true, message = msg, mobState = MafiaSystem:serialize(state) }
+	return { success = true, message = msg, mobState = MafiaSystem and MafiaSystem:serialize(state) or state.MobState }
 end
 
 function LifeBackend:handleLeaveMob(player)
@@ -39917,6 +39965,9 @@ function LifeBackend:handleLeaveMob(player)
 		return { success = false, message = "State not found." }
 	end
 
+	if not MafiaSystem then
+		return { success = false, message = "Mafia system is not available right now." }
+	end
 	local success, message, consequences = MafiaSystem:leaveFamily(state)
 	if not success then
 		return { success = false, message = message or "You can't leave right now." }
@@ -39978,6 +40029,10 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "State not found." }
+	end
+
+	if not MafiaSystem then
+		return { success = false, message = "Mafia system is not available right now." }
 	end
 
 	modifiers = modifiers or {}
