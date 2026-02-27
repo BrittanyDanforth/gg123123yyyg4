@@ -3865,7 +3865,7 @@ function LifeBackend:validateMilestones(state)
 
 	-- Set milestone if missing but achieved
 	if (flags.is_royalty or flags.royal_birth) and not milestones["became_royalty"] then
-		milestones["became_royalty"] = { age = state.Age, year = os.date("%Y") }
+		milestones["became_royalty"] = { age = state.Age or 0, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
 
@@ -3882,7 +3882,7 @@ function LifeBackend:validateMilestones(state)
 	end
 
 	if flags.in_mob and not milestones["joined_mafia"] then
-		milestones["joined_mafia"] = { age = state.Age, year = os.date("%Y") }
+		milestones["joined_mafia"] = { age = state.Age or 0, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
 
@@ -3900,7 +3900,7 @@ function LifeBackend:validateMilestones(state)
 	end
 
 	if (flags.is_famous or flags.fame_career) and not milestones["became_famous"] then
-		milestones["became_famous"] = { age = state.Age, year = os.date("%Y") }
+		milestones["became_famous"] = { age = state.Age or 0, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
 
@@ -7432,7 +7432,7 @@ local function buildDeathMeta(state, deathInfo)
 	end
 
 	return {
-		age = state.Age,
+		age = state.Age or 0,
 		year = state.Year,
 		cause = deathCause,
 		causeId = deathInfo and deathInfo.id,
@@ -17367,7 +17367,7 @@ function LifeBackend:advanceRelationships(state)
 			end
 
 			-- Age up the family member
-			rel.age = (rel.age or (state.Age + 20)) + 1
+			rel.age = (rel.age or ((state.Age or 0) + 20)) + 1
 
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: More REALISTIC death chances based on age for family members
@@ -17518,7 +17518,7 @@ function LifeBackend:advanceRelationships(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local partner = state.Relationships.partner
 	if partner and type(partner) == "table" and partner.alive ~= false then
-		local partnerAge = partner.age or (state.Age + RANDOM:NextInteger(-5, 5))
+		local partnerAge = partner.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
 		local partnerDeathChance = 0
 
 		-- CRITICAL FIX #23: Relationship aging respecting death age limits
@@ -17731,7 +17731,7 @@ function LifeBackend:updateEducationProgress(state)
 				state.Education = eduData.Level
 
 				eduData.CompletedLevel = eduData.Level
-				eduData.CompletedOn = state.Age
+				eduData.CompletedOn = state.Age or 0
 
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: FREEZE GPA on graduation!
@@ -17956,7 +17956,7 @@ function LifeBackend:tickCareer(state)
 		end
 		state.Flags.retired = true
 		state.Flags.forced_retirement = true
-		state.Flags.retired_at_age = state.Age
+		state.Flags.retired_at_age = state.Age or 0
 		
 		-- Add to feed
 		local oldJobName = catalogJob.name or state.CurrentJob.name or "your job"
@@ -19403,7 +19403,7 @@ function LifeBackend:collectSpouseIncome(state)
 
 	-- If no explicit job data, estimate based on spouse age and education
 	if spouseSalary == 0 then
-		local spouseAge = partner.age or state.Age
+		local spouseAge = partner.age or (state.Age or 0)
 
 		-- Only working-age spouses contribute
 		if spouseAge >= 18 and spouseAge < 65 then
@@ -20549,7 +20549,7 @@ function LifeBackend:applyHealthInsuranceCosts(state)
 	if state.Flags.has_health_insurance then
 		-- Self-paid insurance: ~$6000/year for individual
 		local insuranceCost = 6000
-		if state.Age >= 50 then
+		if (state.Age or 0) >= 50 then
 			insuranceCost = 9000 -- Higher premiums for older adults
 		end
 
@@ -21165,9 +21165,9 @@ end
 
 function LifeBackend:generateEvent(player, state)
 	local triggers = {}
-	if state.Age < 13 then
+	if (state.Age or 0) < 13 then
 		table.insert(triggers, "childhood")
-	elseif state.Age < 18 then
+	elseif (state.Age or 0) < 18 then
 		table.insert(triggers, "teen")
 	end
 
@@ -22409,7 +22409,7 @@ function LifeBackend:logYearEvent(state, eventType, description, emoji)
 		type = eventType,
 		text = description,
 		emoji = emoji or "📌",
-		age = state.Age,
+		age = state.Age or 0,
 	})
 end
 
@@ -23456,7 +23456,7 @@ function LifeBackend:handleAgeUp(player)
 		state.Health = 0
 		state.Stats = state.Stats or {}
 		state.Stats.Health = 0
-		local deathFeed = string.format("💀 Age %d: %s", state.Age, state.DeathReason or "You passed away.")
+		local deathFeed = string.format("💀 Age %d: %s", state.Age or 0, state.DeathReason or "You passed away.")
 		state.awaitingDecision = false
 		self:completeAgeCycle(player, state, deathFeed)
 		return
@@ -23788,16 +23788,16 @@ function LifeBackend:handleAgeUp(player)
 	state.Stats = state.Stats or {}
 	local currentHealth = state.Stats.Health or 50
 	local healthDrift
-	if state.Age < 30 then
+	if (state.Age or 0) < 30 then
 		healthDrift = RANDOM:NextInteger(-1, 1)
-	elseif state.Age < 50 then
+	elseif (state.Age or 0) < 50 then
 		healthDrift = RANDOM:NextInteger(-2, 1)
-	elseif state.Age < 70 then
+	elseif (state.Age or 0) < 70 then
 		healthDrift = RANDOM:NextInteger(-3, 0)
 	else
 		healthDrift = RANDOM:NextInteger(-4, -1)
 	end
-	if currentHealth >= 80 and state.Age < 50 then
+	if currentHealth >= 80 and (state.Age or 0) < 50 then
 		healthDrift = math.max(healthDrift, RANDOM:NextInteger(-1, 1))
 	end
 	state.Stats.Health = clamp(currentHealth + healthDrift)
@@ -23839,13 +23839,13 @@ function LifeBackend:handleAgeUp(player)
 	if state.PendingFeed and state.PendingFeed ~= "" then
 		if yearLogText ~= "" then
 			-- Both exist - show event THEN income/expenses
-			feedText = string.format("Age %d: %s %s", state.Age, state.PendingFeed, yearLogText)
+			feedText = string.format("Age %d: %s %s", state.Age or 0, state.PendingFeed, yearLogText)
 		else
-			feedText = string.format("Age %d: %s", state.Age, state.PendingFeed)
+			feedText = string.format("Age %d: %s", state.Age or 0, state.PendingFeed)
 		end
 	elseif yearLogText ~= "" then
 		-- Only YearLog exists (normal year with just income/expenses)
-		feedText = string.format("📅 Age %d: %s", state.Age, yearLogText)
+		feedText = string.format("📅 Age %d: %s", state.Age or 0, yearLogText)
 	else
 		-- Nothing specific - generate generic summary
 		feedText = self:generateYearSummary(state)
@@ -24033,7 +24033,7 @@ function LifeBackend:handleAgeUp(player)
 				})
 			end
 			local transEventForQueue = {
-				id = transitionEvent.id or ("stage_transition_" .. state.Age),
+				id = transitionEvent.id or ("stage_transition_" .. (state.Age or 0)),
 				title = transitionEvent.title or "A New Chapter",
 				emoji = transitionEvent.emoji or "🎂",
 				text = transitionEvent.text or ("You've entered " .. stageName .. "!"),
@@ -24052,7 +24052,7 @@ function LifeBackend:handleAgeUp(player)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 
 		-- Age 18: Player becomes an adult - perfect time for premium features!
-		if state.Age == 18 then
+		if (state.Age or 0) == 18 then
 			-- Show Mafia gamepass - they can now join organized crime
 			if not self:checkGamepassOwnership(player, "MAFIA") then
 				task.delay(2, function()
@@ -24068,7 +24068,7 @@ function LifeBackend:handleAgeUp(player)
 		-- CRITICAL FIX #703: Only prompt CELEBRITY ONCE per session, not every life!
 		-- BUG: "CELEBRITY KEEPS SPAM POPPING UP RANDOMLY"
 		-- Was firing at age 30 in every single life, plus via flags
-		if state.Age == 30 then
+		if (state.Age or 0) == 30 then
 			-- Use session-level tracking to prevent spam across multiple lives
 			self._sessionCelebrityPrompted = self._sessionCelebrityPrompted or {}
 			local playerId = player.UserId
@@ -24087,7 +24087,7 @@ function LifeBackend:handleAgeUp(player)
 		end
 
 		-- Age 50: Middle-age crisis - offer God Mode to boost declining stats
-		if state.Age == 50 then
+		if (state.Age or 0) == 50 then
 			local health = (state.Stats and state.Stats.Health) or 50
 			if health < 70 and not self:checkGamepassOwnership(player, "GOD_MODE") then
 				task.delay(2, function()
@@ -28241,11 +28241,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				age = (state.Age or 20) + RANDOM:NextInteger(-5, 5),
 				gender = partnerIsMale and "male" or "female",
 				alive = true,
-				metAge = state.Age,
-				metYear = state.Year or 2025,
-			}
+			metAge = state.Age or 0,
+			metYear = state.Year or 2025,
+		}
 
-			state.Flags.has_partner = true
+		state.Flags.has_partner = true
 			state.Flags.dating = true
 
 			resultMessage = string.format("💕 You met %s! You're now dating!", partnerName)
@@ -28290,11 +28290,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			age = (state.Age or 20) + RANDOM:NextInteger(-5, 5),
 			gender = isMale and "male" or "female",
 			alive = true,
-			metAge = state.Age,
-			lastContact = state.Age,
-		}
+		metAge = state.Age or 0,
+		lastContact = state.Age or 0,
+	}
 
-		resultMessage = string.format("👋 You made a new friend: %s!", friendName)
+	resultMessage = string.format("👋 You made a new friend: %s!", friendName)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -32786,9 +32786,9 @@ function LifeBackend:handlePromotion(player)
 						salary = math.max(math.floor((state.CurrentJob.salary or nextJob.salary) * 1.25), nextSalary),
 						emoji = nextJob.emoji,
 						category = newCategory,
-						hiredAt = state.Age,
-					}
-					promotedToNewTitle = true
+					hiredAt = state.Age or 0,
+				}
+				promotedToNewTitle = true
 					newJobName = nextJob.name
 					info.yearsAtJob = 0
 					info.raises = 0
@@ -33784,10 +33784,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		value = asset.price,
 		price = asset.price,
 		income = asset.income or 0,
-		acquiredAge = state.Age,
-		acquiredYear = state.Year,
-		-- New comprehensive data
-		tier = asset.tier or "basic",
+	acquiredAge = state.Age or 0,
+	acquiredYear = state.Year,
+	-- New comprehensive data
+	tier = asset.tier or "basic",
 		happinessBonus = asset.happinessBonus or 0,
 		statusBonus = asset.statusBonus or 0,
 		maintenanceCost = asset.maintenanceCost or 0,
@@ -34605,8 +34605,8 @@ function LifeBackend:createBasicRelationship(state, relType)
 		age = partnerAge,
 		gender = gender, -- CRITICAL FIX #DEEP-4: Store gender for UI display
 		alive = true,
-		metAt = state.Age, -- Track when they met
-		lastContact = state.Age, -- Initialize last contact for decay system
+	metAt = state.Age or 0,
+	lastContact = state.Age or 0,
 	}
 
 	state.Relationships[newId] = relationship
@@ -40557,8 +40557,8 @@ function LifeBackend:getGodModeInfo(player)
 		godModeInfo.currentMoney = state.Money or 0
 		godModeInfo.currentName = state.Name
 		godModeInfo.currentGender = state.Gender
-		godModeInfo.currentAge = state.Age
-	end
+	godModeInfo.currentAge = state.Age or 0
+end
 
 	return godModeInfo
 end
@@ -40647,7 +40647,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		return { success = false, message = "State not found." }
 	end
 
-	local currentAge = state.Age
+	local currentAge = state.Age or 0
 	local targetAge = yearsBack == -1 and 0 or (currentAge - yearsBack)
 
 	if targetAge < 0 then
