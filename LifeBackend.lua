@@ -598,6 +598,14 @@ local function serializeState(state)
 		serialized.DailyRewards = state.DailyRewards
 	end
 
+	if state.WeeklyChallenges then
+		serialized.WeeklyChallenges = state.WeeklyChallenges
+	end
+
+	if state.LifeGoals then
+		serialized.LifeGoals = state.LifeGoals
+	end
+
 	-- Timestamp for debugging
 	serialized._savedAt = os.time()
 	serialized._version = 1
@@ -9255,7 +9263,7 @@ local ActivityCatalog = {
 	doctor = { stats = { Health = 8 }, feed = "visited the doctor", cost = 100, usesInsurance = true, setFlags = { visited_doctor = true, has_doctor = true } },
 	dentist = { stats = { Health = 3, Looks = 2 }, feed = "visited the dentist", cost = 150, usesInsurance = true, setFlags = { visited_doctor = true, visited_dentist = true } },
 	therapist = { stats = { Happiness = 8, Health = 2 }, feed = "saw a therapist", cost = 200, usesInsurance = true, setFlags = { visited_doctor = true, has_therapist = true } },
-	chiropractor = { stats = { Health = 5, Happiness = 2 }, feed = "saw the chiropractor", cost = 100, usesInsurance = true, setFlags = { visited_doctor = true } },
+	-- chiropractor moved to health insurance activities section (was duplicated here)
 	acupuncture = { stats = { Health = 4, Happiness = 3 }, feed = "tried acupuncture", cost = 100, setFlags = { visited_doctor = true } },
 	diet = { stats = { Health = 5, Looks = 3 }, feed = "went on a diet", cost = 0, cooldown = 3, cooldownKey = "diet_cooldown" },
 	-- CRITICAL FIX: Replaced quit_smoking/quit_drinking with TOS-safe alternatives
@@ -10932,6 +10940,7 @@ local ActivityCatalog = {
 		cost = 100,
 		requiresAge = 16,
 		usesInsurance = true,
+		setFlags = { visited_doctor = true },
 	},
 	physical_therapy = {
 		stats = { Health = 10, Happiness = 1 },
@@ -12560,6 +12569,8 @@ local EducationRanks = {
 	law = 5,
 	medical = 5,
 	phd = 6,
+	doctorate = 6,
+	mba = 4,
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #692: ROYAL EDUCATION EQUIVALENCY
 	-- Royal education from private tutors, elite boarding schools, and academies
@@ -14811,6 +14822,8 @@ function LifeBackend:setupRemotes()
 		state.CauseOfDeath = "Gave Up"
 		state.DeathReason = "Gave Up"
 
+		self:processDeathCleanup(state, player)
+
 		-- Add to feed
 		state.Feed = state.Feed or {}
 		table.insert(state.Feed, "☠️ You gave up on life at age " .. (state.Age or 0) .. "...")
@@ -16671,6 +16684,9 @@ function LifeBackend:onPlayerAdded(player)
 				state.Paths = { active = nil }
 				state.ActivePath = nil
 				state.StoryPathProgress = nil
+				state.PendingStoryArcs = {}
+				state.OpportunityType = nil
+				state.EducationData = nil
 				state.FormerFriends = {}
 				state.DeceasedPartners = {}
 				state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
@@ -16707,6 +16723,7 @@ function LifeBackend:onPlayerAdded(player)
 				state._skipRelationshipRestore = true
 				state._skipCareerRestore = true
 				state._skipPremiumRestore = true
+				state._isNewLife = true
 
 				print("[LifeBackend] 🆕 New life created! Name:", state.Name, "as a", state.Gender)
 			end
@@ -16761,7 +16778,7 @@ function LifeBackend:onPlayerAdded(player)
 		-- User bug: "if you leave during a life and rejoin you can commit crimes without going to jail"
 		-- Players were escaping jail by leaving and rejoining because InJail wasn't restored!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if savedData.InJail then
+		if savedData.InJail and not state._isNewLife then
 			state.InJail = savedData.InJail
 			state.JailYearsLeft = savedData.JailYearsLeft or 0
 			-- Also set the flags
@@ -16777,7 +16794,7 @@ function LifeBackend:onPlayerAdded(player)
 		end
 
 		-- Restore education
-		if savedData.Education then
+		if savedData.Education and not state._isNewLife then
 			state.Education = savedData.Education
 		end
 
@@ -16786,7 +16803,7 @@ function LifeBackend:onPlayerAdded(player)
 		-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - education state was lost on rejoin!
 		-- This includes: enrollment status, institution, duration, progress, loans, etc.
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if savedData.EducationData then
+		if savedData.EducationData and not state._isNewLife then
 			state.EducationData = savedData.EducationData
 			print("[LifeBackend] 📚 Restored EducationData - Status:", savedData.EducationData.Status or "none", "Level:", savedData.EducationData.Level or "none")
 		end
@@ -16795,13 +16812,13 @@ function LifeBackend:onPlayerAdded(player)
 		-- CRITICAL FIX: Restore HousingState for housing status!
 		-- User bug: Housing status was getting reset on rejoin
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if savedData.HousingState then
+		if savedData.HousingState and not state._isNewLife then
 			state.HousingState = savedData.HousingState
 			print("[LifeBackend] 🏠 Restored HousingState - Status:", savedData.HousingState.status or "unknown")
 		end
 
 		-- Restore assets
-		if savedData.Assets then
+		if savedData.Assets and not state._isNewLife then
 			state.Assets = savedData.Assets
 		end
 		
@@ -16811,16 +16828,16 @@ function LifeBackend:onPlayerAdded(player)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		
 		-- Restore story path data
-		if savedData.Paths then
+		if savedData.Paths and not state._isNewLife then
 			state.Paths = savedData.Paths
 		end
-		if savedData.ActivePath then
+		if savedData.ActivePath and not state._isNewLife then
 			state.ActivePath = savedData.ActivePath
 		end
-		if savedData.PathActionCooldowns then
+		if savedData.PathActionCooldowns and not state._isNewLife then
 			state.PathActionCooldowns = savedData.PathActionCooldowns
 		end
-		if savedData.StoryPathProgress then
+		if savedData.StoryPathProgress and not state._isNewLife then
 			state.StoryPathProgress = savedData.StoryPathProgress
 		end
 		
@@ -16828,56 +16845,56 @@ function LifeBackend:onPlayerAdded(player)
 		-- CRITICAL FIX: Restore PendingStoryArcs for multi-step story arc persistence!
 		-- Without this, players lose progress in story arcs like "life_opportunity"!
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if savedData.PendingStoryArcs then
+		if savedData.PendingStoryArcs and not state._isNewLife then
 			state.PendingStoryArcs = savedData.PendingStoryArcs
 			print("[LifeBackend] 📖 Restored PendingStoryArcs -", #(savedData.PendingStoryArcs or {}), "active arcs")
 		end
-		if savedData.OpportunityType then
+		if savedData.OpportunityType and not state._isNewLife then
 			state.OpportunityType = savedData.OpportunityType
 		end
 		
 		-- Restore ChildCount
-		if savedData.ChildCount then
+		if savedData.ChildCount and not state._isNewLife then
 			state.ChildCount = savedData.ChildCount
 		end
 		
 		-- Restore DegreesEarned
-		if savedData.DegreesEarned then
+		if savedData.DegreesEarned and not state._isNewLife then
 			state.DegreesEarned = savedData.DegreesEarned
 		end
 		
 		-- Restore Skills
-		if savedData.Skills then
+		if savedData.Skills and not state._isNewLife then
 			state.Skills = savedData.Skills
 		end
 		
 		-- Restore Hobbies
-		if savedData.Hobbies then
+		if savedData.Hobbies and not state._isNewLife then
 			state.Hobbies = savedData.Hobbies
 		end
 		
 		-- Restore Milestones
-		if savedData.Milestones then
+		if savedData.Milestones and not state._isNewLife then
 			state.Milestones = savedData.Milestones
 		end
 		
 		-- Restore FormerFriends
-		if savedData.FormerFriends then
+		if savedData.FormerFriends and not state._isNewLife then
 			state.FormerFriends = savedData.FormerFriends
 		end
 		
 		-- Restore DeceasedPartners
-		if savedData.DeceasedPartners then
+		if savedData.DeceasedPartners and not state._isNewLife then
 			state.DeceasedPartners = savedData.DeceasedPartners
 		end
 		
 		-- Restore EventHistory (for cooldowns)
-		if savedData.EventHistory then
+		if savedData.EventHistory and not state._isNewLife then
 			state.EventHistory = savedData.EventHistory
 		end
 		
 		-- Restore FinancialState
-		if savedData.FinancialState then
+		if savedData.FinancialState and not state._isNewLife then
 			state.FinancialState = savedData.FinancialState
 		end
 		
@@ -16903,23 +16920,31 @@ function LifeBackend:onPlayerAdded(player)
 		state.WeeklyChallenges = savedData.WeeklyChallenges or {}
 		state.LifeGoals = savedData.LifeGoals or {}
 
+		-- Restore DailyRewards (cross-life: login streaks persist across lives)
+		if savedData.DailyRewards then
+			state.DailyRewards = savedData.DailyRewards
+		end
+
 		-- Restore PetData
-		if savedData.PetData then
+		if savedData.PetData and not state._isNewLife then
 			state.PetData = savedData.PetData
 		end
 		
 		-- CRITICAL FIX #RESTORE-COOLDOWNS: Restore InteractionCooldowns!
 		-- User bug: "I CAN SPAM PROPOSE??" after rejoin - cooldowns were lost
-		if savedData.InteractionCooldowns then
+		if savedData.InteractionCooldowns and not state._isNewLife then
 			state.InteractionCooldowns = savedData.InteractionCooldowns
 		end
 		
 		-- CRITICAL FIX #RESTORE-ACTIVITY-COOLDOWNS: Restore ActivityCooldowns!
 		-- BUG: Surgery, car upgrades, decorating etc. could be spammed by rejoining
 		-- because ActivityCooldowns were never restored from saved data.
-		if savedData.ActivityCooldowns then
+		if savedData.ActivityCooldowns and not state._isNewLife then
 			state.ActivityCooldowns = savedData.ActivityCooldowns
 		end
+
+		-- Clear internal restore flags
+		state._isNewLife = nil
 
 		-- CRITICAL: Set flag to tell client to SKIP the intro (data was restored)
 		state.Flags = state.Flags or {}
@@ -16985,6 +17010,15 @@ function LifeBackend:onPlayerRemoving(player)
 	-- Each player who committed a crime left behind a table that persisted forever
 	if self._crimeRateLimits then
 		self._crimeRateLimits[player.UserId] = nil
+	end
+	if self._activityRateLimits then
+		self._activityRateLimits[player.UserId] = nil
+	end
+	if self._interactionRateLimits then
+		self._interactionRateLimits[player.UserId] = nil
+	end
+	if self._mobOpRateLimits then
+		self._mobOpRateLimits[player.UserId] = nil
 	end
 	-- Clean up personalized shop data
 	if GamepassSystem and GamepassSystem.cleanupPlayer then
@@ -20741,10 +20775,8 @@ function LifeBackend:checkNaturalDeath(state)
 		state.DeathAge = age
 		state.DeathYear = state.Year
 
-		-- CRITICAL FIX #925: Prompt EXTRA_LIFE purchase for next time!
-		-- They just died - they might want one for their next character
-		-- CRITICAL FIX: Reduced from 2s to 1s - death screen appears fast,
-		-- player is emotionally engaged, don't make them wait!
+		self:processDeathCleanup(state, player)
+
 		if player and self.gamepassSystem then
 			task.delay(1, function()
 				if player and player.Parent then
@@ -22808,6 +22840,8 @@ function LifeBackend:handleAgeUp(player)
 		state.Year = (state.Year or 2025) + 1
 	end
 
+	local age = state.Age or 0
+
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Clear temporary flags at start of new year
 	-- These flags are meant to prevent events immediately after job changes
@@ -23142,7 +23176,6 @@ function LifeBackend:handleAgeUp(player)
 	-- PERSONALIZED LIFE EVENTS: Anniversary, child milestones, aging effects
 	-- These fire as QueuedRelationshipPopups so they appear as card popups
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local age = state.Age or 0
 	state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 
 	-- ANNIVERSARIES
