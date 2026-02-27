@@ -17032,6 +17032,17 @@ function LifeBackend:onPlayerRemoving(player)
 	if self._lastTimeMachineProductPrompt then
 		self._lastTimeMachineProductPrompt[player.UserId] = nil
 	end
+	if self.pendingEducationEvents then
+		self.pendingEducationEvents[player.UserId] = nil
+	end
+	if self._suggestedProductCooldowns then
+		local prefix = tostring(player.UserId) .. "_"
+		for key in pairs(self._suggestedProductCooldowns) do
+			if type(key) == "string" and key:sub(1, #prefix) == prefix then
+				self._suggestedProductCooldowns[key] = nil
+			end
+		end
+	end
 	-- Clean up personalized shop data
 	if GamepassSystem and GamepassSystem.cleanupPlayer then
 		GamepassSystem:cleanupPlayer(player)
