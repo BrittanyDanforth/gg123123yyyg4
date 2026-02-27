@@ -22832,7 +22832,7 @@ function LifeBackend:handleAgeUp(player)
 
 	debugPrint(string.format("Age up requested by %s (Age %d, Year %d)", player.Name, state.Age or -1, state.Year or 0))
 
-	local oldAge = state.Age
+	local oldAge = state.Age or 0
 	if state.AdvanceAge then
 		state:AdvanceAge()
 	else
@@ -22985,15 +22985,17 @@ function LifeBackend:handleAgeUp(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.InJail and state.Flags.awaiting_trial and not state.Flags.on_bail then
 		local pendingDeal = state.Flags._pending_plea_deal
-		if pendingDeal then
+		if pendingDeal and type(pendingDeal) == "table" then
 			local shouldTrial = false
 			local trialReason = "forced"
-			local arrestAge = pendingDeal.arrestAge or (age - 1)
+			local safeAge = age or (state.Age or 0)
+			local arrestAge = (type(pendingDeal.arrestAge) == "number" and pendingDeal.arrestAge) or math.max(0, safeAge - 1)
+			local courtDateAge = type(state.Flags.court_date_age) == "number" and state.Flags.court_date_age or safeAge
 
-			if state.Flags.court_date_scheduled and age >= (state.Flags.court_date_age or age) then
+			if state.Flags.court_date_scheduled and safeAge >= courtDateAge then
 				shouldTrial = true
 				trialReason = "scheduled"
-			elseif (age - arrestAge) >= 2 then
+			elseif (safeAge - arrestAge) >= 2 then
 				shouldTrial = true
 				trialReason = "forced"
 			end
@@ -23312,7 +23314,7 @@ function LifeBackend:handleAgeUp(player)
 		end
 
 		-- CRITICAL FIX #86: Loyalty decay if player hasn't been active
-		if mobState.operationsCompleted == 0 and mobState.yearsInMob > 1 then
+		if (mobState.operationsCompleted or 0) == 0 and (mobState.yearsInMob or 0) > 1 then
 			local loyaltyDecay = RANDOM:NextInteger(1, 5)
 			mobState.loyalty = math.max(0, (mobState.loyalty or 100) - loyaltyDecay)
 
@@ -23863,13 +23865,13 @@ function LifeBackend:handleAgeUp(player)
 				if ch.stat == "health_max" and (state.Health or 0) >= 100 then
 					ch.progress = 1
 				end
-				if ch.progress >= ch.target then
+				if (ch.progress or 0) >= (ch.target or 1) then
 					ch.completed = true
 					state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 					table.insert(state.QueuedRelationshipPopups, {
 						emoji = "🏆",
 						title = "Weekly Challenge Complete!",
-						body = string.format("%s\n\nClaim your $%s reward!", ch.text, formatMoney(ch.reward or 0)),
+						body = string.format("%s\n\nClaim your $%s reward!", ch.text or "Challenge", formatMoney(ch.reward or 0)),
 						happiness = 10,
 					})
 				end
@@ -24188,7 +24190,7 @@ function LifeBackend:handleAgeUp(player)
 								id = selectedEvent.id or ("prison_" .. category:lower() .. "_" .. tostring(os.clock())),
 								title = selectedEvent.title or ("⛓️ Prison: " .. category),
 								emoji = selectedEvent.emoji or "⛓️",
-								text = type(selectedEvent.texts) == "table" and selectedEvent.texts[RANDOM:NextInteger(1, #selectedEvent.texts)] or selectedEvent.text or "Life in prison continues...",
+								text = (type(selectedEvent.texts) == "table" and #selectedEvent.texts > 0) and selectedEvent.texts[RANDOM:NextInteger(1, #selectedEvent.texts)] or selectedEvent.text or "Life in prison continues...",
 								question = selectedEvent.question or "What do you do?",
 								category = "prison",
 								isPrisonEvent = true,
@@ -24203,7 +24205,7 @@ function LifeBackend:handleAgeUp(player)
 									local newChoice = {
 										text = choice.text or ("Option " .. i),
 										effects = {},
-										feedText = type(choice.feedback) == "table" and choice.feedback[RANDOM:NextInteger(1, #choice.feedback)] or choice.feedback or "You did it.",
+										feedText = (type(choice.feedback) == "table" and #choice.feedback > 0) and choice.feedback[RANDOM:NextInteger(1, #choice.feedback)] or choice.feedback or "You did it.",
 									}
 									-- Copy effects
 									if choice.effects then
