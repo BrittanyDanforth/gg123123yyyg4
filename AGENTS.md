@@ -10,6 +10,10 @@ This is a **Roblox game** (BitLife-style life simulator) written entirely in **L
 
 This codebase **cannot be built or run outside of Roblox Studio**. All scripts depend on Roblox engine globals (`game:GetService(...)`, `workspace`, `Players`, `ReplicatedStorage`, etc.) that do not exist outside the Roblox runtime. There is no web server, CLI entrypoint, Docker setup, or traditional build system.
 
+### Rust toolchain gotcha
+
+The base VM ships with an older Rust (e.g. 1.83). The latest `selene`/`stylua` depend on crates requiring Rust edition 2024, so the update script runs `rustup default stable` first. If you see `feature 'edition2024' is required` errors, ensure `rustup default stable` has been run.
+
 ### Available dev tools
 
 The following tools are installed and available for static analysis (installed via `cargo install`; the update script keeps them current):
