@@ -4989,7 +4989,9 @@ function LifeBackend:executeGoBack(player)
 			reversedAnything = true
 		end
 		if effects.Money and effects.Money ~= 0 then
-			state.Money = (state.Money or 0) - effects.Money
+			-- CRITICAL FIX: Prevent negative money from Go Back reversal!
+			-- BUG: If event gave +$50K and player spent it, reversal made money negative.
+			state.Money = math.max(0, (state.Money or 0) - effects.Money)
 			table.insert(reversalDetails, string.format("$%s → restored", tostring(math.abs(effects.Money))))
 			reversedAnything = true
 		end
@@ -10945,15 +10947,8 @@ local ActivityCatalog = {
 		cooldownKey = "power_training",
 		powersEffect = { power_level = 1, power_progress = 2 },
 	},
-	meditation = {
-		stats = { Happiness = 5, Health = 2 },
-		feed = "meditated to control your powers! (+1 power progress)",
-		cost = 0,
-		requiresFlag = "has_powers",
-		cooldownYears = 1,
-		cooldownKey = "power_training",
-		powersEffect = { power_control = 2, power_progress = 1 },
-	},
+	-- REMOVED: Old "meditation" key moved to "power_meditation" above to fix key collision
+	-- See power_meditation entry near line ~10948 for the superhero version
 	study_powers = {
 		stats = { Happiness = 5 },
 		feed = "studied your powers scientifically! (+1 power progress)",
@@ -11027,7 +11022,7 @@ local ActivityCatalog = {
 			state.Flags = state.Flags or {}
 			local sidekickNames = {"Spark", "Echo", "Nova", "Blitz", "Shadow Jr.", "Bolt", "Flare", "Dash", "Glow", "Streak"}
 			if not state.Flags.sidekick_name then
-				state.Flags.sidekick_name = sidekickNames[math.random(#sidekickNames)]
+				state.Flags.sidekick_name = sidekickNames[RANDOM:NextInteger(1, #sidekickNames)]
 			end
 			local skName = state.Flags.sidekick_name
 			local sessions = (type(state.Flags.mentor_sessions) == "number" and state.Flags.mentor_sessions or 0) + 1
@@ -11039,7 +11034,7 @@ local ActivityCatalog = {
 				"🦸‍♂️ Training session with " .. skName .. " got intense. They're catching up to your skill level!",
 				"🦸‍♂️ " .. skName .. " asked you about your toughest battle. The conversation brought you closer.",
 			}
-			local msg = messages[math.random(#messages)]
+			local msg = messages[RANDOM:NextInteger(1, #messages)]
 			if sessions >= 3 and not state.Flags.sidekick_graduated then
 				state.Flags.sidekick_graduated = true
 				msg = "🎓 " .. skName .. " has graduated from sidekick to full hero! They'll always remember your mentorship."
@@ -11047,6 +11042,21 @@ local ActivityCatalog = {
 			end
 			if state.AddFeed then state:AddFeed(msg) end
 		end,
+	},
+	-- CRITICAL FIX: Renamed from "meditation" to "power_meditation" to avoid key collision!
+	-- BUG: The general-purpose "meditation" activity (Health +3, Happiness +5, no requirements)
+	-- at line ~9251 was being OVERWRITTEN by this superhero version because Lua tables
+	-- only allow one key per name. Non-powered players clicking "Meditation" from the
+	-- Health tab got rejected with "you don't meet the requirements" because this version
+	-- requires has_powers. Now uses unique key "power_meditation".
+	power_meditation = {
+		stats = { Happiness = 5, Health = 2 },
+		feed = "meditated to control your powers! (+1 power progress)",
+		cost = 0,
+		requiresFlag = "has_powers",
+		cooldownYears = 1,
+		cooldownKey = "power_training",
+		powersEffect = { power_control = 2, power_progress = 1 },
 	},
 	-- Villain activities
 	plan_scheme = {
@@ -16899,6 +16909,11 @@ function LifeBackend:onPlayerRemoving(player)
 	if self.pendingMinigameEvents then
 		self.pendingMinigameEvents[player.UserId] = nil
 	end
+	-- CRITICAL FIX: Clear crime rate limit tracking to prevent memory leak
+	-- Each player who committed a crime left behind a table that persisted forever
+	if self._crimeRateLimits then
+		self._crimeRateLimits[player.UserId] = nil
+	end
 	-- Clean up personalized shop data
 	if GamepassSystem and GamepassSystem.cleanupPlayer then
 		GamepassSystem:cleanupPlayer(player)
@@ -18508,11 +18523,14 @@ end
 -- CRITICAL FIX #19: Some classic/collector vehicles APPRECIATE instead!
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- ═══════════════════════════════════════════════════════════════════════════════
--- ASSET VALIDATOR: Ensures all vehicle/property fields are valid numbers/tables.
+-- ASSET FIELD VALIDATOR: Ensures all vehicle/property fields are valid numbers/tables.
+-- CRITICAL FIX: Renamed from validateAssets to validateAssetFields to avoid
+-- overwriting the comprehensive LifeBackend:validateAssets() defined earlier (~line 4203).
+-- The comprehensive version validates structure, removes invalid assets, syncs flags,
+-- and calculates NetWorth. This lighter version just clamps field types.
 -- Call on: load, age-up, after activity. Prevents nil math crashes everywhere.
--- Logs warnings once per life (not every call) to avoid spam.
 -- ═══════════════════════════════════════════════════════════════════════════════
-function LifeBackend:validateAssets(state)
+function LifeBackend:validateAssetFields(state)
 	if not state or not state.Assets then return end
 	local age = state.Age or 0
 	
@@ -18551,8 +18569,8 @@ function LifeBackend:validateAssets(state)
 end
 
 function LifeBackend:tickVehicleDepreciation(state)
-	-- CRITICAL: Validate assets before processing to prevent nil math
-	self:validateAssets(state)
+	-- CRITICAL: Validate asset fields before processing to prevent nil math
+	self:validateAssetFields(state)
 	
 	state.Assets = state.Assets or {}
 	local vehicles = state.Assets.Vehicles or {}
@@ -28326,8 +28344,8 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
 	end
 
-	-- CRITICAL: Validate assets before modifying them (prevents nil math on old saves)
-	self:validateAssets(state)
+	-- CRITICAL: Validate asset fields before modifying them (prevents nil math on old saves)
+	self:validateAssetFields(state)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- VEHICLE STATS SYSTEM: Apply vehicle effects from activities!
@@ -30387,7 +30405,7 @@ function LifeBackend:handlePleaDealResponse(player, response)
 		
 		-- Fallback trial resolution if PleaDealEvents failed
 		if not trialResult then
-			local roll = math.random()
+			local roll = RANDOM:NextNumber()
 			if roll < 0.10 then -- 10% acquittal
 				trialResult = {
 					acquitted = true,
@@ -30399,7 +30417,7 @@ function LifeBackend:handlePleaDealResponse(player, response)
 				-- CRITICAL FIX: Ensure min <= max for math.random (crashed with "interval is empty")
 			local trialMin = math.max(1, pleaSentence)
 			local trialMax = math.max(trialMin, maxSentence)
-			local trialSentence = (trialMin >= trialMax) and trialMax or math.random(trialMin, trialMax)
+			local trialSentence = (trialMin >= trialMax) and trialMax or RANDOM:NextInteger(trialMin, trialMax)
 				trialResult = {
 					acquitted = false,
 					sentence = trialSentence,

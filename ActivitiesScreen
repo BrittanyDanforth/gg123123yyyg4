@@ -1751,7 +1751,7 @@ local StoryPathData = {
 		colorDark = Color3.fromRGB(88, 28, 135),
 		activities = {
 			{ id = "train_powers", name = "Train Powers", emoji = "🎯", desc = "Push your abilities to new limits", effect = "+Power Level", stat = "power_progress" },
-			{ id = "meditation", name = "Power Meditation", emoji = "🧘", desc = "Focus and control your powers", effect = "+Control +Happiness", stat = "power_progress" },
+			{ id = "power_meditation", name = "Power Meditation", emoji = "🧘", desc = "Focus and control your powers", effect = "+Control +Happiness", stat = "power_progress" },
 			-- CRITICAL FIX: Use hero_path/villain_path (set by SuperheroEvents) instead of hero_alignment/villain_alignment (which are NUMBERs)
 			{ id = "patrol_city", name = "Patrol City", emoji = "🦸", desc = "Protect the innocent", effect = "+Fame (Hero)", stat = "power_progress",
 				requiresFlags = { hero_path = true }, lockedText = "🔒 Hero Only - pick heroic choices in story events" },
@@ -6129,7 +6129,7 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 					}
 					debateContext = "power_training"
 					debateTitle = powerTitles[powerType] or "⚡ POWER TRAINING"
-				elseif item.id == "meditation" then
+				elseif item.id == "power_meditation" then
 					debateContext = "meditation"
 					debateTitle = "🧘 POWER MEDITATION"
 				elseif item.id == "fight_crime" then
@@ -6154,7 +6154,7 @@ function ActivitiesScreen:showMinigame(item, accentColor)
 					}
 					powerTitle = powerTitles[powerType] or "⚡ POWER TRAINING"
 					powerContext = "power_training"
-				elseif item.id == "meditation" then
+				elseif item.id == "power_meditation" then
 					powerTitle = "🧘 POWER MEDITATION"
 					powerContext = "meditation"
 				elseif item.id == "fight_crime" then
@@ -8682,7 +8682,7 @@ function ActivitiesScreen:populatePowers()
 	-- Powers activities
 	local PowerActivities = {
 		{ id = "train_powers", name = "Train Powers", emoji = "🎯", effect = "+Power Level", cost = 0, minAge = 0, hasMinigame = true, minigameType = "qte" },
-		{ id = "meditation", name = "Power Meditation", emoji = "🧘", effect = "+Control +5 Happiness", cost = 0, minAge = 0, hasMinigame = true, minigameType = "qte" },
+		{ id = "power_meditation", name = "Power Meditation", emoji = "🧘", effect = "+Control +5 Happiness", cost = 0, minAge = 0, hasMinigame = true, minigameType = "qte" },
 		{ id = "study_powers", name = "Study Your Powers", emoji = "🔬", effect = "+10 Smarts", cost = 0, minAge = 8 },
 	}
 	
