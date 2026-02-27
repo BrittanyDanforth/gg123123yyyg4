@@ -17020,6 +17020,18 @@ function LifeBackend:onPlayerRemoving(player)
 	if self._mobOpRateLimits then
 		self._mobOpRateLimits[player.UserId] = nil
 	end
+	if self._prisonActionRateLimits then
+		self._prisonActionRateLimits[player.UserId] = nil
+	end
+	if self._pleaDealRateLimits then
+		self._pleaDealRateLimits[player.UserId] = nil
+	end
+	if self._sessionCelebrityPrompted then
+		self._sessionCelebrityPrompted[player.UserId] = nil
+	end
+	if self._lastTimeMachineProductPrompt then
+		self._lastTimeMachineProductPrompt[player.UserId] = nil
+	end
 	-- Clean up personalized shop data
 	if GamepassSystem and GamepassSystem.cleanupPlayer then
 		GamepassSystem:cleanupPlayer(player)
