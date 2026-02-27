@@ -22910,7 +22910,7 @@ function LifeBackend:handleAgeUp(player)
 	-- CRITICAL FIX: BAIL COURT DATE SYSTEM
 	-- If player is out on bail, check if their court date has arrived
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if state.Flags.on_bail and state.Flags.bail_court_date_age then
+	if state.Flags.on_bail and type(state.Flags.bail_court_date_age) == "number" then
 		if (state.Age or 0) >= state.Flags.bail_court_date_age then
 			-- Court date has arrived - determine outcome
 			local courtOutcomeRoll = RANDOM:NextInteger(1, 100)
@@ -23194,7 +23194,7 @@ function LifeBackend:handleAgeUp(player)
 
 	-- ANNIVERSARIES
 	if state.Flags and state.Flags.married and state.Flags.married_at_age then
-		local yearsMarried = age - (state.Flags.married_at_age or age)
+		local yearsMarried = age - (type(state.Flags.married_at_age) == "number" and state.Flags.married_at_age or age)
 		local partnerName = "your spouse"
 		if state.Relationships then
 			local p = state.Relationships.partner or state.Relationships.spouse
@@ -29682,7 +29682,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		self:pushState(player)
 		return {
 			success = true,
-			message = string.format("⚖️ Court date scheduled!\n\nYou will appear before the judge at age %d. Until then you can post bail to be released temporarily, or wait in your cell.\n\nAge up to attend your trial.", state.Flags.court_date_age),
+			message = string.format("⚖️ Court date scheduled!\n\nYou will appear before the judge at age %d. Until then you can post bail to be released temporarily, or wait in your cell.\n\nAge up to attend your trial.", type(state.Flags.court_date_age) == "number" and state.Flags.court_date_age or ((state.Age or 0) + 1)),
 		}
 	end
 
