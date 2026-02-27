@@ -14958,21 +14958,24 @@ function LifeBackend:setupRemotes()
 	end)
 
 	-- PREMIUM FEATURES: Organized Crime handlers
-	self.remotes.JoinMob.OnServerInvoke = function(player, familyId)
+	-- CRITICAL FIX: All wrapped with safeHandler for crash protection!
+	-- BUG: These 20 handlers had zero pcall protection. If any threw an error,
+	-- it crashed the server thread instead of returning a friendly error message.
+	self.remotes.JoinMob.OnServerInvoke = safeHandler(function(self, player, familyId)
 		return self:handleJoinMob(player, familyId)
-	end
+	end)
 
-	self.remotes.LeaveMob.OnServerInvoke = function(player)
+	self.remotes.LeaveMob.OnServerInvoke = safeHandler(function(self, player)
 		return self:handleLeaveMob(player)
-	end
+	end)
 
-	self.remotes.DoMobOperation.OnServerInvoke = function(player, operationId, modifiers)
+	self.remotes.DoMobOperation.OnServerInvoke = safeHandler(function(self, player, operationId, modifiers)
 		return self:handleMobOperation(player, operationId, modifiers)
-	end
+	end)
 
-	self.remotes.CheckGamepass.OnServerInvoke = function(player, gamepassKey)
+	self.remotes.CheckGamepass.OnServerInvoke = safeHandler(function(self, player, gamepassKey)
 		return self:checkGamepassOwnership(player, gamepassKey)
-	end
+	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #508: Pass forceBypassCooldown = true for ALL user-initiated prompts!
@@ -15040,18 +15043,16 @@ function LifeBackend:setupRemotes()
 		promptProductLastFire[player.UserId] = nil
 	end)
 
-	self.remotes.UseTimeMachine.OnServerInvoke = function(player, yearsBack)
+	self.remotes.UseTimeMachine.OnServerInvoke = safeHandler(function(self, player, yearsBack)
 		return self:handleTimeMachine(player, yearsBack)
-	end
+	end)
 
 	-- CRITICAL FEATURE: Extra Life - revive from death screen!
-	-- Called after player purchases EXTRA_LIFE product from death screen
-	self.remotes.UseExtraLife.OnServerInvoke = function(player)
+	self.remotes.UseExtraLife.OnServerInvoke = safeHandler(function(self, player)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "State not found." }
 		end
-		-- Check if player has an extra life available
 		if GamepassSystem:hasExtraLife(player) then
 			state.DeathReason = state.DeathReason or "Unknown causes"
 			local result = self:performExtraLifeRevival(player, state)
@@ -15059,12 +15060,12 @@ function LifeBackend:setupRemotes()
 		else
 			return { success = false, message = "No extra lives available." }
 		end
-	end
+	end)
 
 	-- CRITICAL FEATURE: Continue as Your Kid handler
-	self.remotes.ContinueAsKid.OnServerInvoke = function(player, childData)
+	self.remotes.ContinueAsKid.OnServerInvoke = safeHandler(function(self, player, childData)
 		return self:handleContinueAsKid(player, childData)
-	end
+	end)
 
 	-- CRITICAL FIX #360: Set up ProcessReceipt for Developer Products (Time Machine)
 	self:setupProcessReceipt()
@@ -15072,40 +15073,36 @@ function LifeBackend:setupRemotes()
 	-- CRITICAL FIX #361: Set up gamepass purchase listener for UI refresh
 	self:setupGamepassPurchaseListener()
 
-	self.remotes.GodModeEdit.OnServerInvoke = function(player, payload)
+	self.remotes.GodModeEdit.OnServerInvoke = safeHandler(function(self, player, payload)
 		return self:handleGodModeEdit(player, payload)
-	end
+	end)
 
 	-- CRITICAL FIX #60: Handler to get God Mode configuration for client UI
-	self.remotes.GetGodModeInfo.OnServerInvoke = function(player)
+	self.remotes.GetGodModeInfo.OnServerInvoke = safeHandler(function(self, player)
 		return self:getGodModeInfo(player)
-	end
+	end)
 
 	-- CRITICAL FIX #13: PREMIUM FEATURES: Royalty handlers
-	self.remotes.DoRoyalDuty.OnServerInvoke = function(player, dutyId)
+	self.remotes.DoRoyalDuty.OnServerInvoke = safeHandler(function(self, player, dutyId)
 		return self:handleRoyalDuty(player, dutyId)
-	end
+	end)
 
-	self.remotes.Abdicate.OnServerInvoke = function(player)
+	self.remotes.Abdicate.OnServerInvoke = safeHandler(function(self, player)
 		return self:handleAbdication(player)
-	end
+	end)
 
-	self.remotes.GetRoyalInfo.OnServerInvoke = function(player)
+	self.remotes.GetRoyalInfo.OnServerInvoke = safeHandler(function(self, player)
 		return self:getRoyalInfo(player)
-	end
+	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GLOBAL LEADERBOARD HANDLER: Fetch global leaderboard data for client
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 	-- Supports force refresh to bypass cache when user clicks refresh button
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.GetGlobalLeaderboard.OnServerInvoke = function(player, leaderboardType, limit, forceRefresh)
-		-- leaderboardType is "richest" or "oldest"
-		-- CRITICAL FIX: Accept limit parameter from client for TOP 50 leaderboards!
-		-- Clamp limit to prevent abuse (1-100 entries max)
+	self.remotes.GetGlobalLeaderboard.OnServerInvoke = safeHandler(function(self, player, leaderboardType, limit, forceRefresh)
 		local safeLimit = math.clamp(limit or 50, 1, 100)
 		
-		-- If force refresh requested, invalidate cache first
 		if forceRefresh then
 			print("[LifeBackend] 🔄 Force refresh requested by", player.Name, "for", leaderboardType)
 			invalidateLeaderboardCache(leaderboardType)
@@ -15113,7 +15110,7 @@ function LifeBackend:setupRemotes()
 		
 		local results = fetchGlobalLeaderboard(leaderboardType, safeLimit)
 		return results
-	end
+	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DAILY REWARDS SYSTEM: Boost retention by giving players reasons to come back!
@@ -15145,7 +15142,7 @@ function LifeBackend:setupRemotes()
 	local STREAK_RESET_TIME = 172800 -- 48 hours - if they wait longer than this, streak resets
 	
 	-- Get daily rewards status for a player
-	self.remotes.GetDailyRewards.OnServerInvoke = function(player)
+	self.remotes.GetDailyRewards.OnServerInvoke = safeHandler(function(self, player)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "Life data missing." }
@@ -15211,10 +15208,10 @@ function LifeBackend:setupRemotes()
 			achievements = state.DailyRewards.achievements or {},
 			freeRewinds = (state.Flags and state.Flags.free_rewinds) or 0,
 		}
-	end
+	end)
 	
 	-- Claim daily reward
-	self.remotes.ClaimDailyReward.OnServerInvoke = function(player)
+	self.remotes.ClaimDailyReward.OnServerInvoke = safeHandler(function(self, player)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "Life data missing." }
@@ -15429,7 +15426,7 @@ function LifeBackend:setupRemotes()
 			freeRewindsGiven = freeRewindsGiven,
 			description = reward.description,
 		}
-	end
+	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DAY 7-30 RETENTION SYSTEM: WEEKLY CHALLENGES
@@ -15459,7 +15456,7 @@ function LifeBackend:setupRemotes()
 	}
 
 	self.remotes.GetWeeklyChallenges = self:createRemote("GetWeeklyChallenges", "RemoteFunction")
-	self.remotes.GetWeeklyChallenges.OnServerInvoke = function(player)
+	self.remotes.GetWeeklyChallenges.OnServerInvoke = safeHandler(function(self, player)
 		local state = self:getState(player)
 		if not state then return { success = false } end
 
@@ -15485,10 +15482,10 @@ function LifeBackend:setupRemotes()
 
 		local secondsLeft = WEEK - (now - (wc.refreshTimestamp or now))
 		return { success = true, challenges = wc.challenges, secondsLeft = math.max(0, secondsLeft), weekNumber = wc.weekNumber or 1 }
-	end
+	end)
 
 	self.remotes.ClaimWeeklyReward = self:createRemote("ClaimWeeklyReward", "RemoteFunction")
-	self.remotes.ClaimWeeklyReward.OnServerInvoke = function(player, challengeId)
+	self.remotes.ClaimWeeklyReward.OnServerInvoke = safeHandler(function(self, player, challengeId)
 		local state = self:getState(player)
 		if not state or not state.WeeklyChallenges or not state.WeeklyChallenges.challenges then
 			return { success = false, message = "No active challenges." }
@@ -15502,7 +15499,7 @@ function LifeBackend:setupRemotes()
 			end
 		end
 		return { success = false, message = "Challenge not ready to claim." }
-	end
+	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DAY 7-30 RETENTION SYSTEM: LIFE GOALS / BUCKET LIST
@@ -15526,7 +15523,7 @@ function LifeBackend:setupRemotes()
 	}
 
 	self.remotes.GetLifeGoals = self:createRemote("GetLifeGoals", "RemoteFunction")
-	self.remotes.GetLifeGoals.OnServerInvoke = function(player)
+	self.remotes.GetLifeGoals.OnServerInvoke = safeHandler(function(self, player)
 		local state = self:getState(player)
 		if not state then return { success = false } end
 
@@ -15546,10 +15543,10 @@ function LifeBackend:setupRemotes()
 		end
 
 		return { success = true, goals = lg.goals, completedIds = lg.completedIds or {} }
-	end
+	end)
 
 	self.remotes.ClaimLifeGoal = self:createRemote("ClaimLifeGoal", "RemoteFunction")
-	self.remotes.ClaimLifeGoal.OnServerInvoke = function(player, goalId)
+	self.remotes.ClaimLifeGoal.OnServerInvoke = safeHandler(function(self, player, goalId)
 		local state = self:getState(player)
 		if not state or not state.LifeGoals or not state.LifeGoals.goals then
 			return { success = false, message = "No life goals." }
@@ -15565,13 +15562,13 @@ function LifeBackend:setupRemotes()
 			end
 		end
 		return { success = false, message = "Goal not ready to claim." }
-	end
+	end)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BABY NAMING HANDLER: Filter and apply baby names
 	-- User review: "we should be able to choose our children's names"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.NameBaby.OnServerInvoke = function(player, babyId, proposedName)
+	self.remotes.NameBaby.OnServerInvoke = safeHandler(function(self, player, babyId, proposedName)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "Life data missing." }
@@ -15656,7 +15653,7 @@ function LifeBackend:setupRemotes()
 			message = string.format("Your baby is now named %s!", filteredName),
 			name = filteredName
 		}
-	end
+	end)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
