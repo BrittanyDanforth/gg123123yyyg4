@@ -581,6 +581,15 @@ local function serializeState(state)
 		serialized.InteractionCooldowns = state.InteractionCooldowns
 	end
 	
+	-- CRITICAL FIX #SERIALIZE-ACTIVITY-COOLDOWNS: Save ActivityCooldowns!
+	-- BUG: Activity cooldowns (surgery, car upgrade, propose, etc.) were session-only.
+	-- Players could rejoin to bypass cooldowns on surgery (+40 Health), car_upgrade,
+	-- home_decorate, etc. The SURGERY-3 fix comment explicitly calls out this spam
+	-- exploit but the cooldown was never persisted across sessions.
+	if state.ActivityCooldowns then
+		serialized.ActivityCooldowns = state.ActivityCooldowns
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DAILY REWARDS: Save login streak and daily rewards progress!
 	-- CRITICAL for retention - day 7 retention was only 0.8%!
@@ -5241,6 +5250,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.FormerFriends = {}
 		state.DeceasedPartners = {}
 		state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on reset
+		state.ActivityCooldowns = {}  -- CRITICAL FIX: Clear activity cooldowns on reset
 		state._lastDecayPopupAge = nil
 		state._feedQueue = nil
 		state._feedSeen = nil
@@ -13264,6 +13274,63 @@ local StoryPathActions = {
 			maxUsesPerYear = 1,
 		},
 	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: HACKER PATH ACTIONS — were completely missing!
+	-- BUG: Client StoryPathsScreen defines 5 hacker actions (practice_hacking,
+	-- bug_bounty, pen_test, dark_web_job, crypto_heist) but the server had NO
+	-- hacker section in StoryPathActions. Every hacker action returned
+	-- "No actions available." making the entire hacker story path non-functional.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	hacker = {
+		practice_hacking = {
+			stats = { Smarts = 5, Happiness = 3 },
+			hacker_progress = 3,
+			successText = "You practiced exploits on virtual machines. Your skills are improving.",
+			failText = "Couldn't crack the encryption this time. Keep learning.",
+			setFlags = { hacking_practice = true },
+			maxUsesPerYear = 3,
+		},
+		bug_bounty = {
+			stats = { Smarts = 4, Happiness = 5 },
+			hacker_progress = 4,
+			reward = { 2000, 20000 },
+			risk = 10,
+			successText = "You found a critical vulnerability! The company paid you handsomely for the responsible disclosure.",
+			failText = "No bugs found this time. The codebase was solid.",
+			setFlags = { bug_hunter = true, white_hat_experience = true },
+			maxUsesPerYear = 2,
+		},
+		pen_test = {
+			stats = { Smarts = 5, Happiness = 4 },
+			hacker_progress = 5,
+			reward = { 5000, 30000 },
+			risk = 15,
+			successText = "Penetration test complete! You found multiple entry points and wrote a detailed report.",
+			failText = "The client's security was tighter than expected. Report was thin.",
+			setFlags = { pen_tester = true, white_hat_experience = true, security_consultant = true },
+			maxUsesPerYear = 2,
+		},
+		dark_web_job = {
+			stats = { Happiness = 5, Smarts = 3 },
+			hacker_progress = 5,
+			reward = { 10000, 75000 },
+			risk = 40,
+			successText = "The dark web job was a success. Untraceable. Big payout.",
+			failText = "The job went sideways. You barely covered your tracks in time!",
+			setFlags = { dark_web_hacker = true, black_hat_experience = true },
+			maxUsesPerYear = 1,
+		},
+		crypto_heist = {
+			stats = { Happiness = 8, Smarts = 3 },
+			hacker_progress = 8,
+			reward = { 50000, 500000 },
+			risk = 60,
+			successText = "You exploited a smart contract vulnerability and siphoned crypto! Massive payday!",
+			failText = "The blockchain security was too tight. Transaction reversed. Close call!",
+			setFlags = { crypto_hacker = true, black_hat_experience = true, major_heist = true },
+			maxUsesPerYear = 1,
+		},
+	},
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -16611,6 +16678,7 @@ function LifeBackend:onPlayerAdded(player)
 				state.DeceasedPartners = {}
 				state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
 				state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on new life
+				state.ActivityCooldowns = {}  -- CRITICAL FIX: Clear activity cooldowns on new life
 				
 				-- Clear all internal underscore fields
 				state._lastDecayPopupAge = nil
@@ -16847,6 +16915,13 @@ function LifeBackend:onPlayerAdded(player)
 		-- User bug: "I CAN SPAM PROPOSE??" after rejoin - cooldowns were lost
 		if savedData.InteractionCooldowns then
 			state.InteractionCooldowns = savedData.InteractionCooldowns
+		end
+		
+		-- CRITICAL FIX #RESTORE-ACTIVITY-COOLDOWNS: Restore ActivityCooldowns!
+		-- BUG: Surgery, car upgrades, decorating etc. could be spammed by rejoining
+		-- because ActivityCooldowns were never restored from saved data.
+		if savedData.ActivityCooldowns then
+			state.ActivityCooldowns = savedData.ActivityCooldowns
 		end
 
 		-- CRITICAL: Set flag to tell client to SKIP the intro (data was restored)
@@ -38668,6 +38743,19 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		end
 	end
 	
+	-- Special handling for hacker path - players with hacking flags can access
+	if pathId == "hacker" and not isOnPath then
+		local flags = state.Flags or {}
+		local isActuallyHacker = flags.hacker_path_started or flags.hacker_interest or
+			flags.coder or flags.hacker_skills or flags.computer_skills or
+			flags.script_kiddie or flags.hacker
+		if isActuallyHacker then
+			isOnPath = true
+			state.Paths.active = "hacker"
+			state.ActivePath = "hacker"
+		end
+	end
+	
 	if not isOnPath then
 		return { success = false, message = "You're not on that path." }
 	end
@@ -38729,6 +38817,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		recruit_contact = 1, deep_cover_op = 1, sell_secrets = 1,
 		-- Superhero premium actions - limited
 		confront_nemesis = 1, upgrade_hq = 1, team_mission = 2, push_limits = 1,
+		-- Hacker actions - limited
+		practice_hacking = 3, bug_bounty = 2, pen_test = 2, dark_web_job = 1, crypto_heist = 1,
 	}
 	if highImpactActions[actionId] then
 		maxUsesPerYear = highImpactActions[actionId]
@@ -38938,6 +39028,14 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			state.Flags.mission_xp = safeNumFlag(state, "mission_xp", 0) + progressGained
 			-- Track missions completed for rank progression
 			state.Flags.missions_completed = safeNumFlag(state, "missions_completed", 0) + 1
+		end
+
+		-- Hacker path: Increase hacker progress
+		if action.hacker_progress then
+			progressGained = action.hacker_progress
+			currentProgress = currentProgress + progressGained
+			state.Flags[progressKey] = currentProgress
+			state.Flags.hacker_progress = currentProgress
 		end
 
 		-- Superhero path: Increase power progress
@@ -40699,6 +40797,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		state.FormerFriends = {}
 		state.DeceasedPartners = {}
 		state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on time machine
+		state.ActivityCooldowns = {}  -- CRITICAL FIX: Clear activity cooldowns on time machine
 		
 		-- CRITICAL FIX #TIME-MACHINE-POPUPS: Clear queued popups and pending events!
 		-- Without this, old life's relationship popups and pending events would show for baby
