@@ -14542,6 +14542,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.EnrollEducation = self:createRemote("EnrollEducation", "RemoteFunction")
 	self.remotes.GetEnrollmentOptions = self:createRemote("GetEnrollmentOptions", "RemoteFunction")
 	self.remotes.EnrollWithOptions = self:createRemote("EnrollWithOptions", "RemoteFunction")
+	self.remotes.DropOutEducation = self:createRemote("DropOutEducation", "RemoteFunction")
 	self.remotes.ShowEnrollmentPopup = self:createRemote("ShowEnrollmentPopup", "RemoteEvent")
 
 	self.remotes.BuyProperty = self:createRemote("BuyProperty", "RemoteFunction")
@@ -14767,6 +14768,9 @@ function LifeBackend:setupRemotes()
 	end)
 	self.remotes.EnrollWithOptions.OnServerInvoke = safeHandler(function(self, player, options)
 		return self:enrollWithOptions(player, options)
+	end)
+	self.remotes.DropOutEducation.OnServerInvoke = safeHandler(function(self, player)
+		return self:dropOutEducation(player)
 	end)
 
 	self.remotes.BuyProperty.OnServerInvoke = safeHandler(function(self, player, assetId)
@@ -33255,6 +33259,51 @@ function LifeBackend:getEducationInfo(player)
 		completedEducation = completedEducation,
 		completedEducationDisplay = formatEducation(completedEducation),
 		degreesEarned = state.DegreesEarned,
+	}
+end
+
+function LifeBackend:dropOutEducation(player)
+	local state = self:getState(player)
+	if not state then
+		return { success = false, message = "Life data missing." }
+	end
+
+	local edu = state.EducationData
+	if not edu or edu.Status ~= "enrolled" then
+		return { success = false, message = "You're not currently enrolled in any program." }
+	end
+
+	local institution = edu.Institution or "school"
+	local level = edu.Level or "unknown"
+
+	edu.Status = "dropped_out"
+
+	state.Flags = state.Flags or {}
+	state.Flags.dropped_out = true
+
+	if level == "community" or level == "bachelor" or level == "master" or level == "phd" or level == "law" or level == "medical" then
+		state.Flags.dropped_out_college = true
+		state.Flags.in_college = nil
+		state.Flags.college_student = nil
+	end
+	if level == "trade" then
+		state.Flags.in_trade_school = nil
+		state.Flags.trade_school_student = nil
+	end
+	if level == "high_school" then
+		state.Flags.dropped_out_high_school = true
+		state.Flags.in_high_school = nil
+	end
+
+	local stats = state.Stats or {}
+	stats.Happiness = math.max(0, (stats.Happiness or 50) - 10)
+	state.Stats = stats
+
+	appendFeed(state, string.format("📕 You dropped out of %s.", institution))
+
+	return {
+		success = true,
+		message = string.format("You dropped out of %s. Any remaining student debt will still need to be repaid.", institution),
 	}
 end
 
