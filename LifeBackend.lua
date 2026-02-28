@@ -16437,7 +16437,7 @@ function LifeBackend:applyStatChanges(state, deltas)
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		local actualDelta = delta
 		if type(delta) == "table" and delta[1] and delta[2] then
-			actualDelta = RANDOM:NextInteger(delta[1], delta[2])
+			actualDelta = RANDOM:NextInteger(math.min(delta[1], delta[2]), math.max(delta[1], delta[2]))
 		elseif type(delta) == "table" then
 			-- Table but not a range - skip it to avoid crash
 			warn("[LifeBackend] Invalid effect format for stat " .. tostring(stat) .. ": " .. tostring(delta))
@@ -18012,8 +18012,9 @@ function LifeBackend:tickCareer(state)
 		state.Flags.retired_at_age = state.Age or 0
 		
 		-- Add to feed
-		local oldJobName = catalogJob.name or state.CurrentJob.name or "your job"
-		table.insert(state.Feed or {}, {
+		local oldJobName = catalogJob.name or (state.CurrentJob and state.CurrentJob.name) or "your job"
+		state.Feed = state.Feed or {}
+		table.insert(state.Feed, {
 			emoji = "🎭",
 			text = string.format("You were forced to retire from %s due to age limits. You've had a good run!", oldJobName),
 		})
@@ -26258,17 +26259,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- Death from low health should happen naturally at the next age-up, not
 		-- as an invisible side-effect during event resolution.
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if state.Stats.Health <= 0 and preStats.Health > 0 then
+		state.Stats = state.Stats or {}
+		if (state.Stats.Health or 0) <= 0 and (preStats.Health or 0) > 0 then
 			state.Stats.Health = 1
 			state.Health = 1
 		end
 		
 		effectsSummary = {
-			Happiness = (state.Stats.Happiness - preStats.Happiness),
-			Health = (state.Stats.Health - preStats.Health),
-			Smarts = (state.Stats.Smarts - preStats.Smarts),
-			Looks = (state.Stats.Looks - preStats.Looks),
-			Money = (state.Money - preMoney),
+			Happiness = ((state.Stats.Happiness or 0) - (preStats.Happiness or 0)),
+			Health = ((state.Stats.Health or 0) - (preStats.Health or 0)),
+			Smarts = ((state.Stats.Smarts or 0) - (preStats.Smarts or 0)),
+			Looks = ((state.Stats.Looks or 0) - (preStats.Looks or 0)),
+			Money = ((state.Money or 0) - (preMoney or 0)),
 		}
 		
 		-- CRITICAL FIX #705: Track last event effects for GO_BACK product
@@ -26361,7 +26363,8 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			-- CRITICAL FIX: Guard against nil reward to prevent crash
 			local reward = 0
 			if choice.crime.reward then
-				reward = RANDOM:NextInteger(choice.crime.reward[1] or 0, choice.crime.reward[2] or 100)
+				local rMin, rMax = choice.crime.reward[1] or 0, choice.crime.reward[2] or 100
+			reward = RANDOM:NextInteger(math.min(rMin, rMax), math.max(rMin, rMax))
 			end
 			self:addMoney(state, reward)
 			effectsSummary = effectsSummary or {}
@@ -27899,7 +27902,8 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- Money from villainous acts (robbery, etc.)
 		if powEff.money then
 			-- powersEffect.money is a {min, max} table
-			local moneyEarned = RANDOM:NextInteger(powEff.money[1] or 0, powEff.money[2] or 1000)
+			local pmMin, pmMax = powEff.money[1] or 0, powEff.money[2] or 1000
+			local moneyEarned = RANDOM:NextInteger(math.min(pmMin, pmMax), math.max(pmMin, pmMax))
 			self:addMoney(state, moneyEarned)
 			resultMessage = resultMessage .. " Gained $" .. moneyEarned .. "."
 		end
@@ -28047,7 +28051,8 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if mafEffect.money then
 			-- mafiaEffect.money is a {min, max} table
 			-- CRITICAL FIX: Add fallbacks for malformed money ranges
-			local moneyEarned = RANDOM:NextInteger(mafEffect.money[1] or 0, mafEffect.money[2] or 100)
+			local mmMin, mmMax = mafEffect.money[1] or 0, mafEffect.money[2] or 100
+			local moneyEarned = RANDOM:NextInteger(math.min(mmMin, mmMax), math.max(mmMin, mmMax))
 			self:addMoney(state, moneyEarned)
 			state.MobState.earnings = (state.MobState.earnings or 0) + moneyEarned
 			resultMessage = resultMessage .. " Earned $" .. moneyEarned .. "."
@@ -28839,7 +28844,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			-- Got away with it
 			local reward = 0
 			if crime.reward then
-				reward = RANDOM:NextInteger(crime.reward[1] or 0, crime.reward[2] or 100)
+				local crMin, crMax = crime.reward[1] or 0, crime.reward[2] or 100
+				reward = RANDOM:NextInteger(math.min(crMin, crMax), math.max(crMin, crMax))
 				-- Prison rewards are lower (contraband value)
 				reward = math.floor(reward * 0.3)
 				self:addMoney(state, reward)
@@ -28957,7 +28963,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- GUARANTEED SUCCESS - Player earned this through skill!
 		local reward = 0
 		if crime.reward then
-			reward = RANDOM:NextInteger(crime.reward[1] or 0, crime.reward[2] or 100)
+			local crMin, crMax = crime.reward[1] or 0, crime.reward[2] or 100
+			reward = RANDOM:NextInteger(math.min(crMin, crMax), math.max(crMin, crMax))
 			-- Bonus for minigame win!
 			reward = math.floor(reward * 1.25)
 			self:addMoney(state, reward)
@@ -29410,10 +29417,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			message = arrestDetail,
 		}
 	else
-		-- CRITICAL FIX: Guard against nil reward to prevent crash
 		local payout = 0
 		if crime.reward then
-			payout = RANDOM:NextInteger(crime.reward[1] or 0, crime.reward[2] or 100)
+			local crMin, crMax = crime.reward[1] or 0, crime.reward[2] or 100
+			payout = RANDOM:NextInteger(math.min(crMin, crMax), math.max(crMin, crMax))
 		end
 		self:addMoney(state, payout)
 		self:applyStatChanges(state, { Happiness = 4 })
@@ -39803,7 +39810,8 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		-- Prevent minigame from killing player outright (parity with resolvePendingEvent).
 		-- Player should see the result popup ("You lost to Vortex!") BEFORE death.
 		-- Death happens naturally at the next age-up when health is still low.
-		if state.Stats.Health <= 0 and preStats.Health > 0 then
+		state.Stats = state.Stats or {}
+		if (state.Stats.Health or 0) <= 0 and (preStats.Health or 0) > 0 then
 			state.Stats.Health = 1
 			state.Health = 1
 			if state.Flags then
