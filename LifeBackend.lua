@@ -16288,9 +16288,9 @@ function LifeBackend:serializeState(state)
 			-- Default housing state for players without one set
 			local age = state.Age or 0
 			serialized.HousingState = {
-				status = age < 18 and "with_parents" or "with_parents", -- Default to with parents
-				type = "family_home",
-				rent = 0,
+				status = age < 18 and "with_parents" or "renting",
+				type = age < 18 and "family_home" or "apartment",
+				rent = age < 18 and 0 or 6000,
 				yearsWithoutPayingRent = 0,
 				missedRentYears = 0,
 			}
@@ -18019,9 +18019,13 @@ function LifeBackend:tickCareer(state)
 			text = string.format("You were forced to retire from %s due to age limits. You've had a good run!", oldJobName),
 		})
 		
-		-- Clear job
+		-- Clear job and employment flags
 		state.CurrentJob = nil
 		state.CareerInfo = {}
+		state.Flags.employed = nil
+		state.Flags.has_job = nil
+		state.Flags.retired = true
+		state.Flags.forced_retirement = true
 		return
 	end
 
@@ -21010,6 +21014,9 @@ function LifeBackend:checkNaturalDeath(state)
 
 			-- No extra life - proceed with death
 			state.Flags.dead = true
+			state.Health = 0
+			state.Stats = state.Stats or {}
+			state.Stats.Health = 0
 			state.DeathAge = age
 			state.DeathYear = state.Year
 
@@ -23002,6 +23009,7 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags.previous_job_name = state.CurrentJob.name
 					state.CurrentJob = nil
 					state.Flags.employed = nil
+					state.Flags.has_job = nil
 				end
 
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
@@ -23160,6 +23168,7 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags.previous_job_name = state.CurrentJob.name
 					state.CurrentJob = nil
 					state.Flags.employed = nil
+					state.Flags.has_job = nil
 				end
 
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
@@ -25954,6 +25963,8 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 				parentNetWorth = state.Money or 0,
 			}
 		end
+
+		self:processDeathCleanup(state, player)
 
 		resultData = {
 			showPopup = true,
@@ -34467,14 +34478,18 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 				-- CRITICAL FIX #25: Clear mortgage when selling last property
 				-- When you sell your home, the mortgage is paid off from proceeds
 				if state.Flags.mortgage_debt then
-					-- Deduct mortgage from sale proceeds
-					local mortgageOwed = state.Flags.mortgage_debt or 0
-					if payout > mortgageOwed then
-						-- Sale covers mortgage, player keeps difference
-						state.Money = (state.Money or 0) - mortgageOwed
-						-- Note: payout already added above, so just subtract mortgage
+					local mortgageOwed = type(state.Flags.mortgage_debt) == "number" and state.Flags.mortgage_debt or 0
+					if mortgageOwed > 0 then
+						if payout >= mortgageOwed then
+							state.Money = math.max(0, (state.Money or 0) - mortgageOwed)
+							state.Flags.mortgage_debt = nil
+						else
+							state.Money = math.max(0, (state.Money or 0) - payout)
+							state.Flags.mortgage_debt = mortgageOwed - payout
+						end
+					else
+						state.Flags.mortgage_debt = nil
 					end
-					state.Flags.mortgage_debt = nil
 					state.Flags.mortgage_trouble = nil
 				end
 
@@ -36942,9 +36957,28 @@ local InteractionEffects = {
 					-- CRITICAL FIX: Track kill count! User request: "No kill count stat/tracking"
 					state.Flags.kill_count = safeNumFlag(state, "kill_count", 0) + 1
 					state.InJail = true
-					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
+					local sentence = RANDOM:NextInteger(25, 99)
+					state.JailYearsLeft = sentence
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
+					state.Flags.original_sentence = sentence
+					state.Flags.serving_sentence = true
+					state.Flags.criminal_record = true
+					state.Flags.has_been_convicted = true
+					state.Flags.good_behavior_count = 0
+
+					if state.CurrentJob then
+						state.Flags.was_employed_before_jail = true
+						state.Flags.previous_job_name = state.CurrentJob.name
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+
+					if state.EducationData and state.EducationData.EnrolledIn then
+						state.Flags.education_suspended_for_jail = true
+						state.Flags.suspended_education = state.EducationData.EnrolledIn
+					end
 
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -30)
