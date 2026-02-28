@@ -5197,10 +5197,10 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		local toRemove = {}
 		for relId, rel in pairs(state.Relationships) do
 			if type(rel) == "table" then
-				-- Remove children born after target age
+				-- Remove children born after target age or not yet born in rewound timeline
 				if rel.role and (rel.role == "Son" or rel.role == "Daughter" or rel.role == "Child") then
 					local childBirthAge = (rel.birthYear and state.Year) and (state.Year - rel.birthYear) or nil
-					if childBirthAge and childBirthAge > targetAge then
+					if childBirthAge and (childBirthAge > targetAge or childBirthAge < 0) then
 						table.insert(toRemove, relId)
 					end
 				end
