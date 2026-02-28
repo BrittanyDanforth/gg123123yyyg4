@@ -17671,6 +17671,10 @@ function LifeBackend:advanceRelationships(state)
 end
 
 function LifeBackend:updateEducationProgress(state)
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return
+	end
+
 	-- CRITICAL FIX: Can't attend school/college while incarcerated!
 	-- Education progress is paused during jail time
 	if state.InJail then
@@ -17791,8 +17795,8 @@ function LifeBackend:updateEducationProgress(state)
 				-- Bug report: "GPA still changes after graduating"
 				-- Store the final GPA so it never recalculates from smarts after graduation
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				local smarts = state.Stats and state.Stats.Smarts or 50
-				local finalGPA = eduData.GPA or math.floor((smarts / 25) * 100) / 100
+				local smarts = math.max(0, math.min(100, state.Stats and state.Stats.Smarts or 50))
+				local finalGPA = eduData.GPA or math.max(0, math.min(4.0, math.floor((smarts / 25) * 100) / 100))
 				eduData.FinalGPA = finalGPA
 				eduData.GraduationGPA = finalGPA
 				-- Also set eduData.GPA explicitly so it's always used
@@ -18930,17 +18934,20 @@ function LifeBackend:tickInvestments(state)
 
 	-- Stock/bond investments: -10% to +15% annually
 	for _, inv in ipairs(investments) do
-		if inv.value and inv.value > 0 then
+		if inv.value and type(inv.value) == "number" and inv.value > 0 then
+			-- Backfill price if missing (inherited investments lack price field)
+			if not inv.price or type(inv.price) ~= "number" or inv.price <= 0 then
+				inv.price = inv.value
+			end
+
 			local changePercent = RANDOM:NextNumber() * 0.25 - 0.10 -- -10% to +15%
 			local changeAmount = math.floor(inv.value * changePercent)
 			local newValue = inv.value + changeAmount
 
-			-- CRITICAL FIX #20: Cap maximum growth per year to 3x original purchase price
-			local originalPrice = inv.price or inv.value
+			local originalPrice = inv.price
 			local maxValue = originalPrice * 3
 			inv.value = math.max(0, math.min(newValue, maxValue))
 
-			-- Track total return for display
 			inv.totalReturn = inv.value - originalPrice
 			inv.returnPercent = originalPrice > 0 and math.floor((inv.value / originalPrice - 1) * 100) or 0
 		end
@@ -18948,17 +18955,20 @@ function LifeBackend:tickInvestments(state)
 
 	-- Crypto: more volatile, -30% to +50% annually
 	for _, coin in ipairs(crypto) do
-		if coin.value and coin.value > 0 then
+		if coin.value and type(coin.value) == "number" and coin.value > 0 then
+			-- Backfill price if missing (inherited crypto lacks price field)
+			if not coin.price or type(coin.price) ~= "number" or coin.price <= 0 then
+				coin.price = coin.value
+			end
+
 			local changePercent = RANDOM:NextNumber() * 0.80 - 0.30 -- -30% to +50%
 			local changeAmount = math.floor(coin.value * changePercent)
 			local newValue = coin.value + changeAmount
 
-			-- CRITICAL FIX #20: Cap crypto growth to 5x original (still volatile but not infinite)
-			local originalPrice = coin.price or coin.value
+			local originalPrice = coin.price
 			local maxValue = originalPrice * 5
 			coin.value = math.max(0, math.min(newValue, maxValue))
 
-			-- Track total return
 			coin.totalReturn = coin.value - originalPrice
 			coin.returnPercent = originalPrice > 0 and math.floor((coin.value / originalPrice - 1) * 100) or 0
 		end
@@ -19870,6 +19880,66 @@ function LifeBackend:tickPetLifecycle(state)
 		end
 	elseif state.Flags.has_small_pet and not state.PetData.smallPetAge then
 		state.PetData.smallPetAge = 1
+	end
+
+	-- Fish: lifespan 3-7 years, guaranteed death at 10
+	if state.Flags.has_fish and state.PetData.fishAge then
+		state.PetData.fishAge = state.PetData.fishAge + 1
+		local fishAge = state.PetData.fishAge
+		local shouldDie = false
+
+		if fishAge >= 10 then
+			shouldDie = true
+		elseif fishAge >= 3 then
+			local deathChance = (fishAge - 3) / 8
+			if fishAge >= 7 then
+				deathChance = math.max(deathChance, 0.50)
+			end
+			shouldDie = RANDOM:NextNumber() < deathChance
+		end
+
+		if shouldDie then
+			state.Flags.has_fish = nil
+			state.PetData.fishAge = nil
+			local fishName = state.PetData.fishName or "your fish"
+			self:logYearEvent(state, "pet_death",
+				string.format("💔 %s has passed away after %d years.", fishName, fishAge), "🐠")
+			state.Stats = state.Stats or {}
+			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 3, 0, 100)
+		end
+	elseif state.Flags.has_fish and not state.PetData.fishAge then
+		state.PetData.fishAge = 1
+		state.PetData.fishName = state.PetData.fishName or "Goldie"
+	end
+
+	-- Birds: lifespan 8-20 years depending on species, guaranteed death at 25
+	if state.Flags.has_bird and state.PetData.birdAge then
+		state.PetData.birdAge = state.PetData.birdAge + 1
+		local birdAge = state.PetData.birdAge
+		local shouldDie = false
+
+		if birdAge >= 25 then
+			shouldDie = true
+		elseif birdAge >= 8 then
+			local deathChance = (birdAge - 8) / 20
+			if birdAge >= 18 then
+				deathChance = math.max(deathChance, 0.50)
+			end
+			shouldDie = RANDOM:NextNumber() < deathChance
+		end
+
+		if shouldDie then
+			state.Flags.has_bird = nil
+			state.PetData.birdAge = nil
+			local birdName = state.PetData.birdName or "your bird"
+			self:logYearEvent(state, "pet_death",
+				string.format("💔 %s has passed away at age %d.", birdName, birdAge), "🐦")
+			state.Stats = state.Stats or {}
+			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 5, 0, 100)
+		end
+	elseif state.Flags.has_bird and not state.PetData.birdAge then
+		state.PetData.birdAge = 1
+		state.PetData.birdName = state.PetData.birdName or "Tweety"
 	end
 end
 
@@ -30744,6 +30814,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		end
 	end
 
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't apply for jobs... you're dead." }
+	end
+
 	if state.InJail then
 		return { success = false, message = "You can't apply while incarcerated." }
 	end
@@ -32236,6 +32310,14 @@ function LifeBackend:handleInterviewResult(player, interviewData, choices)
 		return { success = false, message = "Life data not loaded." }
 	end
 
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't complete an interview... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "You can't complete an interview while incarcerated." }
+	end
+
 	-- Calculate final chance based on interview answers
 	local baseChance = interviewData.baseChance or 0.5
 	local modifier = 0
@@ -32288,6 +32370,14 @@ end
 function LifeBackend:applyJobOffer(state, job, player)
 	if not state or not job then
 		return { success = false, message = "Invalid job data." }
+	end
+
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "Can't accept a job offer... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "Can't accept a job offer while incarcerated." }
 	end
 
 	state.CareerInfo = state.CareerInfo or {}
@@ -33149,6 +33239,14 @@ function LifeBackend:enrollEducation(player, programId, options)
 		return { success = false, message = "Life data missing." }
 	end
 
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't enroll in education... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "You can't enroll in education while incarcerated." }
+	end
+
 	options = options or {}
 	local skipPush = options.skipPush == true
 
@@ -33491,6 +33589,14 @@ function LifeBackend:enrollWithOptions(player, options)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
+	end
+
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't enroll in education... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "You can't enroll in education while incarcerated." }
 	end
 
 	if not options or type(options) ~= "table" then
@@ -37168,6 +37274,10 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		return { success = false, message = "Life data missing." }
 	end
 
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't interact with pets... you're dead." }
+	end
+
 	state.Flags = state.Flags or {}
 	state.PetData = state.PetData or {}
 
@@ -37320,6 +37430,10 @@ function LifeBackend:handleInteraction(player, payload)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
+	end
+
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't do interactions... you're dead." }
 	end
 
 	if type(payload) ~= "table" then
