@@ -4047,10 +4047,10 @@ function LifeBackend:validateEducationSystem(state)
 	-- Validate degree flags match degreeLevel
 	if edu.degreeLevel then
 		if edu.degreeLevel >= 1 then flags.has_diploma = true end
-		if edu.degreeLevel >= 2 then flags.has_associate = true end
-		if edu.degreeLevel >= 3 then flags.has_degree = true; flags.has_bachelor = true end
-		if edu.degreeLevel >= 4 then flags.has_master = true end
-		if edu.degreeLevel >= 5 then flags.has_phd = true end
+		if edu.degreeLevel >= 2 then flags.has_associates = true; flags.has_associate = true end
+		if edu.degreeLevel >= 3 then flags.has_degree = true; flags.has_bachelors = true; flags.has_bachelor = true; flags.college_graduate = true end
+		if edu.degreeLevel >= 4 then flags.has_master = true; flags.has_masters = true end
+		if edu.degreeLevel >= 5 then flags.has_phd = true; flags.has_doctorate = true end
 	end
 
 	-- Can't be both dropped out AND graduated
@@ -30053,10 +30053,19 @@ function LifeBackend:meetsEducationRequirement(state, requirement)
 	local playerEducation = state.Education or "none"
 	local playerRank = EducationRanks[playerEducation] or 0
 
-	-- CRITICAL FIX #694: Check EducationData.Level for royal education
 	if state.EducationData then
+		local eduStatus = state.EducationData.Status
 		local eduLevel = state.EducationData.Level
-		if eduLevel then
+		local completedLevel = state.EducationData.CompletedLevel or state.EducationData.PreviousEducation
+
+		if completedLevel then
+			local completedRank = EducationRanks[completedLevel] or 0
+			if completedRank > playerRank then
+				playerRank = completedRank
+			end
+		end
+
+		if eduLevel and (eduStatus == "completed" or eduStatus == "graduated") then
 			local eduLevelRank = EducationRanks[eduLevel] or 0
 			if eduLevelRank > playerRank then
 				playerRank = eduLevelRank
@@ -30095,8 +30104,16 @@ function LifeBackend:meetsEducationRequirement(state, requirement)
 		playerRank = math.max(playerRank, 1)
 	end
 
-	if flags.college_graduate then
+	if flags.college_graduate or flags.has_bachelors or flags.has_bachelor then
 		playerRank = math.max(playerRank, 3) -- Bachelor's level
+	end
+
+	if flags.has_masters or flags.has_master then
+		playerRank = math.max(playerRank, 4)
+	end
+
+	if flags.has_phd or flags.has_doctorate then
+		playerRank = math.max(playerRank, 6)
 	end
 
 	-- CRITICAL FIX #699: Royal university completion
