@@ -4723,50 +4723,90 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 
 	-- Check ALL events for milestone flags: isMilestone, mustTrigger, priority="critical"
-	local milestonePriority = {
-		-- Age-specific critical milestones by age
-		[5] = { "first_day_kindergarten", "first_day_school" },
-		[6] = { "first_day_kindergarten", "first_grade_start" },
-		[7] = { "learning_to_ride_bike" },
-		[13] = { "becoming_teenager", "teen_transition" },
-		[15] = { "learning_to_drive", "drivers_license_prep" },
-		[16] = { "drivers_license_test", "sweet_sixteen" },
-		[17] = { "high_school_graduation", "royal_graduation", "college_application_stress" },
-		[18] = { "high_school_graduation", "royal_graduation", "turning_18", "legal_adult", "coming_of_age_ball" },
-		[21] = { "turning_21", "royal_graduation", "college_graduation" },
+	local criticalMilestones = {
+		[17] = { "high_school_graduation", "royal_graduation" },
+		[18] = { "high_school_graduation", "royal_graduation", "turning_18" },
+		[21] = { "turning_21", "college_graduation" },
 		[22] = { "college_graduation", "degree_celebration" },
+	}
+
+	local softMilestones = {
+		[5] = { "first_day_kindergarten", "first_day_school", "childhood_best_friend", "child_imaginary_friend", "childhood_show_and_tell" },
+		[6] = { "first_day_kindergarten", "first_grade_start", "childhood_school_play", "childhood_pet_wish", "elem_school_project" },
+		[7] = { "learning_to_ride_bike", "childhood_summer_camp", "childhood_lemonade_stand", "elem_field_trip", "childhood_sleepover" },
+		[8] = { "discovered_passion", "childhood_science_fair", "childhood_first_crush", "elem_field_trip", "childhood_treehouse" },
+		[9] = { "discovered_passion", "childhood_sleepover", "childhood_pet_wish", "elem_school_project", "childhood_talent_show" },
+		[10] = { "turning_double_digits", "childhood_summer_camp", "childhood_lemonade_stand", "discovered_passion" },
+		[11] = { "preteen_growth_spurt", "childhood_best_friend", "childhood_science_fair", "childhood_first_crush" },
+		[13] = { "becoming_teenager", "teen_transition", "teen_first_crush", "teen_school_project", "teen_part_time_job_offer" },
+		[14] = { "talent_discovery", "teen_school_dance", "teen_social_media", "teen_first_date", "teen_rebellion" },
+		[15] = { "learning_to_drive", "drivers_license_prep", "teen_summer_job", "teen_school_dance", "teen_part_time_job_offer" },
+		[16] = { "drivers_license_test", "sweet_sixteen", "teen_prom", "teen_standardized_test", "college_application_stress" },
 		[30] = { "turning_30" },
 		[40] = { "turning_40", "midlife_crisis" },
 		[50] = { "turning_50" },
 		[65] = { "retirement_approaching", "senior_transition" },
 	}
-	
-	-- Check for age-specific milestones FIRST
-	-- CRITICAL FIX: Shuffle milestone candidates so each life gets different ones!
-	-- Bug: "every life feels the same" because milestones were always checked in order
-	local agesMilestones = milestonePriority[age]
-	if agesMilestones then
-		-- Shuffle the milestone IDs for variety
+
+	local crossLife = state.CrossLifeEventMemory
+
+	local ageCritical = criticalMilestones[age]
+	if ageCritical then
 		local shuffled = {}
-		for _, id in ipairs(agesMilestones) do table.insert(shuffled, id) end
+		for _, id in ipairs(ageCritical) do table.insert(shuffled, id) end
 		for i = #shuffled, 2, -1 do
 			local j = RANDOM_LOCAL:NextInteger(1, i)
 			shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 		end
-		
 		for _, milestoneId in ipairs(shuffled) do
 			local milestoneEvent = AllEvents[milestoneId]
 			if milestoneEvent then
-				-- Check if this milestone hasn't already triggered
 				local occurCount = (history.occurrences[milestoneId] or 0)
-				local isOneTime = milestoneEvent.oneTime
-				
-				if (occurCount == 0 or not isOneTime) and canEventTrigger(milestoneEvent, state) then
-					-- This milestone should trigger!
+				if occurCount == 0 and canEventTrigger(milestoneEvent, state) then
 					table.insert(selectedEvents, milestoneEvent)
 					recordEventShown(state, milestoneEvent)
-					return selectedEvents -- Milestone takes ABSOLUTE priority!
+					return selectedEvents
 				end
+			end
+		end
+	end
+
+	local ageSoft = softMilestones[age]
+	if ageSoft then
+		local softChance = 0.55
+		if crossLife then
+			local seenCount = 0
+			for _, id in ipairs(ageSoft) do
+				if crossLife[id] and crossLife[id] >= 1 then seenCount = seenCount + 1 end
+			end
+			if seenCount >= #ageSoft * 0.5 then softChance = 0.25 end
+		end
+
+		if RANDOM_LOCAL:NextNumber() < softChance then
+			local candidates = {}
+			for _, id in ipairs(ageSoft) do
+				local ev = AllEvents[id]
+				if ev then
+					local occurCount = (history.occurrences[id] or 0)
+					if occurCount == 0 and canEventTrigger(ev, state) then
+						local pastSeen = (crossLife and crossLife[id]) or 0
+						local weight = 10
+						if pastSeen >= 3 then weight = 1
+						elseif pastSeen >= 2 then weight = 3
+						elseif pastSeen >= 1 then weight = 5
+						end
+						for _ = 1, weight do
+							table.insert(candidates, ev)
+						end
+					end
+				end
+			end
+
+			if #candidates > 0 then
+				local chosenEvent = candidates[RANDOM_LOCAL:NextInteger(1, #candidates)]
+				table.insert(selectedEvents, chosenEvent)
+				recordEventShown(state, chosenEvent)
+				return selectedEvents
 			end
 		end
 	end
@@ -4812,14 +4852,40 @@ function LifeEvents.buildYearQueue(state, options)
 		return selectedEvents
 	end
 	
-	-- Randomly select from eligible milestones (70% chance to use milestone, 30% skip for variety)
-	if #eligibleMilestones > 0 and RANDOM_LOCAL:NextNumber() < 0.70 then
-		local chosenMilestone = eligibleMilestones[RANDOM_LOCAL:NextInteger(1, #eligibleMilestones)]
-		table.insert(selectedEvents, chosenMilestone)
-		recordEventShown(state, chosenMilestone)
-		return selectedEvents
+	if #eligibleMilestones > 0 then
+		local milestoneChance = 0.55
+		if age <= 12 then milestoneChance = 0.40 end
+		if age >= 13 and age <= 17 then milestoneChance = 0.45 end
+		if crossLife then
+			local allSeenBefore = true
+			for _, ms in ipairs(eligibleMilestones) do
+				if not crossLife[ms.id] or crossLife[ms.id] == 0 then
+					allSeenBefore = false
+					break
+				end
+			end
+			if allSeenBefore then milestoneChance = milestoneChance * 0.5 end
+		end
+
+		if RANDOM_LOCAL:NextNumber() < milestoneChance then
+			local weightedMs = {}
+			for _, ms in ipairs(eligibleMilestones) do
+				local pastSeen = (crossLife and crossLife[ms.id]) or 0
+				local w = 10
+				if pastSeen >= 3 then w = 1
+				elseif pastSeen >= 2 then w = 3
+				elseif pastSeen >= 1 then w = 5
+				end
+				for _ = 1, w do table.insert(weightedMs, ms) end
+			end
+			if #weightedMs > 0 then
+				local chosenMilestone = weightedMs[RANDOM_LOCAL:NextInteger(1, #weightedMs)]
+				table.insert(selectedEvents, chosenMilestone)
+				recordEventShown(state, chosenMilestone)
+				return selectedEvents
+			end
+		end
 	end
-	-- If we skip milestones (30% chance), fall through to regular event selection for variety!
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- STORY ARC FOLLOWUP EVENT INJECTION
@@ -7417,13 +7483,34 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 		end
 		
-		-- CRITICAL FIX #VARIETY-4: Pick randomly from eligible milestones for MAXIMUM variety!
 		if #eligibleMilestones > 0 then
-			local chosenIndex = RANDOM:NextInteger(1, #eligibleMilestones)
-			local chosenEvent = eligibleMilestones[chosenIndex]
-			table.insert(selectedEvents, chosenEvent)
-			recordEventShown(state, chosenEvent)
-			return selectedEvents -- Return early - milestone takes priority
+			local ageMsChance = 0.60
+			if crossLife then
+				local allSeen = true
+				for _, ms in ipairs(eligibleMilestones) do
+					if not crossLife[ms.id] or crossLife[ms.id] == 0 then allSeen = false break end
+				end
+				if allSeen then ageMsChance = 0.30 end
+			end
+
+			if RANDOM:NextNumber() < ageMsChance then
+				local weightedPool = {}
+				for _, ms in ipairs(eligibleMilestones) do
+					local pastSeen = (crossLife and crossLife[ms.id]) or 0
+					local w = 10
+					if pastSeen >= 3 then w = 1
+					elseif pastSeen >= 2 then w = 3
+					elseif pastSeen >= 1 then w = 5
+					end
+					for _ = 1, w do table.insert(weightedPool, ms) end
+				end
+				if #weightedPool > 0 then
+					local chosenEvent = weightedPool[RANDOM:NextInteger(1, #weightedPool)]
+					table.insert(selectedEvents, chosenEvent)
+					recordEventShown(state, chosenEvent)
+					return selectedEvents
+				end
+			end
 		end
 	end
 	

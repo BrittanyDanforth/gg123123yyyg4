@@ -590,6 +590,30 @@ local function serializeState(state)
 		serialized.ActivityCooldowns = state.ActivityCooldowns
 	end
 	
+	-- CRITICAL FIX #SERIALIZE-GODMODE: Save GodModeState to DataStore!
+	-- BUG: GodModeState was only serialized in the client-sync method version
+	-- (LifeBackend:serializeState at line ~16243) but NOT in the DataStore
+	-- local function. The restore code at onPlayerAdded (line ~16772) was dead
+	-- code since savedData never contained GodModeState.
+	if state.GodModeState then
+		serialized.GodModeState = state.GodModeState
+	end
+	
+	-- CRITICAL FIX #SERIALIZE-CAREER: Save Career tracking data!
+	-- BUG: state.Career (track, education) was used in 33+ locations for career
+	-- path matching (e.g., state.Career.track == job.category) but was never
+	-- persisted. On rejoin, career track information was lost.
+	if state.Career then
+		serialized.Career = state.Career
+	end
+	
+	-- CRITICAL FIX #SERIALIZE-CAREERHINTS: Save CareerHints for childhood choices!
+	-- BUG: CareerHints were set during childhood events but never persisted.
+	-- On rejoin, childhood career guidance was lost.
+	if state.CareerHints then
+		serialized.CareerHints = state.CareerHints
+	end
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- DAILY REWARDS: Save login streak and daily rewards progress!
 	-- CRITICAL for retention - day 7 retention was only 0.8%!
@@ -797,13 +821,13 @@ local AWARD_DEFINITIONS = {
 	{ id = "silver_anniversary", check = function(state)
 		if not state or not state.Flags then return false end
 		local marriedAge = state.Flags.married_at_age
-		if not marriedAge then return false end
+		if type(marriedAge) ~= "number" then return false end
 		return state.Flags.married and (state.Age or 0) >= marriedAge + 25
 	end },
 	{ id = "golden_anniversary", check = function(state)
 		if not state or not state.Flags then return false end
 		local marriedAge = state.Flags.married_at_age
-		if not marriedAge then return false end
+		if type(marriedAge) ~= "number" then return false end
 		return state.Flags.married and (state.Age or 0) >= marriedAge + 50
 	end },
 	
@@ -3865,7 +3889,7 @@ function LifeBackend:validateMilestones(state)
 
 	-- Set milestone if missing but achieved
 	if (flags.is_royalty or flags.royal_birth) and not milestones["became_royalty"] then
-		milestones["became_royalty"] = { age = state.Age, year = os.date("%Y") }
+		milestones["became_royalty"] = { age = state.Age or 0, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
 
@@ -3882,7 +3906,7 @@ function LifeBackend:validateMilestones(state)
 	end
 
 	if flags.in_mob and not milestones["joined_mafia"] then
-		milestones["joined_mafia"] = { age = state.Age, year = os.date("%Y") }
+		milestones["joined_mafia"] = { age = state.Age or 0, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
 
@@ -3900,7 +3924,7 @@ function LifeBackend:validateMilestones(state)
 	end
 
 	if (flags.is_famous or flags.fame_career) and not milestones["became_famous"] then
-		milestones["became_famous"] = { age = state.Age, year = os.date("%Y") }
+		milestones["became_famous"] = { age = state.Age or 0, year = os.date("%Y") }
 		fixes = fixes + 1
 	end
 
@@ -4023,10 +4047,10 @@ function LifeBackend:validateEducationSystem(state)
 	-- Validate degree flags match degreeLevel
 	if edu.degreeLevel then
 		if edu.degreeLevel >= 1 then flags.has_diploma = true end
-		if edu.degreeLevel >= 2 then flags.has_associate = true end
-		if edu.degreeLevel >= 3 then flags.has_degree = true; flags.has_bachelor = true end
-		if edu.degreeLevel >= 4 then flags.has_master = true end
-		if edu.degreeLevel >= 5 then flags.has_phd = true end
+		if edu.degreeLevel >= 2 then flags.has_associates = true; flags.has_associate = true end
+		if edu.degreeLevel >= 3 then flags.has_degree = true; flags.has_bachelors = true; flags.has_bachelor = true; flags.college_graduate = true end
+		if edu.degreeLevel >= 4 then flags.has_master = true; flags.has_masters = true end
+		if edu.degreeLevel >= 5 then flags.has_phd = true; flags.has_doctorate = true end
 	end
 
 	-- Can't be both dropped out AND graduated
@@ -5173,10 +5197,10 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		local toRemove = {}
 		for relId, rel in pairs(state.Relationships) do
 			if type(rel) == "table" then
-				-- Remove children born after target age
+				-- Remove children born after target age or not yet born in rewound timeline
 				if rel.role and (rel.role == "Son" or rel.role == "Daughter" or rel.role == "Child") then
 					local childBirthAge = (rel.birthYear and state.Year) and (state.Year - rel.birthYear) or nil
-					if childBirthAge and childBirthAge > targetAge then
+					if childBirthAge and (childBirthAge > targetAge or childBirthAge < 0) then
 						table.insert(toRemove, relId)
 					end
 				end
@@ -7432,7 +7456,7 @@ local function buildDeathMeta(state, deathInfo)
 	end
 
 	return {
-		age = state.Age,
+		age = state.Age or 0,
 		year = state.Year,
 		cause = deathCause,
 		causeId = deathInfo and deathInfo.id,
@@ -14518,6 +14542,7 @@ function LifeBackend:setupRemotes()
 	self.remotes.EnrollEducation = self:createRemote("EnrollEducation", "RemoteFunction")
 	self.remotes.GetEnrollmentOptions = self:createRemote("GetEnrollmentOptions", "RemoteFunction")
 	self.remotes.EnrollWithOptions = self:createRemote("EnrollWithOptions", "RemoteFunction")
+	self.remotes.DropOutEducation = self:createRemote("DropOutEducation", "RemoteFunction")
 	self.remotes.ShowEnrollmentPopup = self:createRemote("ShowEnrollmentPopup", "RemoteEvent")
 
 	self.remotes.BuyProperty = self:createRemote("BuyProperty", "RemoteFunction")
@@ -14743,6 +14768,9 @@ function LifeBackend:setupRemotes()
 	end)
 	self.remotes.EnrollWithOptions.OnServerInvoke = safeHandler(function(self, player, options)
 		return self:enrollWithOptions(player, options)
+	end)
+	self.remotes.DropOutEducation.OnServerInvoke = safeHandler(function(self, player)
+		return self:dropOutEducation(player)
 	end)
 
 	self.remotes.BuyProperty.OnServerInvoke = safeHandler(function(self, player, assetId)
@@ -16178,7 +16206,11 @@ function LifeBackend:serializeState(state)
 		end
 
 		-- MAFIA STATE
-		serialized.MobState = MafiaSystem:serialize(state)
+		if MafiaSystem then
+			serialized.MobState = MafiaSystem:serialize(state)
+		else
+			serialized.MobState = state.MobState
+		end
 
 		-- CRITICAL FIX #258: Also sync the serialized Flags to include in_mob
 		serialized.Flags = serialized.Flags or {}
@@ -16260,9 +16292,9 @@ function LifeBackend:serializeState(state)
 			-- Default housing state for players without one set
 			local age = state.Age or 0
 			serialized.HousingState = {
-				status = age < 18 and "with_parents" or "with_parents", -- Default to with parents
-				type = "family_home",
-				rent = 0,
+				status = age < 18 and "with_parents" or "renting",
+				type = age < 18 and "family_home" or "apartment",
+				rent = age < 18 and 0 or 6000,
 				yearsWithoutPayingRent = 0,
 				missedRentYears = 0,
 			}
@@ -16409,7 +16441,7 @@ function LifeBackend:applyStatChanges(state, deltas)
 		-- CRITICAL FIX: Use RANDOM:NextInteger for consistency
 		local actualDelta = delta
 		if type(delta) == "table" and delta[1] and delta[2] then
-			actualDelta = RANDOM:NextInteger(delta[1], delta[2])
+			actualDelta = RANDOM:NextInteger(math.min(delta[1], delta[2]), math.max(delta[1], delta[2]))
 		elseif type(delta) == "table" then
 			-- Table but not a range - skip it to avoid crash
 			warn("[LifeBackend] Invalid effect format for stat " .. tostring(stat) .. ": " .. tostring(delta))
@@ -16692,6 +16724,8 @@ function LifeBackend:onPlayerAdded(player)
 				state.FinancialState = { yearsBroke = 0, consecutiveYearsBroke = 0 }
 				state.InteractionCooldowns = {}  -- CRITICAL FIX: Clear interaction cooldowns on new life
 				state.ActivityCooldowns = {}  -- CRITICAL FIX: Clear activity cooldowns on new life
+				state.Career = {}  -- CRITICAL FIX: Clear career tracking on new life
+				state.CareerHints = {}  -- CRITICAL FIX: Clear career hints on new life
 				
 				-- Clear all internal underscore fields
 				state._lastDecayPopupAge = nil
@@ -16943,6 +16977,18 @@ function LifeBackend:onPlayerAdded(player)
 			state.ActivityCooldowns = savedData.ActivityCooldowns
 		end
 
+		-- CRITICAL FIX #RESTORE-CAREER: Restore Career tracking data!
+		-- BUG: state.Career.track was lost on rejoin, breaking career path matching
+		if savedData.Career and not state._isNewLife then
+			state.Career = savedData.Career
+		end
+		
+		-- CRITICAL FIX #RESTORE-CAREERHINTS: Restore CareerHints!
+		-- BUG: Childhood career hints were lost on rejoin
+		if savedData.CareerHints and not state._isNewLife then
+			state.CareerHints = savedData.CareerHints
+		end
+		
 		-- Clear internal restore flags
 		state._isNewLife = nil
 
@@ -17019,6 +17065,29 @@ function LifeBackend:onPlayerRemoving(player)
 	end
 	if self._mobOpRateLimits then
 		self._mobOpRateLimits[player.UserId] = nil
+	end
+	if self._prisonActionRateLimits then
+		self._prisonActionRateLimits[player.UserId] = nil
+	end
+	if self._pleaDealRateLimits then
+		self._pleaDealRateLimits[player.UserId] = nil
+	end
+	if self._sessionCelebrityPrompted then
+		self._sessionCelebrityPrompted[player.UserId] = nil
+	end
+	if self._lastTimeMachineProductPrompt then
+		self._lastTimeMachineProductPrompt[player.UserId] = nil
+	end
+	if self.pendingEducationEvents then
+		self.pendingEducationEvents[player.UserId] = nil
+	end
+	if self._suggestedProductCooldowns then
+		local prefix = tostring(player.UserId) .. "_"
+		for key in pairs(self._suggestedProductCooldowns) do
+			if type(key) == "string" and key:sub(1, #prefix) == prefix then
+				self._suggestedProductCooldowns[key] = nil
+			end
+		end
 	end
 	-- Clean up personalized shop data
 	if GamepassSystem and GamepassSystem.cleanupPlayer then
@@ -17355,7 +17424,7 @@ function LifeBackend:advanceRelationships(state)
 			end
 
 			-- Age up the family member
-			rel.age = (rel.age or (state.Age + 20)) + 1
+			rel.age = (rel.age or ((state.Age or 0) + 20)) + 1
 
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: More REALISTIC death chances based on age for family members
@@ -17506,7 +17575,7 @@ function LifeBackend:advanceRelationships(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local partner = state.Relationships.partner
 	if partner and type(partner) == "table" and partner.alive ~= false then
-		local partnerAge = partner.age or (state.Age + RANDOM:NextInteger(-5, 5))
+		local partnerAge = partner.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
 		local partnerDeathChance = 0
 
 		-- CRITICAL FIX #23: Relationship aging respecting death age limits
@@ -17606,6 +17675,10 @@ function LifeBackend:advanceRelationships(state)
 end
 
 function LifeBackend:updateEducationProgress(state)
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return
+	end
+
 	-- CRITICAL FIX: Can't attend school/college while incarcerated!
 	-- Education progress is paused during jail time
 	if state.InJail then
@@ -17719,15 +17792,15 @@ function LifeBackend:updateEducationProgress(state)
 				state.Education = eduData.Level
 
 				eduData.CompletedLevel = eduData.Level
-				eduData.CompletedOn = state.Age
+				eduData.CompletedOn = state.Age or 0
 
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: FREEZE GPA on graduation!
 				-- Bug report: "GPA still changes after graduating"
 				-- Store the final GPA so it never recalculates from smarts after graduation
 				-- ═══════════════════════════════════════════════════════════════════════════════
-				local smarts = state.Stats and state.Stats.Smarts or 50
-				local finalGPA = eduData.GPA or math.floor((smarts / 25) * 100) / 100
+				local smarts = math.max(0, math.min(100, state.Stats and state.Stats.Smarts or 50))
+				local finalGPA = eduData.GPA or math.max(0, math.min(4.0, math.floor((smarts / 25) * 100) / 100))
 				eduData.FinalGPA = finalGPA
 				eduData.GraduationGPA = finalGPA
 				-- Also set eduData.GPA explicitly so it's always used
@@ -17944,18 +18017,23 @@ function LifeBackend:tickCareer(state)
 		end
 		state.Flags.retired = true
 		state.Flags.forced_retirement = true
-		state.Flags.retired_at_age = state.Age
+		state.Flags.retired_at_age = state.Age or 0
 		
 		-- Add to feed
-		local oldJobName = catalogJob.name or state.CurrentJob.name or "your job"
-		table.insert(state.Feed or {}, {
+		local oldJobName = catalogJob.name or (state.CurrentJob and state.CurrentJob.name) or "your job"
+		state.Feed = state.Feed or {}
+		table.insert(state.Feed, {
 			emoji = "🎭",
 			text = string.format("You were forced to retire from %s due to age limits. You've had a good run!", oldJobName),
 		})
 		
-		-- Clear job
+		-- Clear job and employment flags
 		state.CurrentJob = nil
 		state.CareerInfo = {}
+		state.Flags.employed = nil
+		state.Flags.has_job = nil
+		state.Flags.retired = true
+		state.Flags.forced_retirement = true
 		return
 	end
 
@@ -18558,7 +18636,7 @@ function LifeBackend:collectPensionIncome(state)
 		-- Check for various career-specific retirement flags
 		if state.Flags.nfl_retired or state.Flags.retired_athlete then
 			-- NFL average pension is ~$43K/year for 10+ years
-			local yearsPlayed = state.Flags.nfl_draft_age and ((state.Age or 30) - (state.Flags.nfl_draft_age or 22)) or 8
+			local yearsPlayed = (type(state.Flags.nfl_draft_age) == "number") and ((state.Age or 30) - state.Flags.nfl_draft_age) or 8
 			pensionAmount = math.min(200000, 30000 + (yearsPlayed * 3000))
 
 			-- Bonus for achievements
@@ -18568,7 +18646,7 @@ function LifeBackend:collectPensionIncome(state)
 
 		elseif state.Flags.nba_retired then
 			-- NBA pension starts at ~$22K/year for 3+ years
-			local yearsPlayed = state.Flags.nba_draft_age and ((state.Age or 30) - (state.Flags.nba_draft_age or 21)) or 10
+			local yearsPlayed = (type(state.Flags.nba_draft_age) == "number") and ((state.Age or 30) - state.Flags.nba_draft_age) or 10
 			pensionAmount = math.min(250000, 22000 + (yearsPlayed * 5600))
 
 			-- Bonus for achievements  
@@ -18860,17 +18938,20 @@ function LifeBackend:tickInvestments(state)
 
 	-- Stock/bond investments: -10% to +15% annually
 	for _, inv in ipairs(investments) do
-		if inv.value and inv.value > 0 then
+		if inv.value and type(inv.value) == "number" and inv.value > 0 then
+			-- Backfill price if missing (inherited investments lack price field)
+			if not inv.price or type(inv.price) ~= "number" or inv.price <= 0 then
+				inv.price = inv.value
+			end
+
 			local changePercent = RANDOM:NextNumber() * 0.25 - 0.10 -- -10% to +15%
 			local changeAmount = math.floor(inv.value * changePercent)
 			local newValue = inv.value + changeAmount
 
-			-- CRITICAL FIX #20: Cap maximum growth per year to 3x original purchase price
-			local originalPrice = inv.price or inv.value
+			local originalPrice = inv.price
 			local maxValue = originalPrice * 3
 			inv.value = math.max(0, math.min(newValue, maxValue))
 
-			-- Track total return for display
 			inv.totalReturn = inv.value - originalPrice
 			inv.returnPercent = originalPrice > 0 and math.floor((inv.value / originalPrice - 1) * 100) or 0
 		end
@@ -18878,17 +18959,20 @@ function LifeBackend:tickInvestments(state)
 
 	-- Crypto: more volatile, -30% to +50% annually
 	for _, coin in ipairs(crypto) do
-		if coin.value and coin.value > 0 then
+		if coin.value and type(coin.value) == "number" and coin.value > 0 then
+			-- Backfill price if missing (inherited crypto lacks price field)
+			if not coin.price or type(coin.price) ~= "number" or coin.price <= 0 then
+				coin.price = coin.value
+			end
+
 			local changePercent = RANDOM:NextNumber() * 0.80 - 0.30 -- -30% to +50%
 			local changeAmount = math.floor(coin.value * changePercent)
 			local newValue = coin.value + changeAmount
 
-			-- CRITICAL FIX #20: Cap crypto growth to 5x original (still volatile but not infinite)
-			local originalPrice = coin.price or coin.value
+			local originalPrice = coin.price
 			local maxValue = originalPrice * 5
 			coin.value = math.max(0, math.min(newValue, maxValue))
 
-			-- Track total return
 			coin.totalReturn = coin.value - originalPrice
 			coin.returnPercent = originalPrice > 0 and math.floor((coin.value / originalPrice - 1) * 100) or 0
 		end
@@ -19391,7 +19475,7 @@ function LifeBackend:collectSpouseIncome(state)
 
 	-- If no explicit job data, estimate based on spouse age and education
 	if spouseSalary == 0 then
-		local spouseAge = partner.age or state.Age
+		local spouseAge = partner.age or (state.Age or 0)
 
 		-- Only working-age spouses contribute
 		if spouseAge >= 18 and spouseAge < 65 then
@@ -19800,6 +19884,66 @@ function LifeBackend:tickPetLifecycle(state)
 		end
 	elseif state.Flags.has_small_pet and not state.PetData.smallPetAge then
 		state.PetData.smallPetAge = 1
+	end
+
+	-- Fish: lifespan 3-7 years, guaranteed death at 10
+	if state.Flags.has_fish and state.PetData.fishAge then
+		state.PetData.fishAge = state.PetData.fishAge + 1
+		local fishAge = state.PetData.fishAge
+		local shouldDie = false
+
+		if fishAge >= 10 then
+			shouldDie = true
+		elseif fishAge >= 3 then
+			local deathChance = (fishAge - 3) / 8
+			if fishAge >= 7 then
+				deathChance = math.max(deathChance, 0.50)
+			end
+			shouldDie = RANDOM:NextNumber() < deathChance
+		end
+
+		if shouldDie then
+			state.Flags.has_fish = nil
+			state.PetData.fishAge = nil
+			local fishName = state.PetData.fishName or "your fish"
+			self:logYearEvent(state, "pet_death",
+				string.format("💔 %s has passed away after %d years.", fishName, fishAge), "🐠")
+			state.Stats = state.Stats or {}
+			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 3, 0, 100)
+		end
+	elseif state.Flags.has_fish and not state.PetData.fishAge then
+		state.PetData.fishAge = 1
+		state.PetData.fishName = state.PetData.fishName or "Goldie"
+	end
+
+	-- Birds: lifespan 8-20 years depending on species, guaranteed death at 25
+	if state.Flags.has_bird and state.PetData.birdAge then
+		state.PetData.birdAge = state.PetData.birdAge + 1
+		local birdAge = state.PetData.birdAge
+		local shouldDie = false
+
+		if birdAge >= 25 then
+			shouldDie = true
+		elseif birdAge >= 8 then
+			local deathChance = (birdAge - 8) / 20
+			if birdAge >= 18 then
+				deathChance = math.max(deathChance, 0.50)
+			end
+			shouldDie = RANDOM:NextNumber() < deathChance
+		end
+
+		if shouldDie then
+			state.Flags.has_bird = nil
+			state.PetData.birdAge = nil
+			local birdName = state.PetData.birdName or "your bird"
+			self:logYearEvent(state, "pet_death",
+				string.format("💔 %s has passed away at age %d.", birdName, birdAge), "🐦")
+			state.Stats = state.Stats or {}
+			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 5, 0, 100)
+		end
+	elseif state.Flags.has_bird and not state.PetData.birdAge then
+		state.PetData.birdAge = 1
+		state.PetData.birdName = state.PetData.birdName or "Tweety"
 	end
 end
 
@@ -20537,7 +20681,7 @@ function LifeBackend:applyHealthInsuranceCosts(state)
 	if state.Flags.has_health_insurance then
 		-- Self-paid insurance: ~$6000/year for individual
 		local insuranceCost = 6000
-		if state.Age >= 50 then
+		if (state.Age or 0) >= 50 then
 			insuranceCost = 9000 -- Higher premiums for older adults
 		end
 
@@ -20944,6 +21088,9 @@ function LifeBackend:checkNaturalDeath(state)
 
 			-- No extra life - proceed with death
 			state.Flags.dead = true
+			state.Health = 0
+			state.Stats = state.Stats or {}
+			state.Stats.Health = 0
 			state.DeathAge = age
 			state.DeathYear = state.Year
 
@@ -21153,9 +21300,9 @@ end
 
 function LifeBackend:generateEvent(player, state)
 	local triggers = {}
-	if state.Age < 13 then
+	if (state.Age or 0) < 13 then
 		table.insert(triggers, "childhood")
-	elseif state.Age < 18 then
+	elseif (state.Age or 0) < 18 then
 		table.insert(triggers, "teen")
 	end
 
@@ -22397,7 +22544,7 @@ function LifeBackend:logYearEvent(state, eventType, description, emoji)
 		type = eventType,
 		text = description,
 		emoji = emoji or "📌",
-		age = state.Age,
+		age = state.Age or 0,
 	})
 end
 
@@ -22898,7 +23045,7 @@ function LifeBackend:handleAgeUp(player)
 	-- CRITICAL FIX: BAIL COURT DATE SYSTEM
 	-- If player is out on bail, check if their court date has arrived
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	if state.Flags.on_bail and state.Flags.bail_court_date_age then
+	if state.Flags.on_bail and type(state.Flags.bail_court_date_age) == "number" then
 		if (state.Age or 0) >= state.Flags.bail_court_date_age then
 			-- Court date has arrived - determine outcome
 			local courtOutcomeRoll = RANDOM:NextInteger(1, 100)
@@ -22936,6 +23083,7 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags.previous_job_name = state.CurrentJob.name
 					state.CurrentJob = nil
 					state.Flags.employed = nil
+					state.Flags.has_job = nil
 				end
 
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
@@ -23094,6 +23242,7 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags.previous_job_name = state.CurrentJob.name
 					state.CurrentJob = nil
 					state.Flags.employed = nil
+					state.Flags.has_job = nil
 				end
 
 				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
@@ -23139,7 +23288,7 @@ function LifeBackend:handleAgeUp(player)
 	-- ════════════════════════════════════════════════════════════════════════════
 	if TimeMachine and state.Age then
 		local serializedState = nil
-		if state.Serialize then
+		if type(state.Serialize) == "function" then
 			serializedState = state:Serialize()
 		else
 			serializedState = shallowCopy(state)
@@ -23182,7 +23331,7 @@ function LifeBackend:handleAgeUp(player)
 
 	-- ANNIVERSARIES
 	if state.Flags and state.Flags.married and state.Flags.married_at_age then
-		local yearsMarried = age - (state.Flags.married_at_age or age)
+		local yearsMarried = age - (type(state.Flags.married_at_age) == "number" and state.Flags.married_at_age or age)
 		local partnerName = "your spouse"
 		if state.Relationships then
 			local p = state.Relationships.partner or state.Relationships.spouse
@@ -23257,7 +23406,7 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 
-	local mobEvents = MafiaSystem:onYearPass(state)
+	local mobEvents = MafiaSystem and MafiaSystem:onYearPass(state)
 	if mobEvents and #mobEvents > 0 then
 		for _, event in ipairs(mobEvents) do
 			if event.message then
@@ -23333,7 +23482,7 @@ function LifeBackend:handleAgeUp(player)
 	-- Without this, royal players never advanced to King, never got jubilees, etc.!
 	-- ════════════════════════════════════════════════════════════════════════════
 	-- Premium superhero yearly processing (sidekick growth, nemesis escalation, HQ maintenance, team morale)
-	local hasShGamepass = state.Flags and (state.Flags.superhero_gamepass == true) or (state.GamepassOwnership and state.GamepassOwnership.superhero == true)
+	local hasShGamepass = (state.Flags and state.Flags.superhero_gamepass == true) or (state.GamepassOwnership and state.GamepassOwnership.superhero == true)
 	if SuperheroPremiumEvents and state.Flags and state.Flags.has_powers and hasShGamepass then
 		local shEvents = SuperheroPremiumEvents.processYearlySuperheroUpdates(state)
 		if shEvents and #shEvents > 0 then
@@ -23444,7 +23593,7 @@ function LifeBackend:handleAgeUp(player)
 		state.Health = 0
 		state.Stats = state.Stats or {}
 		state.Stats.Health = 0
-		local deathFeed = string.format("💀 Age %d: %s", state.Age, state.DeathReason or "You passed away.")
+		local deathFeed = string.format("💀 Age %d: %s", state.Age or 0, state.DeathReason or "You passed away.")
 		state.awaitingDecision = false
 		self:completeAgeCycle(player, state, deathFeed)
 		return
@@ -23776,16 +23925,16 @@ function LifeBackend:handleAgeUp(player)
 	state.Stats = state.Stats or {}
 	local currentHealth = state.Stats.Health or 50
 	local healthDrift
-	if state.Age < 30 then
+	if (state.Age or 0) < 30 then
 		healthDrift = RANDOM:NextInteger(-1, 1)
-	elseif state.Age < 50 then
+	elseif (state.Age or 0) < 50 then
 		healthDrift = RANDOM:NextInteger(-2, 1)
-	elseif state.Age < 70 then
+	elseif (state.Age or 0) < 70 then
 		healthDrift = RANDOM:NextInteger(-3, 0)
 	else
 		healthDrift = RANDOM:NextInteger(-4, -1)
 	end
-	if currentHealth >= 80 and state.Age < 50 then
+	if currentHealth >= 80 and (state.Age or 0) < 50 then
 		healthDrift = math.max(healthDrift, RANDOM:NextInteger(-1, 1))
 	end
 	state.Stats.Health = clamp(currentHealth + healthDrift)
@@ -23827,13 +23976,13 @@ function LifeBackend:handleAgeUp(player)
 	if state.PendingFeed and state.PendingFeed ~= "" then
 		if yearLogText ~= "" then
 			-- Both exist - show event THEN income/expenses
-			feedText = string.format("Age %d: %s %s", state.Age, state.PendingFeed, yearLogText)
+			feedText = string.format("Age %d: %s %s", state.Age or 0, state.PendingFeed, yearLogText)
 		else
-			feedText = string.format("Age %d: %s", state.Age, state.PendingFeed)
+			feedText = string.format("Age %d: %s", state.Age or 0, state.PendingFeed)
 		end
 	elseif yearLogText ~= "" then
 		-- Only YearLog exists (normal year with just income/expenses)
-		feedText = string.format("📅 Age %d: %s", state.Age, yearLogText)
+		feedText = string.format("📅 Age %d: %s", state.Age or 0, yearLogText)
 	else
 		-- Nothing specific - generate generic summary
 		feedText = self:generateYearSummary(state)
@@ -23918,7 +24067,7 @@ function LifeBackend:handleAgeUp(player)
 					if carCount >= 3 then met = true end
 				end
 				if g.id == "married_50yrs" and state.Flags and state.Flags.married then
-					local marriedAge = state.Flags.married_at_age or age
+					local marriedAge = type(state.Flags.married_at_age) == "number" and state.Flags.married_at_age or age
 					if (age - marriedAge) >= 50 then met = true end
 				end
 				if met then
@@ -24021,7 +24170,7 @@ function LifeBackend:handleAgeUp(player)
 				})
 			end
 			local transEventForQueue = {
-				id = transitionEvent.id or ("stage_transition_" .. state.Age),
+				id = transitionEvent.id or ("stage_transition_" .. (state.Age or 0)),
 				title = transitionEvent.title or "A New Chapter",
 				emoji = transitionEvent.emoji or "🎂",
 				text = transitionEvent.text or ("You've entered " .. stageName .. "!"),
@@ -24040,7 +24189,7 @@ function LifeBackend:handleAgeUp(player)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 
 		-- Age 18: Player becomes an adult - perfect time for premium features!
-		if state.Age == 18 then
+		if (state.Age or 0) == 18 then
 			-- Show Mafia gamepass - they can now join organized crime
 			if not self:checkGamepassOwnership(player, "MAFIA") then
 				task.delay(2, function()
@@ -24056,7 +24205,7 @@ function LifeBackend:handleAgeUp(player)
 		-- CRITICAL FIX #703: Only prompt CELEBRITY ONCE per session, not every life!
 		-- BUG: "CELEBRITY KEEPS SPAM POPPING UP RANDOMLY"
 		-- Was firing at age 30 in every single life, plus via flags
-		if state.Age == 30 then
+		if (state.Age or 0) == 30 then
 			-- Use session-level tracking to prevent spam across multiple lives
 			self._sessionCelebrityPrompted = self._sessionCelebrityPrompted or {}
 			local playerId = player.UserId
@@ -24075,7 +24224,7 @@ function LifeBackend:handleAgeUp(player)
 		end
 
 		-- Age 50: Middle-age crisis - offer God Mode to boost declining stats
-		if state.Age == 50 then
+		if (state.Age or 0) == 50 then
 			local health = (state.Stats and state.Stats.Health) or 50
 			if health < 70 and not self:checkGamepassOwnership(player, "GOD_MODE") then
 				task.delay(2, function()
@@ -25889,6 +26038,8 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 			}
 		end
 
+		self:processDeathCleanup(state, player)
+
 		resultData = {
 			showPopup = true,
 			emoji = "☠️",
@@ -26193,17 +26344,18 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		-- Death from low health should happen naturally at the next age-up, not
 		-- as an invisible side-effect during event resolution.
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		if state.Stats.Health <= 0 and preStats.Health > 0 then
+		state.Stats = state.Stats or {}
+		if (state.Stats.Health or 0) <= 0 and (preStats.Health or 0) > 0 then
 			state.Stats.Health = 1
 			state.Health = 1
 		end
 		
 		effectsSummary = {
-			Happiness = (state.Stats.Happiness - preStats.Happiness),
-			Health = (state.Stats.Health - preStats.Health),
-			Smarts = (state.Stats.Smarts - preStats.Smarts),
-			Looks = (state.Stats.Looks - preStats.Looks),
-			Money = (state.Money - preMoney),
+			Happiness = ((state.Stats.Happiness or 0) - (preStats.Happiness or 0)),
+			Health = ((state.Stats.Health or 0) - (preStats.Health or 0)),
+			Smarts = ((state.Stats.Smarts or 0) - (preStats.Smarts or 0)),
+			Looks = ((state.Stats.Looks or 0) - (preStats.Looks or 0)),
+			Money = ((state.Money or 0) - (preMoney or 0)),
 		}
 		
 		-- CRITICAL FIX #705: Track last event effects for GO_BACK product
@@ -26296,7 +26448,8 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			-- CRITICAL FIX: Guard against nil reward to prevent crash
 			local reward = 0
 			if choice.crime.reward then
-				reward = RANDOM:NextInteger(choice.crime.reward[1] or 0, choice.crime.reward[2] or 100)
+				local rMin, rMax = choice.crime.reward[1] or 0, choice.crime.reward[2] or 100
+			reward = RANDOM:NextInteger(math.min(rMin, rMax), math.max(rMin, rMax))
 			end
 			self:addMoney(state, reward)
 			effectsSummary = effectsSummary or {}
@@ -27834,7 +27987,8 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- Money from villainous acts (robbery, etc.)
 		if powEff.money then
 			-- powersEffect.money is a {min, max} table
-			local moneyEarned = RANDOM:NextInteger(powEff.money[1] or 0, powEff.money[2] or 1000)
+			local pmMin, pmMax = powEff.money[1] or 0, powEff.money[2] or 1000
+			local moneyEarned = RANDOM:NextInteger(math.min(pmMin, pmMax), math.max(pmMin, pmMax))
 			self:addMoney(state, moneyEarned)
 			resultMessage = resultMessage .. " Gained $" .. moneyEarned .. "."
 		end
@@ -27982,7 +28136,8 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if mafEffect.money then
 			-- mafiaEffect.money is a {min, max} table
 			-- CRITICAL FIX: Add fallbacks for malformed money ranges
-			local moneyEarned = RANDOM:NextInteger(mafEffect.money[1] or 0, mafEffect.money[2] or 100)
+			local mmMin, mmMax = mafEffect.money[1] or 0, mafEffect.money[2] or 100
+			local moneyEarned = RANDOM:NextInteger(math.min(mmMin, mmMax), math.max(mmMin, mmMax))
 			self:addMoney(state, moneyEarned)
 			state.MobState.earnings = (state.MobState.earnings or 0) + moneyEarned
 			resultMessage = resultMessage .. " Earned $" .. moneyEarned .. "."
@@ -28229,11 +28384,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				age = (state.Age or 20) + RANDOM:NextInteger(-5, 5),
 				gender = partnerIsMale and "male" or "female",
 				alive = true,
-				metAge = state.Age,
-				metYear = state.Year or 2025,
-			}
+			metAge = state.Age or 0,
+			metYear = state.Year or 2025,
+		}
 
-			state.Flags.has_partner = true
+		state.Flags.has_partner = true
 			state.Flags.dating = true
 
 			resultMessage = string.format("💕 You met %s! You're now dating!", partnerName)
@@ -28278,11 +28433,11 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			age = (state.Age or 20) + RANDOM:NextInteger(-5, 5),
 			gender = isMale and "male" or "female",
 			alive = true,
-			metAge = state.Age,
-			lastContact = state.Age,
-		}
+		metAge = state.Age or 0,
+		lastContact = state.Age or 0,
+	}
 
-		resultMessage = string.format("👋 You made a new friend: %s!", friendName)
+	resultMessage = string.format("👋 You made a new friend: %s!", friendName)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -28774,7 +28929,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			-- Got away with it
 			local reward = 0
 			if crime.reward then
-				reward = RANDOM:NextInteger(crime.reward[1] or 0, crime.reward[2] or 100)
+				local crMin, crMax = crime.reward[1] or 0, crime.reward[2] or 100
+				reward = RANDOM:NextInteger(math.min(crMin, crMax), math.max(crMin, crMax))
 				-- Prison rewards are lower (contraband value)
 				reward = math.floor(reward * 0.3)
 				self:addMoney(state, reward)
@@ -28892,7 +29048,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- GUARANTEED SUCCESS - Player earned this through skill!
 		local reward = 0
 		if crime.reward then
-			reward = RANDOM:NextInteger(crime.reward[1] or 0, crime.reward[2] or 100)
+			local crMin, crMax = crime.reward[1] or 0, crime.reward[2] or 100
+			reward = RANDOM:NextInteger(math.min(crMin, crMax), math.max(crMin, crMax))
 			-- Bonus for minigame win!
 			reward = math.floor(reward * 1.25)
 			self:addMoney(state, reward)
@@ -29345,10 +29502,10 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 			message = arrestDetail,
 		}
 	else
-		-- CRITICAL FIX: Guard against nil reward to prevent crash
 		local payout = 0
 		if crime.reward then
-			payout = RANDOM:NextInteger(crime.reward[1] or 0, crime.reward[2] or 100)
+			local crMin, crMax = crime.reward[1] or 0, crime.reward[2] or 100
+			payout = RANDOM:NextInteger(math.min(crMin, crMax), math.max(crMin, crMax))
 		end
 		self:addMoney(state, payout)
 		self:applyStatChanges(state, { Happiness = 4 })
@@ -29670,7 +29827,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 		self:pushState(player)
 		return {
 			success = true,
-			message = string.format("⚖️ Court date scheduled!\n\nYou will appear before the judge at age %d. Until then you can post bail to be released temporarily, or wait in your cell.\n\nAge up to attend your trial.", state.Flags.court_date_age),
+			message = string.format("⚖️ Court date scheduled!\n\nYou will appear before the judge at age %d. Until then you can post bail to be released temporarily, or wait in your cell.\n\nAge up to attend your trial.", type(state.Flags.court_date_age) == "number" and state.Flags.court_date_age or ((state.Age or 0) + 1)),
 		}
 	end
 
@@ -29900,10 +30057,19 @@ function LifeBackend:meetsEducationRequirement(state, requirement)
 	local playerEducation = state.Education or "none"
 	local playerRank = EducationRanks[playerEducation] or 0
 
-	-- CRITICAL FIX #694: Check EducationData.Level for royal education
 	if state.EducationData then
+		local eduStatus = state.EducationData.Status
 		local eduLevel = state.EducationData.Level
-		if eduLevel then
+		local completedLevel = state.EducationData.CompletedLevel or state.EducationData.PreviousEducation
+
+		if completedLevel then
+			local completedRank = EducationRanks[completedLevel] or 0
+			if completedRank > playerRank then
+				playerRank = completedRank
+			end
+		end
+
+		if eduLevel and (eduStatus == "completed" or eduStatus == "graduated") then
 			local eduLevelRank = EducationRanks[eduLevel] or 0
 			if eduLevelRank > playerRank then
 				playerRank = eduLevelRank
@@ -29942,8 +30108,16 @@ function LifeBackend:meetsEducationRequirement(state, requirement)
 		playerRank = math.max(playerRank, 1)
 	end
 
-	if flags.college_graduate then
+	if flags.college_graduate or flags.has_bachelors or flags.has_bachelor then
 		playerRank = math.max(playerRank, 3) -- Bachelor's level
+	end
+
+	if flags.has_masters or flags.has_master then
+		playerRank = math.max(playerRank, 4)
+	end
+
+	if flags.has_phd or flags.has_doctorate then
+		playerRank = math.max(playerRank, 6)
 	end
 
 	-- CRITICAL FIX #699: Royal university completion
@@ -30659,6 +30833,10 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 				message = "This position requires years of experience and internal promotion. You can't apply directly." 
 			}
 		end
+	end
+
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't apply for jobs... you're dead." }
 	end
 
 	if state.InJail then
@@ -32153,6 +32331,14 @@ function LifeBackend:handleInterviewResult(player, interviewData, choices)
 		return { success = false, message = "Life data not loaded." }
 	end
 
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't complete an interview... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "You can't complete an interview while incarcerated." }
+	end
+
 	-- Calculate final chance based on interview answers
 	local baseChance = interviewData.baseChance or 0.5
 	local modifier = 0
@@ -32205,6 +32391,14 @@ end
 function LifeBackend:applyJobOffer(state, job, player)
 	if not state or not job then
 		return { success = false, message = "Invalid job data." }
+	end
+
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "Can't accept a job offer... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "Can't accept a job offer while incarcerated." }
 	end
 
 	state.CareerInfo = state.CareerInfo or {}
@@ -32774,9 +32968,9 @@ function LifeBackend:handlePromotion(player)
 						salary = math.max(math.floor((state.CurrentJob.salary or nextJob.salary) * 1.25), nextSalary),
 						emoji = nextJob.emoji,
 						category = newCategory,
-						hiredAt = state.Age,
-					}
-					promotedToNewTitle = true
+					hiredAt = state.Age or 0,
+				}
+				promotedToNewTitle = true
 					newJobName = nextJob.name
 					info.yearsAtJob = 0
 					info.raises = 0
@@ -32972,13 +33166,18 @@ function LifeBackend:getEducationInfo(player)
 	-- User bug: "education shows Level: none but Progress: 50%"
 	-- Problem: state.Education was nil but EducationData.Level had "trade"
 	-- Solution: Use education flags and EducationData as fallbacks for level
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- When enrolled, the current program level takes priority over the
 	-- completed education level.  E.g. a high school graduate enrolling in
 	-- community college should see "community", not "high_school".
+	-- BUG FIX: Also track the completed education so enrolling in grad school
+	-- doesn't make it look like the bachelor's degree vanished.
 	local educationLevel = nil
+	local completedEducation = state.Education
 	if edu.Status == "enrolled" and edu.Level then
 		educationLevel = edu.Level
+		if not completedEducation or completedEducation == "none" or completedEducation == "" then
+			completedEducation = edu.PreviousEducation
+		end
 	else
 		educationLevel = state.Education
 	end
@@ -33057,6 +33256,54 @@ function LifeBackend:getEducationInfo(player)
 		majorId = edu.MajorId,
 		degree = edu.Degree,
 		paymentMethod = edu.PaymentMethod,
+		completedEducation = completedEducation,
+		completedEducationDisplay = formatEducation(completedEducation),
+		degreesEarned = state.DegreesEarned,
+	}
+end
+
+function LifeBackend:dropOutEducation(player)
+	local state = self:getState(player)
+	if not state then
+		return { success = false, message = "Life data missing." }
+	end
+
+	local edu = state.EducationData
+	if not edu or edu.Status ~= "enrolled" then
+		return { success = false, message = "You're not currently enrolled in any program." }
+	end
+
+	local institution = edu.Institution or "school"
+	local level = edu.Level or "unknown"
+
+	edu.Status = "dropped_out"
+
+	state.Flags = state.Flags or {}
+	state.Flags.dropped_out = true
+
+	if level == "community" or level == "bachelor" or level == "master" or level == "phd" or level == "law" or level == "medical" then
+		state.Flags.dropped_out_college = true
+		state.Flags.in_college = nil
+		state.Flags.college_student = nil
+	end
+	if level == "trade" then
+		state.Flags.in_trade_school = nil
+		state.Flags.trade_school_student = nil
+	end
+	if level == "high_school" then
+		state.Flags.dropped_out_high_school = true
+		state.Flags.in_high_school = nil
+	end
+
+	local stats = state.Stats or {}
+	stats.Happiness = math.max(0, (stats.Happiness or 50) - 10)
+	state.Stats = stats
+
+	appendFeed(state, string.format("📕 You dropped out of %s.", institution))
+
+	return {
+		success = true,
+		message = string.format("You dropped out of %s. Any remaining student debt will still need to be repaid.", institution),
 	}
 end
 
@@ -33064,6 +33311,14 @@ function LifeBackend:enrollEducation(player, programId, options)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
+	end
+
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't enroll in education... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "You can't enroll in education while incarcerated." }
 	end
 
 	options = options or {}
@@ -33241,6 +33496,22 @@ function LifeBackend:enrollEducation(player, programId, options)
 	-- CRITICAL FIX #MEGA-14: Enhanced EducationData with institution AND degree
 	-- Now properly tracks: what institution you attend AND what degree you'll earn
 	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- BUG FIX: Preserve completed education before overwriting EducationData.
+	-- Without this, enrolling in graduate school (business/law/medical/master/phd)
+	-- destroys the record of the bachelor's degree that was stored in
+	-- EducationData.CompletedLevel, making it look like the degree vanished.
+	local previousCompletedLevel = nil
+	if state.EducationData then
+		previousCompletedLevel = state.EducationData.CompletedLevel or state.EducationData.Level
+		if state.EducationData.Status ~= "completed" and state.EducationData.Status ~= "graduated" then
+			previousCompletedLevel = nil
+		end
+	end
+	if not previousCompletedLevel and state.Education and state.Education ~= "none" and state.Education ~= "" then
+		previousCompletedLevel = state.Education
+	end
+
 	state.EducationData = {
 		Status = "enrolled",
 		Level = programId,
@@ -33254,6 +33525,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 		Description = program.description,
 		EnrollmentAge = state.Age or 18,
 		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
+		PreviousEducation = previousCompletedLevel,
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
@@ -33410,6 +33682,14 @@ function LifeBackend:enrollWithOptions(player, options)
 		return { success = false, message = "Life data missing." }
 	end
 
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't enroll in education... you're dead." }
+	end
+
+	if state.InJail then
+		return { success = false, message = "You can't enroll in education while incarcerated." }
+	end
+
 	if not options or type(options) ~= "table" then
 		return { success = false, message = "Invalid enrollment options." }
 	end
@@ -33506,6 +33786,18 @@ function LifeBackend:enrollWithOptions(player, options)
 	local prevDebt = (state.EducationData and state.EducationData.Debt) or 0
 	local totalDebt = prevDebt + loanNeeded
 
+	-- BUG FIX: Preserve completed education before overwriting EducationData.
+	local previousCompletedLevel2 = nil
+	if state.EducationData then
+		previousCompletedLevel2 = state.EducationData.CompletedLevel or state.EducationData.Level
+		if state.EducationData.Status ~= "completed" and state.EducationData.Status ~= "graduated" then
+			previousCompletedLevel2 = nil
+		end
+	end
+	if not previousCompletedLevel2 and state.Education and state.Education ~= "none" and state.Education ~= "" then
+		previousCompletedLevel2 = state.Education
+	end
+
 	state.EducationData = {
 		Status = "enrolled",
 		Level = programId,
@@ -33523,6 +33815,7 @@ function LifeBackend:enrollWithOptions(player, options)
 		ParentContribution = parentContribution,
 		EnrollmentAge = state.Age or 18,
 		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
+		PreviousEducation = previousCompletedLevel2,
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
@@ -33772,10 +34065,10 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 		value = asset.price,
 		price = asset.price,
 		income = asset.income or 0,
-		acquiredAge = state.Age,
-		acquiredYear = state.Year,
-		-- New comprehensive data
-		tier = asset.tier or "basic",
+	acquiredAge = state.Age or 0,
+	acquiredYear = state.Year,
+	-- New comprehensive data
+	tier = asset.tier or "basic",
 		happinessBonus = asset.happinessBonus or 0,
 		statusBonus = asset.statusBonus or 0,
 		maintenanceCost = asset.maintenanceCost or 0,
@@ -34395,14 +34688,18 @@ function LifeBackend:handleAssetSale(player, assetId, assetType)
 				-- CRITICAL FIX #25: Clear mortgage when selling last property
 				-- When you sell your home, the mortgage is paid off from proceeds
 				if state.Flags.mortgage_debt then
-					-- Deduct mortgage from sale proceeds
-					local mortgageOwed = state.Flags.mortgage_debt or 0
-					if payout > mortgageOwed then
-						-- Sale covers mortgage, player keeps difference
-						state.Money = (state.Money or 0) - mortgageOwed
-						-- Note: payout already added above, so just subtract mortgage
+					local mortgageOwed = type(state.Flags.mortgage_debt) == "number" and state.Flags.mortgage_debt or 0
+					if mortgageOwed > 0 then
+						if payout >= mortgageOwed then
+							state.Money = math.max(0, (state.Money or 0) - mortgageOwed)
+							state.Flags.mortgage_debt = nil
+						else
+							state.Money = math.max(0, (state.Money or 0) - payout)
+							state.Flags.mortgage_debt = mortgageOwed - payout
+						end
+					else
+						state.Flags.mortgage_debt = nil
 					end
-					state.Flags.mortgage_debt = nil
 					state.Flags.mortgage_trouble = nil
 				end
 
@@ -34488,7 +34785,7 @@ function LifeBackend:createRelationship(state, relType, options)
 		type = relType,
 		role = options.role or defaultName,
 		relationship = options.startLevel or 60,
-		age = options.age or state.Age,
+		age = options.age or state.Age or 0,
 		gender = options.gender,
 		alive = options.alive ~= false,
 	}
@@ -34593,8 +34890,8 @@ function LifeBackend:createBasicRelationship(state, relType)
 		age = partnerAge,
 		gender = gender, -- CRITICAL FIX #DEEP-4: Store gender for UI display
 		alive = true,
-		metAt = state.Age, -- Track when they met
-		lastContact = state.Age, -- Initialize last contact for decay system
+	metAt = state.Age or 0,
+	lastContact = state.Age or 0,
 	}
 
 	state.Relationships[newId] = relationship
@@ -36870,9 +37167,28 @@ local InteractionEffects = {
 					-- CRITICAL FIX: Track kill count! User request: "No kill count stat/tracking"
 					state.Flags.kill_count = safeNumFlag(state, "kill_count", 0) + 1
 					state.InJail = true
-					state.JailYearsLeft = RANDOM:NextInteger(25, 99)  -- Life sentence likely
+					local sentence = RANDOM:NextInteger(25, 99)
+					state.JailYearsLeft = sentence
 					state.Flags.in_prison = true
 					state.Flags.incarcerated = true
+					state.Flags.original_sentence = sentence
+					state.Flags.serving_sentence = true
+					state.Flags.criminal_record = true
+					state.Flags.has_been_convicted = true
+					state.Flags.good_behavior_count = 0
+
+					if state.CurrentJob then
+						state.Flags.was_employed_before_jail = true
+						state.Flags.previous_job_name = state.CurrentJob.name
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
+					end
+
+					if state.EducationData and state.EducationData.EnrolledIn then
+						state.Flags.education_suspended_for_jail = true
+						state.Flags.suspended_education = state.EducationData.EnrolledIn
+					end
 
 					if state.ModifyStat then
 						state:ModifyStat("Happiness", -30)
@@ -37062,6 +37378,10 @@ function LifeBackend:handlePetInteraction(player, petId, action)
 		return { success = false, message = "Life data missing." }
 	end
 
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't interact with pets... you're dead." }
+	end
+
 	state.Flags = state.Flags or {}
 	state.PetData = state.PetData or {}
 
@@ -37214,6 +37534,10 @@ function LifeBackend:handleInteraction(player, payload)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "Life data missing." }
+	end
+
+	if state.IsDead or (state.Flags and state.Flags.dead) then
+		return { success = false, message = "You can't do interactions... you're dead." }
 	end
 
 	if type(payload) ~= "table" then
@@ -38363,7 +38687,10 @@ function LifeBackend:startStoryPath(player, pathId)
 		
 		-- CRITICAL FIX: Use MafiaSystem:joinFamily instead of manually setting MobState!
 		-- Default to Italian family but player can change via MafiaScreen later
-		local joinSuccess, joinMsg = MafiaSystem:joinFamily(state, "italian")
+		local joinSuccess, joinMsg
+		if MafiaSystem then
+			joinSuccess, joinMsg = MafiaSystem:joinFamily(state, "italian")
+		end
 		if joinSuccess then
 			-- MafiaSystem sets all the correct flags and MobState
 			print("[MAFIA PATH] Successfully joined Italian family via MafiaSystem")
@@ -39002,7 +39329,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				state.MobState.respect = (state.MobState.respect or 0) + progressGained
 			end
 			-- Update progress tracking for StoryPathsScreen display
-			currentProgress = state.MobState and state.MobState.respect or currentProgress + progressGained
+			currentProgress = (state.MobState and type(state.MobState.respect) == "number") and state.MobState.respect or (currentProgress + progressGained)
 			state.Flags[progressKey] = currentProgress
 		end
 
@@ -39735,7 +40062,8 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		-- Prevent minigame from killing player outright (parity with resolvePendingEvent).
 		-- Player should see the result popup ("You lost to Vortex!") BEFORE death.
 		-- Death happens naturally at the next age-up when health is still low.
-		if state.Stats.Health <= 0 and preStats.Health > 0 then
+		state.Stats = state.Stats or {}
+		if (state.Stats.Health or 0) <= 0 and (preStats.Health or 0) > 0 then
 			state.Stats.Health = 1
 			state.Health = 1
 			if state.Flags then
@@ -39833,6 +40161,9 @@ function LifeBackend:handleJoinMob(player, familyId)
 		return { success = false, message = "State not found." }
 	end
 
+	if not MafiaSystem then
+		return { success = false, message = "Mafia system is not available right now." }
+	end
 	local canJoin, reason = MafiaSystem:canJoinMob(state)
 	if not canJoin then
 		return { success = false, message = reason or "You can't join the mob right now." }
@@ -39885,7 +40216,7 @@ function LifeBackend:handleJoinMob(player, familyId)
 	local msg = message or "You've joined the crime family."
 	self:pushState(player, msg)
 
-	return { success = true, message = msg, mobState = MafiaSystem:serialize(state) }
+	return { success = true, message = msg, mobState = MafiaSystem and MafiaSystem:serialize(state) or state.MobState }
 end
 
 function LifeBackend:handleLeaveMob(player)
@@ -39894,6 +40225,9 @@ function LifeBackend:handleLeaveMob(player)
 		return { success = false, message = "State not found." }
 	end
 
+	if not MafiaSystem then
+		return { success = false, message = "Mafia system is not available right now." }
+	end
 	local success, message, consequences = MafiaSystem:leaveFamily(state)
 	if not success then
 		return { success = false, message = message or "You can't leave right now." }
@@ -39955,6 +40289,10 @@ function LifeBackend:handleMobOperation(player, operationId, modifiers)
 	local state = self:getState(player)
 	if not state then
 		return { success = false, message = "State not found." }
+	end
+
+	if not MafiaSystem then
+		return { success = false, message = "Mafia system is not available right now." }
 	end
 
 	modifiers = modifiers or {}
@@ -40545,8 +40883,8 @@ function LifeBackend:getGodModeInfo(player)
 		godModeInfo.currentMoney = state.Money or 0
 		godModeInfo.currentName = state.Name
 		godModeInfo.currentGender = state.Gender
-		godModeInfo.currentAge = state.Age
-	end
+	godModeInfo.currentAge = state.Age or 0
+end
 
 	return godModeInfo
 end
@@ -40635,7 +40973,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		return { success = false, message = "State not found." }
 	end
 
-	local currentAge = state.Age
+	local currentAge = state.Age or 0
 	local targetAge = yearsBack == -1 and 0 or (currentAge - yearsBack)
 
 	if targetAge < 0 then
