@@ -33145,13 +33145,18 @@ function LifeBackend:getEducationInfo(player)
 	-- User bug: "education shows Level: none but Progress: 50%"
 	-- Problem: state.Education was nil but EducationData.Level had "trade"
 	-- Solution: Use education flags and EducationData as fallbacks for level
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- When enrolled, the current program level takes priority over the
 	-- completed education level.  E.g. a high school graduate enrolling in
 	-- community college should see "community", not "high_school".
+	-- BUG FIX: Also track the completed education so enrolling in grad school
+	-- doesn't make it look like the bachelor's degree vanished.
 	local educationLevel = nil
+	local completedEducation = state.Education
 	if edu.Status == "enrolled" and edu.Level then
 		educationLevel = edu.Level
+		if not completedEducation or completedEducation == "none" or completedEducation == "" then
+			completedEducation = edu.PreviousEducation
+		end
 	else
 		educationLevel = state.Education
 	end
@@ -33230,6 +33235,9 @@ function LifeBackend:getEducationInfo(player)
 		majorId = edu.MajorId,
 		degree = edu.Degree,
 		paymentMethod = edu.PaymentMethod,
+		completedEducation = completedEducation,
+		completedEducationDisplay = formatEducation(completedEducation),
+		degreesEarned = state.DegreesEarned,
 	}
 end
 
@@ -33422,6 +33430,22 @@ function LifeBackend:enrollEducation(player, programId, options)
 	-- CRITICAL FIX #MEGA-14: Enhanced EducationData with institution AND degree
 	-- Now properly tracks: what institution you attend AND what degree you'll earn
 	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- BUG FIX: Preserve completed education before overwriting EducationData.
+	-- Without this, enrolling in graduate school (business/law/medical/master/phd)
+	-- destroys the record of the bachelor's degree that was stored in
+	-- EducationData.CompletedLevel, making it look like the degree vanished.
+	local previousCompletedLevel = nil
+	if state.EducationData then
+		previousCompletedLevel = state.EducationData.CompletedLevel or state.EducationData.Level
+		if state.EducationData.Status ~= "completed" and state.EducationData.Status ~= "graduated" then
+			previousCompletedLevel = nil
+		end
+	end
+	if not previousCompletedLevel and state.Education and state.Education ~= "none" and state.Education ~= "" then
+		previousCompletedLevel = state.Education
+	end
+
 	state.EducationData = {
 		Status = "enrolled",
 		Level = programId,
@@ -33435,6 +33459,7 @@ function LifeBackend:enrollEducation(player, programId, options)
 		Description = program.description,
 		EnrollmentAge = state.Age or 18,
 		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
+		PreviousEducation = previousCompletedLevel,
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
@@ -33695,6 +33720,18 @@ function LifeBackend:enrollWithOptions(player, options)
 	local prevDebt = (state.EducationData and state.EducationData.Debt) or 0
 	local totalDebt = prevDebt + loanNeeded
 
+	-- BUG FIX: Preserve completed education before overwriting EducationData.
+	local previousCompletedLevel2 = nil
+	if state.EducationData then
+		previousCompletedLevel2 = state.EducationData.CompletedLevel or state.EducationData.Level
+		if state.EducationData.Status ~= "completed" and state.EducationData.Status ~= "graduated" then
+			previousCompletedLevel2 = nil
+		end
+	end
+	if not previousCompletedLevel2 and state.Education and state.Education ~= "none" and state.Education ~= "" then
+		previousCompletedLevel2 = state.Education
+	end
+
 	state.EducationData = {
 		Status = "enrolled",
 		Level = programId,
@@ -33712,6 +33749,7 @@ function LifeBackend:enrollWithOptions(player, options)
 		ParentContribution = parentContribution,
 		EnrollmentAge = state.Age or 18,
 		ExpectedGraduationAge = (state.Age or 18) + (program.duration or 4),
+		PreviousEducation = previousCompletedLevel2,
 	}
 	state.Career = state.Career or {}
 	state.Career.education = programId
