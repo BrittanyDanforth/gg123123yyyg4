@@ -4784,6 +4784,16 @@ function OccupationScreen:getEducationLevel()
 		return "none"
 	end
 
+	-- BUG FIX: When enrolled in a program, use the enrolled program's level
+	-- instead of state.Education (which is the *completed* education).
+	-- e.g. a high school graduate enrolled in community college should return
+	-- "community", not "high_school" — otherwise the card title shows
+	-- "High School Student at City Community College".
+	local eduData = state.EducationData
+	if eduData and eduData.Status == "enrolled" and eduData.Level then
+		return eduData.Level
+	end
+
 	local level = state.Education or (state.Career and state.Career.education)
 	if level then
 		return level
@@ -10532,21 +10542,34 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
-	local levelName = self:getEducationDisplayName(levelId)
+	local status = self:getEducationStatus()
+	local isEnrolled = (status == "enrolled")
+
+	-- BUG FIX: Use the plain degree/program name for the card title instead
+	-- of getEducationDisplayName which prepends emojis and "Studying at ..."
+	-- (the institution is already shown on the subtitle line below).
+	local degreeName = EducationDisplayNames[levelId and levelId:lower() or ""] or levelId
 	if levelId == "high_school" then
-		-- CRITICAL FIX: Show "High School Graduate" if player has graduated
-		local status = self:getEducationStatus()
-		if status == "graduated" then
+		if status == "graduated" or status == "completed" then
 			titleLabel.Text = IS_TINY_PHONE and "HS Graduate" or "High School Graduate"
-		else
+		elseif isEnrolled then
 			titleLabel.Text = IS_TINY_PHONE and "High School" or "High School Student"
+		else
+			titleLabel.Text = IS_TINY_PHONE and "HS Diploma" or "High School Diploma"
+		end
+	elseif isEnrolled then
+		local major = self:getEducationMajor()
+		if major and major ~= "" and major ~= "Undeclared" then
+			titleLabel.Text = (degreeName or levelId) .. (IS_TINY_PHONE and "" or " in " .. major)
+		else
+			titleLabel.Text = degreeName or levelId
 		end
 	else
 		local major = self:getEducationMajor()
 		if major and major ~= "" and major ~= "Undeclared" then
-			titleLabel.Text = levelName .. (IS_TINY_PHONE and "" or " in " .. major)
+			titleLabel.Text = (degreeName or levelId) .. (IS_TINY_PHONE and "" or " in " .. major)
 		else
-			titleLabel.Text = levelName
+			titleLabel.Text = degreeName or levelId
 		end
 	end
 	titleLabel.ZIndex = 83
