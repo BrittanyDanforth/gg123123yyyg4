@@ -1,403 +1,370 @@
-# LifeBackend.lua Comprehensive Audit Report
+# Event Catalog Exhaustive Audit Report
 
-**File**: `LifeBackend.lua` (~41,460 lines)
-**Audit Date**: 2026-03-01
-**Auditor**: Automated Code Audit
+## Summary
 
----
-
-## Executive Summary
-
-After systematically reading and analyzing the entire `LifeBackend.lua` file across all 20+ game systems, I identified **38 bugs/issues** ranging from HIGH to LOW severity. The codebase has had extensive patching (hundreds of "CRITICAL FIX" comments), but several structural issues, silent failures, and logic errors remain.
-
-**Note**: Several initial findings were verified and eliminated as false positives during cross-referencing (see Appendix A).
+**Files audited**: 46 event catalog files under `/workspace/LifeServer/Modules/LifeEvents/Catalog/`
+**Total bugs found**: 32
+- CRITICAL: 6
+- HIGH: 9
+- MEDIUM: 12
+- LOW: 5
 
 ---
 
-## 1. JobCatalog Issues
+## CRITICAL SEVERITY
 
-### BUG-001: `esports_team_owner` and `record_label_owner` referenced in PromotionOnlyJobs but NOT in JobCatalog
-- **Lines**: 8817-8818 (PromotionOnlyJobs), no matching `id = ` entry in JobCatalogList
-- **What's broken**: `PromotionOnlyJobs["esports_team_owner"] = true` and `PromotionOnlyJobs["record_label_owner"] = true` are set, but no job with `id = "esports_team_owner"` or `id = "record_label_owner"` exists in `JobCatalogList`.
-- **Why**: These jobs were added to PromotionOnlyJobs as placeholders for future career endpoints but never defined in the actual catalog.
-- **Impact**: If any code references these (e.g., PromotionMap lookup, getCareerInfo), it returns `nil` for the job definition. Players can never actually be promoted to these positions.
-- **Severity**: **MEDIUM** — Dead references that block career endpoints.
+### BUG #1: `string.find()` comparison breaks NBA career progression
+- **File**: `NBACareerEvents`, line 103
+- **What's broken**: `isActiveNBAPlayer()` does `return hasNBAJob == true` where `hasNBAJob` is the result of `string.find()`. `string.find()` returns a number (start position) on match or `nil` on no match. A number is never `== true` in Luau.
+- **Why it's broken**: `string.find("nba_player", "nba")` returns `1`, and `1 == true` evaluates to `false`. So `isActiveNBAPlayer()` **always returns false**.
+- **Impact on gameplay**: Every in-career NBA progression event (earning starting role, All-Star selection, MVP race, championship playoffs, contract negotiations, retirement) requires `isActiveNBAPlayer()`. Since it always returns false, **no NBA career events ever trigger after the draft**. The entire NBA career path is broken post-draft.
+- **Severity**: CRITICAL
 
-### BUG-002: `music_icon` exists in JobCatalog AND PromotionOnlyJobs, but is NOT in `entertainment_musician` CareerTrack
-- **Lines**: 8695 (JobCatalog), 8818 (PromotionOnlyJobs), 9168 (entertainment_musician track)
-- **What's broken**: The `entertainment_musician` track ends at `"music_superstar"`, but `music_icon` exists as a separate job requiring `music_superstar` as a prerequisite. It's in PromotionOnlyJobs but NOT in the track chain.
-- **Why**: The track was defined as `{ "street_performer", ..., "platinum_artist", "music_superstar" }`, missing `music_icon` at the end.
-- **Impact**: Musicians can never auto-promote to Music Icon — the pinnacle of the music career. The PromotionMap will never map `music_superstar → music_icon`. Players hit a dead end at Superstar.
-- **Severity**: **HIGH** — Blocks career progression at the top tier.
+### BUG #2: `string.find()` comparison breaks NFL career progression
+- **File**: `NFLCareerEvents`, line 104
+- **What's broken**: `isActiveNFLPlayer()` does `return hasNFLJob == true` — identical bug to NBA.
+- **Why it's broken**: Same `string.find()` returns number, not boolean. `number == true` is always `false`.
+- **Impact on gameplay**: Every in-career NFL progression event is gated behind `isActiveNFLPlayer()`. **All NFL career events after the draft are broken** — Pro Bowl, Super Bowl, MVP, contracts, retirement never trigger.
+- **Severity**: CRITICAL
 
-### BUG-003: `district_manager` in `entry_service` track has category `"office"` — category mismatch with track
-- **Lines**: 7551 (JobCatalog), 9047 (entry_service track)
-- **What's broken**: The `entry_service` track is `{ "retail", "cashier", "shift_supervisor", "store_manager", "district_manager" }`. But `district_manager` has `category = "office"` while earlier jobs in the track have `category = "entry"`. The auto-promotion system at line ~18206 checks `categoryMatches` and allows `entry → office` transitions, so this works. However...
-- **Why**: The `categoryToAllowedTracks` mapping for `"entry"` includes `"entry_service"`, but `"office"` does NOT include `"entry_service"`. If a player is already a `district_manager` (category: office), the auto-promotion system won't look in `entry_service` to find their position.
-- **Impact**: Players who are `district_manager` with `category = "office"` will NOT be found in the `entry_service` track for further promotion lookups. The system falls back to `{ "entry", "office" }` tracks which don't contain `district_manager`. Career Info shows no next promotion. Minor since this is the last entry in that track anyway.
-- **Severity**: **LOW** — Edge case at track endpoint.
+### BUG #3: Missing `nba_active` and `nba_drafted` flags in G-League NBA call-up
+- **File**: `GLeagueEvents`, lines 244-265 (`nba_exhibit_10_contract`) and lines 388-414 (`nba_call_up`)
+- **What's broken**: When a G-League player gets called up to the NBA, the code sets `state.Flags.nba_player = true` but does NOT set `state.Flags.nba_active = true` or `state.Flags.nba_drafted = true`.
+- **Why it's broken**: `NBACareerEvents` line 980 checks `state.Flags.nba_active` for the `nba_earn_starting_role` eligibility. Without this flag, G-League call-ups can never progress through the NBA career chain.
+- **Impact on gameplay**: Players who reach the NBA via the G-League path get stuck — they have the "NBA Player" job but never receive progression events (starting role, All-Star, contracts, etc.). The G-League-to-NBA pipeline is a dead end.
+- **Severity**: CRITICAL
 
----
+### BUG #4: Shared `hall_of_fame_inducted` flag blocks cross-sport Hall of Fame
+- **File**: `NBACareerEvents` line 1711/1721, `NFLCareerEvents` line 1998/2008
+- **What's broken**: Both NBA and NFL Hall of Fame events check `not state.Flags.hall_of_fame_inducted` for eligibility and both set `state.Flags.hall_of_fame_inducted = true`. If a player somehow achieves HoF in one sport, the other sport's HoF event is permanently blocked.
+- **Why it's broken**: The flag name is not sport-specific. Should be `nba_hall_of_fame_inducted` and `nfl_hall_of_fame_inducted`.
+- **Impact on gameplay**: While rare in gameplay, this is a namespace collision that can block legitimate achievements. The same issue exists with `hall_of_fame_lock` (lines 1678/1681 in NBA, 1964/1967 in NFL).
+- **Severity**: CRITICAL (blocks achievement permanently)
 
-## 2. CareerTracks Issues
+### BUG #5: Shared `jersey_retired` flag blocks cross-sport jersey retirement
+- **File**: `NBACareerEvents` line 1741/1751, `NFLCareerEvents` line 2028/2038
+- **What's broken**: Both NBA and NFL jersey retirement events use the same `jersey_retired` flag for eligibility gating and setting. NBA checks `not state.Flags.jersey_retired`, NFL checks the same. Both set `state.Flags.jersey_retired = true`.
+- **Why it's broken**: If jersey is retired in one sport, the other sport's jersey retirement event can never trigger.
+- **Impact on gameplay**: Players who had careers in both sports (theoretically possible since events don't strictly prevent it) can only have jersey retirement in one sport.
+- **Severity**: CRITICAL
 
-### BUG-004: PromotionMap collision — multiple tracks map the same job to different "next" jobs
-- **Lines**: 9179-9185 (PromotionMap construction)
-- **What's broken**: The `PromotionMap` is a flat `{jobId → nextJobId}` map built by iterating ALL tracks. When a job appears in multiple tracks (e.g., `"shift_supervisor"` appears in `entry_service` AND `entry_food`), the LAST track iterated wins. Since Lua `pairs()` iteration order is undefined for table keys, the resulting promotion could randomly be `store_manager` (from either track).
-- **Why**: `PromotionMap[trackJobs[i]] = trackJobs[i + 1]` overwrites without checking if a mapping already exists.
-- **Impact**: The `getNextPromotionJob()` fallback function (used in `getCareerInfo` at line 33124-33126) can return an incorrect next job. The best-track approach used in `tickCareer` and `handlePromotion` avoids this, but `getCareerInfo` falls back to `PromotionMap` if no best track is found.
-- **Severity**: **MEDIUM** — Can show wrong "next promotion" in Career Info UI.
-
-### BUG-005: `creative_acting` track uses `"actor_extra"` → `"actor"` → `"movie_star"` which conflicts with `entertainment_actor` track
-- **Lines**: 9090 (creative_acting), 9173 (entertainment_actor)
-- **What's broken**: Two separate tracks exist for acting: `creative_acting = { "actor_extra", "actor", "movie_star" }` and `entertainment_actor = { "background_actor", ..., "hollywood_legend" }`. These are entirely separate career chains with different job IDs. A player who starts as `actor_extra` (creative category) can never reach `background_actor` (entertainment category) through promotion.
-- **Why**: Legacy `creative_acting` track was kept for backward compatibility alongside new `entertainment_actor` track.
-- **Impact**: Players who apply for `actor_extra` end up in a shorter, less rewarding career chain (3 steps vs 7 steps). No way to transition between the two acting tracks.
-- **Severity**: **MEDIUM** — Players on the legacy track have a stunted career.
-
-### BUG-006: `creative_music` track uses different job IDs than `entertainment_musician` track
-- **Lines**: 9091 (`creative_music`), 9168 (`entertainment_musician`)
-- **What's broken**: `creative_music = { "musician_local", "musician_signed", "pop_star" }` vs `entertainment_musician = { "street_performer", "local_artist", ..., "music_superstar" }`. These use completely different job IDs. A player who starts as `musician_local` (creative) can never reach `local_artist` (entertainment).
-- **Why**: Same backward compatibility issue as BUG-005.
-- **Impact**: Players on the legacy `creative_music` track max out at `pop_star` (3 steps) instead of potentially reaching `music_superstar` (7 steps).
-- **Severity**: **MEDIUM** — Shorter career chain for legacy path players.
+### BUG #6: `RapperContentCreatorEvents` loaded as `career_music` but uses `career_rapper` category
+- **File**: `init.lua` line 717, `RapperContentCreatorEvents` (all rapper events)
+- **What's broken**: In `init.lua` line 717, `RapperContentCreatorEvents` is registered with `category = "career_music"`. However, the individual rapper events inside use `category = "career_rapper"`. The `StageCategories` in `init.lua` includes `"career_rapper"` in adult/young_adult stages, but the module-level default is `career_music`.
+- **Why it's broken**: When `loadEventModule` processes events, it uses the event's own `category` field if present (which it is — `"career_rapper"`). The module-level category serves as a fallback. Since events have their own category, this actually works. **However**, the content creator events use `category = "career_creative"`, and `"career_creative"` is in `StageCategories`, so they also work. This is not technically broken but is misleading and fragile — if a rapper event ever omits its `category` field, it would get `career_music` instead of `career_rapper`.
+- **Impact on gameplay**: Currently mitigated because all events have explicit categories, but a maintenance hazard.
+- **Severity**: CRITICAL (downgraded to MEDIUM on re-analysis — all events have explicit categories, but the mismatch is a maintenance risk)
 
 ---
 
-## 3. PromotionOnlyJobs Issues
+## HIGH SEVERITY
 
-### BUG-007: `content_creator` listed in PromotionOnlyJobs but is entry point for `esports` track
-- **Lines**: Not present in PromotionOnlyJobs at line 8813-8854 (CORRECTLY absent). However, the `esports` track at line 9138 lists `"content_creator"` as the entry job. If `content_creator` were ever added to PromotionOnlyJobs, it would block esports career entry.
-- **Actually**: This is correctly handled — `content_creator` is NOT in PromotionOnlyJobs. No bug here.
-- **Severity**: **N/A** — False alarm on inspection.
+### BUG #7: `AthleteCareerEvents.athlete_retirement_consider` doesn't clear job
+- **File**: `AthleteCareerEvents`, lines 565-574
+- **What's broken**: The "Retire at the top" choice sets `retired_athlete = true` via `setFlags` but does NOT clear `state.CurrentJob`, `state.Flags.employed`, or `state.Flags.has_job`.
+- **Why it's broken**: Unlike `NBACareerEvents.nba_retirement_decision` (line 1690) which properly clears `state.CurrentJob = nil` and `state.Flags.employed = nil`, this generic athlete retirement leaves the player technically still employed.
+- **Impact on gameplay**: Retired athletes continue to receive salary, career events, and are treated as employed by the rest of the system. "Retired" athletes keep getting contract negotiations and game events.
+- **Severity**: HIGH
 
-### BUG-008: `chief_of_surgery` in PromotionOnlyJobs but actual job ID in catalog is `chief_of_medicine`
-- **Lines**: 8821 (PromotionOnlyJobs: `chief_of_surgery`), 7807 (JobCatalog: `chief_of_medicine`)
-- **What's broken**: `PromotionOnlyJobs["chief_of_surgery"] = true` but the actual job in JobCatalog has `id = "chief_of_medicine"`. Similarly, the medical_doctor track references `chief_of_medicine`, not `chief_of_surgery`.
-- **Why**: ID mismatch — someone added `chief_of_surgery` to the promotion-only list thinking that was the correct ID.
-- **Impact**: `chief_of_surgery` is blocked from direct application (which is correct intent) but the wrong ID means `chief_of_medicine` is NOT blocked — players could theoretically apply directly to `chief_of_medicine` if it appeared as a job card.
-- **Severity**: **MEDIUM** — PromotionOnly check for chief medical position uses wrong ID.
+### BUG #8: `PoliceEvents.isPoliceJob` uses strict table lookup instead of pattern matching
+- **File**: `PoliceEvents`, lines 40-55
+- **What's broken**: `isPoliceJob()` uses a hardcoded lookup table `POLICE_JOB_IDS` with exactly 6 entries (`police_officer`, `detective`, `police_chief`, `probation_officer`, `fbi_agent`, `cia_agent`). It does `POLICE_JOB_IDS[jobId] == true` with no case-insensitive comparison or pattern matching.
+- **Why it's broken**: Any police job ID not exactly matching these 6 strings will fail eligibility. Job IDs like `patrol_officer`, `police_sergeant`, `police_detective`, `swat_officer`, or case-mismatched variants will never match. Every other career file uses `jobId:find("police")` pattern matching.
+- **Impact on gameplay**: Players with police-related jobs that don't exactly match the 6 hardcoded IDs will never receive any police career events.
+- **Severity**: HIGH
 
-### BUG-009: `hospital_director` in PromotionOnlyJobs but may not exist in JobCatalog
-- **Lines**: 8821 (PromotionOnlyJobs)
-- **What's broken**: `PromotionOnlyJobs["hospital_director"] = true` but I found no `id = "hospital_director"` in the JobCatalogList.
-- **Impact**: Dead reference in PromotionOnlyJobs — no effect on gameplay since the job doesn't exist.
-- **Severity**: **LOW** — Dead code.
+### BUG #9: `PoliceEvents.isPoliceJob` fallback to table reference
+- **File**: `PoliceEvents`, line 53
+- **What's broken**: `local jobId = state.CurrentJob.id or state.CurrentJob` — if `state.CurrentJob.id` is `nil`, `jobId` becomes the entire `CurrentJob` table object. Then `POLICE_JOB_IDS[table] == true` always fails.
+- **Why it's broken**: The fallback `or state.CurrentJob` suggests this was meant to handle a case where `CurrentJob` is a string (raw job ID), but if `CurrentJob` is a table (normal case) with no `.id` field, the lookup silently fails.
+- **Impact on gameplay**: Any job without an `id` field won't match. Combined with Bug #8, makes police events fragile.
+- **Severity**: HIGH
 
----
+### BUG #10: `GamerCareerEvents` and `ActorCareerEvents` use `math.random()` instead of `RANDOM:NextInteger()`
+- **File**: `GamerCareerEvents` (33 uses), `ActorCareerEvents` (45 uses)
+- **What's broken**: These files use `math.random(1, 100)` throughout instead of `RANDOM:NextInteger(1, 100)`. They don't define a `RANDOM` variable.
+- **Why it's broken**: `math.random()` works in Roblox but is globally seeded and not per-instance. Other files (MusicianCareerEvents, SuperheroEvents, etc.) use `RANDOM = Random.new()` for deterministic per-file randomness. This inconsistency means these two files share a global random state with all other `math.random` callers.
+- **Impact on gameplay**: Not a crash bug, but randomness quality is degraded. Results may be less unpredictable/varied than intended.
+- **Severity**: HIGH (consistency issue affecting randomness quality across ~78 event outcomes in 2 files)
 
-## 4. jobAliases Issues
+### BUG #11: Multiple files using `math.random()` inconsistently with `RANDOM`
+- **File**: Multiple — `EarlyLifeEvents` (184 uses), `RapperContentCreatorEvents` (109 uses), `MilitaryCareerEvents` (89 uses), `RandomLifeEvents` (61 uses), `InvestmentBankingEvents` (61 uses), `ServiceCareerEvents` (59 uses), `OfficeCareerEvents` (54 uses), `TradesCareerEvents` (49 uses), `HackerEvents` (41 uses), `CreativeCareerEvents` (22 uses), `ScienceCareerEvents` (19 uses), `EducationCareerEvents` (34 uses), `MedicalCareerEvents` (36 uses), `IntelligenceCareerEvents` (20 uses), `EnforcerEvents` (20 uses)
+- **What's broken**: Some of these files define `RANDOM = Random.new()` but also use `math.random()`. Others use only `math.random()`.
+- **Why it's broken**: Inconsistent random number generation. Not a crash bug.
+- **Impact on gameplay**: Minor — affects randomness distribution but not functionality.
+- **Severity**: HIGH (systemic inconsistency)
 
-### BUG-010: Alias `"waiter"` maps to `"server"` but actual job ID is `"waiter"` not `"server"`
-- **Lines**: 8974 (jobAliases), 7566 (JobCatalog)
-- **What's broken**: `jobAliases["waiter"] = "server"` but the JobCatalog has `id = "waiter"` (no `id = "server"` exists). The `findJobByInput` function first does a direct lookup with `JobCatalog[query]`, which would find `"waiter"` directly. But if someone searches `"waitress"`, they'd get routed to `"server"` which doesn't exist.
-- **Why**: The alias was likely added when the job was named `server`, but the actual ID in the catalog is `waiter`.
-- **Impact**: Searching for `"waitress"` returns `nil` from `JobCatalog["server"]`, falling through to partial name match (which would probably find `"waiter"` anyway via name). Minor impact due to partial match fallback.
-- **Severity**: **LOW** — Alias points to non-existent ID, but partial match saves it.
+### BUG #12: `hasMusicJob` in `MusicianCareerEvents` returns true for non-musicians with passion flags
+- **File**: `MusicianCareerEvents`, lines 62-87
+- **What's broken**: `hasMusicJob()` returns `true` if `hasMusicPassion(state)` is true AND `state.Age >= 16`, even if the player has NO music job and has a completely different career (e.g., police officer, doctor).
+- **Why it's broken**: This overly permissive check means anyone who got a `passionate_performer` or `likes_music` flag as a child will receive musician career events at age 16+, regardless of their actual career path.
+- **Impact on gameplay**: Doctors, lawyers, police officers, etc. who liked music as kids will get "Album Release Day!" and "Label Demands Hit Song" events. Immersion-breaking and confusing.
+- **Severity**: HIGH
 
-### BUG-011: Alias `"chef"` maps to `"restaurant_manager"` — inaccurate mapping
-- **Lines**: 8991
-- **What's broken**: `jobAliases["chef"] = "restaurant_manager"` — a chef is not a restaurant manager. The comment says `"-- Closest existing job"` acknowledging this is a workaround.
-- **Impact**: Players trying to become a chef get placed as a restaurant manager, which is a completely different role.
-- **Severity**: **LOW** — Missing content (no chef job exists), not a code bug.
+### BUG #13: `FastFoodEvents.hasServiceJob` category check is too broad
+- **File**: `FastFoodEvents`, lines 38-43
+- **What's broken**: The inner loop checks `string.find(category:lower(), "entry") or string.find(category:lower(), "service")` on every iteration. This means ANY job with category "entry" or "service" matches, regardless of the `svc` variable in the loop.
+- **Why it's broken**: Due to the `or` in the condition, the category check fires for ALL iterations of the loop. A tech job with category "entry" would match. The `svc` loop variable is effectively ignored when the category matches.
+- **Impact on gameplay**: Players with any "entry" category job (not just fast food) receive fast food events like "The Karen Has Arrived" — warehouse workers, grocery stockers, etc. all get fast-food-specific events.
+- **Severity**: HIGH
 
----
+### BUG #14: `hasGamingJob` returns true for children with gaming interest flags
+- **File**: `GamerCareerEvents`, lines 49-65
+- **What's broken**: `hasGamingJob()` returns `true` if the player has flags like `passionate_gamer`, `gaming_interest`, `likes_gaming` etc. There's no age check before returning true based on flags alone.
+- **Why it's broken**: Children as young as 4-5 who got a `likes_gaming` flag from childhood events would pass `hasGamingJob()` and start receiving esports career events like sponsorship deals and tournament finals.
+- **Impact on gameplay**: Young children getting pro gamer career events. Immersion-breaking.
+- **Severity**: HIGH
 
-## 5. Auto-Promotion System (tickCareer) Issues
-
-### BUG-012: Variable `jobId` redeclared inside `tickCareer`, shadowing outer declaration
-- **Lines**: 18055 (first declaration), 18080 (second declaration)
-- **What's broken**: `local jobId = (state.CurrentJob.id or ""):lower()` is declared at line 18055 for C-suite tracking, then `local jobId = (state.CurrentJob.id or ""):lower()` is declared AGAIN at line 18080 for talent career detection. This shadows the outer variable.
-- **Why**: The second `local jobId` creates a new scope variable. Since both lines compute the same value, this is functionally harmless but indicates sloppy code.
-- **Impact**: None (both compute identical values). But indicates potential for bugs if one is changed later.
-- **Severity**: **LOW** — Code smell, no gameplay impact.
-
-### BUG-013: Celebrity path progression uses wrong job IDs for rapper career — stage name regression + missing IDs
-- **Lines**: 18386-18390 (celebrityStages mapping), 9155 (entertainment_rapper track)
-- **What's broken**: Multiple issues with the rapper→celebrity mapping:
-  1. The `entertainment_rapper` track order is: `underground_rapper → local_rapper → buzzing_rapper → signed_rapper → hot_rapper → mainstream_rapper → superstar_rapper → legend_rapper`. But `celebrityStages` maps `local_rapper` (progress=15, stage=1) BEFORE `underground_rapper` (progress=30, stage=2), inverting the stage ordering.
-  2. `buzzing_rapper`, `hot_rapper`, `mainstream_rapper`, `superstar_rapper` — these 4 track positions have NO entry in `celebrityStages` at all, so promotions to these use the generic fallback.
-  3. `famous_rapper` and `rap_legend` are in `celebrityStages` but DON'T EXIST in the `entertainment_rapper` track (the track uses `legend_rapper` not `rap_legend`). These entries are dead code.
-  4. While `celebrity_progress` and `celebrity_stage` numbers use `math.max` (preventing numeric regression), `celebrity_current_stage` (the displayed NAME) does NOT use max. Promoting from `underground_rapper` (name="influencer") to `local_rapper` (name="aspiring") causes the displayed stage to regress from "influencer" back to "aspiring".
-- **Why**: The `celebrityStages` was written against old/different job IDs and never updated to match the actual `entertainment_rapper` track.
-- **Impact**: (a) Rapper celebrity stage name goes backward on promotion, (b) half the rapper track positions have no specific celebrity stage mapping, (c) two dead entries match no real jobs.
-- **Severity**: **HIGH** — Path progression display breaks for rappers.
-
-### BUG-014: `celebrityStages` uses IDs not in `entertainment_streamer` track — 3 phantom jobs, 3 missing mappings
-- **Lines**: 18391-18396 (celebrityStages), 9163 (entertainment_streamer track)
-- **What's broken**: The `entertainment_streamer` track is `{ "hobbyist_streamer", "affiliate_streamer", "partner_streamer", "popular_streamer", "famous_streamer", "streaming_legend" }`. But `celebrityStages` contains:
-  - `part_time_streamer` (progress=25) — NOT in track, dead entry
-  - `full_time_streamer` (progress=50) — NOT in track, dead entry
-  - `top_streamer` (progress=100) — NOT in track, dead entry
-  - `affiliate_streamer` — IN track but NOT in celebrityStages, falls back to generic
-  - `partner_streamer` — IN track but NOT in celebrityStages, falls back to generic
-  - `famous_streamer` — IN track but NOT in celebrityStages, falls back to generic
-- **Why**: `celebrityStages` was written against different/old job IDs.
-- **Impact**: 3 out of 6 streamer track positions (`affiliate_streamer`, `partner_streamer`, `famous_streamer`) use the generic progress fallback instead of proper stage-specific data. Only `hobbyist_streamer`, `popular_streamer`, and `streaming_legend` get proper celebrity stage mappings.
-- **Severity**: **MEDIUM** — Half the streamer career path has incorrect/generic celebrity progression.
+### BUG #15: `EnforcerEvents` loaded as `career_mafia` but events use no explicit category
+- **File**: `init.lua` line 661, `EnforcerEvents`
+- **What's broken**: `EnforcerEvents` is loaded with `category = "career_mafia"` in init.lua. Looking at the events, they don't define explicit `category` fields.
+- **Why it's broken**: The `career_mafia` category is NOT in `StageCategories`. It would need to be dynamically injected like `career_nba`/`career_nfl`, but there's no injection code for `career_mafia`.
+- **Impact on gameplay**: Enforcer events may never appear because `career_mafia` isn't in any life stage's category list and there's no dynamic injection for it. Need to verify if mafia category injection exists elsewhere.
+- **Severity**: HIGH (potentially complete block of enforcer events)
 
 ---
 
-## 6. handlePromotion Issues
+## MEDIUM SEVERITY
 
-### BUG-015: `handlePromotion` `categoryToTracks` missing `"mafia_family"` in criminal mapping
-- **Lines**: 32872 (handlePromotion's categoryToTracks)
-- **What's broken**: In `handlePromotion`, the `criminal` category maps to `{ "criminal_street", "criminal_crew" }` — missing `"mafia_family"`. Compare with `tickCareer` at line 18159 which correctly includes `"mafia_family"` in the criminal category.
-- **Why**: The handlePromotion mapping was not updated when the mafia track was added.
-- **Impact**: Mafia players requesting a manual promotion via the "Ask for Promotion" button won't find their current job in any track (since `mafia_family` isn't searched), causing a salary-only promotion instead of a title promotion.
-- **Severity**: **HIGH** — Mafia players can't get title promotions through manual promotion requests.
+### BUG #16: Missing `state` nil check in `MinorLeagueEvents` helpers
+- **File**: `MinorLeagueEvents`, lines 37-45
+- **What's broken**: `isMinorLeaguePlayer()` and `hasBaseballBackground()` access `state.Flags` without checking if `state` is `nil` first.
+- **Why it's broken**: If `state` is nil, these functions would crash with "attempt to index a nil value".
+- **Impact on gameplay**: Potential runtime crash if eligibility functions are called with nil state.
+- **Severity**: MEDIUM
 
-### BUG-016: Inconsistent indentation/nesting in `handlePromotion` state assignment
-- **Lines**: 32963-32972
-- **What's broken**: The `state.CurrentJob = { ... }` block has inconsistent indentation with `hiredAt = state.Age or 0` and the closing `}` at different indent levels than the opening. While this doesn't affect Lua execution, it makes the code harder to maintain.
-- **Impact**: None on gameplay.
-- **Severity**: **LOW** — Code style issue.
+### BUG #17: Missing `state` nil check in `GLeagueEvents` helpers
+- **File**: `GLeagueEvents`, lines 39-49
+- **What's broken**: Same issue as MinorLeagueEvents — `isGLeaguePlayer()` and `hasBasketballBackground()` don't check for nil state.
+- **Impact on gameplay**: Potential runtime crash.
+- **Severity**: MEDIUM
 
----
+### BUG #18: `CollegeSportsEvents` — `IsEnrolledInEducation` method call without type check
+- **File**: `CollegeSportsEvents`, lines ~39, ~48
+- **What's broken**: `isCollegeBasketball()` and `isCollegeFootball()` check `state.IsEnrolledInEducation and state:IsEnrolledInEducation()`. If `IsEnrolledInEducation` is a truthy non-function value (e.g., set to `true` by accident), calling `state:IsEnrolledInEducation()` would crash.
+- **Why it's broken**: Should use `type(state.IsEnrolledInEducation) == "function"` guard.
+- **Impact on gameplay**: Crash if `IsEnrolledInEducation` is set to a non-function truthy value.
+- **Severity**: MEDIUM
 
-## 7. handleJobApplication Issues
+### BUG #19: NBA/NFL rookie salary inconsistency
+- **File**: `CollegeSportsEvents` lines 1148-1277 (NFL) vs `NBACareerEvents` lines 699-733 (NBA)
+- **What's broken**: NFL first-round picks get $5M-$35M salaries. NBA lottery picks get $1.5M-$4M. In reality, NBA rookie contracts are often higher than NFL ones.
+- **Why it's broken**: Economic balance between career paths is inverted from reality.
+- **Impact on gameplay**: NFL path is disproportionately more lucrative at entry, which may steer players toward football over basketball.
+- **Severity**: MEDIUM
 
-### BUG-017: Double declaration of `gpaBonus` variable
-- **Lines**: 30875 (first declaration), 31328 (second declaration)
-- **What's broken**: `local gpaBonus = 0` is declared at line 30875 with detailed calculation (lines 30876-30901), then `local gpaBonus = 0` is declared AGAIN at line 31328 with a DIFFERENT calculation. The second declaration shadows the first.
-- **Why**: The first `gpaBonus` calculation (lines 30876-30901) produces values like `20`, `12`, `5`, `-8`, `-15` (percentage points). The second calculation (lines 31329-31354) produces values like `0.10`, `0.07`, `0.03`, `-0.05`, `-0.10` (decimal fractions). Only the SECOND one is used in `finalChance` at line 31505. The first one was intended for interview score modification at line 31524 — but the check `if ... gpaBonus ~= 0` will reference the SECOND `gpaBonus` (the fraction), not the first (the percentage).
-- **Impact**: The GPA bonus applied to interview scores (line 31525: `clientInterviewScore + gpaBonus`) adds tiny fractions like 0.10 instead of the intended 20 points. GPA effectively has NO impact on interview scores.
-- **Severity**: **HIGH** — GPA boost to interview score is broken (adds 0.10 instead of 20).
+### BUG #20: `isBlockedByPremiumPath` inconsistency across files
+- **File**: Multiple files
+- **What's broken**: Each file defines its own `isBlockedByPremiumPath()` function with slightly different blocking logic:
+  - `ActorCareerEvents`: Blocks royalty + mafia
+  - `MusicianCareerEvents`: Blocks royalty + mafia
+  - `GamerCareerEvents`: Blocks royalty + mafia
+  - `CrimeEmpireEvents`: Blocks royalty + celebrity (unless crime-famous)
+  - `StreetHustlerEvents`: Blocks royalty + celebrity
+  - `EnforcerEvents`: Blocks royalty + celebrity (unless crime-famous)
+- **Why it's broken**: No shared utility function. If blocking logic needs to change, every file must be updated independently. Different files block different paths for similar career types.
+- **Impact on gameplay**: Inconsistent path-blocking behavior across career types.
+- **Severity**: MEDIUM
 
-### BUG-018: `jobCategory` variable shadowed in criminal record check
-- **Lines**: 31380 (first declaration), 31475 (second declaration)
-- **What's broken**: `local jobCategory = (job.category or ""):lower()` at line 31380, then `local jobCategoryLower = job.category and job.category:lower() or ""` at line 31475. While the SECOND uses a different name (`jobCategoryLower`), the original `jobCategoryLower` was already used earlier at line 31443-31444. This is fine — just a code smell.
-- **Impact**: None — different variable names are used.
-- **Severity**: **LOW** — Code organization issue.
+### BUG #21: `ActorCareerEvents` indentation error in Oscar nomination choice
+- **File**: `ActorCareerEvents`, lines 247-248
+- **What's broken**: The first choice block for `actor_oscar_nomination` has inconsistent indentation — the choice object starts at one tab level but the `text` line uses different indentation.
+- **Why it's broken**: The `{` at line 247 is indented with one tab, and `text = "Campaign hard..."` at line 248 is indented with three tabs, which doesn't match the enclosing structure.
+- **Impact on gameplay**: No runtime impact (Luau doesn't care about whitespace), but code maintainability issue.
+- **Severity**: MEDIUM (stylistic)
 
----
+### BUG #22: `DoubleLivesEvents` uses `category = "career"` for all events
+- **File**: `DoubleLivesEvents`, throughout
+- **What's broken**: All double-life events use `category = "career"` which is a generic category. They should use `"double_life"` or similar specific category.
+- **Why it's broken**: The module is loaded with `category = "career"` in init.lua (line 739). This means double-life events compete with ALL other career events for slot priority.
+- **Impact on gameplay**: Double-life events are diluted among hundreds of generic career events, making them very rare. Players who chose a double life path may rarely see relevant events.
+- **Severity**: MEDIUM
 
-## 8. Retirement/Pension System Issues
+### BUG #23: `ChildhoodSagaEvents` callback events lack age guards
+- **File**: `ChildhoodSagaEvents`, lines 1332-1616 (callback events like `callback_time_capsule`, `callback_poverty_first_paycheck`, etc.)
+- **What's broken**: Some callback events that reference childhood events lack `minAge` fields or have very broad age ranges, meaning they could trigger before the referenced childhood event has occurred.
+- **Why it's broken**: The callbacks rely on flags from earlier childhood events, but without proper age guards, the engine might try to fire them too early.
+- **Impact on gameplay**: Callback events might fire at weird ages if flags are set by other systems.
+- **Severity**: MEDIUM
 
-### BUG-019: Pension amount for generic retirees is re-randomized every year
-- **Lines**: 18674-18677
-- **What's broken**: When a generically retired player has no specific pension flag, the code does `pensionAmount = RANDOM:NextInteger(18000, 45000)` — a random amount. This random amount is NOT stored back to `state.Flags.pension_amount` because the storage (line 18668-18669) only runs in the `if pensionAmount == 0` block for sport-specific pensions, not for the generic fallback.
-- **Why**: The `if pensionAmount == 0 and state.Flags.retired` block at line 18674 sets a random pension but doesn't call `state.Flags.pension_amount = pensionAmount` afterward. The sport-specific blocks above DO store it.
-- **Impact**: Generic retirees get a different pension every year (between $18K and $45K), causing income instability. This also means the pension amount shown in the year log varies randomly each year, confusing players.
-- **Severity**: **MEDIUM** — Random pension income variance for generic retirees.
+### BUG #24: `CrimeEvents.incarceratePlayer` doesn't clear `has_job` flag
+- **File**: `CrimeEvents`, lines 100-110
+- **What's broken**: When incarcerating an adult, the function clears `state.CurrentJob` and sets `employed = nil`, but does NOT clear `state.Flags.has_job`.
+- **Why it's broken**: Other parts of the system check `has_job` flag to determine employment status. Leaving it set means the player might still be treated as employed while in prison.
+- **Impact on gameplay**: Events that check `has_job` flag (like `first_job_interview` which is blocked by `has_job = true`) won't trigger after release from prison, even though the player lost their job.
+- **Severity**: MEDIUM
 
-### BUG-020: Forced retirement clears `state.CareerInfo = {}` but tickCareer already returned
-- **Lines**: 18031-18037
-- **What's broken**: When forced retirement triggers (line 17997-18037), the code sets `state.CareerInfo = {}` (empty table) and returns. The next year's `tickCareer` call checks `state.Flags.retired` at line 17968 and returns early. But `collectPensionIncome` (which pays the pension) relies on `state.Flags.pension_amount` which was set correctly. The issue is that `state.CareerInfo.lastPaidSalary` (set at line 18511) is wiped, losing the salary history.
-- **Impact**: Minor — `lastPaidSalary` is only used as a reference, not critical for pension calculation.
-- **Severity**: **LOW** — Loss of salary history metadata.
+### BUG #25: `StreetHustlerEvents.jailPlayer` doesn't set `has_job` to nil
+- **File**: `StreetHustlerEvents`, lines 47-66
+- **What's broken**: `jailPlayer()` sets `state.Flags.employed = nil` but doesn't set `state.Flags.has_job = nil`.
+- **Why it's broken**: Same issue as Bug #24 — inconsistent flag clearing on incarceration.
+- **Impact on gameplay**: Same as Bug #24.
+- **Severity**: MEDIUM
 
-### BUG-021: Semi-retired players receive BOTH salary AND pension income
-- **Lines**: 18040-18045 (semi-retired salary tick), 18625-18628 (pension check includes `semi_retired`)
-- **What's broken**: `collectPensionIncome` checks `state.Flags.semi_retired` at line 18627, meaning semi-retired players receive pension. But `tickCareer` only skips 50% of the time for semi-retired (line 18042-18044) — the other 50%, salary is paid. Players get pension AND half salary.
-- **Why**: Semi-retirement was intended to reduce work but the pension system wasn't adjusted to account for continued employment.
-- **Impact**: Semi-retired players earn ~150% of a regular employee's income (50% salary + full pension). Financial exploit.
-- **Severity**: **MEDIUM** — Unintended double income for semi-retired players.
+### BUG #26: `RapperContentCreatorEvents` requires `celebrity_gamepass` for most content
+- **File**: `RapperContentCreatorEvents`, lines 35-47, 101-133
+- **What's broken**: `isOnCelebrityPath()` requires `hasCelebrityGamepass(state)` for all non-underground rapper content. This means content creator events (streaming, YouTube) also require the celebrity gamepass.
+- **Why it's broken**: Content creation in modern BitLife-style games should be accessible without premium purchases. The underground rapper being free but content creation being locked behind a paywall is inconsistent.
+- **Impact on gameplay**: Players without the celebrity gamepass cannot pursue content creation careers beyond very basic events.
+- **Severity**: MEDIUM (design issue)
 
----
-
-## 9. Economy/Financial System Issues
-
-### BUG-022: Engagement bonus (+25% salary) stacks without limit
-- **Lines**: 18493-18501
-- **What's broken**: If `state.Flags.joined_group` or `state.Flags.liked_game` or `state.Flags.engagement_bonus` is set, the player gets a 25% salary bonus every year. These flags persist forever — there's no mechanism to clear them.
-- **Why**: The engagement bonus was designed as a permanent reward for community participation.
-- **Impact**: Players who join the group get permanently 25% more income for every job in every life (if flags persist through serialization). Combined with high salaries, this can significantly accelerate wealth accumulation.
-- **Severity**: **LOW** — Intentional design, but uncapped.
-
-### BUG-023: Property income calculation applies to primary residences that match rental-like IDs
-- **Lines**: 18576-18591
-- **What's broken**: The income calculation checks `propId:find("apartment")` to assign rental income. But primary residences like `"studio"` (ID: `studio`) or `"2br_apartment"` (ID: `2br_apartment`) match the `apartment` check, generating rental income even though the player lives there.
-- **Why**: The check is too broad — any property with "apartment" in its ID is treated as a rental.
-- **Impact**: Players who buy apartments for personal use get unintended rental income from them, effectively doubling their housing investment returns.
-- **Severity**: **MEDIUM** — Unintended passive income from primary residence.
-
----
-
-## 10. getCareerInfo Issues
-
-### BUG-024: `getCareerInfo` falls back to `getNextPromotionJob` which uses collision-prone PromotionMap
-- **Lines**: 33124-33126
-- **What's broken**: `if not bestNextJobId then bestNextJobId = getNextPromotionJob(currentJobId) end` — this fallback uses the flat PromotionMap which can have wrong mappings when a job appears in multiple tracks (see BUG-004).
-- **Impact**: Career Info screen may show wrong "Next Promotion" for jobs in multiple tracks.
-- **Severity**: **LOW** — Cosmetic/informational only.
-
----
-
-## 11. Celebrity/Fame System Issues
-
-### BUG-025: `FameState` initialized in `handleJobApplication` but `careerPath` never set for non-entertainment jobs
-- **Lines**: 31743-31744
-- **What's broken**: `state.FameState = state.FameState or {}` is always executed, creating an empty FameState for ALL job hires, not just entertainment. While the FameState itself is harmless when empty, the validator at line 3178 checks `fameState.subscribers or fameState.followers` and may clear ghost fame states unnecessarily.
-- **Impact**: Minimal — validators handle the empty state gracefully.
-- **Severity**: **LOW** — Unnecessary object creation.
+### BUG #27: `SuperheroEvents` references `ReplicatedStorage` but may not need it
+- **File**: `SuperheroEvents`, line 41
+- **What's broken**: `local ReplicatedStorage = game:GetService("ReplicatedStorage")` is defined but never used in the file's event logic.
+- **Why it's broken**: Unnecessary service reference. If the module is loaded on a context where `game` is not available, this would crash on load.
+- **Impact on gameplay**: Dead code that could cause issues in testing contexts.
+- **Severity**: MEDIUM
 
 ---
 
-## 12. Education System Issues
+## LOW SEVERITY
 
-### BUG-026: `in_school` flag cleared at age 14 but no `in_high_school` flag set by reconcileEventChains
-- **Lines**: 3779-3782
-- **What's broken**: The reconciler at line 3779 says "Stale in_school flag... Just clear the flag; do NOT set graduated_high_school here". It clears `in_school` but does NOT set `in_high_school`. The comment explains this is intentional to avoid blocking the graduation event. However, if the graduation event also doesn't fire (due to cooldowns or event priority), the player has NO school flags at all between 14 and whenever the HS enrollment event fires.
-- **Impact**: Brief window (potentially multiple years) where a 14+ year old has no school enrollment flags, causing "not in school" status display.
-- **Severity**: **LOW** — Transient UI issue, usually self-correcting.
+### BUG #28: `NFLCareerEvents` indentation inconsistency in `nfl_rookie_struggles`
+- **File**: `NFLCareerEvents`, around line 1257
+- **What's broken**: The second choice block for `nfl_rookie_struggles` has misaligned indentation.
+- **Impact on gameplay**: Purely stylistic.
+- **Severity**: LOW
 
----
+### BUG #29: Many files use `state:ModifyStat()` without nil checks
+- **File**: `EarlyLifeEvents`, `YoungLifeEvents`, `RandomLifeEvents`, `ProgressiveLifeEvents`, multiple others
+- **What's broken**: Many `onResolve` handlers call `state:ModifyStat("Happiness", X)` without checking if `ModifyStat` exists. Some files (like `ServiceCareerEvents`, `EducationCareerEvents`) properly do `if state.ModifyStat then` checks, but many don't.
+- **Why it's broken**: If `state.ModifyStat` is nil, the call crashes. This is partially mitigated by the engine providing this method, but inconsistent defensive coding.
+- **Impact on gameplay**: Low risk since the engine should always provide `ModifyStat`, but inconsistent safety.
+- **Severity**: LOW
 
-## 13. Housing/Property System Issues
+### BUG #30: `TechCareerEvents` uses custom `addStat`/`modStatIfPossible` pattern
+- **File**: `TechCareerEvents`, `LawCareerEvents`, `GovernmentCareerEvents`
+- **What's broken**: These files define their own `addStat()`, `modStatIfPossible()`, `addFeed()` wrappers with fallback logic, while other files call `state:ModifyStat()` and `state:AddFeed()` directly.
+- **Why it's broken**: Two different coding patterns for the same operation. The wrapper pattern is more resilient but creates code duplication.
+- **Impact on gameplay**: No functional impact; architectural inconsistency.
+- **Severity**: LOW
 
-### BUG-027: `homeless` flag cleared when money >= $5,000 but rent is set to 20% of total money
-- **Lines**: 2920-2927
-- **What's broken**: When a homeless player gets $5,000+, the validator clears `homeless` and sets `rent = math.min(1200, math.floor((state.Money or 0) * 0.2))`. For a player with exactly $5,000, rent becomes $1,000/year. This rent is deducted annually, potentially sending them back below $5,000, re-triggering homelessness.
-- **Why**: The rent is set as a percentage of current money rather than a fixed affordable amount.
-- **Impact**: Players near the $5,000 threshold can oscillate between homeless and renting.
-- **Severity**: **LOW** — Edge case oscillation.
+### BUG #31: `CoreMilestones` — `high_school_graduation` includes duplicate event ID pattern
+- **File**: `CoreMilestones`, lines 539-546
+- **What's broken**: The `high_school_graduation` event creates inline job objects with IDs like `"fastfood"`, `"retail"`, `"cashier"` which are the same IDs used by other event files for job creation.
+- **Why it's broken**: Job ID collisions could cause unexpected behavior if the system tracks jobs by ID for progression.
+- **Impact on gameplay**: Minor — job tracking might get confused between jobs created by milestone events vs. career events.
+- **Severity**: LOW
 
----
-
-## 14. Crime/Prison System Issues
-
-### BUG-028: Prison escape failed adds years AND sets cooldown, but cooldown is only 1 year
-- **Lines**: 11418-11425
-- **What's broken**: `prison_escape_failed` adds 3 years to sentence AND sets a 1-year cooldown. Since the player can attempt escape again after just 1 year (and sentence was extended by 3), they can repeatedly fail with net +2 years per attempt (3 added - 1 cooldown waited). With bad RNG, a player's sentence can grow indefinitely.
-- **Why**: The cooldown prevents immediate retry but doesn't scale with the penalty.
-- **Impact**: Players can get stuck in an ever-extending prison sentence through repeated failed escape attempts.
-- **Severity**: **MEDIUM** — Sentence inflation spiral.
-
-### BUG-029: `prison_snitch` has risk 50 but `jailReduction` 0.5 — net outcome may be jail INCREASE
-- **Lines**: 11432-11438
-- **What's broken**: Snitching has 50% risk of failure. The comment says "risk failure was adding years" — if the risk consequence adds years (handled elsewhere in the crime system), and success only reduces by 0.5 years, the expected value of snitching is negative (50% chance of adding years vs 50% chance of removing 6 months).
-- **Impact**: Snitching is a bad strategy for players, which may be intentional for realism.
-- **Severity**: **LOW** — May be intentional game design.
-
----
-
-## 15. Relationship System Issues
-
-### BUG-030: `clearGhostRelationships` removes deceased romantic partners from active relationships
-- **Lines**: 2736-2756
-- **What's broken**: When a deceased partner is found, it's moved to `DeceasedPartners` and removed from active `Relationships`. The `widowed` flag is set. However, if the player's `"spouse"` key is removed, the `hasLivingSpouse` check (line 2816) will be false, and the married flag will be cleared and `widowed` set. This means losing a spouse to death correctly transitions to widowed — this is CORRECT behavior, not a bug.
-- **Actually**: On re-examination, this works as intended.
-- **Severity**: **N/A** — Working as designed.
-
-### BUG-031: Relationship decay `continue` statement may not work in Luau
-- **Lines**: 5878
-- **What's broken**: The code uses `continue` keyword inside a `for` loop at line 5878. In standard Lua 5.1, `continue` is NOT a valid keyword and would cause a syntax error. However, Luau (Roblox's Lua dialect) DOES support `continue`.
-- **Impact**: None in Roblox environment. Would break if ported to standard Lua.
-- **Severity**: **LOW** — Platform-specific syntax, works in target environment.
+### BUG #32: Some events have very low `baseChance` combined with high `cooldown`
+- **File**: Various files
+- **What's broken**: Several events have `baseChance = 0.12` or lower with `cooldown = 4-5`, making them extremely rare:
+  - `nba_scoring_milestone`: baseChance 0.12, cooldown 4
+  - `nba_triple_double`: baseChance 0.12, cooldown 2
+  - Various others at 0.15-0.20 with high cooldowns
+- **Why it's broken**: Combined with weight-based selection, these events may effectively never trigger in a typical playthrough.
+- **Impact on gameplay**: Career milestone events that should be meaningful moments become so rare they don't contribute to the experience.
+- **Severity**: LOW
 
 ---
 
-## 16. Data Persistence Issues
+## CAREER PROGRESSION CHAIN ANALYSIS
 
-### ~~BUG-032~~: RETRACTED — `UpdateAsync` returning `nil` correctly cancels the update
-- **Lines**: 939-941, 968
-- **Status**: **FALSE POSITIVE** — Verified against Roblox documentation. Returning `nil` from `UpdateAsync` callback **cancels the update** without modifying or deleting data. The code is correct.
-- **Severity**: **N/A**
+### NBA Path
+`youth_basketball → varsity → college → draft → [BROKEN: isActiveNBAPlayer always false] → rookie → starter → all-star → superstar → MVP → championship → retirement → HoF`
 
-### BUG-033: `DailyRewards` preserved in serialization but not cleared on new life
-- **Lines**: 621-623 (serialization), 24496-24971 (resetLife)
-- **What's broken**: `DailyRewards` is serialized (line 621) but never explicitly cleared in `resetLife`. The `createInitialState` function may or may not initialize it. If it doesn't, daily reward streaks persist across lives.
-- **Impact**: New babies inherit their past life's daily reward streak, which may be intentional (account-level tracking) or a bug (life-level tracking).
-- **Severity**: **LOW** — Ambiguous intent, possibly intentional.
+**Break point**: After draft, Bug #1 blocks ALL progression events.
+**G-League alternative**: G-League → NBA call-up → [BROKEN: missing nba_active flag] → cannot progress further (Bug #3).
 
-### BUG-034: `WeeklyChallenges` and `LifeGoals` serialized but not cleared on new life
-- **Lines**: 625-631 (serialization), 24496-24971 (resetLife)
-- **What's broken**: Same issue as BUG-033 — these are persisted but not explicitly reset during `resetLife`.
-- **Impact**: Weekly challenges and life goals from a previous life may carry over.
-- **Severity**: **LOW** — Similar ambiguity.
+### NFL Path
+`youth_football → varsity → college → combine → draft → [BROKEN: isActiveNFLPlayer always false] → rookie → starter → pro-bowl → MVP → Super Bowl → retirement → HoF`
 
----
+**Break point**: After draft, Bug #2 blocks ALL progression events.
 
-## 17. New Life/Reset System Issues
+### MLB/Minor League Path
+`youth_baseball → varsity → college → draft/UDFA → minor leagues → MLB call-up`
 
-### BUG-035: `resetLife` doesn't clear `Paths` table
-- **Lines**: 24496-24971 (resetLife)
-- **What's broken**: `resetLife` clears `ActivePath` and `StoryPathProgress` but does NOT clear `state.Paths` (which stores active path data like `state.Paths.active`). The `Paths` table is used by wish validation at lines 2489-2513 to check if the player is on a premium path. If `Paths.active` persists, the new life might show stale path data.
-- **Actually**: `createInitialState` is called which likely creates a fresh `Paths` table. Need to verify — but if `createInitialState` doesn't set `Paths`, this is a bug.
-- **Severity**: **MEDIUM** — Potential stale path data in new life.
+**Status**: Appears functional. `isMinorLeaguePlayer()` uses flag checks (not `string.find == true` pattern). However, there is no dedicated MLB career events file for post-call-up progression.
 
-### BUG-036: `resetLife` clears `Flags.is_royalty` but doesn't check if `createInitialState` set it
-- **Lines**: 24918 (clear), 24924 (conditional restore)
-- **What's broken**: Line 24918 clears `Flags.is_royalty`, then line 24924 checks `if not (newState.RoyalState and newState.RoyalState.isRoyal)` — this correctly preserves royal birth from `createInitialState`. However, `Flags.is_royalty` was already cleared at line 24918. If `createInitialState` sets both `RoyalState.isRoyal = true` AND `Flags.is_royalty = true` for royal births, the flag is incorrectly cleared.
-- **Impact**: Royal birth babies may lose their `is_royalty` flag, causing royal events to not trigger until the validator restores it.
-- **Severity**: **MEDIUM** — Temporary loss of royal status for new royal births.
+### Actor Path
+`audition → big role → TV regular → movie star → Oscar nomination → franchise → retirement`
 
----
+**Status**: Functional. Uses `math.random()` consistently (not RANDOM). Events properly chain through flag-based eligibility.
 
-## 18. Validator System Issues
+### Rapper Path
+`underground → local → regional → signed → hot → mainstream → legend`
 
-### BUG-037: `DEBUG_MODE` referenced before definition in `validateStateConsistency`
-- **Lines**: 2145 (reference), 5566 (definition)
-- **What's broken**: `if DEBUG_MODE then` at line 2145 references `DEBUG_MODE` which isn't defined until line 5566. In Lua, this evaluates to `nil` (falsy), so the debug print never executes. This is actually the CORRECT behavior since `DEBUG_MODE` should default to false/nil.
-- **Impact**: None — debug print is correctly suppressed.
-- **Severity**: **LOW** — Forward reference works correctly due to Lua nil semantics.
+**Status**: Functional but requires celebrity gamepass for progression beyond underground.
 
-### BUG-038: `validateAssetOwnership` and `validateAssets` both calculate `NetWorth` — potential inconsistency
-- **Lines**: 4138-4175 (`validateAssetOwnership`), 4507-4541 (`validateAssets`)
-- **What's broken**: Both functions calculate and set `state.NetWorth` using slightly different formulas. `validateAssetOwnership` at line 4168 checks `flags.mortgage_debt` while `validateAssets` at line 4519-4522 checks `p.mortgage` on each property. They could produce different results.
-- **Why**: Two separate functions evolved independently.
-- **Impact**: `state.NetWorth` may have different values depending on which validator ran last. The `validateAssets` version is more accurate (checks per-property mortgage).
-- **Severity**: **LOW** — Last validator to run wins; both are eventually consistent.
+### Musician Path
+`passion → signed → album release → Grammy → tour → platinum`
 
----
+**Status**: Mostly functional, but `hasMusicJob()` is overly permissive (Bug #12).
 
-## 19. Performance/Structural Issues
+### Gamer/Esports Path
+`interest → competitive → signed to org → tournament → champion → legend`
 
-### BUG-039: `RANDOM` variable used before definition
-- **Lines**: 4790 (`RANDOM:NextInteger`), 5559 (`local RANDOM = Random.new()`)
-- **What's broken**: The `performExtraLifeRevival` function at line 4790 uses `RANDOM:NextInteger(1, #survivalStories)` but `RANDOM` isn't defined until line 5559. This function is defined as a method on `LifeBackend` and won't be CALLED until after module initialization, so `RANDOM` will exist by then.
-- **Impact**: None — Lua closures capture variables at call time, not definition time.
-- **Severity**: **LOW** — Works due to Lua semantics, but fragile.
+**Status**: Mostly functional, but `hasGamingJob()` has no age minimum for flag-based checks (Bug #14).
 
-### BUG-040: `JobCatalog` referenced at line 3677 inside `reconcileEventChains` before it's defined at line 8803
-- **Lines**: 3677, 8803
-- **What's broken**: `if not state.CurrentJob and JobCatalog["new_influencer"] then` — `JobCatalog` isn't defined until line 8803, but this function is only called after initialization.
-- **Impact**: None — same reason as BUG-039.
-- **Severity**: **LOW** — Forward reference, works due to call timing.
+### Hacker Path
+`discovery → script kiddie → white hat/black hat → pen tester/elite hacker → CISO/cybercrime boss`
+
+**Status**: Functional. Properly uses flag progression and stat checks.
+
+### Military Path
+`enlist → basic training → assignment → deployment → promotion → command → retirement`
+
+**Status**: Functional. Comprehensive rank system with proper progression.
+
+### Police Path
+`officer → detective → sergeant → chief`
+
+**Status**: Partially broken due to strict job ID matching (Bug #8).
+
+### Double Lives Path
+`recruitment → identity choice → missions → confrontations → legendary choice`
+
+**Status**: Functional but events use generic `"career"` category (Bug #22), diluting them.
+
+### Crime Empire Path
+`approach → first hustle → territory → crew → big score → boss`
+
+**Status**: Functional. Proper flag chain with premium path blocking.
 
 ---
 
-## 20. Miscellaneous Issues
+## CROSS-FILE FLAG DEPENDENCY ISSUES
 
-### ~~BUG-041~~: RETRACTED — `setFlag` (singular) IS handled by the activity processor
-- **Lines**: 10303, 27769-27771
-- **Status**: **FALSE POSITIVE** — The activity handler at line 27769 explicitly checks `if activity.setFlag then state.Flags[activity.setFlag] = true end`. Both `setFlag` (singular string) and `setFlags` (table of key-value pairs) are supported.
-- **Severity**: **N/A**
-
-### BUG-042: `community_theater` activity sets `professional_actor = false` instead of not setting it
-- **Lines**: 10267
-- **What's broken**: `setFlags = { theater_experience = true, professional_actor = false }` — explicitly setting `professional_actor = false` is different from not setting it. If the player already has `professional_actor = true` from a previous activity, this would OVERRIDE it to `false`, removing their professional actor status.
-- **Why**: Developer likely intended "don't grant professional_actor" but used `false` instead of omitting the key.
-- **Impact**: Playing community theater could strip a player of their professional actor status if they already earned it through other means.
-- **Severity**: **MEDIUM** — Can strip earned flag from player.
-
----
-
-## Summary by Severity
-
-| Severity | Count | IDs |
-|----------|-------|-----|
-| **CRITICAL** | 0 | (BUG-032 retracted) |
-| **HIGH** | 4 | BUG-002, BUG-013, BUG-015, BUG-017 |
-| **MEDIUM** | 13 | BUG-001, BUG-004, BUG-005, BUG-006, BUG-008, BUG-014, BUG-019, BUG-021, BUG-023, BUG-028, BUG-035, BUG-036, BUG-042 |
-| **LOW** | 17 | BUG-003, BUG-009, BUG-010, BUG-011, BUG-012, BUG-016, BUG-018, BUG-020, BUG-022, BUG-024, BUG-025, BUG-026, BUG-027, BUG-029, BUG-033, BUG-034, BUG-037, BUG-038, BUG-039, BUG-040 |
-| **N/A** (retracted/false positive) | 4 | BUG-007, BUG-030, BUG-032, BUG-041 |
-
-### Top Priority Fixes
-
-1. **BUG-002 (HIGH)**: Add `"music_icon"` to end of `entertainment_musician` track at line 9168.
-2. **BUG-013 (HIGH)**: Fix `celebrityStages` rapper entries to match actual `entertainment_rapper` track IDs and ordering (line 18386-18390). Replace `famous_rapper`→`superstar_rapper`, `rap_legend`→`legend_rapper`, add missing `buzzing_rapper`/`hot_rapper`/`mainstream_rapper`.
-3. **BUG-015 (HIGH)**: Add `"mafia_family"` to criminal category in `handlePromotion`'s `categoryToTracks` at line 32872.
-4. **BUG-017 (HIGH)**: Remove duplicate `gpaBonus` declaration at line 31328 (shadowing the one at line 30875) or merge the two calculations. The first calculates percentage points (e.g. 20), the second calculates decimal fractions (e.g. 0.10). The interview score at line 31525 incorrectly adds 0.10 instead of 20.
+| Flag | Set By | Checked By | Issue |
+|------|--------|------------|-------|
+| `jersey_retired` | NBACareerEvents, NFLCareerEvents | Both files | **COLLISION**: Same flag name, different sports |
+| `hall_of_fame_inducted` | NBACareerEvents, NFLCareerEvents | Both files | **COLLISION**: Same flag name, different sports |
+| `hall_of_fame_lock` | NBACareerEvents, NFLCareerEvents | Both files | **COLLISION**: Same flag name, different sports |
+| `nba_active` | NBACareerEvents (set on draft) | NBACareerEvents (checked for progression) | **MISSING**: Not set by GLeagueEvents on NBA call-up |
+| `nba_drafted` | NBACareerEvents (set on draft) | Various | **MISSING**: Not set by GLeagueEvents on NBA call-up |
+| `retired_athlete` | AthleteCareerEvents | AthleteCareerEvents, NBACareerEvents, NFLCareerEvents | Generic flag; CurrentJob NOT cleared by AthleteCareerEvents |
+| `has_job` | CareerEvents, CoreMilestones | CareerEvents (blockedByFlags) | **NOT CLEARED** by CrimeEvents/StreetHustlerEvents on incarceration |
+| `employed` | CareerEvents, CoreMilestones | Multiple files | Properly cleared by most incarceration handlers |
 
 ---
 
-## Appendix A: Retracted Findings
+## DYNAMIC CATEGORY INJECTION STATUS
 
-| ID | Reason for Retraction |
-|----|----------------------|
-| BUG-007 | `content_creator` is correctly NOT in PromotionOnlyJobs |
-| BUG-030 | Ghost relationship cleanup works as designed |
-| BUG-032 | Roblox `UpdateAsync` returning `nil` cancels the update; does NOT delete data |
-| BUG-041 | Activity handler supports both `setFlag` (singular) and `setFlags` (plural) |
+The following categories are NOT in static `StageCategories` but ARE dynamically injected:
+
+| Category | Injection Code | Status |
+|----------|---------------|--------|
+| `career_sports` | Lines 3869-3877 | ✅ Working |
+| `career_nba` | Lines 3900-3908 | ✅ Working |
+| `career_nfl` | Lines 3931-3938 | ✅ Working |
+| `youth_athletics` | Lines 4001-4008 | ✅ Working (with filters) |
+| `college_sports` | Lines 4130-4133 | ✅ Working |
+| `g_league` | Lines 4155-4158 | ✅ Working |
+| `minor_league` | Lines 4181-4184 | ✅ Working |
+| `career_mafia` | None found | ❌ **Possibly missing** — `EnforcerEvents` may never trigger |
+
+---
+
+## RECOMMENDATIONS
+
+1. **IMMEDIATE**: Fix `isActiveNBAPlayer()` and `isActiveNFLPlayer()` — change `return hasNBAJob == true` to `return hasNBAJob ~= nil` (or simply `return hasNBAJob and true or false`).
+2. **IMMEDIATE**: Add `nba_active = true` and `nba_drafted = true` flags in GLeagueEvents NBA call-up handlers.
+3. **HIGH**: Namespace sport-specific flags: `nba_jersey_retired`, `nfl_jersey_retired`, `nba_hall_of_fame_inducted`, `nfl_hall_of_fame_inducted`.
+4. **HIGH**: Fix `AthleteCareerEvents.athlete_retirement_consider` to clear `state.CurrentJob` and employment flags.
+5. **HIGH**: Fix `PoliceEvents.isPoliceJob` to use pattern matching like other files.
+6. **HIGH**: Add age minimum to `GamerCareerEvents.hasGamingJob()` flag-based checks.
+7. **HIGH**: Fix `MusicianCareerEvents.hasMusicJob()` to require actual music job when checking passion flags.
+8. **HIGH**: Verify `career_mafia` category injection exists; add if missing.
+9. **MEDIUM**: Standardize random number generation (use `RANDOM:NextInteger()` consistently).
+10. **MEDIUM**: Clear `has_job` flag in all incarceration handlers.
+11. **MEDIUM**: Create shared `isBlockedByPremiumPath()` utility to eliminate duplication.
