@@ -4451,7 +4451,7 @@ local function buildEventModal()
 	EventUI.card.ScrollBarImageColor3 = Color3.fromRGB(180, 180, 180)
 	EventUI.card.ScrollBarImageTransparency = 0.4
 	EventUI.card.CanvasSize = UDim2.new(0, 0, 0, 0)
-	EventUI.card.AutomaticCanvasSize = Enum.AutomaticCanvasSize.Y
+	EventUI.card.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	EventUI.card.ScrollingDirection = Enum.ScrollingDirection.Y
 	EventUI.card.BorderSizePixel = 0
 	EventUI.card.ElasticBehavior = Enum.ElasticBehavior.Always
