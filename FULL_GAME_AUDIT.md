@@ -99,14 +99,47 @@ The following bugs have been **FIXED** in this commit batch:
 - [x] C-011: buildYearQueue double-call guard (prevents state mutation compounding)
 - [x] C-012: Weighted selection now always runs alongside priority injections (adds variety)
 
-### Remaining (Not Yet Fixed):
-- C-006: BITIZENSHIP/BOSS_MODE/DARK_MODE gamepass IDs = 0 (create in Studio, paste IDs in GamepassSystem.lua line 45-47)
-- H-017: Purge stat changes don't sync to server
-- H-018: MLB Career Events module not yet created
-- H-030: Seasonal events no date checking
-- H-032: isRoyal check inconsistencies across 6 declarations
-- M-001 through M-058: Various medium severity items (see details below)
-- L-001 through L-024: Various low severity items (see details below)
+### Latest Fixes (Batch 3):
+- [x] C-006: Removed BITIZENSHIP and DARK_MODE gamepasses (not real gamepasses; BOSS_MODE ID still needs setting)
+- [x] College enrollment fixed - university/community college choices now actually enroll the player
+- [x] stage_transition_young_adult "Go to college" now sets full EducationData + enrollment
+- [x] H-017: Purge stat changes now sync to server via MinigameResult remote
+- [x] H-018: MLB Career Events module created (12 events, full career progression)
+- [x] H-030: Seasonal events now check real-world month (Christmas=Nov-Jan, Halloween=Sep-Oct, etc.)
+- [x] H-032: isRoyal check unified - single canonical helper function replaces 6 inconsistent checks
+- [x] M-007: Police officer removed from PromotionOnlyJobs (server allows direct application)
+- [x] M-010: community_theater no longer strips professional_actor flag
+- [x] M-011: Property income skips primary residence (only rental/investment generates income)
+- [x] M-012: Retiree pension stored once, not re-randomized every year
+- [x] M-013: Semi-retired players no longer receive salary AND pension (double income fixed)
+- [x] M-017: Sport-specific retirement flags cleared on new life (nba/nfl/mlb_retired)
+- [x] M-024: Hospitalized players no longer receive random category events
+- [x] M-043: TriggerDeath now clears CurrentJob and employment flags
+- [x] L-002: Auto-promotion rate limiter now per-player instead of global
+- [x] L-013: Combat knockout chance no longer double-boosted by criticals
+- [x] L-024: RoyaltyEvents cooldowns increased from 1-2 to 4
+
+### Relationship & UI Fixes:
+- [x] Talk action choices completely rewritten - 16 age-appropriate options with proper filtering
+- [x] High school graduation choices now have textVariants (3-4 wordings per choice)
+- [x] Mobile event card sizing improved - scrollable cards, increased maxHeight, smaller buttons
+- [x] BITIZENSHIP gamepass removed (features now free for all players)
+- [x] DARK_MODE gamepass removed (dark mode now free for all players)
+
+### NEW BUGS FOUND (user-reported):
+- **TALK-001**: Talk choices were generic/boring for all ages (Life Updates, Old Memories, etc.) - FIXED
+- **GRAD-001**: Graduation card clips on mobile (buttons too tall) - FIXED
+- **GRAD-002**: Graduation button text never varies between playthroughs - FIXED
+- **COLLEGE-001**: Choosing university/college at graduation does nothing (no enrollment) - FIXED
+
+### Remaining:
+- C-006: BOSS_MODE gamepass ID = 0 (create in Roblox Studio, paste ID in GamepassSystem.lua)
+- M-001, M-002, M-004, M-005, M-006, M-008, M-009: Various OccupationScreen sync issues
+- M-014 through M-016: Pension edge cases
+- M-018 through M-031: Event/career progression issues
+- M-033 through M-036, M-038 through M-041: Various medium bugs
+- M-045 through M-058: God Mode, MafiaSystem, event duplicate issues
+- L-001, L-003 through L-006, L-008 through L-012, L-014 through L-022: Low severity items
 
 ---
 

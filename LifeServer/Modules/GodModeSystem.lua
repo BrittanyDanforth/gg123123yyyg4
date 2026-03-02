@@ -23,6 +23,15 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+-- M-044: Require MafiaSystem for family-specific rank names (not hardcoded Italian)
+local MafiaSystem = nil
+pcall(function()
+	local mafiaModule = script.Parent and script.Parent:FindFirstChild("MafiaSystem")
+	if mafiaModule and mafiaModule:IsA("ModuleScript") then
+		MafiaSystem = require(mafiaModule)
+	end
+end)
+
 local GodModeSystem = {}
 GodModeSystem.__index = GodModeSystem
 
@@ -1421,12 +1430,18 @@ function GodModeSystem:executeEventCardOption(lifeState, optionId)
 		if lifeState.MobState and lifeState.MobState.inMob then
 			lifeState.MobState.rankIndex = math.min(5, (lifeState.MobState.rankIndex or 1) + 1)
 			lifeState.MobState.rankLevel = lifeState.MobState.rankIndex
-			-- Update rank name and emoji based on index
-			local rankNames = {"Associate", "Soldier", "Caporegime", "Underboss", "Boss"}
-			local rankEmojis = {"👤", "🔫", "💰", "🎩", "👑"}
-			lifeState.MobState.rankName = rankNames[lifeState.MobState.rankIndex] or "Associate"
-			lifeState.MobState.rankEmoji = rankEmojis[lifeState.MobState.rankIndex] or "👤"
-			return true, string.format("🎖️ Promoted to %s %s!", lifeState.MobState.rankEmoji, lifeState.MobState.rankName)
+			-- M-044: Use MafiaSystem family data for rank names, not hardcoded Italian
+			local rankName, rankEmoji = "Associate", "👤"
+			if MafiaSystem and MafiaSystem.Families and lifeState.MobState.familyId then
+				local family = MafiaSystem.Families[lifeState.MobState.familyId]
+				if family and family.ranks and family.ranks[lifeState.MobState.rankIndex] then
+					rankName = family.ranks[lifeState.MobState.rankIndex].name
+					rankEmoji = family.ranks[lifeState.MobState.rankIndex].emoji or "👤"
+				end
+			end
+			lifeState.MobState.rankName = rankName
+			lifeState.MobState.rankEmoji = rankEmoji
+			return true, string.format("🎖️ Promoted to %s %s!", rankEmoji, rankName)
 		end
 		return false, "Not in a crime family"
 	-- CRITICAL FIX #221-230: NEW MAFIA GOD MODE ACTIONS
@@ -1434,8 +1449,17 @@ function GodModeSystem:executeEventCardOption(lifeState, optionId)
 		if lifeState.MobState and lifeState.MobState.inMob then
 			lifeState.MobState.rankIndex = 5
 			lifeState.MobState.rankLevel = 5
-			lifeState.MobState.rankName = "Boss"
-			lifeState.MobState.rankEmoji = "👑"
+			-- M-044: Use MafiaSystem family data for boss rank name
+			local rankName, rankEmoji = "Boss", "👑"
+			if MafiaSystem and MafiaSystem.Families and lifeState.MobState.familyId then
+				local family = MafiaSystem.Families[lifeState.MobState.familyId]
+				if family and family.ranks and family.ranks[5] then
+					rankName = family.ranks[5].name
+					rankEmoji = family.ranks[5].emoji or "👑"
+				end
+			end
+			lifeState.MobState.rankName = rankName
+			lifeState.MobState.rankEmoji = rankEmoji
 			lifeState.MobState.respect = math.max(lifeState.MobState.respect or 0, 10000)
 			lifeState.MobState.loyalty = 100
 			lifeState.Flags = lifeState.Flags or {}

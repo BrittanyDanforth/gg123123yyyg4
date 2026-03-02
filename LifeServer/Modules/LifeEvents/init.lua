@@ -308,7 +308,8 @@ function LifeEvents.getLifeStage(age)
 			return stage
 		end
 	end
-	return LifeStages[6] -- default to adult
+	-- L-023: Ages 65+ should return senior, not adult
+	return LifeStages[8] -- senior (minAge 65, maxAge 999)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
@@ -4549,15 +4550,21 @@ function LifeEvents.buildYearQueue(state, options)
 
 	-- CRITICAL FIX #HOMELESS-2: Track "years broke" for realistic eviction timing
 	-- If player has been broke for 2+ years, they should face eviction!
+	-- M-037: _lastBuildYearAge guard at buildYearQueue entry prevents double-call per age.
+	-- Belt-and-suspenders: only mutate yearsBroke once per age to prevent per-call inflation.
 	state.FinancialState = state.FinancialState or {}
-	if playerMoney < 500 and hasNoJob then
-		state.FinancialState.yearsBroke = (state.FinancialState.yearsBroke or 0) + 1
-	elseif playerMoney < 1000 then
-		-- Struggling but not completely broke
-		state.FinancialState.yearsBroke = math.max(0, (state.FinancialState.yearsBroke or 0) - 0.5)
-	else
-		-- Financially stable
-		state.FinancialState.yearsBroke = 0
+	local currentAge = state.Age or 0
+	if (not state.FinancialState._lastYearsBrokeAge or state.FinancialState._lastYearsBrokeAge ~= currentAge) then
+		state.FinancialState._lastYearsBrokeAge = currentAge
+		if playerMoney < 500 and hasNoJob then
+			state.FinancialState.yearsBroke = (state.FinancialState.yearsBroke or 0) + 1
+		elseif playerMoney < 1000 then
+			-- Struggling but not completely broke
+			state.FinancialState.yearsBroke = math.max(0, (state.FinancialState.yearsBroke or 0) - 0.5)
+		else
+			-- Financially stable
+			state.FinancialState.yearsBroke = 0
+		end
 	end
 
 	-- Add homeless category ONLY if player is ACTUALLY in financial distress OR already homeless

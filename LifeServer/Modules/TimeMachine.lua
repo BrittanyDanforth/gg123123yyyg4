@@ -257,7 +257,8 @@ function TimeMachine.getTimeTravelOptions(lifeState)
 	
 	for _, opt in ipairs(TimeMachine.Options) do
 		local targetAge = opt.years == -1 and 0 or (currentAge - opt.years)
-		local available = targetAge >= 0
+		-- M-041: Mark 30-year option unavailable when productId is 0 (not configured)
+		local available = targetAge >= 0 and (opt.productId == nil or opt.productId ~= 0)
 		
 		table.insert(options, {
 			id = opt.id,
