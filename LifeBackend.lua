@@ -19273,6 +19273,10 @@ function LifeBackend:applyLivingExpenses(state)
 		local canBeEvicted = hasOwnHousing and not hasProperty and not livesWithParents
 
 		-- First warning after 2 years (only for renters)
+		state.YearLog = state.YearLog or {}
+		state.Stats = state.Stats or { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
+		state.HousingState = state.HousingState or {}
+
 		if yearsBroke == 2 and canBeEvicted then
 			state.Flags.eviction_warning = true
 			table.insert(state.YearLog, {
@@ -33084,6 +33088,8 @@ function LifeBackend:getCareerInfo(player)
 		end
 	end
 
+	state.CareerInfo = state.CareerInfo or {}
+	state.Career = state.Career or {}
 	return {
 		success = true,
 		performance = state.CareerInfo.performance or 0,

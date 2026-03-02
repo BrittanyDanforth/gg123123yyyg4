@@ -284,20 +284,25 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 
 function LifeState:AdvanceAge()
-	self.Age = self.Age + 1
-	self.Year = self.Year + 1
+	self.Age = (self.Age or 0) + 1
+	self.Year = (self.Year or 2026) + 1
+	
+	-- Ensure core tables exist
+	self.Stats = self.Stats or { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
+	self.Flags = self.Flags or {}
+	self.EducationData = self.EducationData or {}
 	
 	-- Sync stat shortcuts
-	self.Happiness = self.Stats.Happiness
-	self.Health = self.Stats.Health
-	self.Smarts = self.Stats.Smarts
-	self.Looks = self.Stats.Looks
+	self.Happiness = self.Stats.Happiness or 50
+	self.Health = self.Stats.Health or 50
+	self.Smarts = self.Stats.Smarts or 50
+	self.Looks = self.Stats.Looks or 50
 	
 	-- Age-based stat decay
 	if self.Age > 50 then
 		local decay = math.floor((self.Age - 50) / 15)
-		self.Stats.Health = math.max(0, self.Stats.Health - decay)
-		self.Stats.Looks = math.max(0, self.Stats.Looks - math.floor(decay / 2))
+		self.Stats.Health = math.max(0, (self.Stats.Health or 50) - decay)
+		self.Stats.Looks = math.max(0, (self.Stats.Looks or 50) - math.floor(decay / 2))
 		self.Health = self.Stats.Health
 		self.Looks = self.Stats.Looks
 	end
@@ -306,14 +311,11 @@ function LifeState:AdvanceAge()
 	-- EDUCATION AUTO-PROGRESSION (BitLife-style automatic school progression)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
-	-- Age 5: Start elementary school
-	-- CRITICAL FIX: Elementary/Middle school are silent progressions - NO graduation events
-	-- Only High School and higher get graduation events
 	if self.Age == 5 and self.Education == "none" then
 		self.EducationData.Status = "enrolled"
 		self.EducationData.Institution = "Elementary School"
-		self.EducationData.Level = "elementary" -- Mark as pre-high-school level
-		self.EducationData.Duration = 6 -- Elementary is 6 years (ages 5-10)
+		self.EducationData.Level = "elementary"
+		self.EducationData.Duration = 6
 		self.EducationData.Progress = 0
 		self.Flags.in_school = true
 	end
@@ -427,7 +429,7 @@ function LifeState:AdvanceAge()
 		if pensionAmount == 0 then
 			-- Base social security: $12,000/year minimum, scaled by smarts (work history proxy)
 			local baseSSI = 12000
-			local smartsBonus = (self.Stats.Smarts or 50) * 100 -- Up to $5,000 extra
+			local smartsBonus = ((self.Stats and self.Stats.Smarts) or self.Smarts or 50) * 100
 			pensionAmount = baseSSI + smartsBonus
 			self.Flags.pension_amount = pensionAmount
 		end
@@ -461,7 +463,7 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 
 function LifeState:ModifyStat(statName, delta)
-	-- CRITICAL FIX: Initialize stat if missing (prevents silent failures)
+	self.Stats = self.Stats or { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
 	if self.Stats[statName] == nil then
 		-- Initialize common stats to default values
 		local defaults = { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
@@ -1356,15 +1358,15 @@ function LifeState:Serialize()
 		
 		-- Stats
 		Stats = {
-			Happiness = self.Stats.Happiness,
-			Health = self.Stats.Health,
-			Smarts = self.Stats.Smarts,
-			Looks = self.Stats.Looks,
+			Happiness = (self.Stats and self.Stats.Happiness) or self.Happiness or 50,
+			Health = (self.Stats and self.Stats.Health) or self.Health or 50,
+			Smarts = (self.Stats and self.Stats.Smarts) or self.Smarts or 50,
+			Looks = (self.Stats and self.Stats.Looks) or self.Looks or 50,
 		},
-		Happiness = self.Stats.Happiness,
-		Health = self.Stats.Health,
-		Smarts = self.Stats.Smarts,
-		Looks = self.Stats.Looks,
+		Happiness = (self.Stats and self.Stats.Happiness) or self.Happiness or 50,
+		Health = (self.Stats and self.Stats.Health) or self.Health or 50,
+		Smarts = (self.Stats and self.Stats.Smarts) or self.Smarts or 50,
+		Looks = (self.Stats and self.Stats.Looks) or self.Looks or 50,
 		
 		-- Money
 		Money = self.Money,
@@ -2600,7 +2602,7 @@ end
 function LifeState:CalculateGPA()
 	if not self.EducationData then return nil end
 	
-	local smarts = self.Stats.Smarts or 50
+	local smarts = (self.Stats and self.Stats.Smarts) or self.Smarts or 50
 	local baseGPA = smarts / 25 -- 0-4 scale based on smarts
 	local flags = self.Flags or {}
 	
