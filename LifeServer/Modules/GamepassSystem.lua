@@ -36,15 +36,11 @@ local GAMEPASS_IDS = {
 	TIME_MACHINE = 1630681215, -- Time Machine gamepass (unlimited rewinds)
 	SUPERHERO = 1721447490,    -- Superhero/Villain expanded gamepass
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- ⚠️ CRITICAL WARNING: These gamepasses have ID=0 and CANNOT BE PURCHASED!
-	-- You need to create these gamepasses on Roblox and add their IDs here!
-	-- To create a gamepass: Go to Game Settings → Monetization → Passes → Create
-	-- Then copy the ID from the URL and paste it below.
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	BITIZENSHIP = 0,  -- ⚠️ NEEDS REAL ID - Ad-free + bonus features
-	BOSS_MODE = 0,    -- ⚠️ NEEDS REAL ID - Start businesses
-	DARK_MODE = 0,    -- ⚠️ NEEDS REAL ID - Dark theme UI
+	-- SET YOUR GAMEPASS IDS BELOW after creating them in Roblox Studio:
+	-- Game Settings → Monetization → Passes → Create → copy ID from URL
+	BITIZENSHIP = 0,  -- SET THIS: Ad-free + bonus features
+	BOSS_MODE = 0,    -- SET THIS: Start businesses
+	DARK_MODE = 0,    -- SET THIS: Dark theme UI
 }
 
 -- ════════════════════════════════════════════════════════════════════════════

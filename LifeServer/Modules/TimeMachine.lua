@@ -96,18 +96,62 @@ function TimeMachine.getOptionByProductId(productId)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
--- SNAPSHOT SYSTEM (for time travel)
+-- SNAPSHOT SYSTEM (for time travel) - DataStore persisted
 -- ════════════════════════════════════════════════════════════════════════════
 
--- Store snapshots of player state at various ages
--- Key: playerId_age, Value: serialized state
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+
+local SnapshotStore = nil
+pcall(function()
+	SnapshotStore = DataStoreService:GetDataStore("TimeMachineSnapshots_v1")
+end)
+
+-- In-memory cache (fast reads, persisted on save)
 local StateSnapshots = {}
+
+local function getStoreKey(playerId)
+	return "snapshots_" .. tostring(playerId)
+end
+
+-- Load snapshots from DataStore when player joins
+function TimeMachine.loadSnapshots(player)
+	if not SnapshotStore then return end
+	local playerId = player.UserId
+	local success, data = pcall(function()
+		return SnapshotStore:GetAsync(getStoreKey(playerId))
+	end)
+	if success and data and type(data) == "table" then
+		for _, snapshot in ipairs(data) do
+			local key = playerId .. "_" .. (snapshot.age or 0)
+			StateSnapshots[key] = snapshot
+		end
+	end
+end
+
+-- Persist snapshots to DataStore
+local function persistSnapshots(playerId)
+	if not SnapshotStore then return end
+	local playerData = {}
+	for key, snapshot in pairs(StateSnapshots) do
+		if key:match("^" .. tostring(playerId) .. "_") then
+			table.insert(playerData, snapshot)
+		end
+	end
+	table.sort(playerData, function(a, b) return (a.age or 0) > (b.age or 0) end)
+	-- Keep max 10 snapshots per player
+	while #playerData > 10 do
+		table.remove(playerData)
+	end
+	pcall(function()
+		SnapshotStore:SetAsync(getStoreKey(playerId), playerData)
+	end)
+end
 
 function TimeMachine.saveSnapshot(player, lifeState, serializedState)
 	local playerId = player.UserId
-	local age = lifeState.Age
+	local age = lifeState and lifeState.Age or 0
 	
-	-- Save snapshot every 5 years for efficiency
 	if age % 5 == 0 or age == 0 or age == 18 then
 		local key = playerId .. "_" .. age
 		StateSnapshots[key] = {
@@ -117,41 +161,57 @@ function TimeMachine.saveSnapshot(player, lifeState, serializedState)
 			state = serializedState,
 		}
 		
-		-- Keep only last 10 snapshots per player
+		-- Prune old snapshots in memory
 		local playerSnapshots = {}
 		for k, v in pairs(StateSnapshots) do
-			if k:match("^" .. playerId .. "_") then
-				table.insert(playerSnapshots, { key = k, age = v.age })
+			if k:match("^" .. tostring(playerId) .. "_") then
+				table.insert(playerSnapshots, { key = k, age = v.age or 0 })
 			end
 		end
-		
-		-- Sort by age descending
 		table.sort(playerSnapshots, function(a, b) return a.age > b.age end)
-		
-		-- Remove old snapshots
 		for i = 11, #playerSnapshots do
 			StateSnapshots[playerSnapshots[i].key] = nil
 		end
+		
+		-- Persist to DataStore asynchronously
+		task.defer(function()
+			persistSnapshots(playerId)
+		end)
 	end
 end
 
 function TimeMachine.getSnapshot(player, targetAge)
 	local playerId = player.UserId
 	
-	-- Find the closest snapshot at or before target age
 	local bestSnapshot = nil
 	local bestAge = -1
 	
 	for key, snapshot in pairs(StateSnapshots) do
-		if key:match("^" .. playerId .. "_") then
-			if snapshot.age <= targetAge and snapshot.age > bestAge then
+		if key:match("^" .. tostring(playerId) .. "_") then
+			if (snapshot.age or 0) <= targetAge and (snapshot.age or 0) > bestAge then
 				bestSnapshot = snapshot
-				bestAge = snapshot.age
+				bestAge = snapshot.age or 0
 			end
 		end
 	end
 	
 	return bestSnapshot
+end
+
+-- Clean up memory when player leaves
+function TimeMachine.onPlayerLeaving(player)
+	local playerId = player.UserId
+	persistSnapshots(playerId)
+	-- Clear memory cache
+	local toRemove = {}
+	for key in pairs(StateSnapshots) do
+		if key:match("^" .. tostring(playerId) .. "_") then
+			table.insert(toRemove, key)
+		end
+	end
+	for _, key in ipairs(toRemove) do
+		StateSnapshots[key] = nil
+	end
 end
 
 function TimeMachine.getAvailableSnapshots(player)
