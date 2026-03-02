@@ -910,6 +910,19 @@ Added `money > 20000` upper cap to eligibility. Players with substantial savings
 
 ---
 
+## FIXES APPLIED (2026-03-02, Batch 8 — Thorough Review + More Fixes)
+
+### Review pass found 2 issues in previous fixes, fixed both. Then fixed 4 more audit bugs.
+
+| ID | Severity | Bug | Fix |
+|----|----------|-----|-----|
+| (review) | **HIGH** | Love interest card: background tap dismiss could fire during entrance animation, and `AbsoluteSize.Y` could be 0 | Added 0.4s `dismissEnabled` delay and `cardBottom > cardTop` safety check |
+| (review) | **HIGH** | Partner data gaps: EventEngine-created relationships lack birthplace/occupation/stats, so love interest card showed empty fields | Added fallback generation in `handleInteraction` response — generates missing fields on the fly and stores them on the relationship |
+| M-033 | **MEDIUM** | Generic `choice.effects` applied ON TOP of `successEffects`/`failEffects` — stat changes double-counted | Added `hasSuccessFailPath` guard: when `choice.successChance` is set AND successEffects/failEffects exist, generic effects are skipped |
+| M-057 | **MEDIUM** | `healUIState` in OccupationScreen clears ANY non-royal job for royalty — doctors, diplomats, military officers all stripped | Removed aggressive royalty job clearing. Royalty can now hold any career. |
+| M-026 | **MEDIUM** | Double Lives events injected twice per year — two separate injection blocks both fire | Added `injectedDoubleLivesEvent` flag in first block; second block checks flag and skips if already injected |
+| H-015 | (add'l) | More salary mismatches found during review: `fence` was $85K client vs $75K server | Fixed fence salary to match server |
+
 ## FIXES APPLIED (2026-03-02, Batch 6 — Deep Bug Sweep)
 
 ### 11 more bugs fixed across 10 files:
@@ -952,8 +965,9 @@ Added `money > 20000` upper cap to eligibility. Players with substantial savings
 | Batch 5 (Gameplay) | 8 | 2026-03-02 |
 | Batch 6 (Deep Sweep) | 11 | 2026-03-02 |
 | Batch 7 (Quality) | 6 | 2026-03-02 |
-| **TOTAL FIXED** | **114** | |
-| **REMAINING** | **69** | |
+| Batch 8 (Review+Fixes) | 6 | 2026-03-02 |
+| **TOTAL FIXED** | **120** | |
+| **REMAINING** | **63** | |
 
 ### By System (Updated)
 

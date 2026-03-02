@@ -5631,7 +5631,7 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- Regular Double Lives event injection (for players who already have a secret identity)
-	-- 60% chance each year to get a Double Lives mission/progression event
+	local injectedDoubleLivesEvent = false
 	if hasDoubleLives and flags.has_secret_identity and age >= 18 and RANDOM_LOCAL:NextNumber() < 0.60 then
 		-- Find double lives events from the career category
 		local careerEvents = EventsByCategory["career"] or {}
@@ -5678,7 +5678,7 @@ function LifeEvents.buildYearQueue(state, options)
 				print("[LifeEvents] 🕵️ INJECTING DOUBLE LIVES EVENT:", chosenEvent.id)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
-				-- Continue to allow other life events for variety
+				injectedDoubleLivesEvent = true
 			end
 		end
 	end
@@ -5778,7 +5778,7 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.underground_informant or flags.vigilante or flags.fixer or 
 		flags.whistleblower or flags.double_agent
 	
-	if hasSecretIdentity and RANDOM_LOCAL:NextNumber() < 0.45 then
+	if hasSecretIdentity and not injectedDoubleLivesEvent and RANDOM_LOCAL:NextNumber() < 0.45 then
 		local doubleLifeEvents = EventsByCategory["double_life"] or EventsByCategory["secret_identity"] or {}
 		-- Also check career category for double life events
 		local careerDoubleLife = EventsByCategory["career"] or {}
@@ -8951,8 +8951,9 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 	end
 	
-	-- Apply stat effects (only if not handled by success/fail above, or if no successChance)
-	local effects = choice.effects or choice.deltas or {}
+	-- Apply stat effects only if NOT already handled by successEffects/failEffects
+	local hasSuccessFailPath = choice.successChance ~= nil and (choice.successEffects or choice.failEffects)
+	local effects = (not hasSuccessFailPath) and (choice.effects or choice.deltas or {}) or {}
 	for stat, change in pairs(effects) do
 		local delta = change
 		

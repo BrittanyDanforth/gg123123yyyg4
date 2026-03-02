@@ -4642,10 +4642,17 @@ function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
 		end)
 	end
 
+	local dismissEnabled = false
 	okBtn.MouseButton1Click:Connect(dismiss)
+	task.delay(0.4, function()
+		dismissEnabled = true
+	end)
 	bg.InputBegan:Connect(function(input)
+		if not dismissEnabled then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			if input.Position.Y < card.AbsolutePosition.Y or input.Position.Y > card.AbsolutePosition.Y + card.AbsoluteSize.Y then
+			local cardTop = card.AbsolutePosition.Y
+			local cardBottom = cardTop + card.AbsoluteSize.Y
+			if cardBottom > cardTop and (input.Position.Y < cardTop or input.Position.Y > cardBottom) then
 				dismiss()
 			end
 		end

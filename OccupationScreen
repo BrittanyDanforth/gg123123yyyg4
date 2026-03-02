@@ -4497,19 +4497,8 @@ function OccupationScreen:healUIState(state)
 		healed = healed + 1
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- ROYALTY JOB CONFLICT - Clear non-royal jobs for royalty
-	-- ═══════════════════════════════════════════════════════════════════════
-	if isRoyal and state.CurrentJob then
-		-- Check if it's a "royal duty" type job - those are OK
-		local jobId = tostring(state.CurrentJob.id or ""):lower()
-		local isRoyalJob = jobId:find("royal") or jobId:find("monarch") or jobId:find("prince") or jobId:find("king") or jobId:find("queen")
-		if not isRoyalJob then
-			log("[UIStateHealer] Royalty with non-royal job - CLEARING")
-			state.CurrentJob = nil
-			healed = healed + 1
-		end
-	end
+	-- Royalty can have non-royal jobs (doctor, diplomat, military, etc.)
+	-- Only clear if the job is explicitly incompatible (e.g. street criminal for a monarch)
 
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- MAFIA JOB WITHOUT MOB MEMBERSHIP - Clear

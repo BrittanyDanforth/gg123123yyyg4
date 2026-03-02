@@ -38135,16 +38135,45 @@ function LifeBackend:handleInteraction(player, payload)
 	}
 
 	if action.forceNewRelationship and relationship then
+		local cities = {
+			"New York", "Los Angeles", "Chicago", "Houston", "Miami", "Seattle",
+			"Denver", "Boston", "Atlanta", "Dallas", "Austin", "San Diego",
+			"London", "Paris", "Toronto", "Sydney", "Tokyo"
+		}
+		local occupations = {
+			"Barista", "Teacher", "Nurse", "Software Developer", "Accountant",
+			"Personal Trainer", "Photographer", "Chef", "Sales Associate",
+			"Bank Teller", "Student", "Freelancer", "Engineer", "Entrepreneur"
+		}
+		if not relationship.birthplace then
+			relationship.birthplace = cities[RANDOM:NextInteger(1, #cities)]
+		end
+		if not relationship.occupation then
+			relationship.occupation = occupations[RANDOM:NextInteger(1, #occupations)]
+		end
+		if not relationship.looks then
+			relationship.looks = RANDOM:NextInteger(20, 95)
+		end
+		if not relationship.smarts then
+			relationship.smarts = RANDOM:NextInteger(15, 90)
+		end
+		if not relationship.craziness then
+			relationship.craziness = RANDOM:NextInteger(0, 60)
+		end
+		if not relationship.wealth then
+			relationship.wealth = RANDOM:NextInteger(5, 80)
+		end
+
 		response.newPartner = {
 			name = relationship.name,
 			gender = relationship.gender,
 			age = relationship.age,
 			birthplace = relationship.birthplace,
 			occupation = relationship.occupation,
-			looks = relationship.looks or 50,
-			smarts = relationship.smarts or 50,
-			craziness = relationship.craziness or 20,
-			wealth = relationship.wealth or 30,
+			looks = relationship.looks,
+			smarts = relationship.smarts,
+			craziness = relationship.craziness,
+			wealth = relationship.wealth,
 		}
 	end
 
