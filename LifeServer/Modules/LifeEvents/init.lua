@@ -3412,6 +3412,13 @@ function LifeEvents.buildYearQueue(state, options)
 		return {}
 	end
 	
+	-- Guard against double-calling in the same year (prevents state mutation compounding)
+	local currentAge = state.Age or 0
+	if state._lastBuildYearAge == currentAge and not (options and options.forceRebuild) then
+		return state._lastBuildYearResult or {}
+	end
+	state._lastBuildYearAge = currentAge
+	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #METHODS-EARLY-2: Inject helper methods for eligibility checks
 	-- Some events use state:ModifyStat() or state:AddFeed() in eligibility functions
@@ -7721,23 +7728,34 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	local forceEvent = options and options.forceEvent
 	if #candidateEvents == 0 then
+		if #selectedEvents > 0 then
+			return selectedEvents
+		end
 		return {}
 	end
-	if not forceEvent and RANDOM:NextNumber() < quietChance then
-		return {}
+	-- If priority injection already added events, skip quiet year check
+	if #selectedEvents == 0 then
+		if not forceEvent and RANDOM:NextNumber() < quietChance then
+			return {}
+		end
 	end
 	
-	-- Weighted random selection
+	-- Weighted random selection (adds variety alongside priority events)
 	local totalWeight = 0
 	for _, candidate in ipairs(candidateEvents) do
 		totalWeight = totalWeight + candidate.weight
 	end
 	
 	if totalWeight <= 0 then
+		if #selectedEvents > 0 then
+			return selectedEvents
+		end
 		return {}
 	end
 	
-	for _ = 1, maxEvents do
+	-- If priority injection already added events, only add 1 more for variety
+	local eventsToSelect = #selectedEvents > 0 and 1 or maxEvents
+	for _ = 1, eventsToSelect do
 		if #candidateEvents == 0 then break end
 		
 		local roll = RANDOM:NextNumber() * totalWeight
@@ -7791,6 +7809,7 @@ function LifeEvents.buildYearQueue(state, options)
 		print(string.format("[LifeEvents] ⚪ No events selected for age %d (stage: %s)", state.Age or 0, stage.id or "unknown"))
 	end
 	
+	state._lastBuildYearResult = selectedEvents
 	return selectedEvents
 end
 
