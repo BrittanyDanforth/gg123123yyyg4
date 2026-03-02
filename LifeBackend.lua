@@ -18317,6 +18317,10 @@ function LifeBackend:tickCareer(state)
 											emoji = nextJob.emoji,
 										}
 
+										-- CRITICAL FIX M-003: Update Career.track after promotion for path matching
+										state.Career = state.Career or {}
+										state.Career.track = nextJob.category
+
 										-- Reset promotion progress
 										info.promotionProgress = 0
 										info.yearsAtJob = 0
@@ -32790,9 +32794,8 @@ function LifeBackend:handlePromotion(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentJob = JobCatalog[currentJobId]
 	if currentJob and currentJob.grantsFlags then
-		state.Flags = state.Flags or {}
 		for _, flagToGrant in ipairs(currentJob.grantsFlags) do
-			state.Flags[flagToGrant] = true
+			grantCareerFlag(state, flagToGrant, "promotion_current_job:" .. (currentJob.name or currentJobId))
 		end
 	end
 
@@ -32809,10 +32812,11 @@ function LifeBackend:handlePromotion(player)
 	local categoryToTracks = {
 		entry = { "entry", "entry_service", "entry_food", "office" },
 		service = { "entry_service", "service_food" },
-		office = { "office" },
+		office = { "office", "hr" },
 		tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
 		-- CRITICAL FIX: Updated to use new separate medical tracks - NO more dentist-to-vet promotions!
 		medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
+		law = { "legal", "legal_gov" },
 		legal = { "legal", "legal_gov" },
 		finance = { "finance_banking", "finance_invest" },
 		creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
@@ -32825,7 +32829,7 @@ function LifeBackend:handlePromotion(player)
 		esports = { "esports" },
 		racing = { "racing" },
 		hacker = { "hacker_whitehat", "hacker_blackhat" },
-		criminal = { "criminal_street", "criminal_crew" },
+		criminal = { "criminal_street", "criminal_crew", "mafia_family" },
 		-- CRITICAL FIX: Add entertainment AND celebrity category mappings!
 		-- OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
 		-- Without these mappings, entertainment/celebrity careers get wrong promotions

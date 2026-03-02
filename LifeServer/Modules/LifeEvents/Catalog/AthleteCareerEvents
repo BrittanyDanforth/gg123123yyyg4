@@ -602,6 +602,17 @@ AthleteCareerEvents.events = {
 						state:ModifyStat("Health", -15)
 						state.Flags = state.Flags or {}
 						state.Flags.forced_retirement = true
+						state.Flags.retired_athlete = true
+						state.Flags.retired = true
+						-- Clear job and set pension (same as voluntary retirement)
+						if state.CurrentJob then
+							local lastSalary = state.CurrentJob.salary or 0
+							state.Flags.pension_amount = math.floor(lastSalary * 0.4)
+							state.Flags.last_sport_salary = lastSalary
+						end
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
 						state:AddFeed("🎽 Career-ending injury! Forced retirement! Painful way to go out.")
 					end
 				end,
