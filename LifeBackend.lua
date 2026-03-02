@@ -15859,17 +15859,11 @@ function LifeBackend:createInitialState(player)
 	state.Flags.data_restored = nil
 	state.Flags.intro_complete = nil
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #11: BITIZENSHIP BENEFITS
-	-- Players with Bitizenship get bonus starting money and special flags
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local hasBitizenship = self:checkGamepassOwnership(player, "BITIZENSHIP")
-	if hasBitizenship then
-		state.Money = (state.Money or 0) + 10000 -- Start with $10k bonus
-		state.Flags = state.Flags or {}
-		state.Flags.bitizen = true
-		state.Flags.premium_player = true
-	end
+	-- Bitizenship benefits are now free for all players
+	state.Money = (state.Money or 0) + 10000
+	state.Flags = state.Flags or {}
+	state.Flags.bitizen = true
+	state.Flags.premium_player = true
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #4: Set ALL gamepass ownership flags on character creation
@@ -16424,14 +16418,14 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self:validateRecursiveState(state)
 
-	-- Auto-trigger enrollment popup if flagged by a college decision event
+	-- Auto-trigger enrollment if flagged by a college decision event
 	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
 		local programId = state.Flags.enrollment_program
 		state.Flags.show_enrollment_popup = nil
 		state.Flags.enrollment_program = nil
-		local enrollOptions = self:getEnrollmentOptions(player, programId)
-		if enrollOptions and enrollOptions.success then
-			self.remotes.ShowEnrollmentPopup:FireClient(player, enrollOptions)
+		local enrollResult = self:enrollEducation(player, programId, { skipPush = true })
+		if not enrollResult or not enrollResult.success then
+			warn("[LifeBackend] Auto-enrollment failed for program:", programId, enrollResult and enrollResult.message or "unknown error")
 		end
 	end
 
@@ -24126,6 +24120,7 @@ function LifeBackend:handleAgeUp(player)
 					clearFlags = c.clearFlags,
 					hintCareer = c.hintCareer,
 					feedText = c.feed or c.feedText or "Life moves on.",
+					onResolve = c.onResolve,
 					index = i,
 				})
 			end
@@ -24139,6 +24134,7 @@ function LifeBackend:handleAgeUp(player)
 				category = "milestone",
 				isMilestone = true,
 				source = "stage_transition",
+				onComplete = transitionEvent.onComplete,
 			}
 			table.insert(queue, transEventForQueue)
 		end
