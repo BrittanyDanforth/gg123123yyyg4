@@ -3298,13 +3298,13 @@ PremiumIntegratedEvents.events = {
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		blockedByFlags = { 
 			is_famous = true,
-			fame_career = true,
-			palace_wish = true,         -- CRITICAL: Block if chose royalty path
-			royal_fantasies = true,     -- CRITICAL: Block if chose royalty path
+			celebrity_career_chosen = true,
+			palace_wish = true,
+			royal_fantasies = true,
 			is_royalty = true,
 			dating_royalty = true,
-			power_wish = true,          -- CRITICAL: Block if chose mafia path
-			mob_fascination = true,     -- CRITICAL: Block if chose mafia path
+			power_wish = true,
+			mob_fascination = true,
 			in_mob = true,
 		},
 		-- CRITICAL FIX: Must have CELEBRITY wish flags

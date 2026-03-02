@@ -1711,12 +1711,12 @@ local events = {
 		title = "Police Stop!",
 		textVariants = {
 			"Red and blue lights in your mirror. A cop is pulling you over. Your heart races as you decide what to do.",
-			"Two officers approach you on the street. 'Can we talk to you for a minute?' One has their hand near their belt.",
 			"A police officer steps out of their car. 'License and registration.' You notice they look suspicious of you.",
 			"Checkpoint ahead. There's no turning around without looking suspicious. The cops are checking everyone.",
-			"A detective knocks on your door. 'We'd like to ask you some questions about an incident in the area.'",
+			"You're driving home when a patrol car signals you to pull over.",
+			"A cop flags you down at a traffic stop. 'Step out of the vehicle, please.'",
 		},
-		text = "The police have stopped you. They're asking questions. Something about a recent crime in the area.",
+		text = "The police have pulled you over while driving. They're asking questions.",
 		question = "🚔 How do you handle this?",
 		category = "crime",
 		weight = 6,
@@ -1725,6 +1725,14 @@ local events = {
 		cooldown = 5,
 		maxOccurrences = 5,
 		blockedByFlags = { in_prison = true },
+		eligibility = function(state)
+			local hasVehicle = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0
+			local hasVehicleFlag = state.Flags and (state.Flags.has_vehicle or state.Flags.has_car or state.Flags.owns_vehicle)
+			if not hasVehicle and not hasVehicleFlag then
+				return false, "No vehicle to be pulled over in"
+			end
+			return true
+		end,
 		choices = {
 			{
 				index = 1,

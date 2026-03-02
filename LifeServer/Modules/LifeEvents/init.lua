@@ -5105,10 +5105,12 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- FAME WISH FOLLOW-UP: 25% chance per year if player made the wish and is young adult
+	-- FAME WISH FOLLOW-UP: High chance per year if player made the wish and is young adult
 	if hasFameWish and age >= 16 and age <= 30 then
-		if not flags.is_famous and not flags.celebrity then
-			if RANDOM_LOCAL:NextNumber() < 0.25 then
+		if not flags.is_famous and not flags.celebrity_career_chosen then
+			local discoveryChance = 0.70
+			if age >= 18 then discoveryChance = 0.85 end
+			if RANDOM_LOCAL:NextNumber() < discoveryChance then
 				local wishEvent = AllEvents["premium_wish_fame_discovery"]
 				if wishEvent and canEventTrigger(wishEvent, state) then
 					local occurCount = (history.occurrences["premium_wish_fame_discovery"] or 0)
@@ -5117,6 +5119,31 @@ function LifeEvents.buildYearQueue(state, options)
 						recordEventShown(state, wishEvent)
 						return selectedEvents
 					end
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY PATH GUARANTEED CAREER CHOICE INJECTION
+	-- If celebrity path is active but player hasn't chosen a career, force-inject
+	-- the career choice event so they can pick actor/musician/influencer/etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasCelebrityPath = currentActivePath == "celebrity"
+		or (state.Paths and state.Paths.active == "celebrity")
+		or flags.celebrity_aspirant or flags.pursuing_fame
+	local hasCelebrityGamepass = flags.celebrity_gamepass
+	
+	if hasCelebrityPath and hasCelebrityGamepass and age >= 16 and age <= 35 then
+		if not flags.celebrity_career_chosen and not flags.is_famous then
+			local careerEvent = AllEvents["celebrity_career_choice"]
+			if careerEvent and canEventTrigger(careerEvent, state) then
+				local occurCount = (history.occurrences["celebrity_career_choice"] or 0)
+				if occurCount == 0 then
+					print("[LifeEvents] 🌟 CELEBRITY PATH: Injecting career choice event!")
+					table.insert(selectedEvents, careerEvent)
+					recordEventShown(state, careerEvent)
+					return selectedEvents
 				end
 			end
 		end
