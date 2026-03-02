@@ -759,8 +759,8 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 						-- SUCCESS!
 						if state.ModifyStat then 
 							state:ModifyStat("Happiness", 25)
-							state:ModifyStat("Money", 5000)
 						end
+						state.Money = (state.Money or 0) + 5000
 						state.Flags.got_promotion = true
 						state.Flags.career_advancement = true
 						if state.AddFeed then

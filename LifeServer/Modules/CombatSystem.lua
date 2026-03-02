@@ -308,7 +308,7 @@ CombatSystem.FightContexts = {
 			"A stranger bumped into you and wants to fight!",
 			"Someone doesn't like the way you looked at them.",
 			"Road rage escalated into a physical confrontation.",
-			"A drunk person is looking for trouble.",
+			"An angry person is looking for trouble.",
 		}
 	},
 	{
@@ -375,7 +375,7 @@ CombatSystem.OpponentTypes = {
 		damageMod = 0.5,
 		defenseMod = 0.4,
 		aggressiveness = 30,
-		descriptions = { "a scrawny person", "someone half your size", "a clearly intoxicated person" }
+		descriptions = { "a scrawny person", "someone half your size", "a clearly exhausted person" }
 	},
 	{
 		id = "average",
@@ -591,8 +591,8 @@ function CombatSystem.calculateDamage(attackType, hitLocation, attackerStats)
 		end
 	end
 	
-	-- Critical hit check
-	local critChance = location.critChance + (attack.knockoutBonus or 0)
+	-- Critical hit check (L-013: knockoutBonus no longer inflates critChance)
+	local critChance = location.critChance
 	local critical = math.random(100) <= critChance
 	if critical then
 		damage = damage * 1.5
@@ -852,12 +852,24 @@ function CombatSystem.applyOutcome(state, outcome)
 	if outcome.happiness then
 		local happinessChange = math.random(outcome.happiness[1], outcome.happiness[2])
 		state.Happiness = math.clamp((state.Happiness or 50) + happinessChange, 0, 100)
+		if state.Stats then
+			state.Stats.Happiness = state.Happiness
+		end
 	end
 	
 	-- Apply health change
 	if outcome.health then
 		local healthChange = math.random(outcome.health[1], outcome.health[2])
 		state.Health = math.clamp((state.Health or 100) + healthChange, 0, 100)
+		if state.Stats then
+			state.Stats.Health = state.Health
+		end
+		if state.Health <= 0 then
+			state.IsDead = true
+			state.Flags = state.Flags or {}
+			state.Flags.dead = true
+			state.Flags.cause_of_death = outcome.deathCause or "injuries sustained in a fight"
+		end
 	end
 	
 	-- Apply respect/fame change (if exists)

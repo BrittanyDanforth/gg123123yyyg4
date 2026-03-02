@@ -100,7 +100,7 @@ local function isActiveNBAPlayer(state)
 	-- MUST have an actual NBA/basketball job - flag alone is NOT sufficient!
 	local hasNBAJob = jobId:find("nba") or jobId:find("basketball") or
 		jobId:find("g_league") or jobId:find("college_athlete")
-	return hasNBAJob == true -- Explicit boolean
+	return hasNBAJob ~= nil
 end
 
 local function isNBAStar(state)
@@ -1708,7 +1708,7 @@ NBACareerEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.nba_retired and state.Flags.hall_of_fame_lock and not state.Flags.hall_of_fame_inducted
+			return state.Flags.nba_retired and state.Flags.hall_of_fame_lock and not state.Flags.nba_hall_of_fame_inducted
 		end,
 		
 		choices = {
@@ -1718,6 +1718,7 @@ NBACareerEvents.events = {
 				feedText = "Lifetime achievement!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					state.Flags.nba_hall_of_fame_inducted = true
 					state.Flags.hall_of_fame_inducted = true
 					state.Fame = 100
 					state:AddFeed("🏆 HALL OF FAME INDUCTED!!! Your legacy is IMMORTAL! Thank you speech had everyone in tears!")
@@ -1738,7 +1739,7 @@ NBACareerEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.nba_retired and (state.Flags.nba_allstar or state.Flags.nba_champion) and not state.Flags.jersey_retired
+			return state.Flags.nba_retired and (state.Flags.nba_allstar or state.Flags.nba_champion) and not state.Flags.nba_jersey_retired
 		end,
 		
 		choices = {
@@ -1748,6 +1749,7 @@ NBACareerEvents.events = {
 				feedText = "Forever honored!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					state.Flags.nba_jersey_retired = true
 					state.Flags.jersey_retired = true
 					state.Fame = math.min(100, (state.Fame or 0) + 20)
 					state:AddFeed("🎽 JERSEY RETIRED! Your number hangs in the rafters forever! Standing ovation from the crowd!")

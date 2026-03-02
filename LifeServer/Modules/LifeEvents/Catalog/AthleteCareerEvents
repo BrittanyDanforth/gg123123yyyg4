@@ -566,10 +566,21 @@ AthleteCareerEvents.events = {
 			{
 				text = "Retire at the top",
 				effects = { Health = 10, Happiness = 10 },
-				setFlags = { retired_athlete = true },
+				setFlags = { retired_athlete = true, retired = true },
 				feedText = "Going out on my terms.",
 				onResolve = function(state)
-					state.Fame = math.min(100, (state.Fame or 0) + 30) -- CRITICAL FIX: Cap fame at 100
+					state.Fame = math.min(100, (state.Fame or 0) + 30)
+					-- Clear job and set pension
+					if state.CurrentJob then
+						local lastSalary = state.CurrentJob.salary or 0
+						state.Flags = state.Flags or {}
+						state.Flags.pension_amount = math.floor(lastSalary * 0.4)
+						state.Flags.last_sport_salary = lastSalary
+					end
+					state.CurrentJob = nil
+					state.Flags = state.Flags or {}
+					state.Flags.employed = nil
+					state.Flags.has_job = nil
 					state:AddFeed("🎽 Retired as a legend! Hall of Fame career! Analyst offers flooding in!")
 				end,
 			},
@@ -591,6 +602,17 @@ AthleteCareerEvents.events = {
 						state:ModifyStat("Health", -15)
 						state.Flags = state.Flags or {}
 						state.Flags.forced_retirement = true
+						state.Flags.retired_athlete = true
+						state.Flags.retired = true
+						-- Clear job and set pension (same as voluntary retirement)
+						if state.CurrentJob then
+							local lastSalary = state.CurrentJob.salary or 0
+							state.Flags.pension_amount = math.floor(lastSalary * 0.4)
+							state.Flags.last_sport_salary = lastSalary
+						end
+						state.CurrentJob = nil
+						state.Flags.employed = nil
+						state.Flags.has_job = nil
 						state:AddFeed("🎽 Career-ending injury! Forced retirement! Painful way to go out.")
 					end
 				end,

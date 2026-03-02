@@ -2185,7 +2185,7 @@ RelationshipsExpanded.events = {
 					state.Flags.vengeful = true
 				else
 					state:ModifyStat("Happiness", -15)
-					state:ModifyStat("Money", -500)
+					state.Money = math.max(0, (state.Money or 0) - 500)
 					state:AddFeed("🔥 Your revenge backfired! Now you're in more trouble!")
 				end
 			end,

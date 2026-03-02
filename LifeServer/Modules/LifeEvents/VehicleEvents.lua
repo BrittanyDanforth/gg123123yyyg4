@@ -1934,6 +1934,363 @@ VehicleEvents.events = {
             },
         },
     },
+
+    -- ══════════════════════════════════════════════════════════════════════════════
+    -- CAR DEALERSHIP EVENT - Buy/Sell/Trade vehicles
+    -- ══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_dealership_visit",
+        emoji = "🏪",
+        title = "Car Dealership Visit",
+        text = "You're browsing the car dealership. Some amazing cars here!",
+        category = "vehicle",
+        weight = 12,
+        minAge = 16, maxAge = 80,
+        baseChance = 0.30,
+        cooldown = 4,
+        stage = STAGE,
+        eligibility = function(state)
+            return (state.Age or 0) >= 16 and (state.Money or 0) >= 5000
+        end,
+        blockedByFlags = { in_prison = true },
+
+        choices = {
+            {
+                text = "Buy a new car",
+                effects = { Happiness = 15 },
+                feedText = "Shopping for wheels!",
+                onResolve = function(state)
+                    local budget = state.Money or 0
+                    local carOptions = {
+                        { name = "Used Sedan", price = 5000, emoji = "🚗", tier = "economy" },
+                        { name = "Compact Car", price = 12000, emoji = "🚗", tier = "economy" },
+                        { name = "SUV", price = 28000, emoji = "🚙", tier = "standard" },
+                        { name = "Sports Car", price = 45000, emoji = "🏎️", tier = "sport" },
+                        { name = "Luxury Sedan", price = 75000, emoji = "✨", tier = "luxury" },
+                        { name = "Premium SUV", price = 120000, emoji = "🚘", tier = "luxury" },
+                        { name = "Supercar", price = 300000, emoji = "🏎️", tier = "exotic" },
+                    }
+
+                    local affordable = {}
+                    for _, car in ipairs(carOptions) do
+                        if budget >= car.price then
+                            table.insert(affordable, car)
+                        end
+                    end
+
+                    if #affordable > 0 then
+                        local chosen = affordable[math.random(1, #affordable)]
+                        state.Money = (state.Money or 0) - chosen.price
+                        state.Flags = state.Flags or {}
+                        state.Flags.has_car = true
+                        state.Flags.owns_car = true
+                        state.Flags.has_vehicle = true
+                        if state.AddAsset then
+                            state:AddAsset("Vehicles", {
+                                id = "car_" .. tostring(state.Age or 0) .. "_" .. math.random(1000, 9999),
+                                name = chosen.name,
+                                emoji = chosen.emoji,
+                                value = chosen.price,
+                                price = chosen.price,
+                                condition = 95 + math.random(0, 5),
+                                year = state.Year or 2025,
+                                tier = chosen.tier,
+                                performanceTier = 0,
+                            })
+                        end
+                        state:AddFeed(string.format("%s NEW CAR! You bought a %s for $%s! That new car smell!", chosen.emoji, chosen.name, tostring(chosen.price)))
+                    else
+                        state:AddFeed("🏪 Everything is too expensive right now. Save up and come back!")
+                    end
+                end,
+            },
+            {
+                text = "Trade in your current car",
+                effects = { Happiness = 5 },
+                feedText = "Time for an upgrade?",
+                onResolve = function(state)
+                    local vehicle = getPlayerVehicle(state)
+                    if vehicle then
+                        local tradeValue = math.floor((vehicle.value or vehicle.price or 5000) * 0.6)
+                        state.Money = (state.Money or 0) + tradeValue
+                        state:AddFeed(string.format("🔄 Traded in your %s for $%s! Time to find something better!", vehicle.name or "old car", tostring(tradeValue)))
+                    else
+                        state:AddFeed("🏪 You don't have a car to trade in!")
+                    end
+                end,
+            },
+            {
+                text = "Just window shop",
+                effects = { Happiness = 3 },
+                feedText = "Nice to dream...",
+            },
+        },
+    },
+
+    -- ══════════════════════════════════════════════════════════════════════════════
+    -- DRAG RACING EVENT
+    -- ══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_drag_race",
+        emoji = "🏁",
+        title = "Drag Race Challenge!",
+        text = "Someone at the red light revs their engine at you. They want to race!",
+        category = "vehicle",
+        weight = 10,
+        minAge = 16, maxAge = 60,
+        baseChance = 0.25,
+        cooldown = 5,
+        stage = STAGE,
+        eligibility = hasVehicle,
+        blockedByFlags = { in_prison = true },
+
+        choices = {
+            {
+                text = "Accept the challenge!",
+                effects = { Happiness = 10 },
+                feedText = "LET'S GO!",
+                onResolve = function(state)
+                    local vehicle, tier = getPlayerVehicle(state)
+                    local vName = vehicle and vehicle.name or "your car"
+                    local perfTier = vehicle and vehicle.performanceTier or 0
+                    local winChance = 30 + (perfTier * 15)
+                    if tier == "exotic" then winChance = winChance + 20
+                    elseif tier == "sport" then winChance = winChance + 10
+                    end
+
+                    local roll = math.random(1, 100)
+                    if roll <= winChance then
+                        local prize = math.random(200, 1000) + (perfTier * 200)
+                        state.Money = (state.Money or 0) + prize
+                        state:ModifyStat("Happiness", 20)
+                        state.Flags = state.Flags or {}
+                        state.Flags.drag_race_winner = true
+                        state:AddFeed(string.format("🏁 YOU WON! Your %s DESTROYED them! Won $%d in the wager! SPEED DEMON!", vName, prize))
+                    elseif roll <= winChance + 20 then
+                        state:ModifyStat("Happiness", -5)
+                        state:AddFeed(string.format("🏁 Lost the race in your %s. They were just too fast. Need more power!", vName))
+                    else
+                        local fine = math.random(200, 500)
+                        state.Money = math.max(0, (state.Money or 0) - fine)
+                        state:ModifyStat("Happiness", -10)
+                        state.Flags = state.Flags or {}
+                        state.Flags.street_racing_record = true
+                        state:AddFeed(string.format("🚨 COPS! Both cars pulled over! $%d fine for illegal street racing!", fine))
+                    end
+                end,
+            },
+            {
+                text = "Ignore them",
+                effects = { Happiness = -2 },
+                feedText = "Not worth the risk.",
+            },
+        },
+    },
+
+    -- ══════════════════════════════════════════════════════════════════════════════
+    -- CAR WASH & DETAIL EVENT
+    -- ══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_car_wash",
+        emoji = "🧽",
+        title = "Car Needs a Wash!",
+        text = "Your car is looking pretty grimy. Time for some TLC?",
+        category = "vehicle",
+        weight = 10,
+        minAge = 16, maxAge = 80,
+        baseChance = 0.30,
+        cooldown = 3,
+        stage = STAGE,
+        eligibility = hasVehicle,
+        blockedByFlags = { in_prison = true },
+
+        choices = {
+            {
+                text = "Full detail ($150)",
+                effects = { Happiness = 10, Looks = 1 },
+                feedText = "The works!",
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 150)
+                    local vehicle = getPlayerVehicle(state)
+                    if vehicle then
+                        vehicle.condition = math.min(100, (vehicle.condition or 50) + 10)
+                    end
+                    state:AddFeed("🧽 Car looks BRAND NEW! Full interior and exterior detail. Smells amazing!")
+                end,
+            },
+            {
+                text = "Quick wash ($15)",
+                effects = { Happiness = 3 },
+                feedText = "Good enough!",
+                onResolve = function(state)
+                    state.Money = math.max(0, (state.Money or 0) - 15)
+                    state:AddFeed("🧽 Quick wash done. Looking decent!")
+                end,
+            },
+            {
+                text = "Wash it yourself",
+                effects = { Happiness = 5, Health = 2 },
+                feedText = "DIY car wash!",
+                onResolve = function(state)
+                    state:AddFeed("🧽 Spent the afternoon washing your car. Good exercise and it looks great!")
+                end,
+            },
+        },
+    },
+
+    -- ══════════════════════════════════════════════════════════════════════════════
+    -- PERFORMANCE MOD SHOP
+    -- ══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_performance_shop",
+        emoji = "🔧",
+        title = "Performance Shop Visit",
+        text = "You stop by a performance auto shop. They have some serious mods available!",
+        category = "vehicle",
+        weight = 8,
+        minAge = 18, maxAge = 65,
+        baseChance = 0.20,
+        cooldown = 4,
+        stage = STAGE,
+        eligibility = function(state)
+            return hasVehicle(state) and (state.Money or 0) >= 2000
+        end,
+        blockedByFlags = { in_prison = true },
+
+        choices = {
+            {
+                text = "Turbo/Supercharger Kit ($5,000)",
+                effects = { Happiness = 20 },
+                feedText = "MORE POWER!",
+                onResolve = function(state)
+                    if (state.Money or 0) >= 5000 then
+                        state.Money = state.Money - 5000
+                        local vehicle = getPlayerVehicle(state)
+                        if vehicle then
+                            vehicle.performanceTier = (vehicle.performanceTier or 0) + 1
+                            vehicle.value = (vehicle.value or 10000) + 3000
+                        end
+                        state.Flags = state.Flags or {}
+                        state.Flags.car_upgraded = true
+                        state.Flags.fast_car = true
+                        state:AddFeed("🔧 TURBO INSTALLED! Your car sounds MEAN now! Noticeably faster off the line! Stage " .. tostring(vehicle and vehicle.performanceTier or 1) .. " complete!")
+                    else
+                        state:AddFeed("🔧 Can't afford the turbo kit right now. $5,000 needed.")
+                    end
+                end,
+            },
+            {
+                text = "Exhaust System ($2,000)",
+                effects = { Happiness = 12 },
+                feedText = "That SOUND!",
+                onResolve = function(state)
+                    if (state.Money or 0) >= 2000 then
+                        state.Money = state.Money - 2000
+                        local vehicle = getPlayerVehicle(state)
+                        if vehicle then
+                            vehicle.performanceTier = math.max(vehicle.performanceTier or 0, 1)
+                            vehicle.value = (vehicle.value or 10000) + 1000
+                        end
+                        state.Flags = state.Flags or {}
+                        state.Flags.car_customized = true
+                        state:AddFeed("🔧 New exhaust system! Your car RUMBLES! Everyone turns their head when you drive by!")
+                    else
+                        state:AddFeed("🔧 $2,000 for the exhaust. Come back when you can afford it!")
+                    end
+                end,
+            },
+            {
+                text = "Custom Wheels ($3,000)",
+                effects = { Happiness = 10, Looks = 1 },
+                feedText = "Fresh kicks for the car!",
+                onResolve = function(state)
+                    if (state.Money or 0) >= 3000 then
+                        state.Money = state.Money - 3000
+                        local vehicle = getPlayerVehicle(state)
+                        if vehicle then
+                            vehicle.value = (vehicle.value or 10000) + 1500
+                        end
+                        state.Flags = state.Flags or {}
+                        state.Flags.car_customized = true
+                        state:AddFeed("🔧 Custom wheels installed! Your ride looks INCREDIBLE! Turning heads everywhere!")
+                    else
+                        state:AddFeed("🔧 $3,000 for the wheels. Need more cash!")
+                    end
+                end,
+            },
+            {
+                text = "Just browsing",
+                effects = { Happiness = 2 },
+                feedText = "Window shopping at the mod shop.",
+            },
+        },
+    },
+
+    -- ══════════════════════════════════════════════════════════════════════════════
+    -- FIRST CAR EVENT (milestone)
+    -- ══════════════════════════════════════════════════════════════════════════════
+    {
+        id = "vehicle_first_car",
+        emoji = "🚗",
+        title = "Your First Car!",
+        text = "You've been saving up! Time to buy your very first car!",
+        category = "vehicle",
+        weight = 15,
+        minAge = 16, maxAge = 25,
+        baseChance = 0.40,
+        cooldown = 99,
+        oneTime = true,
+        stage = STAGE,
+        eligibility = function(state)
+            if state.Flags and (state.Flags.has_car or state.Flags.owns_car) then return false end
+            return (state.Money or 0) >= 2000
+        end,
+        blockedByFlags = { in_prison = true, has_car = true },
+
+        choices = {
+            {
+                text = "Buy something cheap but yours!",
+                effects = { Happiness = 25 },
+                feedText = "MY FIRST CAR!",
+                onResolve = function(state)
+                    local prices = { 2000, 3000, 4000, 5000 }
+                    local names = { "Beat-Up Honda", "Old Toyota", "Used Ford", "Rusty Chevy" }
+                    local idx = math.random(1, #prices)
+                    local price = prices[idx]
+                    if (state.Money or 0) >= price then
+                        state.Money = state.Money - price
+                        state.Flags = state.Flags or {}
+                        state.Flags.has_car = true
+                        state.Flags.owns_car = true
+                        state.Flags.has_vehicle = true
+                        state.Flags.has_first_car = true
+                        if state.AddAsset then
+                            state:AddAsset("Vehicles", {
+                                id = "first_car_" .. tostring(state.Age or 0),
+                                name = names[idx],
+                                emoji = "🚗",
+                                value = price,
+                                price = price,
+                                condition = 40 + math.random(0, 30),
+                                year = (state.Year or 2025) - math.random(5, 15),
+                                tier = "economy",
+                                performanceTier = 0,
+                            })
+                        end
+                        state:AddFeed(string.format("🚗 YOUR FIRST CAR! A %s for $%d! It's not pretty but it's YOURS! Freedom on four wheels!", names[idx], price))
+                    end
+                end,
+            },
+            {
+                text = "Save up for something better",
+                effects = { Happiness = -5, Smarts = 2 },
+                feedText = "Patience is a virtue...",
+                onResolve = function(state)
+                    state:AddFeed("🚗 You'll keep saving. One day you'll have the car of your dreams!")
+                end,
+            },
+        },
+    },
 }
 
 return VehicleEvents

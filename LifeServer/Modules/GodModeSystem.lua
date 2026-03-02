@@ -23,6 +23,15 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+-- M-044: Require MafiaSystem for family-specific rank names (not hardcoded Italian)
+local MafiaSystem = nil
+pcall(function()
+	local mafiaModule = script.Parent and script.Parent:FindFirstChild("MafiaSystem")
+	if mafiaModule and mafiaModule:IsA("ModuleScript") then
+		MafiaSystem = require(mafiaModule)
+	end
+end)
+
 local GodModeSystem = {}
 GodModeSystem.__index = GodModeSystem
 
@@ -143,7 +152,7 @@ GodModeSystem.ClearableFlags = {
 		name = "All Addictions",
 		description = "Remove all addictions",
 		category = "health",
-		relatedFlags = { "alcoholic", "substance_issues", "gambling_addict", "nicotine_addict" },
+		relatedFlags = { "unhealthy_lifestyle", "bad_habits", "gambling_addict" },
 	},
 	{
 		key = "debt",
@@ -460,9 +469,7 @@ function GodModeSystem:removeAddictions(lifeState)
 	-- CRITICAL FIX #170: Expanded addiction list to cover all substances
 	local addictionFlags = {
 		-- Substance addictions (TOS-safe naming)
-		"alcoholic", "alcohol_addiction", "heavy_drinker",
-		"substance_issues", "substance_addiction", "bad_habits_severe", "habit_addiction",
-		"pill_issues", "prescription_issues", "painkiller_issues",
+		"unhealthy_lifestyle", "bad_habits", "bad_habits_severe", "habit_addiction",
 		"nicotine_addict", "smoking_addiction", "vaping_addiction",
 		"marijuana_addiction", "weed_addiction",
 		-- Behavioral addictions
@@ -471,8 +478,7 @@ function GodModeSystem:removeAddictions(lifeState)
 		"gaming_addiction", "social_media_addiction", "phone_addiction",
 		"porn_addiction", "sex_addiction",
 		-- General flags
-		"addicted", "substance_abuse", "recovering_addict", "rehab_needed",
-		"overdosed", "withdrawal", "in_rehab",
+		"recovering", "in_wellness",
 	}
 	
 	for _, flag in ipairs(addictionFlags) do
@@ -1424,12 +1430,18 @@ function GodModeSystem:executeEventCardOption(lifeState, optionId)
 		if lifeState.MobState and lifeState.MobState.inMob then
 			lifeState.MobState.rankIndex = math.min(5, (lifeState.MobState.rankIndex or 1) + 1)
 			lifeState.MobState.rankLevel = lifeState.MobState.rankIndex
-			-- Update rank name and emoji based on index
-			local rankNames = {"Associate", "Soldier", "Caporegime", "Underboss", "Boss"}
-			local rankEmojis = {"👤", "🔫", "💰", "🎩", "👑"}
-			lifeState.MobState.rankName = rankNames[lifeState.MobState.rankIndex] or "Associate"
-			lifeState.MobState.rankEmoji = rankEmojis[lifeState.MobState.rankIndex] or "👤"
-			return true, string.format("🎖️ Promoted to %s %s!", lifeState.MobState.rankEmoji, lifeState.MobState.rankName)
+			-- M-044: Use MafiaSystem family data for rank names, not hardcoded Italian
+			local rankName, rankEmoji = "Associate", "👤"
+			if MafiaSystem and MafiaSystem.Families and lifeState.MobState.familyId then
+				local family = MafiaSystem.Families[lifeState.MobState.familyId]
+				if family and family.ranks and family.ranks[lifeState.MobState.rankIndex] then
+					rankName = family.ranks[lifeState.MobState.rankIndex].name
+					rankEmoji = family.ranks[lifeState.MobState.rankIndex].emoji or "👤"
+				end
+			end
+			lifeState.MobState.rankName = rankName
+			lifeState.MobState.rankEmoji = rankEmoji
+			return true, string.format("🎖️ Promoted to %s %s!", rankEmoji, rankName)
 		end
 		return false, "Not in a crime family"
 	-- CRITICAL FIX #221-230: NEW MAFIA GOD MODE ACTIONS
@@ -1437,8 +1449,17 @@ function GodModeSystem:executeEventCardOption(lifeState, optionId)
 		if lifeState.MobState and lifeState.MobState.inMob then
 			lifeState.MobState.rankIndex = 5
 			lifeState.MobState.rankLevel = 5
-			lifeState.MobState.rankName = "Boss"
-			lifeState.MobState.rankEmoji = "👑"
+			-- M-044: Use MafiaSystem family data for boss rank name
+			local rankName, rankEmoji = "Boss", "👑"
+			if MafiaSystem and MafiaSystem.Families and lifeState.MobState.familyId then
+				local family = MafiaSystem.Families[lifeState.MobState.familyId]
+				if family and family.ranks and family.ranks[5] then
+					rankName = family.ranks[5].name
+					rankEmoji = family.ranks[5].emoji or "👑"
+				end
+			end
+			lifeState.MobState.rankName = rankName
+			lifeState.MobState.rankEmoji = rankEmoji
 			lifeState.MobState.respect = math.max(lifeState.MobState.respect or 0, 10000)
 			lifeState.MobState.loyalty = 100
 			lifeState.Flags = lifeState.Flags or {}
@@ -1662,8 +1683,8 @@ function GodModeSystem:getAddictions(lifeState)
 	
 	-- CRITICAL: Roblox TOS compliant - no explicit substance names
 	local addictionMap = {
-		alcoholic = { name = "Bad Habits", emoji = "🍺", severity = "serious" },
-		alcohol_addiction = { name = "Bad Habits", emoji = "🍺", severity = "serious" },
+		unhealthy_lifestyle = { name = "Bad Habits", emoji = "😔", severity = "serious" },
+		bad_habits = { name = "Bad Habits", emoji = "😔", severity = "serious" },
 		substance_issues = { name = "Substance Issues", emoji = "💊", severity = "critical" },
 		substance_addiction = { name = "Substance Issues", emoji = "💊", severity = "critical" },
 		bad_habits_severe = { name = "Substance Issues", emoji = "💊", severity = "critical" },
@@ -1796,7 +1817,7 @@ function GodModeSystem:resetLife(lifeState)
 		"in_prison", "incarcerated", "in_jail", "on_probation", "on_parole",
 		"criminal_record", "convicted_felon", "fugitive", "warrant",
 		"has_std", "has_cancer", "chronic_illness", "terminal_illness",
-		"alcoholic", "substance_issues", "gambling_addict",
+		"unhealthy_lifestyle", "bad_habits", "gambling_addict",
 		"depressed", "anxious", "stressed", "burned_out",
 		"homeless", "bankrupt", "bad_credit", "in_debt",
 		"fired", "unemployed", "blacklisted",

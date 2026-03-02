@@ -244,6 +244,8 @@ GLeagueEvents.events = {
 					if roll + bonus >= 75 then
 						-- Made the roster!
 						state.Flags.nba_player = true
+						state.Flags.nba_active = true
+						state.Flags.nba_drafted = true
 						state.Flags.g_league_player = nil
 						
 						local salary = RANDOM:NextInteger(500000, 1000000)
@@ -392,6 +394,8 @@ GLeagueEvents.events = {
 					if roll <= 70 then
 						-- Full call-up
 						state.Flags.nba_player = true
+						state.Flags.nba_active = true
+						state.Flags.nba_drafted = true
 						state.Flags.nba_callup = true
 						state.Flags.g_league_success_story = true
 						state.Flags.g_league_player = nil

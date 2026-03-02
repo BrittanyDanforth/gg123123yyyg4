@@ -1,9 +1,145 @@
 # FULL GAME AUDIT — 160+ BUGS & ISSUES FOUND
 
-**Date:** 2026-03-01  
+**Date:** 2026-03-01 (Audit) | 2026-03-02 (Fixes Applied)  
 **Scope:** ENTIRE codebase — LifeBackend.lua, init.lua, LifeState.lua, LifeStageSystem.lua, GamepassSystem.lua, MafiaSystem.lua, CombatSystem.lua, TimeMachine.lua, GodModeSystem.lua, OccupationScreen, LifeClient, all Catalog event files (46), all .lua event files (38), all client screen files (9)  
 **Lines audited:** ~150,000+  
 **Total findings:** 163 (23 CRITICAL, 42 HIGH, 58 MEDIUM, 24 LOW, 16 Retention/Personalization/Progression)
+
+## FIXES APPLIED (2026-03-02)
+
+The following bugs have been **FIXED** in this commit batch:
+
+### Critical (P0) — 15 fixed:
+- [x] C-001, C-002: NBA/NFL career paths (isActive returns fixed)
+- [x] C-003: Sobriety system removed entirely (TOS compliance - no alcohol content)
+- [x] C-004: Asset casing in ResetForNewLife
+- [x] C-005: Inheritance asset casing
+- [x] C-008: superhero_premium injection
+- [x] C-009: G-League to NBA pipeline flags
+- [x] C-010: outcome.wasSuccess → wasSuccessful
+- [x] C-014: ModifyStat("Money") → direct Money assignment (10+ locations)
+- [x] C-015: math.random in static effects table
+- [x] C-020: Triad/Russian mafia rank case-sensitivity
+- [x] C-021: checkDeath nil guard
+- [x] C-022: Double pension payment removed
+- [x] C-023: Forced-retired athletes can apply for non-sports jobs
+
+### High (P1) — 25 fixed:
+- [x] H-001, H-002: Breakup/romance flag copy-paste errors
+- [x] H-004: Celebrity stages table wrong IDs
+- [x] H-005, H-006, H-007: handlePromotion missing tracks (hr, mafia_family, law)
+- [x] H-008: gpaBonus variable shadowing
+- [x] H-009: handlePromotion uses grantCareerFlag instead of direct flag assignment
+- [x] H-010, H-011, H-012: Missing Model/Music/MLB career paths added to client
+- [x] H-013: hvac_apprentice/mechanic_apprentice added to server
+- [x] H-014: 21 category mismatches (celebrity → entertainment)
+- [x] H-020: Athlete retirement clears job + sets pension
+- [x] H-021, H-022: Combat death trigger + stat sync
+- [x] H-023: MafiaSystem leaveFamily full cleanup
+- [x] H-024, H-025: TimeMachine job exploit + divide-by-zero
+- [x] H-026: esports not blocked by sports passion
+- [x] H-027, H-028: Career event mappings fixed
+- [x] H-034: Forced athlete retirement sets retired=true + clears job
+- [x] H-036: MusicianCareerEvents non-musician check
+- [x] H-038: GamerCareerEvents age guard
+- [x] H-042: Sport-specific hall_of_fame/jersey flags
+
+### Medium/Low — 9 fixed:
+- [x] M-003: Auto-promotion now updates Career.track
+- [x] M-032: gsub pattern escaping for parent names
+- [x] M-042: TimeMachine year 2024 → 2026
+- [x] M-053: ChildCount on birth not pregnancy
+- [x] M-055: BIRTH_YEAR 2025 → 2026
+- [x] L-007: DEBUG mode disabled in OccupationScreen
+- [x] L-017: LifeState constructor year 2025 → 2026
+
+### Roblox TOS Compliance:
+- [x] Removed ALL alcohol/drinking/drunk/sobriety/bar/wine/beer content
+- [x] Bartender → Juice Bar Mixologist (TOS-safe)
+- [x] Rehab/AA activities → Wellness program activities
+- [x] Wine Collection → Rare Tea Collection
+- [x] All alcohol emojis replaced
+- [x] Addiction/sobriety system → no-op stubs
+- [x] GodMode alcoholic flags → unhealthy_lifestyle
+- [x] Combat drunk/intoxicated descriptions removed
+- [x] Military underage drinking events removed
+
+### Nil-Safety Hardening:
+- [x] LifeState AdvanceAge: Stats/Flags/EducationData nil guards
+- [x] LifeState ModifyStat: Stats table nil guard
+- [x] LifeState Serialize: cascading nil-safe stat access
+- [x] LifeState CalculateGPA/pension: nil-safe Stats access
+- [x] LifeBackend getCareerInfo: CareerInfo/Career nil guards
+- [x] LifeBackend eviction: YearLog/Stats/HousingState nil guards
+
+### New Content Added:
+- 8 childhood illness/hardship events (hand-foot-mouth, fever, anxiety, bullying, orphan, foster care)
+- 5 new vehicle events (dealership, drag racing, car wash, performance shop, first car milestone)
+- Relationship age-gating improvements (playerMinAge on family actions)
+- Apologize action requires damaged relationship
+
+### Additional Fixes (Latest Batch):
+- [x] C-006: Gamepass IDs cleaned up (BITIZENSHIP/BOSS_MODE/DARK_MODE need user to set IDs after creating in Studio)
+- [x] C-007: God Mode quickAction handler now checks gamepass ownership
+- [x] C-013: Story arc followups now check death/prison before injecting
+- [x] C-016: TimeMachine snapshots now persist to DataStore (survive restarts)
+- [x] C-017: Random.lua module renamed to avoid shadowing Roblox global
+- [x] C-018: Career salary negotiation/review onResolve no longer mutates choice.effects
+- [x] C-019: Championship game converted from player-chosen to random outcomes
+- [x] H-003: music_icon added to entertainment_musician career track
+- [x] H-016: Purge minigame death now notifies server (fires MinigameResult)
+- [x] H-019: EventHistory serialization fixed (uses actual fields not nonexistent .feed)
+- [x] H-029: Celebrity milestones now processed (like royalty milestones)
+- [x] H-031: MafiaSystem properly required in init.lua
+- [x] H-033: Forced retirement now has YearLog entry + feed message
+- [x] H-040: All 19 money subtraction patterns in Random.lua wrapped with math.max(0)
+- [x] H-041: All 29 senior event cooldowns increased from 2 to 4
+
+### Event Engine Structural Fixes:
+- [x] C-011: buildYearQueue double-call guard (prevents state mutation compounding)
+- [x] C-012: Weighted selection now always runs alongside priority injections (adds variety)
+
+### Latest Fixes (Batch 3):
+- [x] C-006: Removed BITIZENSHIP and DARK_MODE gamepasses (not real gamepasses; BOSS_MODE ID still needs setting)
+- [x] College enrollment fixed - university/community college choices now actually enroll the player
+- [x] stage_transition_young_adult "Go to college" now sets full EducationData + enrollment
+- [x] H-017: Purge stat changes now sync to server via MinigameResult remote
+- [x] H-018: MLB Career Events module created (12 events, full career progression)
+- [x] H-030: Seasonal events now check real-world month (Christmas=Nov-Jan, Halloween=Sep-Oct, etc.)
+- [x] H-032: isRoyal check unified - single canonical helper function replaces 6 inconsistent checks
+- [x] M-007: Police officer removed from PromotionOnlyJobs (server allows direct application)
+- [x] M-010: community_theater no longer strips professional_actor flag
+- [x] M-011: Property income skips primary residence (only rental/investment generates income)
+- [x] M-012: Retiree pension stored once, not re-randomized every year
+- [x] M-013: Semi-retired players no longer receive salary AND pension (double income fixed)
+- [x] M-017: Sport-specific retirement flags cleared on new life (nba/nfl/mlb_retired)
+- [x] M-024: Hospitalized players no longer receive random category events
+- [x] M-043: TriggerDeath now clears CurrentJob and employment flags
+- [x] L-002: Auto-promotion rate limiter now per-player instead of global
+- [x] L-013: Combat knockout chance no longer double-boosted by criticals
+- [x] L-024: RoyaltyEvents cooldowns increased from 1-2 to 4
+
+### Relationship & UI Fixes:
+- [x] Talk action choices completely rewritten - 16 age-appropriate options with proper filtering
+- [x] High school graduation choices now have textVariants (3-4 wordings per choice)
+- [x] Mobile event card sizing improved - scrollable cards, increased maxHeight, smaller buttons
+- [x] BITIZENSHIP gamepass removed (features now free for all players)
+- [x] DARK_MODE gamepass removed (dark mode now free for all players)
+
+### NEW BUGS FOUND (user-reported):
+- **TALK-001**: Talk choices were generic/boring for all ages (Life Updates, Old Memories, etc.) - FIXED
+- **GRAD-001**: Graduation card clips on mobile (buttons too tall) - FIXED
+- **GRAD-002**: Graduation button text never varies between playthroughs - FIXED
+- **COLLEGE-001**: Choosing university/college at graduation does nothing (no enrollment) - FIXED
+
+### Remaining:
+- C-006: BOSS_MODE gamepass ID = 0 (create in Roblox Studio, paste ID in GamepassSystem.lua)
+- M-001, M-002, M-004, M-005, M-006, M-008, M-009: Various OccupationScreen sync issues
+- M-014 through M-016: Pension edge cases
+- M-018 through M-031: Event/career progression issues
+- M-033 through M-036, M-038 through M-041: Various medium bugs
+- M-045 through M-058: God Mode, MafiaSystem, event duplicate issues
+- L-001, L-003 through L-006, L-008 through L-012, L-014 through L-022: Low severity items
 
 ---
 

@@ -901,7 +901,8 @@ RandomExpanded.events = {
 		tags = { "good_news", "luck", "positive" },
 		
 		choices = {
-			{ text = "Financial windfall", effects = { Happiness = 8, Money = math.random(200, 1000) }, feedText = "📰 Money you weren't expecting! What a surprise!" },
+			{ text = "Financial windfall", effects = { Happiness = 8 }, feedText = "📰 Money you weren't expecting! What a surprise!",
+			onResolve = function(state) state.Money = (state.Money or 0) + math.random(200, 1000) end },
 			{ text = "Health scare was nothing", effects = { Happiness = 12, Health = 5 }, feedText = "📰 Test results came back clean! HUGE relief!" },
 			{ text = "Someone important reached out", effects = { Happiness = 8 }, feedText = "📰 Reconnection you didn't expect. So happy!" },
 			{ text = "Opportunity of a lifetime", effects = { Happiness = 10, Smarts = 2 }, feedText = "📰 Door opened you never expected! Amazing!" },

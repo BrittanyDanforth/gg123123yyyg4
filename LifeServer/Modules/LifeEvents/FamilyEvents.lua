@@ -51,15 +51,11 @@ FamilyEvents.events = {
 						state:ModifyStat("Happiness", 15)
 						state.Flags = state.Flags or {}
 						state.Flags.expecting = true
-						-- CRITICAL FIX: Use state.ChildCount not state.Stats.ChildCount for consistency
-						state.ChildCount = (state.ChildCount or 0) + 1
 						state:AddFeed("🤰 BABY ON THE WAY! Overjoyed! Life about to change!")
 					else
 						state:ModifyStat("Happiness", 8)
 						state.Flags = state.Flags or {}
 						state.Flags.expecting = true
-						-- CRITICAL FIX: Use state.ChildCount not state.Stats.ChildCount for consistency
-						state.ChildCount = (state.ChildCount or 0) + 1
 						state:AddFeed("👶 Expecting a baby! Excited and nervous! Ready or not!")
 					end
 				end,
@@ -71,10 +67,9 @@ FamilyEvents.events = {
 			feedText = "🤰 Not planned but happening. Adjusting expectations.",
 			-- CRITICAL FIX #1: Add eligibility check for prenatal care cost!
 			eligibility = function(state) return (state.Money or 0) >= 200, "💸 Need $200 for prenatal care" end,
-			-- CRITICAL FIX: Track child count for unexpected pregnancy too
-			onResolve = function(state)
-				state.ChildCount = (state.ChildCount or 0) + 1
-			end,
+		onResolve = function(state)
+			-- ChildCount will be incremented at birth, not pregnancy
+		end,
 		},
 			{ text = "False alarm", effects = { Happiness = 2 }, feedText = "👶 Thought we were expecting. Mixed emotions about the test results." },
 		},
@@ -184,7 +179,8 @@ FamilyEvents.events = {
 					state.Flags.new_parent = true
 					state.Flags.parent = true
 					state.Flags.has_child = true
-					state.Flags.pending_baby_naming = childId -- For client to know which baby to name
+					state.Flags.pending_baby_naming = childId
+					state.ChildCount = (state.ChildCount or 0) + 1
 					
 					if roll < 0.60 then
 						state:ModifyStat("Happiness", 20)

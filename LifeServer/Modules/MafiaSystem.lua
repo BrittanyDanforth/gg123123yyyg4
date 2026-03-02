@@ -854,19 +854,22 @@ function MafiaSystem:leaveFamily(lifeState)
 	mobState.rankIndex = 1
 	mobState.respect = 0
 	mobState.loyalty = 0
+	mobState.familyName = nil
+	mobState.familyEmoji = nil
+	mobState.rankName = nil
+	mobState.kills = 0
+	mobState.earnings = 0
+	mobState.yearsInMob = 0
+	mobState.territories = {}
+	mobState.crew = {}
+	mobState.activeWar = nil
+	mobState.notoriety = 0
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #MAF-2: Clear lifeState.Flags when leaving mafia!
-	-- This was MISSING - events still thought player was in mob after leaving!
-	-- ═══════════════════════════════════════════════════════════════════════════════
 	if lifeState.Flags then
 		lifeState.Flags.in_mob = nil
 		lifeState.Flags.mafia_member = nil
-		lifeState.Flags.primary_wish_type = nil  -- Clear primary wish
-		-- NOTE: Keep mafia_gamepass - they still own it, can rejoin later
-		
-		-- CRITICAL FIX #RANK-FLAGS-CLEAR: Clear rank flags when leaving mafia!
-		-- Prevents mafia events from firing after player left the family
+		lifeState.Flags.organized_crime = nil
+		lifeState.Flags.primary_wish_type = nil
 		lifeState.Flags.mob_associate = nil
 		lifeState.Flags.mob_soldier = nil
 		lifeState.Flags.mob_capo = nil
@@ -875,6 +878,8 @@ function MafiaSystem:leaveFamily(lifeState)
 		lifeState.Flags.mob_respect = nil
 		lifeState.Flags.made_member = nil
 		lifeState.Flags.initiated = nil
+		lifeState.Flags.is_captain = nil
+		lifeState.Flags.underboss = nil
 	end
 	
 	return true, "You've left " .. family.name .. ". Watch your back...", consequences
@@ -1083,15 +1088,17 @@ function MafiaSystem:checkRankUp(lifeState)
 		flags.mob_boss = nil
 		
 		-- Set new rank flag based on rank level
-		local rankId = nextRank.id or ""
-		if rankId:find("boss") or rankId:find("oyabun") or rankId:find("pakhan") or rankId:find("dragonhead") or rankId:find("jefe") then
+		local rankIdLower = (nextRank.id or ""):lower()
+		if rankIdLower:find("boss") or rankIdLower:find("oyabun") or rankIdLower:find("pakhan") or rankIdLower:find("dragonhead") or rankIdLower:find("jefe") then
 			flags.mob_boss = true
-		elseif rankId:find("underboss") or rankId:find("wakagashira") or rankId:find("brigadier") or rankId:find("incense") or rankId:find("segundo") then
+		elseif rankIdLower:find("underboss") or rankIdLower:find("wakagashira") or rankIdLower:find("brigadier") or rankIdLower:find("incense") or rankIdLower:find("segundo") then
 			flags.mob_underboss = true
-		elseif rankId:find("capo") or rankId:find("shateigashira") or rankId:find("authority") or rankId:find("vanguard") or rankId:find("teniente") then
+		elseif rankIdLower:find("capo") or rankIdLower:find("shateigashira") or rankIdLower:find("authority") or rankIdLower:find("vanguard") or rankIdLower:find("teniente") or rankIdLower:find("redpole") or rankIdLower:find("deputy") then
 			flags.mob_capo = true
-		elseif rankId:find("soldier") or rankId:find("wakashu") or rankId:find("bratok") or rankId:find("fortyNiner") or rankId:find("sicario") then
+		elseif rankIdLower:find("soldier") or rankIdLower:find("wakashu") or rankIdLower:find("bratok") or rankIdLower:find("fortyniner") or rankIdLower:find("sicario") then
 			flags.mob_soldier = true
+		elseif rankIdLower:find("avtoritet") then
+			flags.mob_underboss = true
 		else
 			flags.mob_associate = true
 		end

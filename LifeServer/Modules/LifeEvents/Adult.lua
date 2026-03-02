@@ -4438,11 +4438,11 @@ Adult.events = {
 				onResolve = function(state)
 					local roll = math.random(100)
 					if roll <= 60 then
-						state:ModifyStat("Money", 5000)
+						state.Money = (state.Money or 0) + 5000
 						state:ModifyStat("Happiness", 10)
 						state:AddFeed("🛤️ The risk paid off! Career is THRIVING!")
 					else
-						state:ModifyStat("Money", -1000)
+						state.Money = math.max(0, (state.Money or 0) - 1000)
 						state:ModifyStat("Happiness", -5)
 						state:AddFeed("🛤️ Risky move didn't work out... lesson learned!")
 					end
@@ -4830,10 +4830,10 @@ Adult.events = {
 				onResolve = function(state)
 					local roll = math.random(100)
 					if roll <= 70 then
-						state:ModifyStat("Money", 500)
+						state.Money = (state.Money or 0) + 500
 						state:AddFeed("💰 Your investments are growing! Slow and steady!")
 					else
-						state:ModifyStat("Money", -300)
+						state.Money = math.max(0, (state.Money or 0) - 300)
 						state:AddFeed("💰 Market dipped. Long-term game though!")
 					end
 				end,
@@ -4857,10 +4857,10 @@ Adult.events = {
 				onResolve = function(state)
 					local roll = math.random(100)
 					if roll <= 10 then
-						state:ModifyStat("Money", 2000)
+						state.Money = (state.Money or 0) + 2000
 						state:AddFeed("💰 Wait... it actually worked?! Lucky!")
 					else
-						state:ModifyStat("Money", -500)
+						state.Money = math.max(0, (state.Money or 0) - 500)
 						state:AddFeed("💰 Shocker - the scheme was a scam.")
 					end
 				end,

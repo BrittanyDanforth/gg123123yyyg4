@@ -171,7 +171,7 @@ local RequestAgeUp, PresentEvent, SubmitChoice, SyncState, SetLifeInfo, Minigame
 ----------------------------------------------------------------
 
 -- Base birth year for all characters (consistent year calculation)
-local BIRTH_YEAR = 2025
+local BIRTH_YEAR = 2026
 
 local currentState = {
 	Name = nil, Age = 0, Money = 0,
@@ -4378,22 +4378,15 @@ local function buildEventModal()
 	local maxEventHeight
 	
 	if Device.IS_TINY_PHONE then
-		-- ULTRA COMPACT: Tiny phones (iPhone 6: 667x375, iPhone SE: 568x320)
-		-- MOBILE FIX: SMALLER cards for tiny screens - reduced from 450 to 380
 		eventWidth = math.min(screenWidth - 16, 260)
-		maxEventHeight = math.min(safeHeight * 0.78, 380) -- 78% of safe height, max 380px (was 450)
+		maxEventHeight = math.min(safeHeight * 0.85, 440)
 	elseif Device.IS_SMALL_PHONE then
-		-- Small phones (under 750px height)
-		-- MOBILE FIX: SMALLER cards - reduced from 500 to 420
 		eventWidth = math.min(screenWidth - 20, 290)
-		maxEventHeight = math.min(safeHeight * 0.78, 420) -- 78% of safe height, max 420px (was 500)
+		maxEventHeight = math.min(safeHeight * 0.85, 480)
 	elseif Device.IS_MOBILE then
-		-- Regular phones - compact cards
-		-- MOBILE FIX: SMALLER max - reduced from 580 to 500
 		eventWidth = modalWidth(310)
-		maxEventHeight = math.min(safeHeight * 0.76, 500) -- 76% of safe height, max 500px (was 580)
+		maxEventHeight = math.min(safeHeight * 0.84, 560)
 	else
-		-- Tablet/Desktop - full size (unchanged)
 		eventWidth = modalWidth(360)
 		maxEventHeight = math.min(safeHeight - 10, 900)
 	end
@@ -4420,9 +4413,9 @@ local function buildEventModal()
 	corner(EventUI.shadowFrame, eventCornerRadius)
 	
 	-- Add size constraint to prevent modal from being too tall
-	local eventSizeConstraint = Instance.new("UISizeConstraint")
-	eventSizeConstraint.MaxSize = Vector2.new(eventWidth, maxEventHeight)
-	eventSizeConstraint.Parent = EventUI.shadowFrame
+	EventUI.sizeConstraint = Instance.new("UISizeConstraint")
+	EventUI.sizeConstraint.MaxSize = Vector2.new(eventWidth, maxEventHeight)
+	EventUI.sizeConstraint.Parent = EventUI.shadowFrame
 	
 	-- Enable clipping for clean edges
 	EventUI.shadowFrame.ClipsDescendants = true
@@ -4445,17 +4438,23 @@ local function buildEventModal()
 		createShadow(EventUI.shell, Device.IS_SMALL_PHONE and 4 or 6, Device.IS_SMALL_PHONE and px(14) or px(20), C.Black, 0.85)
 	end
 
-	-- CRITICAL FIX: Card is a regular Frame - NO SCROLLING!
-	-- Text and buttons will be made smaller to fit screen perfectly
-	EventUI.card = Instance.new("Frame")
+	-- ScrollingFrame card: allows scrolling when content exceeds maxEventHeight on mobile
+	EventUI.card = Instance.new("ScrollingFrame")
 	EventUI.card.Name = "EventCard"
 	EventUI.card.Size = UDim2.new(1, -cardMargin, 0, 0)
 	EventUI.card.AutomaticSize = Enum.AutomaticSize.Y
 	EventUI.card.Position = UDim2.new(0, cardMargin/2, 0, cardMargin/2)
 	EventUI.card.BackgroundColor3 = C.White
 	EventUI.card.ZIndex = 63
-	-- CRITICAL FIX: Don't clip - parent handles size, buttons must always be visible!
-	EventUI.card.ClipsDescendants = false
+	EventUI.card.ClipsDescendants = true
+	EventUI.card.ScrollBarThickness = Device.IS_MOBILE and 3 or 4
+	EventUI.card.ScrollBarImageColor3 = Color3.fromRGB(180, 180, 180)
+	EventUI.card.ScrollBarImageTransparency = 0.4
+	EventUI.card.CanvasSize = UDim2.new(0, 0, 0, 0)
+	EventUI.card.AutomaticCanvasSize = Enum.AutomaticCanvasSize.Y
+	EventUI.card.ScrollingDirection = Enum.ScrollingDirection.Y
+	EventUI.card.BorderSizePixel = 0
+	EventUI.card.ElasticBehavior = Enum.ElasticBehavior.Always
 	EventUI.card.Parent = EventUI.shell
 	corner(EventUI.card, Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 14 or px(20)))
 
@@ -6320,9 +6319,9 @@ showEvent = function(payload)
 		-- PC gets larger card and no aggressive scaling
 		local maxCardHeight
 		if isPC or isLargeScreen then
-			maxCardHeight = math.min(750, safeHeight)  -- PC can have taller cards
+			maxCardHeight = math.min(750, safeHeight)
 		else
-			maxCardHeight = Device.IS_TINY_PHONE and 500 or (Device.IS_SMALL_PHONE and 560 or 650)
+			maxCardHeight = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
 			maxCardHeight = math.min(maxCardHeight, safeHeight)
 		end
 		
@@ -6340,23 +6339,20 @@ showEvent = function(payload)
 			baseTextSize = 15
 			baseCorner = 10
 		elseif Device.IS_TINY_PHONE then
-			-- CRITICAL FIX: Smaller buttons for tiny phones (was 36, now 30)
-			baseButtonHeight = 30
+			baseButtonHeight = 28
 			baseSpacing = 2
-			baseTextSize = 11  -- Slightly smaller (was 13) for better fit
+			baseTextSize = 10
 			baseCorner = 4
 		elseif Device.IS_SMALL_PHONE then
-			-- CRITICAL FIX: Smaller buttons for small phones (was 42, now 34)
-			baseButtonHeight = 34
-			baseSpacing = 3
-			baseTextSize = 13  -- Slightly smaller (was 16) for better fit
+			baseButtonHeight = 32
+			baseSpacing = 2
+			baseTextSize = 12
 			baseCorner = 5
 		elseif Device.IS_MOBILE then
-			-- CRITICAL FIX: Smaller buttons for regular phones (was 52, now 42)
-			baseButtonHeight = 42
-			baseSpacing = 4
-			baseTextSize = 15  -- Slightly smaller (was 20) for better fit
-			baseCorner = 8
+			baseButtonHeight = 38
+			baseSpacing = 3
+			baseTextSize = 14
+			baseCorner = 7
 		else
 			-- Tablets and larger phones - unchanged
 			baseButtonHeight = 52
@@ -10905,24 +10901,40 @@ if MinigamesModule then
 							-- Add feed message
 							currentState.Feed = currentState.Feed or {}
 							table.insert(currentState.Feed, "🎉 You survived The Purge! You're stronger now! (+Health, +Happiness)")
+
+							-- Sync stat boosts to server
+							if MinigameResult then
+								MinigameResult:FireServer(true, {
+									purgeStats = { Health = 10, Happiness = 15 },
+								})
+							end
+
 							-- CRITICAL FIX: Use updateFromState() instead of undefined refreshInfo()
 							if updateFromState then
 								updateFromState()
 							end
 						else
-							-- DIED IN THE PURGE - Trigger actual death!
-							currentState.Health = 0  -- Set health to 0
-							currentState.Feed = currentState.Feed or {}
-							table.insert(currentState.Feed, "💀 You perished in The Purge...")
-							
-							-- Trigger death overlay
-							local deathCause = "Killed during The Purge"
-							if stats and stats.completed then
-								deathCause = "Killed during The Purge (Survived " .. stats.completed .. " scenarios)"
-							end
-							
-							-- Show death screen
-							showDeathOverlay(deathCause, currentState.Age)
+						-- DIED IN THE PURGE - Trigger actual death!
+						currentState.Health = 0  -- Set health to 0
+						currentState.Feed = currentState.Feed or {}
+						table.insert(currentState.Feed, "💀 You perished in The Purge...")
+						
+						-- Trigger death overlay
+						local deathCause = "Killed during The Purge"
+						if stats and stats.completed then
+							deathCause = "Killed during The Purge (Survived " .. stats.completed .. " scenarios)"
+						end
+						
+						-- Notify the server so it can set health=0 and record death
+						if MinigameResult then
+							MinigameResult:FireServer(false, {
+								purgeDeath = true,
+								cause = deathCause,
+							})
+						end
+						
+						-- Show death screen
+						showDeathOverlay(deathCause, currentState.Age)
 						end
 					end
 				end,

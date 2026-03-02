@@ -468,18 +468,18 @@ MilitaryCareerEvents.events = {
 				end,
 			},
 			{
-				text = "🍺 Party on weekends",
+				text = "🎉 Party on weekends",
 				effects = { Happiness = 5, Health = -3 },
 				feedText = "What happens on pass stays on pass...",
 				onResolve = function(state)
 					local roll = math.random(1, 100)
 					if roll <= 80 then
-						state:AddFeed("🍺 Blew off some steam. Back to the grind Monday morning. Balance is key.")
+						state:AddFeed("🎉 Blew off some steam with the squad. Back to the grind Monday morning. Balance is key.")
 					else
 						state:ModifyStat("Happiness", -10)
 						state.Flags = state.Flags or {}
 						state.Flags.article_15 = true
-						state:AddFeed("🍺 Got caught drinking underage / past curfew. Article 15! Pay docked and extra duty. Oops.")
+						state:AddFeed("😬 Got caught past curfew. Article 15! Pay docked and extra duty. Oops.")
 					end
 				end,
 			},
@@ -2482,7 +2482,7 @@ MilitaryCareerEvents.events = {
 				end,
 			},
 			{
-				text = "🍺 Try to cope on your own",
+				text = "😔 Try to cope on your own",
 				effects = { Happiness = -10 },
 				feedText = "Bottling it up...",
 				onResolve = function(state)
@@ -2493,7 +2493,7 @@ MilitaryCareerEvents.events = {
 						state.Flags.self_medicate = true
 						state:ModifyStat("Health", -15)
 						state:ModifyStat("Happiness", -20)
-						state:AddFeed("💭 Started drinking to cope. It's getting worse, not better...")
+						state:AddFeed("💭 Bottling everything up. It's getting worse, not better...")
 					else
 						state:ModifyStat("Happiness", -10)
 						state:AddFeed("💭 Pushing through. Some days are harder than others. Veterans never stop serving.")
@@ -3340,10 +3340,10 @@ MilitaryCareerEvents.events = {
 				feedText = "😰 Pushing it down. Pretending everything is fine. The demons don't go away though...",
 			},
 			{
-				text = "Self-medicate with alcohol",
+				text = "Isolate and shut everyone out",
 				effects = { Happiness = -15, Health = -15 },
-				setFlags = { ptsd_self_medicating = true, alcoholic = true },
-				feedText = "😰 The bottle numbs the pain... temporarily. But it's destroying everything else.",
+				setFlags = { ptsd_self_medicating = true, unhealthy_lifestyle = true },
+				feedText = "😰 Shutting everyone out numbs the pain... temporarily. But it's destroying everything else.",
 			},
 		},
 	},

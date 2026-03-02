@@ -240,22 +240,22 @@ ServiceCareerEvents.events = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "bartender_difficult_customer",
-		title = "🍸 Difficult Customer",
-		emoji = "🍸",
-		text = "A customer is getting rowdy and demanding. They're getting aggressive with the staff.",
+		title = "🥤 Difficult Customer",
+		emoji = "🥤",
+		text = "A customer is getting rowdy and demanding. They're being aggressive with the staff.",
 		question = "What do you do?",
 		category = CATEGORY,
 		weight = 16,
-		minAge = 21, maxAge = 55,
+		minAge = 16, maxAge = 55,
 		baseChance = 0.5,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		requiresJob = true,
 		requiresJobId = { "bartender" },
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
 			{
-				text = "Cut them off politely",
+				text = "Ask them to calm down politely",
 				effects = {},
 				feedText = "Drawing the line...",
 				onResolve = function(state)
@@ -263,50 +263,48 @@ ServiceCareerEvents.events = {
 					if roll <= 60 then
 						state:ModifyStat("Happiness", 8)
 						state.Flags = state.Flags or {}
-						state.Flags.responsible_bartender = true
-						state:AddFeed("🍸 They grumbled but left. Manager thanked you for avoiding liability.")
+						state.Flags.responsible_worker = true
+						state:AddFeed("🥤 They grumbled but left. Manager thanked you for handling it well.")
 					else
 						state:ModifyStat("Happiness", -8)
-						state:AddFeed("🍸 They made a scene. Security escorted them out. Stressful night.")
+						state:AddFeed("🥤 They made a scene. Security escorted them out. Stressful shift.")
 					end
 				end,
 			},
 			{
-				text = "One more won't hurt",
+				text = "Just give them what they want",
 				effects = {},
-				feedText = "Serving them...",
+				feedText = "Taking the easy route...",
 				onResolve = function(state)
 					local roll = math.random(1, 100)
-					if roll <= 30 then
+					if roll <= 50 then
 						local tip = math.random(20, 50)
 						state.Money = (state.Money or 0) + tip
-						state:AddFeed(string.format("🍸 They tipped $%d and stumbled home. Got lucky.", tip))
+						state:AddFeed(string.format("🥤 They calmed down eventually. Tipped $%d on the way out.", tip))
 					else
-						-- CRITICAL FIX: Prevent negative money
-						state.Money = math.max(0, (state.Money or 0) - 500)
-						state:ModifyStat("Happiness", -15)
-						state:AddFeed("🍸 They got in an accident. You got fired. Could face charges.")
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🥤 They caused more problems. Manager had to step in. Rough day.")
 					end
 				end,
 			},
 			{
-				text = "Call them a cab instead",
+				text = "Get the manager",
 				effects = { Smarts = 3 },
-				feedText = "🍸 Ordered them an Uber. They thanked you the next day. Good call.",
-				setFlags = { responsible_bartender = true },
+				feedText = "🥤 Manager handled it. They thanked you for not escalating. Good call.",
+				setFlags = { responsible_worker = true },
 			},
 		},
 	},
 	
 	{
-		id = "bartender_cocktail_competition",
-		title = "🍹 Mixology Contest",
-		emoji = "🍹",
-		text = "Local bar association is hosting a cocktail competition. Winner gets $1000 and industry fame.",
+		id = "bartender_smoothie_competition",
+		title = "🥤 Smoothie Contest",
+		emoji = "🥤",
+		text = "The local food association is hosting a smoothie mixing competition. Winner gets $1000 and industry fame.",
 		question = "Enter the competition?",
 		category = CATEGORY,
 		weight = 10,
-		minAge = 21, maxAge = 50,
+		minAge = 16, maxAge = 50,
 		baseChance = 0.35,
 		cooldown = 5,
 		requiresJob = true,
@@ -315,7 +313,7 @@ ServiceCareerEvents.events = {
 		
 		choices = {
 			{
-				text = "Create a unique signature drink",
+				text = "Create a unique signature smoothie",
 				effects = { Happiness = 5 },
 				feedText = "Experimenting with flavors...",
 				onResolve = function(state)
@@ -324,20 +322,20 @@ ServiceCareerEvents.events = {
 						state.Money = (state.Money or 0) + 1000
 						state:ModifyStat("Happiness", 20)
 						state.Flags = state.Flags or {}
-						state.Flags.award_winning_bartender = true
-						state:AddFeed("🍹 FIRST PLACE! $1000 and your cocktail is now on the menu!")
+						state.Flags.award_winning_mixologist = true
+						state:AddFeed("🥤 FIRST PLACE! $1000 and your creation is now on the menu!")
 					elseif roll <= 70 then
 						state.Money = (state.Money or 0) + 250
 						state:ModifyStat("Happiness", 8)
-						state:AddFeed("🍹 Third place! $250 prize. Good exposure!")
+						state:AddFeed("🥤 Third place! $250 prize. Good exposure!")
 					else
 						state:ModifyStat("Happiness", -3)
-						state:AddFeed("🍹 Didn't place. Tough competition but learned new techniques.")
+						state:AddFeed("🥤 Didn't place. Tough competition but learned new techniques.")
 					end
 				end,
 			},
 			{
-				text = "Play it safe with a classic cocktail",
+				text = "Play it safe with a classic recipe",
 				effects = {},
 				feedText = "Going traditional...",
 				onResolve = function(state)
@@ -345,17 +343,17 @@ ServiceCareerEvents.events = {
 					if roll <= 25 then
 						state.Money = (state.Money or 0) + 500
 						state:ModifyStat("Happiness", 12)
-						state:AddFeed("🍹 Second place with a perfect Old Fashioned! $500 prize!")
+						state:AddFeed("🥤 Second place with a perfect classic blend! $500 prize!")
 					else
 						state:ModifyStat("Happiness", 2)
-						state:AddFeed("🍹 Judges wanted creativity. Solid execution though.")
+						state:AddFeed("🥤 Judges wanted creativity. Solid execution though.")
 					end
 				end,
 			},
 			{
 				text = "Skip it - not my thing",
 				effects = { Happiness = 2 },
-				feedText = "🍹 You watched from the crowd. Some impressive drinks out there.",
+				feedText = "🥤 You watched from the crowd. Some impressive creations out there.",
 			},
 		},
 	},

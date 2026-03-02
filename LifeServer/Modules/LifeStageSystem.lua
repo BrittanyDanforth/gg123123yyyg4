@@ -190,6 +190,28 @@ local TransitionEvents = {
 				setFlags = { college_bound = true, plans_for_college = true },
 				hintCareer = "professional",
 				feed = "Higher education is calling your name.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Status = "enrolled"
+					state.EducationData.Institution = "University"
+					state.EducationData.Level = "bachelor"
+					state.EducationData.Duration = 4
+					state.EducationData.Progress = 0
+					state.EducationData.Degree = "Bachelor's Degree"
+					state.EducationData.EnrollmentAge = state.Age or 18
+					state.EducationData.ExpectedGraduationAge = (state.Age or 18) + 4
+					state.EducationData.Major = "Undeclared"
+					state.EducationData.MajorId = "undeclared"
+					state.EducationData.PaymentMethod = "student_loan"
+					state.EducationData.Debt = 20000
+					state.EducationData.LoanAmount = 20000
+					state.Flags = state.Flags or {}
+					state.Flags.in_college = true
+					state.Flags.college_student = true
+					state.Flags.in_university = true
+					state.Flags.has_student_loans = true
+					state.Education = "bachelor"
+				end,
 			},
 			{
 				text = "Start working right away",
@@ -579,8 +601,7 @@ local DeathCauses = {
 	-- ═════════════════════════════════════════════════════════════════════════
 	-- LIFESTYLE-RELATED DEATHS (checked via flags)
 	-- ═════════════════════════════════════════════════════════════════════════
-	{ id = "substance_complications", cause = "complications from poor lifestyle choices", requiresFlag = "substance_issue", chance = 0.03, description = "Bad choices caught up with them" },
-	{ id = "liver_failure", cause = "liver failure", requiresFlag = "heavy_drinker", minAge = 40, chance = 0.015, description = "Years of unhealthy habits took their toll" },
+	{ id = "lifestyle_complications", cause = "complications from poor lifestyle choices", requiresFlag = "unhealthy_lifestyle", chance = 0.02, description = "Bad choices caught up with them" },
 	{ id = "lung_disease", cause = "lung disease", requiresFlag = "smoker", minAge = 50, chance = 0.02, description = "Health issues proved fatal" },
 	{ id = "obesity",        cause = "complications from obesity", requiresFlag = "obese", minAge = 35, chance = 0.01, description = "Weight issues led to health failure" },
 	
@@ -630,7 +651,7 @@ local DeathCauses = {
 
 function LifeStageSystem.checkDeath(state)
 	local age = state.Age or 0
-	local health = state.Health or state.Stats.Health or 50
+	local health = state.Health or (state.Stats and state.Stats.Health) or 50
 	local flags = state.Flags or {}
 	
 	-- Health at 0 = immediate death
@@ -643,7 +664,7 @@ function LifeStageSystem.checkDeath(state)
 	-- CRITICAL FIX: Added all possible cancer/illness flags that could cause death
 	local hasLifeThreateningCondition = flags.has_cancer or flags.cancer or flags.fighting_cancer
 		or flags.terminal_illness or flags.traumatic_injury 
-		or flags.substance_issue or flags.heavy_drinker
+		or flags.unhealthy_lifestyle
 		or flags.heart_disease or flags.refusing_treatment
 	
 	if age < 45 and not hasLifeThreateningCondition then
@@ -744,7 +765,7 @@ local MilestoneAges = {
 	[13] = "Officially a teenager",
 	[16] = "Sweet sixteen",
 	[18] = "Legal adult",
-	[21] = "Can drink legally",
+	[21] = "Fully independent adult",
 	[30] = "The big 3-0",
 	[40] = "The big 4-0",
 	[50] = "Half a century",
@@ -918,8 +939,8 @@ function LifeStageSystem.calculateInheritance(deceasedState)
 	-- Asset values
 	local assetTotal = 0
 	if deceasedState.Assets then
-		if deceasedState.Assets.properties then
-			for _, prop in ipairs(deceasedState.Assets.properties) do
+		if deceasedState.Assets.Properties then
+			for _, prop in ipairs(deceasedState.Assets.Properties) do
 				local value = prop.currentValue or prop.purchasePrice or 0
 				assetTotal = assetTotal + value
 				table.insert(inheritance.assets, {
@@ -929,8 +950,8 @@ function LifeStageSystem.calculateInheritance(deceasedState)
 				})
 			end
 		end
-		if deceasedState.Assets.vehicles then
-			for _, vehicle in ipairs(deceasedState.Assets.vehicles) do
+		if deceasedState.Assets.Vehicles then
+			for _, vehicle in ipairs(deceasedState.Assets.Vehicles) do
 				local value = vehicle.currentValue or 0
 				assetTotal = assetTotal + value
 				table.insert(inheritance.assets, {

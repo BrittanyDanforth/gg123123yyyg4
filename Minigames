@@ -4901,7 +4901,7 @@ local STAMINA_EXHAUSTED_PENALTY = 0.5 -- 50% damage when exhausted
 local CombatContexts = {
 	{ id = "street", title = "Street Fight", emoji = "🌆", desc = "A stranger wants to fight you!" },
 	{ id = "school", title = "School Fight", emoji = "🏫", desc = "The bully is looking for trouble." },
-	{ id = "bar", title = "Bar Brawl", emoji = "🍺", desc = "Things got heated at the bar." },
+	{ id = "club", title = "Club Clash", emoji = "🌃", desc = "Things got heated at the hangout spot." },
 	{ id = "nemesis", title = "Nemesis Showdown", emoji = "⚔️", desc = "Your arch-nemesis has found you!" },
 	{ id = "hero_patrol", title = "Hero Encounter", emoji = "🦸", desc = "A villain threatens the city!" },
 	{ id = "villain_raid", title = "Villain Rampage", emoji = "😈", desc = "A hero stands in your way!" },

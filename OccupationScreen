@@ -438,7 +438,7 @@ local Jobs = {
 	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "shift_lead", name = "Shift Lead", company = "QuickBurger", emoji = "🎖️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
 	{ id = "restaurant_manager", name = "Restaurant Manager", company = "Family Restaurant", emoji = "🍴", salary = 52000, minAge = 24, requirement = "high_school", category = "service", difficulty = 5 },
-	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service", difficulty = 3 },
+	{ id = "bartender", name = "Juice Bar Mixologist", company = "The Smoothie Spot", emoji = "🥤", salary = 38000, minAge = 16, requirement = nil, category = "service", difficulty = 3 },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service", difficulty = 2 },
 	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service", difficulty = 4, minStats = { Looks = 50 } },
@@ -833,41 +833,37 @@ local Jobs = {
 	-- CRITICAL FIX: Synced streamer jobs with LifeBackend.lua - removed dead jobs (small_streamer,
 	-- growing_streamer, top_streamer) that didn't exist on backend, added missing jobs 
 	-- (popular_streamer, famous_streamer) that backend actually promotes to
-	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1, requiresGamepass = "celebrity" },
-	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "💜", salary = 8000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Streaming experience required" },
-	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "✅", salary = 15000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Affiliate status required" },
-	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Partner status required" },
-	{ id = "famous_streamer", name = "Famous Streamer", company = "Exclusive Contract", emoji = "⭐", salary = 1000000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Popular streamer status required" },
-	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Famous streamer status required" },
+	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "💜", salary = 8000, minAge = 14, requirement = nil, category = "entertainment", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Streaming experience required" },
+	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "✅", salary = 15000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Affiliate status required" },
+	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Partner status required" },
+	{ id = "famous_streamer", name = "Famous Streamer", company = "Exclusive Contract", emoji = "⭐", salary = 1000000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Popular streamer status required" },
+	{ id = "streaming_legend", name = "Streaming Legend", company = "Hall of Fame", emoji = "👑", salary = 10000000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Famous streamer status required" },
 
 	-- RAPPER / HIP-HOP PATH
 	-- CRITICAL FIX: Underground Rapper now REQUIRES Celebrity gamepass!
 	-- User feedback: "free players can get underground rapper - missed monetization"
-	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 0, minAge = 14, requirement = nil, category = "celebrity", difficulty = 1, requiresGamepass = "celebrity" },
-	{ id = "local_rapper", name = "Local Rapper", company = "City Scene", emoji = "📍", salary = 8000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Underground experience required" },
-	{ id = "buzzing_rapper", name = "Buzzing Artist", company = "Blog Famous", emoji = "📈", salary = 35000, minAge = 17, requirement = nil, category = "celebrity", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Local scene experience required" },
-	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Industry buzz required" },
-	-- CRITICAL FIX: Synced rapper difficulty (all to 5) and superstar_rapper salary ($25M) with LifeBackend.lua
-	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
-	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
-	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 25000000, minAge = 22, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
-	-- CRITICAL FIX: ID must be legend_rapper to match LifeBackend (was rap_legend - caused promotion to fail!)
-	{ id = "legend_rapper", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
+	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 0, minAge = 14, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "local_rapper", name = "Local Rapper", company = "City Scene", emoji = "📍", salary = 8000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Underground experience required" },
+	{ id = "buzzing_rapper", name = "Buzzing Artist", company = "Blog Famous", emoji = "📈", salary = 35000, minAge = 17, requirement = nil, category = "entertainment", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Local scene experience required" },
+	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 150000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Industry buzz required" },
+	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
+	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
+	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 25000000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
+	{ id = "legend_rapper", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SOCIAL MEDIA INFLUENCER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- CRITICAL FIX: ALL celebrity career paths now require Celebrity gamepass!
 	-- User feedback: "free players can get content creator - missed monetization"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "celebrity", difficulty = 1, requiresGamepass = "celebrity" },
-	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "celebrity", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Content creation experience required" }, -- SYNCED with LifeBackend.lua
-	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "celebrity", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Micro influencer status required" },
-	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Growing following required" },
-	-- CRITICAL FIX: Synced influencer difficulty (all to 5) and mega_influencer salary ($5M) with LifeBackend.lua
-	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Established presence required" }, -- CRITICAL FIX: Renamed from famous_influencer to match LifeBackend
-	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Famous status required" },
-	-- CRITICAL FIX: Synced influencer_icon difficulty=5 for OR flag logic consistency
-	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "celebrity", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mega influencer status required" },
+	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "entertainment", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Content creation experience required" },
+	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Micro influencer status required" },
+	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Growing following required" },
+	{ id = "major_influencer", name = "Major Influencer", company = "Management Agency", emoji = "⭐", salary = 750000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Established presence required" },
+	{ id = "mega_influencer", name = "Mega Influencer", company = "Media Empire", emoji = "💎", salary = 5000000, minAge = 20, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Famous status required" },
+	{ id = "influencer_icon", name = "Social Media Icon", company = "Cultural Icon", emoji = "👑", salary = 50000000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mega influencer status required" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ENTERTAINMENT ACTOR PATH (category: entertainment, different from creative actors!)
@@ -881,6 +877,38 @@ local Jobs = {
 	{ id = "movie_star_fame", name = "Movie Star", company = "Major Studios", emoji = "🎥", salary = 5500000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "TV lead experience required" },
 	{ id = "a_list_celebrity", name = "A-List Celebrity", company = "Hollywood Elite", emoji = "⭐", salary = 20000000, minAge = 26, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "Movie star experience required" },
 	{ id = "hollywood_legend", name = "Hollywood Legend", company = "Hall of Fame", emoji = "👑", salary = 62500000, minAge = 35, requirement = nil, category = "entertainment", difficulty = 5, requiresExp = "A-list status required" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MODEL CAREER PATH (matches server entertainment_model track)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "amateur_model", name = "Aspiring Model", company = "Local Agency", emoji = "📸", salary = 550, minAge = 14, requirement = nil, category = "entertainment", difficulty = 2, minStats = { Looks = 50 }, requiresGamepass = "celebrity" },
+	{ id = "catalog_model", name = "Catalog Model", company = "Retail Brands", emoji = "👗", salary = 15000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 3, minStats = { Looks = 55 }, requiresGamepass = "celebrity", requiresExp = "Modeling experience required" },
+	{ id = "fashion_model", name = "Fashion Model", company = "Fashion Agency", emoji = "👠", salary = 75000, minAge = 17, requirement = nil, category = "entertainment", difficulty = 4, minStats = { Looks = 65 }, requiresGamepass = "celebrity", requiresExp = "Catalog modeling required" },
+	{ id = "top_model", name = "Top Model", company = "Elite Agency", emoji = "✨", salary = 500000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, minStats = { Looks = 75 }, requiresGamepass = "celebrity", requiresExp = "Fashion modeling required" },
+	{ id = "supermodel", name = "Supermodel", company = "Global Fashion", emoji = "🌟", salary = 5000000, minAge = 20, requirement = nil, category = "entertainment", difficulty = 5, minStats = { Looks = 85 }, requiresGamepass = "celebrity", requiresExp = "Top model status required" },
+	{ id = "modeling_legend", name = "Modeling Legend", company = "Hall of Fame", emoji = "👑", salary = 20000000, minAge = 28, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Supermodel status required" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MUSIC CAREER PATH (matches server entertainment_musician track)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "street_performer", name = "Street Performer", company = "Self-Employed", emoji = "🎸", salary = 2000, minAge = 14, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "local_artist", name = "Local Artist", company = "Local Scene", emoji = "🎵", salary = 12000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Performance experience required" },
+	{ id = "indie_artist", name = "Indie Artist", company = "Independent Label", emoji = "🎶", salary = 35000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Local music scene experience required" },
+	{ id = "signed_artist", name = "Signed Artist", company = "Record Label", emoji = "📝", salary = 100000, minAge = 19, requirement = nil, category = "entertainment", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Indie music career required" },
+	{ id = "touring_artist", name = "Touring Artist", company = "Major Label", emoji = "🚌", salary = 400000, minAge = 20, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Signed artist status required" },
+	{ id = "platinum_artist", name = "Platinum Artist", company = "Platinum Records", emoji = "💿", salary = 3000000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Touring experience required" },
+	{ id = "music_superstar", name = "Music Superstar", company = "Global Records", emoji = "🌟", salary = 15000000, minAge = 24, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Platinum status required" },
+	{ id = "music_icon", name = "Music Icon", company = "Hall of Fame", emoji = "👑", salary = 50000000, minAge = 30, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MLB BASEBALL CAREER PATH (event-driven, matches server sports track)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{ id = "minor_league_baseball", name = "Minor League Player", company = "MLB Organization", emoji = "⚾", salary = 15000, minAge = 17, maxAge = 35, requirement = nil, category = "sports", difficulty = 5 },
+	{ id = "aaa_player", name = "Triple-A Player", company = "MLB Organization", emoji = "⚾", salary = 25000, minAge = 19, maxAge = 35, requirement = nil, category = "sports", difficulty = 5 },
+	{ id = "mlb_player", name = "MLB Player", company = "MLB Team", emoji = "⚾", salary = 720000, minAge = 19, maxAge = 40, requirement = nil, category = "sports", difficulty = 5 },
+	{ id = "mlb_starter", name = "MLB Starter", company = "MLB Team", emoji = "⚾", salary = 8000000, minAge = 22, maxAge = 38, requirement = nil, category = "sports", difficulty = 5 },
+	{ id = "mlb_allstar", name = "MLB All-Star", company = "MLB Team", emoji = "⭐⚾", salary = 25000000, minAge = 23, maxAge = 40, requirement = nil, category = "sports", difficulty = 5 },
+	{ id = "mlb_superstar", name = "MLB Superstar", company = "World Series Contender", emoji = "🏆⚾", salary = 40000000, minAge = 25, maxAge = 42, requirement = nil, category = "sports", difficulty = 5 },
 }
 
 -- CRITICAL FIX #6: Normalize all jobs to have required fields (prevents nil crashes)
@@ -3285,22 +3313,22 @@ local JobSpecificQuestions = {
 	},
 	
 	-- ════════════════════════════════════════════════════════════════
-	-- BARTENDER - Hospitality and alcohol service
+	-- JUICE BAR MIXOLOGIST - Hospitality and service
 	-- ════════════════════════════════════════════════════════════════
 	bartender = {
 		{
-			question = "A customer has clearly had too much to drink. What do you do?",
+			question = "A customer is unhappy with their smoothie order. What do you do?",
 			options = {
-				{ text = "Stop serving them, offer water/food, help arrange safe transport home", bonus = 15, correct = true },
-				{ text = "Keep serving them - more tips", bonus = -20 },
-				{ text = "Kick them out immediately", bonus = -5 },
-				{ text = "Let them decide when they've had enough", bonus = -15 },
+				{ text = "Apologize, offer to remake it exactly how they want, no charge", bonus = 15, correct = true },
+				{ text = "Tell them it's what they ordered", bonus = -15 },
+				{ text = "Argue with them about the recipe", bonus = -10 },
+				{ text = "Ignore their complaint", bonus = -20 },
 			},
 		},
 		{
-			question = "Someone orders a drink you don't know how to make. What do you do?",
+			question = "Someone orders a specialty drink you haven't made before. What do you do?",
 			options = {
-				{ text = "Look it up quickly or ask, never pretend to know", bonus = 15, correct = true },
+				{ text = "Check the recipe card or ask a coworker, never guess", bonus = 15, correct = true },
 				{ text = "Make something up and hope they don't notice", bonus = -15 },
 				{ text = "Tell them we don't serve that", bonus = -10 },
 				{ text = "Ask them to order something else", bonus = 0 },
@@ -3310,8 +3338,8 @@ local JobSpecificQuestions = {
 			question = "How do you handle a rowdy group disturbing other customers?",
 			options = {
 				{ text = "Politely ask them to calm down, get management if needed", bonus = 15, correct = true },
-				{ text = "Let them do whatever as long as they're buying drinks", bonus = -15 },
-				{ text = "Yell at them to shut up", bonus = -10 },
+				{ text = "Let them do whatever as long as they keep ordering", bonus = -15 },
+				{ text = "Yell at them to quiet down", bonus = -10 },
 				{ text = "Ignore it and hope they leave soon", bonus = -5 },
 			},
 		},
@@ -3947,7 +3975,7 @@ local PromotionOnlyJobs = {
 	-- MILITARY PROMOTIONS - You CANNOT skip ranks!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	"sergeant",              -- CRITICAL FIX: Must be promoted from enlisted
-	"officer",               -- Promoted from sergeant (or direct with degree)
+	-- M-007: officer removed from promotion-only; server allows direct application with a degree
 	"captain",               -- CRITICAL FIX: Must be promoted from officer
 	"colonel",               -- CRITICAL FIX: Must be promoted from captain
 	"general",               -- CRITICAL FIX: Must be promoted from colonel - THE TOP
@@ -4330,7 +4358,7 @@ end
 -- EXTENSIVE DEBUG MODE - Enable for debugging job/promotion/flag issues
 -- Set to true to see detailed logs
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DEBUG = true  -- ENABLED FOR DEBUGGING!
+local DEBUG = false
 local function log(...)
 	if DEBUG then print("[OccupationScreen]", ...) end
 end

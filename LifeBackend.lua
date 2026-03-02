@@ -7566,9 +7566,9 @@ local JobCatalogList = {
 	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service",
 		grantsFlags = { "food_service_experience", "customer_service", "server_experience", "hospitality_experience" },
 		description = "Wait tables and serve customers" },
-	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service",
+	{ id = "bartender", name = "Juice Bar Mixologist", company = "The Smoothie Spot", emoji = "🥤", salary = 38000, minAge = 16, requirement = nil, category = "service",
 		grantsFlags = { "bartending_experience", "customer_service", "hospitality_experience", "night_shift" },
-		description = "Mix drinks and entertain guests" },
+		description = "Create smoothies and specialty drinks for customers" },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service",
 		grantsFlags = { "barista_experience", "customer_service", "food_service_experience" },
 		description = "Make coffee drinks" },
@@ -7611,11 +7611,17 @@ local JobCatalogList = {
 	{ id = "plumber", name = "Licensed Plumber", company = "FlowRight Plumbing", emoji = "🔧", salary = 58000, minAge = 22, requirement = "high_school", category = "trades",
 		difficulty = 4, requiresFlags = { "plumbing_training", "apprentice_plumber" }, grantsFlags = { "licensed_plumber", "journeyman_plumber" },
 		description = "Licensed journeyman plumber" },
-	{ id = "mechanic", name = "Auto Mechanic", company = "QuickFix Auto", emoji = "🔩", salary = 45000, minAge = 18, requirement = "high_school", category = "trades",
-		difficulty = 3, grantsFlags = { "mechanic_experience", "automotive_skills" },
+	{ id = "mechanic_apprentice", name = "Mechanic Apprentice", company = "QuickFix Auto", emoji = "🔩", salary = 30000, minAge = 18, requirement = "high_school", category = "trades",
+		difficulty = 2, grantsFlags = { "mechanic_training", "apprentice_mechanic" },
+		description = "Learn auto repair under supervision" },
+	{ id = "mechanic", name = "Auto Mechanic", company = "QuickFix Auto", emoji = "🔩", salary = 45000, minAge = 20, requirement = "high_school", category = "trades",
+		difficulty = 3, requiresFlags = { "mechanic_training" }, grantsFlags = { "mechanic_experience", "automotive_skills" },
 		description = "Repair and maintain vehicles" },
-	{ id = "hvac_tech", name = "HVAC Technician", company = "CoolAir Systems", emoji = "❄️", salary = 52000, minAge = 20, requirement = "high_school", category = "trades",
-		difficulty = 4, grantsFlags = { "hvac_experience", "climate_control" },
+	{ id = "hvac_apprentice", name = "HVAC Apprentice", company = "CoolAir Systems", emoji = "❄️", salary = 32000, minAge = 18, requirement = "high_school", category = "trades",
+		difficulty = 3, grantsFlags = { "hvac_training", "apprentice_hvac" },
+		description = "Learn heating/cooling systems under supervision" },
+	{ id = "hvac_tech", name = "HVAC Technician", company = "CoolAir Systems", emoji = "❄️", salary = 52000, minAge = 22, requirement = "high_school", category = "trades",
+		difficulty = 4, requiresFlags = { "hvac_training" }, grantsFlags = { "hvac_experience", "climate_control" },
 		description = "Install and repair heating/cooling systems" },
 	{ id = "welder", name = "Welder", company = "Steel Works Inc", emoji = "🔥", salary = 48000, minAge = 18, requirement = "high_school", category = "trades",
 		difficulty = 3, grantsFlags = { "welding_skills", "metalwork" },
@@ -9140,6 +9146,8 @@ local CareerTracks = {
 	-- Trades path
 	trades_electric = { "electrician_apprentice", "electrician" },
 	trades_plumb = { "plumber_apprentice", "plumber" },
+	trades_mechanic = { "mechanic_apprentice", "mechanic" },
+	trades_hvac = { "hvac_apprentice", "hvac_tech" },
 	trades_construct = { "construction", "foreman" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -9165,7 +9173,7 @@ local CareerTracks = {
 	-- Musician path
 	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
 	-- famous_artist and music_legend don't exist - actual jobs are platinum_artist and music_superstar
-	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "platinum_artist", "music_superstar" },
+	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "platinum_artist", "music_superstar", "music_icon" },
 
 	-- Actor path
 	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
@@ -9910,7 +9918,7 @@ local ActivityCatalog = {
 	},
 	romantic_dinner = {
 		stats = { Happiness = 10 },
-		feed = "had a romantic dinner! 🍷",
+		feed = "had a romantic dinner! 🍕",
 		cost = 150,
 		requiresAge = 18,
 		requiresPartner = true,
@@ -10264,7 +10272,7 @@ local ActivityCatalog = {
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "acting_experience",
-		setFlags = { theater_experience = true, professional_actor = false },
+		setFlags = { theater_experience = true },
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -10449,7 +10457,7 @@ local ActivityCatalog = {
 	},
 	royal_dinner = {
 		stats = { Happiness = 12, Looks = 3 },
-		feed = "dined at a Michelin star restaurant with your partner 👑🍷",
+		feed = "dined at a Michelin star restaurant with your partner 👑🍽️",
 		cost = 10000,
 		requiresFlag = "is_royalty",
 		requiresAge = 18,
@@ -10556,7 +10564,7 @@ local ActivityCatalog = {
 	},
 	royal_vip_club = {
 		stats = { Happiness = 8 },
-		feed = "visited an exclusive VIP members club 👑🥂",
+		feed = "visited an exclusive VIP members club 👑✨",
 		cost = 10000,
 		requiresFlag = "is_royalty",
 		requiresAge = 21,
@@ -10877,29 +10885,29 @@ local ActivityCatalog = {
 		isSemiRetirement = true,
 	},
 
-	-- Rehab activities for addiction recovery
-	go_to_rehab = {
-		stats = { Health = 10, Happiness = -5 },
-		feed = "checked into rehab to get clean!",
-		cost = 5000,
+	-- Wellness activities for self-improvement
+	go_to_wellness = {
+		stats = { Health = 10, Happiness = 5 },
+		feed = "started a wellness program!",
+		cost = 2000,
 		requiresAge = 14,
-		setFlags = { in_rehab = true, seeking_help = true },
+		setFlags = { in_wellness = true, seeking_help = true },
 	},
-	attend_aa = {
+	attend_support_group = {
 		stats = { Health = 5, Happiness = 2 },
-		feed = "attended an AA meeting!",
+		feed = "attended a support group meeting!",
 		cost = 0,
 		requiresAge = 14,
-		setFlags = { attending_aa = true, seeking_help = true },
+		setFlags = { attending_support = true, seeking_help = true },
 	},
-	complete_rehab = {
+	complete_wellness = {
 		stats = { Health = 15, Happiness = 10 },
-		feed = "completed your rehab program! A fresh start!",
+		feed = "completed your wellness program! Feeling great!",
 		cost = 0,
 		requiresAge = 14,
-		requiresFlag = "in_rehab",
-		setFlags = { completed_rehab = true },
-		clearFlags = { in_rehab = true },
+		requiresFlag = "in_wellness",
+		setFlags = { completed_wellness = true },
+		clearFlags = { in_wellness = true },
 		oneTime = false,
 	},
 
@@ -12427,16 +12435,16 @@ local ShopItems = {
 		appreciationRate = 0.15,  -- Pateks appreciate well
 	},
 	{ 
-		id = "wine_collection", 
-		name = "Fine Wine Collection", 
-		emoji = "🍷",
+		id = "rare_tea_collection", 
+		name = "Rare Tea Collection", 
+		emoji = "🍵",
 		price = 75000,
 		tier = "investment",
 		happinessBonus = 8,
 		statusBonus = 12,
-		minAge = 21,
-		description = "Curated collection of vintage wines",
-		grantsFlags = { "wine_collector", "sommelier", "refined_taste", "cultured" },
+		minAge = 18,
+		description = "Curated collection of rare and vintage teas from around the world",
+		grantsFlags = { "tea_collector", "refined_taste", "cultured" },
 		effects = { Happiness = 10, Smarts = 2 },
 		fameBonus = 5,
 		appreciates = true,
@@ -15851,17 +15859,11 @@ function LifeBackend:createInitialState(player)
 	state.Flags.data_restored = nil
 	state.Flags.intro_complete = nil
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #11: BITIZENSHIP BENEFITS
-	-- Players with Bitizenship get bonus starting money and special flags
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	local hasBitizenship = self:checkGamepassOwnership(player, "BITIZENSHIP")
-	if hasBitizenship then
-		state.Money = (state.Money or 0) + 10000 -- Start with $10k bonus
-		state.Flags = state.Flags or {}
-		state.Flags.bitizen = true
-		state.Flags.premium_player = true
-	end
+	-- Bitizenship benefits are now free for all players
+	state.Money = (state.Money or 0) + 10000
+	state.Flags = state.Flags or {}
+	state.Flags.bitizen = true
+	state.Flags.premium_player = true
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #4: Set ALL gamepass ownership flags on character creation
@@ -16416,14 +16418,14 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	self:validateRecursiveState(state)
 
-	-- Auto-trigger enrollment popup if flagged by a college decision event
+	-- Auto-trigger enrollment if flagged by a college decision event
 	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
 		local programId = state.Flags.enrollment_program
 		state.Flags.show_enrollment_popup = nil
 		state.Flags.enrollment_program = nil
-		local enrollOptions = self:getEnrollmentOptions(player, programId)
-		if enrollOptions and enrollOptions.success then
-			self.remotes.ShowEnrollmentPopup:FireClient(player, enrollOptions)
+		local enrollResult = self:enrollEducation(player, programId, { skipPush = true })
+		if not enrollResult or not enrollResult.success then
+			warn("[LifeBackend] Auto-enrollment failed for program:", programId, enrollResult and enrollResult.message or "unknown error")
 		end
 	end
 
@@ -17074,6 +17076,15 @@ function LifeBackend:onPlayerRemoving(player)
 	end
 	if self._sessionCelebrityPrompted then
 		self._sessionCelebrityPrompted[player.UserId] = nil
+	end
+	-- L-002: Clean up per-player auto-promotion warning keys
+	if self._lastAutoPromoWarn then
+		local prefix = tostring(player.UserId) .. "_"
+		for key in pairs(self._lastAutoPromoWarn) do
+			if type(key) == "string" and key:sub(1, #prefix) == prefix then
+				self._lastAutoPromoWarn[key] = nil
+			end
+		end
 	end
 	if self._lastTimeMachineProductPrompt then
 		self._lastTimeMachineProductPrompt[player.UserId] = nil
@@ -18019,12 +18030,16 @@ function LifeBackend:tickCareer(state)
 		state.Flags.forced_retirement = true
 		state.Flags.retired_at_age = state.Age or 0
 		
-		-- Add to feed
+		-- Add to feed and YearLog for UI popup
 		local oldJobName = catalogJob.name or (state.CurrentJob and state.CurrentJob.name) or "your job"
 		state.Feed = state.Feed or {}
-		table.insert(state.Feed, {
+		table.insert(state.Feed, string.format("🎭 You were forced to retire from %s due to age limits. You've had a good run!", oldJobName))
+		
+		state.YearLog = state.YearLog or {}
+		table.insert(state.YearLog, {
+			type = "forced_retirement",
 			emoji = "🎭",
-			text = string.format("You were forced to retire from %s due to age limits. You've had a good run!", oldJobName),
+			text = string.format("Forced to retire from %s — you've aged out (max age %d). Thanks for the memories!", oldJobName, catalogJob.maxAge or 0),
 		})
 		
 		-- Clear job and employment flags
@@ -18116,7 +18131,6 @@ function LifeBackend:tickCareer(state)
 				-- Find next job in career track
 				local currentJobId = state.CurrentJob and state.CurrentJob.id
 				if currentJobId then
-					local promoted = false
 					local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
 					
 					-- DEBUG: Log promotion attempt details
@@ -18223,7 +18237,9 @@ function LifeBackend:tickCareer(state)
 							if not categoryMatches then
 								-- Category mismatch - BLOCK the promotion entirely!
 								if not self._lastAutoPromoWarn then self._lastAutoPromoWarn = {} end
-								local warnKey = currentJobId .. "_" .. (nextJobId or "")
+								-- L-002: Include player ID so rate-limiter is per-player, not shared
+								local playerId = tostring(state.PlayerId or state.Name or "")
+								local warnKey = playerId .. "_" .. currentJobId .. "_" .. (nextJobId or "")
 								local lastWarn = self._lastAutoPromoWarn[warnKey] or 0
 								if os.clock() - lastWarn > 60 then -- Rate-limit warnings
 									self._lastAutoPromoWarn[warnKey] = os.clock()
@@ -18309,6 +18325,10 @@ function LifeBackend:tickCareer(state)
 											emoji = nextJob.emoji,
 										}
 
+										-- CRITICAL FIX M-003: Update Career.track after promotion for path matching
+										state.Career = state.Career or {}
+										state.Career.track = nextJob.category
+
 										-- Reset promotion progress
 										info.promotionProgress = 0
 										info.yearsAtJob = 0
@@ -18386,13 +18406,15 @@ function LifeBackend:tickCareer(state)
 											local_rapper = { progress = 15, stage = 1, name = "aspiring" },
 											underground_rapper = { progress = 30, stage = 2, name = "influencer" },
 											signed_rapper = { progress = 55, stage = 3, name = "rising_star" },
-											famous_rapper = { progress = 80, stage = 4, name = "celebrity" },
-											rap_legend = { progress = 120, stage = 5, name = "icon" },
+											hot_rapper = { progress = 80, stage = 4, name = "celebrity" },
+											mainstream_rapper = { progress = 90, stage = 4, name = "celebrity" },
+											superstar_rapper = { progress = 110, stage = 5, name = "icon" },
+											legend_rapper = { progress = 120, stage = 5, name = "icon" },
 											hobbyist_streamer = { progress = 10, stage = 1, name = "aspiring" },
-											part_time_streamer = { progress = 25, stage = 2, name = "influencer" },
-											full_time_streamer = { progress = 50, stage = 3, name = "rising_star" },
+											affiliate_streamer = { progress = 25, stage = 2, name = "influencer" },
+											partner_streamer = { progress = 50, stage = 3, name = "rising_star" },
 											popular_streamer = { progress = 75, stage = 4, name = "celebrity" },
-											top_streamer = { progress = 100, stage = 4, name = "celebrity" },
+											famous_streamer = { progress = 100, stage = 4, name = "celebrity" },
 											streaming_legend = { progress = 120, stage = 5, name = "icon" },
 										}
 										local stageInfo = celebrityStages[nextId]
@@ -18410,9 +18432,7 @@ function LifeBackend:tickCareer(state)
 											print("[AUTO-PROMO->PATH] Celebrity path progress +", fameGain)
 										end
 									end
-
-										promoted = true
-									end
+									end -- if canPromote
 								end -- categoryMatches
 							end -- nextJob
 						end -- nextJobId
@@ -18482,6 +18502,11 @@ function LifeBackend:tickCareer(state)
 		if currentCatalogJob and currentCatalogJob.salary then
 			salary = currentCatalogJob.salary
 		end
+	end
+
+	-- M-013: Semi-retired players receive pension only, not salary + pension (double income)
+	if state.Flags and state.Flags.semi_retired then
+		salary = 0
 	end
 
 	if salary > 0 then
@@ -18568,14 +18593,31 @@ function LifeBackend:collectPropertyIncome(state)
 	local propertyDetails = {}
 
 	for _, prop in ipairs(properties) do
+		-- M-011: Skip income for the player's primary residence
+		local propId = (prop.id or ""):lower()
+		local propName = (prop.name or ""):lower()
+		local isPrimary = prop.isPrimary
+			or (state.HousingState and state.HousingState.propertyId and state.HousingState.propertyId == prop.id)
+		if not isPrimary then
+			local isResidential = propId:find("house") or propId:find("mansion") or propId:find("penthouse")
+				or propId:find("condo") or propId:find("townhouse")
+				or propName:find("house") or propName:find("mansion") or propName:find("penthouse")
+			local isExplicitRental = propId:find("rental") or propId:find("investment")
+				or propName:find("rental") or propName:find("investment")
+				or prop.isRental or prop.isInvestment
+			if isResidential and not isExplicitRental then
+				isPrimary = true
+			end
+		end
+		if isPrimary then
+			continue
+		end
+
 		-- CRITICAL FIX #18: Handle ALL property types for income
 		local income = prop.income or 0
 
 		-- If no explicit income, calculate based on property type and value
 		if income == 0 and prop.value and prop.value > 0 then
-			local propId = (prop.id or ""):lower()
-			local propName = (prop.name or ""):lower()
-
 			-- Rental properties generate rental income (5-8% of value annually)
 			if propId:find("rental") or propId:find("apartment") or propName:find("rental") then
 				income = math.floor(prop.value * (RANDOM:NextNumber() * 0.03 + 0.05)) -- 5-8%
@@ -18585,9 +18627,6 @@ function LifeBackend:collectPropertyIncome(state)
 				-- Vacation rentals have seasonal income (8-15% but variable)
 			elseif propId:find("vacation") or propId:find("cabin") or propId:find("beach") then
 				income = math.floor(prop.value * (RANDOM:NextNumber() * 0.07 + 0.08)) -- 8-15%
-				-- Primary residence - no rental income (you live there)
-			elseif propId:find("house") or propId:find("mansion") or propId:find("penthouse") then
-				income = 0 -- No income from primary residence
 			end
 		end
 
@@ -18672,9 +18711,10 @@ function LifeBackend:collectPensionIncome(state)
 
 	-- If still no pension but generically retired with high career earnings, small pension
 	if pensionAmount == 0 and state.Flags.retired then
-		-- Generic retiree gets Social Security-like income
+		-- Generic retiree gets Social Security-like income (calculated once, then stored)
 		local ssIncome = RANDOM:NextInteger(18000, 45000)
 		pensionAmount = ssIncome
+		state.Flags.pension_amount = pensionAmount
 	end
 
 	-- Apply pension income
@@ -19263,6 +19303,10 @@ function LifeBackend:applyLivingExpenses(state)
 		local canBeEvicted = hasOwnHousing and not hasProperty and not livesWithParents
 
 		-- First warning after 2 years (only for renters)
+		state.YearLog = state.YearLog or {}
+		state.Stats = state.Stats or { Happiness = 50, Health = 50, Smarts = 50, Looks = 50 }
+		state.HousingState = state.HousingState or {}
+
 		if yearsBroke == 2 and canBeEvicted then
 			state.Flags.eviction_warning = true
 			table.insert(state.YearLog, {
@@ -21034,11 +21078,8 @@ function LifeBackend:checkNaturalDeath(state)
 		if state.Flags.fitness_enthusiast or state.Flags.healthy_lifestyle then
 			lifestyleModifier = lifestyleModifier * 0.7 -- 30% reduction
 		end
-		if state.Flags.smoking or state.Flags.heavy_drinking then
-			lifestyleModifier = lifestyleModifier * 1.5 -- 50% increase
-		end
-		if state.Flags.substance_addict or state.Flags.alcoholic then
-			lifestyleModifier = lifestyleModifier * 2.0 -- 100% increase
+		if state.Flags.smoking or state.Flags.unhealthy_lifestyle then
+			lifestyleModifier = lifestyleModifier * 1.5
 		end
 
 		local finalMortality = baseMortality * healthModifier * lifestyleModifier
@@ -22249,9 +22290,13 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	choicesList = choicesList or {}
 
 	for index, choice in ipairs(choicesList) do
+		local choiceText = choice.text or ("Choice " .. index)
+		if choice.textVariants and type(choice.textVariants) == "table" and #choice.textVariants > 0 then
+			choiceText = choice.textVariants[RANDOM:NextInteger(1, #choice.textVariants)]
+		end
 		local choiceData = {
 			index = index,
-			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
+			text = self:replaceTextVariables(choiceText, state, false),
 			minigame = choice.minigame,
 		}
 
@@ -22728,7 +22773,7 @@ function LifeBackend:generateYearSummary(state)
 			table.insert(midPool, string.format("Your experience as a %s is invaluable.", jobName))
 		end
 		ageContext = midPool[RANDOM:NextInteger(1, #midPool)]
-		emoji = "🍷"
+		emoji = "🍽️"
 	else
 		local seniorPool = {
 			"Every day is a gift.",
@@ -23340,7 +23385,7 @@ function LifeBackend:handleAgeUp(player)
 		local anniversaryMessages = {
 			[1]  = { emoji = "💕", title = "1st Anniversary!", body = "You and %s celebrate one year of marriage!" },
 			[5]  = { emoji = "💍", title = "5th Anniversary!", body = "Five years with %s! You've built something real together." },
-			[10] = { emoji = "🥂", title = "10th Anniversary!", body = "A decade of marriage with %s. Through thick and thin!" },
+			[10] = { emoji = "🎉", title = "10th Anniversary!", body = "A decade of marriage with %s. Through thick and thin!" },
 			[25] = { emoji = "🥈", title = "Silver Anniversary!", body = "25 years with %s! A quarter century of love." },
 			[50] = { emoji = "🥇", title = "Golden Anniversary!", body = "50 years with %s! A lifetime of memories together." },
 		}
@@ -23599,67 +23644,8 @@ function LifeBackend:handleAgeUp(player)
 		return
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #4: Pay pension to retired players
-	-- Retirees should receive annual pension income based on their career history
-	-- Without this, retired players had NO income and would slowly go broke!
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	if state.Flags and state.Flags.retired then
-		local pensionAmount = 0
-
-		-- Get pension from stored amount (set during retirement event)
-		if state.Flags.pension_amount and type(state.Flags.pension_amount) == "number" then
-			pensionAmount = state.Flags.pension_amount
-		end
-
-		-- CRITICAL FIX: If pension seems suspiciously low, recalculate from better sources
-		-- This handles fame careers where state.CurrentJob.salary wasn't updated
-		if pensionAmount < 1000 then
-			local lastSalary = 0
-
-			-- Try lastPaidSalary first (most accurate for fame careers)
-			if state.CareerInfo and state.CareerInfo.lastPaidSalary and state.CareerInfo.lastPaidSalary > 0 then
-				lastSalary = state.CareerInfo.lastPaidSalary
-				-- Try lastJobSalary (stored during retirement)
-			elseif state.CareerInfo and state.CareerInfo.lastJobSalary and state.CareerInfo.lastJobSalary > 0 then
-				lastSalary = state.CareerInfo.lastJobSalary
-				-- Try lastJob.salary
-			elseif state.CareerInfo and state.CareerInfo.lastJob and state.CareerInfo.lastJob.salary then
-				lastSalary = state.CareerInfo.lastJob.salary
-			end
-
-			-- If we found a better salary, recalculate pension
-			if lastSalary > 0 then
-				pensionAmount = math.floor(lastSalary * 0.4) -- 40% of last salary
-			end
-
-			-- Estimate from net worth if still too low (for wealthy retirees)
-			if pensionAmount < 1000 and state.Money and state.Money > 1000000 then
-				pensionAmount = math.floor(state.Money * 0.06) -- 6% withdrawal rate
-			end
-
-			-- Enforce minimum pension
-			pensionAmount = math.max(15000, pensionAmount)
-
-			-- Store corrected pension for future years
-			state.Flags.pension_amount = pensionAmount
-		end
-
-		-- Pay the pension
-		if pensionAmount > 0 then
-			self:addMoney(state, pensionAmount)
-			debugPrint("Pension paid:", pensionAmount, "to retired player. New balance:", state.Money)
-
-			-- CRITICAL FIX #149: Log pension to YearLog so retired players see their income
-			state.YearLog = state.YearLog or {}
-			table.insert(state.YearLog, {
-				type = "pension",
-				emoji = "🏖️",
-				text = string.format("Received %s pension", formatMoney(pensionAmount)),
-				amount = pensionAmount,
-			})
-		end
-	end
+	-- Pension is now handled ONLY in self:collectPensionIncome(state) called above
+	-- Removed duplicate pension block that was causing double payments
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Removed duplicate family aging and death logic!
@@ -24166,6 +24152,7 @@ function LifeBackend:handleAgeUp(player)
 					clearFlags = c.clearFlags,
 					hintCareer = c.hintCareer,
 					feedText = c.feed or c.feedText or "Life moves on.",
+					onResolve = c.onResolve,
 					index = i,
 				})
 			end
@@ -24179,6 +24166,7 @@ function LifeBackend:handleAgeUp(player)
 				category = "milestone",
 				isMilestone = true,
 				source = "stage_transition",
+				onComplete = transitionEvent.onComplete,
 			}
 			table.insert(queue, transEventForQueue)
 		end
@@ -24585,6 +24573,12 @@ function LifeBackend:resetLife(player)
 	newState.Flags.pension_amount = nil
 	newState.Flags.happily_retired = nil
 	newState.Flags.retirement_eligible = nil
+	-- M-017: Clear sport-specific retirement flags for new life
+	newState.Flags.nba_retired = nil
+	newState.Flags.nfl_retired = nil
+	newState.Flags.mlb_retired = nil
+	newState.Flags.retired_athlete = nil
+	newState.Flags.forced_retirement = nil
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #10: Clear ALL prison/jail flags
@@ -30843,10 +30837,17 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		return { success = false, message = "You can't apply while incarcerated." }
 	end
 
-	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs!
-	-- User bug: "WHEN IM 60-70 YEARS OLD EVEN AFTER THE YOUR RETIRED POPUP I GO TO OCCUPATIONSCREEN AND APPLY TO NBA AND IT LETS ME"
+	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs
+	-- Allow forced-retired athletes to apply for non-sports jobs (career transition)
 	if state.Flags and state.Flags.retired then
-		return { success = false, message = "You're retired! Enjoy your golden years instead of job hunting." }
+		local jobCat = (job.category or ""):lower()
+		local isSportsJob = jobCat == "sports" or jobCat == "athletics" or (job.id or ""):lower():find("nba") or (job.id or ""):lower():find("nfl") or (job.id or ""):lower():find("mlb")
+		local isForcedRetired = state.Flags.forced_retirement or state.Flags.retired_athlete
+		if not isForcedRetired or isSportsJob then
+			return { success = false, message = isSportsJob and "You're retired from sports. Those days are behind you." or "You're retired! Enjoy your golden years instead of job hunting." }
+		end
+		state.Flags.retired = nil
+		state.Flags.semi_retired = nil
 	end
 
 	if (state.Age or 0) < job.minAge then
@@ -31322,35 +31323,32 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #22: Education GPA affects job applications
-	-- Good grades should help you get better jobs, bad grades hurt your chances
+	-- CRITICAL FIX #22: Education GPA affects job applications (decimal fraction for chance calc)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local gpaBonus = 0
+	local gpaChanceBonus = 0
 	if state.EducationData and state.EducationData.GPA then
 		local gpa = state.EducationData.GPA or 0
-		-- GPA 4.0 = +10% bonus, GPA 2.0 = -5% penalty
 		if gpa >= 3.8 then
-			gpaBonus = 0.10 -- Top of class - excellent!
+			gpaChanceBonus = 0.10
 		elseif gpa >= 3.5 then
-			gpaBonus = 0.07 -- High Honors - very good
+			gpaChanceBonus = 0.07
 		elseif gpa >= 3.0 then
-			gpaBonus = 0.03 -- Dean's list - above average
+			gpaChanceBonus = 0.03
 		elseif gpa >= 2.5 then
-			gpaBonus = 0 -- Average - no bonus or penalty
+			gpaChanceBonus = 0
 		elseif gpa >= 2.0 then
-			gpaBonus = -0.05 -- Below average - slight penalty
+			gpaChanceBonus = -0.05
 		else
-			gpaBonus = -0.10 -- Poor GPA - significant penalty
+			gpaChanceBonus = -0.10
 		end
 
-		-- GPA matters more for competitive jobs
 		if difficulty >= 6 then
-			gpaBonus = gpaBonus * 1.5 -- 50% more impact for competitive jobs
+			gpaChanceBonus = gpaChanceBonus * 1.5
 		end
 	elseif state.Flags and state.Flags.honors_student then
-		gpaBonus = 0.05 -- Honors flag gives small bonus even without explicit GPA
+		gpaChanceBonus = 0.05
 	elseif state.Flags and state.Flags.valedictorian then
-		gpaBonus = 0.10 -- Valedictorian gets significant boost
+		gpaChanceBonus = 0.10
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31502,7 +31500,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	-- CRITICAL FIX #22: Include GPA bonus AND career hint bonus in final chance calculation
 	-- Career hints from early life choices now MATTER for getting jobs!
-	local finalChance = math.clamp(baseChance + experienceBonus + statBonus + gpaBonus + careerHintBonus - rejectionPenalty - criminalPenalty, 0.02, maxChance)
+	local finalChance = math.clamp(baseChance + experienceBonus + statBonus + gpaChanceBonus + careerHintBonus - rejectionPenalty - criminalPenalty, 0.02, maxChance)
 
 	-- Entry-level jobs (no requirements, low salary) - still have some chance of rejection
 	if not job.requirement and (job.salary or 0) < 35000 then
@@ -32834,9 +32832,8 @@ function LifeBackend:handlePromotion(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local currentJob = JobCatalog[currentJobId]
 	if currentJob and currentJob.grantsFlags then
-		state.Flags = state.Flags or {}
 		for _, flagToGrant in ipairs(currentJob.grantsFlags) do
-			state.Flags[flagToGrant] = true
+			grantCareerFlag(state, flagToGrant, "promotion_current_job:" .. (currentJob.name or currentJobId))
 		end
 	end
 
@@ -32853,10 +32850,11 @@ function LifeBackend:handlePromotion(player)
 	local categoryToTracks = {
 		entry = { "entry", "entry_service", "entry_food", "office" },
 		service = { "entry_service", "service_food" },
-		office = { "office" },
+		office = { "office", "hr" },
 		tech = { "tech_dev", "tech_web", "tech_mobile", "tech_data", "tech_security", "tech_devops" },
 		-- CRITICAL FIX: Updated to use new separate medical tracks - NO more dentist-to-vet promotions!
 		medical = { "medical_nursing", "medical_doctor", "medical_emt", "medical_therapy", "medical_pharmacy", "medical_dental", "medical_veterinary", "medical_psych" },
+		law = { "legal", "legal_gov" },
 		legal = { "legal", "legal_gov" },
 		finance = { "finance_banking", "finance_invest" },
 		creative = { "creative_design", "creative_media", "creative_marketing", "creative_acting", "creative_music" },
@@ -32869,7 +32867,7 @@ function LifeBackend:handlePromotion(player)
 		esports = { "esports" },
 		racing = { "racing" },
 		hacker = { "hacker_whitehat", "hacker_blackhat" },
-		criminal = { "criminal_street", "criminal_crew" },
+		criminal = { "criminal_street", "criminal_crew", "mafia_family" },
 		-- CRITICAL FIX: Add entertainment AND celebrity category mappings!
 		-- OccupationScreen uses "celebrity" category for influencer/streamer/rapper jobs
 		-- Without these mappings, entertainment/celebrity careers get wrong promotions
@@ -33132,6 +33130,8 @@ function LifeBackend:getCareerInfo(player)
 		end
 	end
 
+	state.CareerInfo = state.CareerInfo or {}
+	state.Career = state.Career or {}
 	return {
 		success = true,
 		performance = state.CareerInfo.performance or 0,
@@ -37130,7 +37130,7 @@ local InteractionEffects = {
 						successChance = 30,
 						outcomes = {
 							{ text = "☠️ " .. enemyName .. " died of 'natural causes'. Only you know the truth.", delta = -100 },
-							{ text = "🍷 " .. enemyName .. "'s last drink. They never saw it coming.", delta = -100, happiness = -12 },
+							{ text = "☠️ " .. enemyName .. " disappeared under mysterious circumstances. Case unsolved.", delta = -100, happiness = -12 },
 						},
 						failOutcomes = {
 							{ text = "🧪 Toxicology report revealed the poison! Investigation opened!", caught = true },
@@ -40140,6 +40140,23 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		return
 	end
 
+	-- Handle Purge death notification from client
+	if not won and payload and payload.purgeDeath then
+		state.Health = 0
+		state.Stats = state.Stats or {}
+		state.Stats.Health = 0
+		state.Flags = state.Flags or {}
+		state.Flags.dead = true
+		state.CauseOfDeath = payload.cause or "Killed during The Purge"
+		state.DeathReason = state.CauseOfDeath
+		self:processDeathCleanup(state, player)
+		self:pushState(player, "💀 " .. state.CauseOfDeath, {
+			fatal = true,
+			cause = state.CauseOfDeath,
+		})
+		return
+	end
+
 	-- Fallback for standalone minigames (not event-related)
 	if won then
 		self:applyStatChanges(state, { Happiness = 3 })
@@ -40690,6 +40707,9 @@ function LifeBackend:handleGodModeEdit(player, payload)
 	-- Handle quickAction from in-game God Mode editor
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if payload.quickAction then
+		if not self:checkGamepassOwnership(player, "GOD_MODE") then
+			return { success = false, message = "God Mode gamepass required for this action." }
+		end
 		local action = payload.quickAction
 		if GodModeSystem then
 			if action == "cure_diseases" then

@@ -446,26 +446,68 @@ local events = {
 		local isWealthy = money >= 50000
 		local canAfford = money >= 5000
 		
-		-- Dynamic text based on financial situation
+		local function pick(variants)
+			return variants[math.random(1, #variants)]
+		end
+		
+		-- Dynamic text based on financial situation with textVariants for variety
 		local universityText, tradeText
 		if isRoyal then
-			universityText = "🎓 University - The royal treasury covers tuition!"
-			tradeText = "🔧 Trade school - Learn a practical skill (fully funded)"
+			universityText = pick({
+				"🎓 University - The royal treasury covers tuition!",
+				"🎓 Attend university - Tuition paid by the crown!",
+				"🎓 Off to uni! Royal scholarship covers everything!",
+			})
+			tradeText = pick({
+				"🔧 Trade school - Learn a practical skill (fully funded)",
+				"🔧 Royal apprenticeship - Master a craft (crown-funded)",
+				"🔧 Learn a trade - The palace pays for training!",
+			})
 		elseif isWealthy then
-			universityText = "🎓 University - Pay $5,000 tuition (you can easily afford this!)"
-			tradeText = "🔧 Trade school - Pay $2,000 tuition (pocket change for you!)"
+			universityText = pick({
+				"🎓 University - Pay $5,000 tuition (you can easily afford this!)",
+				"🎓 Head to university - $5,000 tuition is nothing for you!",
+				"🎓 Apply to university - Tuition's $5,000 (pocket change!)",
+			})
+			tradeText = pick({
+				"🔧 Trade school - Pay $2,000 tuition (pocket change for you!)",
+				"🔧 Trade school - $2,000 tuition? Easy money!",
+				"🔧 Learn a trade - Only $2,000 (you won't even notice!)",
+			})
 		elseif canAfford then
-			universityText = "🎓 University - Pay $5,000 tuition from savings"
-			tradeText = "🔧 Trade school - Pay $2,000 tuition from savings"
+			universityText = pick({
+				"🎓 University - Pay $5,000 tuition from savings",
+				"🎓 Apply to university - Use $5,000 from your savings",
+				"🎓 Head to college - $5,000 tuition (you've saved enough!)",
+			})
+			tradeText = pick({
+				"🔧 Trade school - Pay $2,000 tuition from savings",
+				"🔧 Learn a trade - $2,000 from your savings",
+				"🔧 Trade school - Use $2,000 from what you've saved",
+			})
 		else
-			universityText = "🎓 University - Take out student loans (financial aid available!)"
-			tradeText = "🔧 Trade school - Apprenticeship available (no cost!)"
+			universityText = pick({
+				"🎓 University - Take out student loans (financial aid available!)",
+				"🎓 Apply to university (loans + financial aid)",
+				"🎓 Head to college (student loans available)",
+			})
+			tradeText = pick({
+				"🔧 Trade school - Apprenticeship available (no cost!)",
+				"🔧 Learn a trade - Free apprenticeship program!",
+				"🔧 Trade school - No tuition, learn while you earn!",
+			})
 		end
 		
 		return {
 			{
 				index = 1,
 				text = universityText,
+				textVariants = {
+					"🎓 Go to university - time for the real college experience!",
+					"🎓 4-year college - get that bachelor's degree!",
+					"🎓 University bound! Your future starts here",
+					"🎓 Apply to university - chase that degree!",
+				},
 				effects = { Happiness = 7, Smarts = 5 },
 				setFlags = { plans_for_college = true, higher_education_path = true, college_bound = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
@@ -486,7 +528,17 @@ local events = {
 			},
 			{
 				index = 2,
-				text = "📚 Community College (way cheaper, transfer later!)",
+				text = pick({
+					"📚 Community College (way cheaper, transfer later!)",
+					"📚 Community college - Save money now, transfer later!",
+					"📚 Start at community college (budget-friendly path!)",
+				}),
+				textVariants = {
+					"📚 Community college - save money, transfer later!",
+					"📚 Start at CC - it's affordable and smart!",
+					"📚 2-year program first, then transfer to a 4-year school",
+					"📚 Community college route - less debt, same degree later!",
+				},
 				effects = { Happiness = 6, Smarts = 3 },
 				setFlags = { plans_for_college = true, community_college_path = true, college_bound = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
@@ -508,6 +560,12 @@ local events = {
 			{
 				index = 3,
 				text = tradeText,
+				textVariants = {
+					"🔧 Trade school - learn a skill that actually pays!",
+					"🔧 Skip the textbooks, learn a real trade!",
+					"🔧 Vocational training - hands-on career path!",
+					"🔧 Trade school - master a craft and start earning fast!",
+				},
 				effects = { Happiness = 6, Smarts = 4 },
 				setFlags = { trade_school = true, practical_path = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
@@ -528,9 +586,18 @@ local events = {
 			},
 			{
 				index = 4,
-				text = "💼 Get a job - start earning immediately (no debt!)",
+				text = pick({
+					"💼 Get a job - start earning immediately (no debt!)",
+					"💼 Skip school, start working (zero student debt!)",
+					"💼 Jump straight into the workforce (earn money now!)",
+				}),
+				textVariants = {
+					"💼 Get a job - start earning right away!",
+					"💼 Skip college, go straight to work (no debt!)",
+					"💼 Enter the workforce - money now, school maybe later",
+					"💼 Start hustling - who needs a degree anyway?",
+				},
 				effects = { Happiness = 5 },
-				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
 				setFlags = { working_class = true, hustler = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				feedText = "Time to start your career...",
@@ -563,10 +630,8 @@ local events = {
 					state.CareerInfo.yearsAtJob = 0
 					state.CareerInfo.jobStartAge = state.Age
 					
-					-- Give first paycheck bonus
 					state.Money = (state.Money or 0) + 2000
 					
-					-- CRITICAL BUG FIX #5: ALWAYS set state.Education on graduation choices
 					state.Education = "high_school"
 					state.Flags.graduated_high_school = true
 					state.Flags.high_school_graduate = true
@@ -579,9 +644,18 @@ local events = {
 			},
 			{
 				index = 5,
-				text = "🚗 Gap year road trip ($1,000)",
+				text = pick({
+					"🚗 Gap year road trip ($1,000)",
+					"🚗 Hit the open road - gap year adventure! ($1,000)",
+					"🚗 Road trip gap year - find yourself! ($1,000)",
+				}),
+				textVariants = {
+					"🚗 Gap year road trip - find yourself! ($1,000)",
+					"🚗 Hit the open road before adulting ($1,000)",
+					"🚗 Road trip adventure - see the country first! ($1,000)",
+					"🚗 Take a year off and travel ($1,000)",
+				},
 				effects = { Happiness = 10, Health = 4, Money = -1000 },
-				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
 				setFlags = { gap_year = true, free_spirit = true, wanderlust = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				eligibility = function(state) return (state.Money or 0) >= 1000, "💸 Need $1,000 for travel" end,
@@ -589,9 +663,18 @@ local events = {
 			},
 			{
 				index = 6,
-				text = "🌍 Volunteer gap year (FREE - room & board included!)",
+				text = pick({
+					"🌍 Volunteer gap year (FREE - room & board included!)",
+					"🌍 Gap year volunteering abroad (free room & board!)",
+					"🌍 Take a year off to volunteer (costs nothing!)",
+				}),
+				textVariants = {
+					"🌍 Volunteer gap year - help others, grow as a person (FREE!)",
+					"🌍 Gap year abroad volunteering (free room & board!)",
+					"🌍 Take a year off to give back (costs nothing!)",
+					"🌍 Volunteer year - make a difference before college (FREE!)",
+				},
 				effects = { Happiness = 8, Health = 3, Smarts = 2 },
-				-- CRITICAL BUG FIX #4: Include graduation flags in EVERY choice (backup for onComplete)
 				setFlags = { gap_year = true, volunteer_gap_year = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				feedText = "🎓 Volunteer gap year! Free room and board while helping others!",

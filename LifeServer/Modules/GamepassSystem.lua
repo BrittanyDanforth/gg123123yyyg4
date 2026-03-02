@@ -36,15 +36,9 @@ local GAMEPASS_IDS = {
 	TIME_MACHINE = 1630681215, -- Time Machine gamepass (unlimited rewinds)
 	SUPERHERO = 1721447490,    -- Superhero/Villain expanded gamepass
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- ⚠️ CRITICAL WARNING: These gamepasses have ID=0 and CANNOT BE PURCHASED!
-	-- You need to create these gamepasses on Roblox and add their IDs here!
-	-- To create a gamepass: Go to Game Settings → Monetization → Passes → Create
-	-- Then copy the ID from the URL and paste it below.
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	BITIZENSHIP = 0,  -- ⚠️ NEEDS REAL ID - Ad-free + bonus features
-	BOSS_MODE = 0,    -- ⚠️ NEEDS REAL ID - Start businesses
-	DARK_MODE = 0,    -- ⚠️ NEEDS REAL ID - Dark theme UI
+	-- SET YOUR GAMEPASS IDS BELOW after creating them in Roblox Studio:
+	-- Game Settings → Monetization → Passes → Create → copy ID from URL
+	BOSS_MODE = 0,    -- SET THIS: Start businesses
 }
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -358,28 +352,6 @@ GamepassSystem.Gamepasses = {
 		},
 	},
 
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- BITIZENSHIP - Core premium membership
-	-- ═══════════════════════════════════════════════════════════════════════
-	BITIZENSHIP = {
-		id = GAMEPASS_IDS.BITIZENSHIP,
-		name = "Bitizenship",
-		emoji = "👑",
-		description = "Unlock premium features! Ad-free, special careers, and more.",
-		price = 299,
-		category = "membership",
-		features = {
-			"Ad-free experience",
-			"Access to Royalty careers",
-			"Special character customization",
-			"Exclusive random events",
-			"Start with bonus money ($50,000)",
-			"Premium relationship options",
-			"Special life paths",
-			"Early access to new features",
-			"Premium support",
-		},
-	},
 	
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- TIME MACHINE - Go back in time on death
@@ -442,22 +414,7 @@ GamepassSystem.Gamepasses = {
 		},
 	},
 	
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- DARK MODE - UI theme
-	-- ═══════════════════════════════════════════════════════════════════════
-	DARK_MODE = {
-		id = GAMEPASS_IDS.DARK_MODE,
-		name = "Dark Mode",
-		emoji = "🌙",
-		description = "Easy on the eyes! Switch to dark theme.",
-		price = 49,
-		category = "cosmetic",
-		features = {
-			"Dark theme UI",
-			"Multiple theme options",
-			"Custom accent colors",
-		},
-	},
+	
 }
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -635,7 +592,7 @@ function GamepassSystem:initializePlayerOwnership(player)
 	self.persistentOwnership[playerId] = self.persistentOwnership[playerId] or {}
 	
 	-- Check all gamepasses upfront
-	local gamepassesToCheck = { "ROYALTY", "GOD_MODE", "MAFIA", "CELEBRITY", "TIME_MACHINE", "BOSS_MODE", "BITIZENSHIP", "SUPERHERO" }
+	local gamepassesToCheck = { "ROYALTY", "GOD_MODE", "MAFIA", "CELEBRITY", "TIME_MACHINE", "BOSS_MODE", "SUPERHERO" }
 	
 	for _, gamepassKey in ipairs(gamepassesToCheck) do
 		local gamepass = self.Gamepasses[gamepassKey]
@@ -780,8 +737,8 @@ end
 -- PREMIUM FEATURE CHECKS - Convenience methods
 -- ════════════════════════════════════════════════════════════════════════════
 
-function GamepassSystem:hasBitizenship(player)
-	return self:checkOwnership(player, "BITIZENSHIP")
+function GamepassSystem:hasBitizenship(_player)
+	return true
 end
 
 function GamepassSystem:hasGodMode(player)
@@ -808,8 +765,8 @@ function GamepassSystem:hasCelebrity(player)
 	return self:checkOwnership(player, "CELEBRITY")
 end
 
-function GamepassSystem:hasDarkMode(player)
-	return self:checkOwnership(player, "DARK_MODE")
+function GamepassSystem:hasDarkMode(_player)
+	return true
 end
 
 function GamepassSystem:hasSuperhero(player)
@@ -1706,14 +1663,14 @@ end
 
 function GamepassSystem:getPlayerPremiumStatus(player)
 	return {
-		bitizenship = self:hasBitizenship(player),
+		bitizenship = true,
 		godMode = self:hasGodMode(player),
 		timeMachine = self:hasTimeMachine(player),
 		bossMode = self:hasBossMode(player),
 		mafia = self:hasMafia(player),
 		royalty = self:hasRoyalty(player),
 		celebrity = self:hasCelebrity(player),
-		darkMode = self:hasDarkMode(player),
+		darkMode = true,
 		superhero = self:hasSuperhero(player),
 	}
 end
@@ -1815,7 +1772,6 @@ function GamepassSystem:syncToLifeState(player, lifeState)
 		{ key = "GOD_MODE", flag = "god_mode_gamepass", ownership = "godMode" },
 		{ key = "TIME_MACHINE", flag = "time_machine_gamepass", ownership = "timeMachine" },
 		{ key = "BOSS_MODE", flag = "boss_mode_gamepass", ownership = "bossMode" },
-		{ key = "BITIZENSHIP", flag = "bitizen", ownership = "bitizenship" },
 		{ key = "SUPERHERO", flag = "superhero_gamepass", ownership = "superhero" },
 	}
 	

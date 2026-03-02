@@ -591,6 +591,505 @@ YoungLifeEvents.events = {
 		},
 	},
 	
+	-- ══════════════════════════════════════════════════════════════════════════════
+	-- CHILDHOOD ILLNESS & HARDSHIP EVENTS
+	-- ══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "young_hand_foot_mouth",
+		title = "🤒 Hand, Foot & Mouth Disease",
+		emoji = "🤒",
+		textVariants = {
+			"You woke up covered in tiny blisters! Your hands and feet hurt so much!",
+			"The doctor says you have Hand, Foot and Mouth Disease. It's going around at school!",
+			"Ugh! Painful sores on your hands, feet, and in your mouth! Eating HURTS!",
+		},
+		text = "You caught Hand, Foot and Mouth Disease! Painful blisters everywhere!",
+		category = "childhood",
+		weight = 10,
+		minAge = 1, maxAge = 10,
+		baseChance = 0.25,
+		cooldown = 8,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Rest at home and take medicine",
+				effects = { Health = -10, Happiness = -15 },
+				feedText = "Staying home from school...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 70 then
+						state:ModifyStat("Health", 5)
+						state:AddFeed("🤒 After a miserable week, you're finally feeling better! Back to school!")
+					else
+						state:ModifyStat("Health", -5)
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🤒 It got worse before it got better. Two weeks stuck at home. Miserable!")
+					end
+				end,
+			},
+			{
+				text = "Try to tough it out and go to school",
+				effects = { Health = -15, Happiness = -20 },
+				feedText = "Pushing through the pain...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 30 then
+						state:AddFeed("🤒 You spread it to half the class. The school called your parents. Sent home!")
+						state.Flags = state.Flags or {}
+						state.Flags.got_classmates_sick = true
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🤒 You could barely focus. Everything hurt. Should've stayed home.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "young_severe_fever",
+		title = "🌡️ Severe Fever!",
+		emoji = "🌡️",
+		textVariants = {
+			"Your temperature is 104°F! You're burning up and delirious!",
+			"You can't stop shivering but you're drenched in sweat. Something is VERY wrong.",
+			"Mom checked your temperature and panicked. Hospital NOW!",
+		},
+		text = "You have a dangerously high fever! Your parents are scared!",
+		category = "childhood",
+		weight = 8,
+		minAge = 0, maxAge = 15,
+		baseChance = 0.20,
+		cooldown = 6,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Go to the emergency room",
+				effects = { Health = -20, Happiness = -25 },
+				feedText = "Racing to the hospital...",
+				onResolve = function(state)
+					state.Money = math.max(0, (state.Money or 0) - 500)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Health", 15)
+						state:AddFeed("🌡️ The doctors brought your fever down. Scary but you're okay now!")
+					elseif roll <= 90 then
+						state:ModifyStat("Health", 5)
+						state.Flags = state.Flags or {}
+						state.Flags.hospitalized_as_child = true
+						state:AddFeed("🌡️ You had to stay in the hospital for a few days. IV fluids and observation. Terrifying!")
+					else
+						state:ModifyStat("Health", -10)
+						state.Flags = state.Flags or {}
+						state.Flags.childhood_illness_scare = true
+						state:AddFeed("🌡️ It was a serious infection. You spent a week in the hospital. Life felt fragile.")
+					end
+				end,
+			},
+			{
+				text = "Try home remedies first",
+				effects = { Health = -15, Happiness = -20 },
+				feedText = "Cold compresses and medicine...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Health", 10)
+						state:AddFeed("🌡️ The fever broke overnight! What a relief!")
+					else
+						state:ModifyStat("Health", -15)
+						state:AddFeed("🌡️ Home remedies didn't work. Had to go to the ER after all. Should've gone sooner!")
+						state.Money = math.max(0, (state.Money or 0) - 800)
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "young_childhood_anxiety",
+		title = "😰 Anxiety",
+		emoji = "😰",
+		textVariants = {
+			"You can't sleep at night. Your heart races for no reason. Everything feels scary.",
+			"School mornings make you feel sick to your stomach. You don't want to go.",
+			"You started having panic attacks. You can't breathe and think you're dying.",
+			"The worrying won't stop. What if something bad happens? What if everyone hates you?",
+		},
+		text = "You've been feeling really anxious lately. Worrying about everything.",
+		category = "childhood",
+		weight = 10,
+		minAge = 6, maxAge = 17,
+		baseChance = 0.20,
+		cooldown = 8,
+		blockedByFlags = { childhood_anxiety_treated = true, in_prison = true },
+		
+		choices = {
+			{
+				text = "Tell your parents how you feel",
+				effects = { Happiness = -5 },
+				feedText = "Opening up about your feelings...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 15)
+						state.Flags = state.Flags or {}
+						state.Flags.childhood_anxiety_treated = true
+						state.Flags.sees_therapist = true
+						state:AddFeed("😰 Your parents got you a therapist. It's actually helping! You're learning to cope.")
+					elseif roll <= 85 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("😰 Your parents tried to help but didn't really understand. At least they listened.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("😰 'Just stop worrying!' they said. Wow, thanks. That fixed EVERYTHING. (Not.)")
+					end
+				end,
+			},
+			{
+				text = "Keep it to yourself",
+				effects = { Happiness = -15, Health = -5 },
+				feedText = "Suffering in silence...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.has_anxiety = true
+					state.Flags.hides_feelings = true
+					state:AddFeed("😰 You kept it all inside. The anxiety got worse. Some days you couldn't get out of bed.")
+				end,
+			},
+			{
+				text = "Try to find coping mechanisms on your own",
+				effects = { Happiness = -5, Smarts = 3 },
+				feedText = "Looking up ways to deal with it...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state.Flags = state.Flags or {}
+						state.Flags.self_aware = true
+						state.Flags.resilient = true
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("😰 Deep breathing, journaling, exercise... you found what works for YOU!")
+					else
+						state.Flags = state.Flags or {}
+						state.Flags.has_anxiety = true
+						state:AddFeed("😰 You tried everything online. Some things helped a little, but it's still hard.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "young_parent_death",
+		title = "💔 Loss of a Parent",
+		emoji = "💔",
+		textVariants = {
+			"The worst day of your life. Your parent is gone forever.",
+			"You can't believe it. This can't be real. Your parent died.",
+			"Life will never be the same. You lost a parent.",
+		},
+		text = "Something terrible happened. One of your parents passed away.",
+		category = "childhood",
+		weight = 3,
+		minAge = 3, maxAge = 17,
+		baseChance = 0.05,
+		cooldown = 99,
+		oneTime = true,
+		blockedByFlags = { orphaned = true, lost_parent = true },
+		
+		choices = {
+			{
+				text = "Grieve and lean on family",
+				effects = { Happiness = -40, Health = -10 },
+				feedText = "The world feels empty...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.lost_parent = true
+					state.Flags.experienced_loss = true
+					state.Flags.grieving = true
+					
+					local parentCount = 0
+					local remainingParent = nil
+					if state.Relationships then
+						for _, rel in ipairs(state.Relationships) do
+							if rel.type == "parent" or rel.type == "mother" or rel.type == "father" then
+								if not rel.isDead then
+									parentCount = parentCount + 1
+									remainingParent = rel
+								end
+							end
+						end
+					end
+					
+					if parentCount == 0 then
+						state.Flags.orphaned = true
+						state.Flags.no_parents = true
+						state:AddFeed("💔 Both parents are gone. You're on your own now. The world feels so empty.")
+					else
+						local parentName = remainingParent and remainingParent.name or "your surviving parent"
+						state:AddFeed("💔 You lost a parent. " .. parentName .. " is trying to hold things together. Nothing feels right anymore.")
+					end
+				end,
+			},
+			{
+				text = "Shut down emotionally",
+				effects = { Happiness = -50, Health = -15 },
+				feedText = "You can't process this...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.lost_parent = true
+					state.Flags.experienced_loss = true
+					state.Flags.emotionally_closed = true
+					state.Flags.hides_feelings = true
+					state:AddFeed("💔 You stopped talking about it. Stopped feeling anything. Just... numb.")
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "young_orphaned",
+		title = "🏠 Orphaned",
+		emoji = "🏠",
+		textVariants = {
+			"With no parents left, you've been placed in foster care.",
+			"The social worker came. You're going to a group home.",
+			"Everything you know is gone. New home, new rules, new life.",
+		},
+		text = "You've lost both parents. Social services is placing you in care.",
+		category = "childhood",
+		weight = 3,
+		minAge = 2, maxAge = 17,
+		baseChance = 0.03,
+		cooldown = 99,
+		oneTime = true,
+		eligibility = function(state)
+			if not state.Flags then return false end
+			return state.Flags.orphaned or state.Flags.no_parents
+		end,
+		
+		choices = {
+			{
+				text = "Go with the social worker",
+				effects = { Happiness = -35, Health = -5 },
+				feedText = "A new chapter begins...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state.Flags.good_foster_home = true
+						state.Flags.in_foster_care = true
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("🏠 Your foster family is actually really nice. It's not home, but it's warm and safe.")
+					elseif roll <= 75 then
+						state.Flags.in_foster_care = true
+						state:AddFeed("🏠 The foster home is okay. Not great, not terrible. You miss your parents every day.")
+					else
+						state.Flags.bad_foster_home = true
+						state.Flags.in_foster_care = true
+						state:ModifyStat("Happiness", -20)
+						state:ModifyStat("Health", -5)
+						state:AddFeed("🏠 The foster home is awful. The other kids are mean. You cry yourself to sleep.")
+					end
+				end,
+			},
+			{
+				text = "Run away",
+				effects = { Happiness = -20, Health = -15 },
+				feedText = "You're not going to some stranger's house...",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					if roll <= 30 then
+						state.Flags.street_kid = true
+						state.Flags.street_smart = true
+						state:AddFeed("🏠 You survived on the streets for a while. Learned to fend for yourself. Eventually got caught.")
+						state.Flags.in_foster_care = true
+					else
+						state.Flags.in_foster_care = true
+						state:AddFeed("🏠 You didn't get far. Police found you and brought you to a group home.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "young_foster_life",
+		title = "🏠 Foster Care Life",
+		emoji = "🏠",
+		textVariants = {
+			"Another day in foster care. Will anyone ever adopt you?",
+			"Your foster parents are talking about adoption. Could this be real?",
+			"You've been moved to a new foster home. Again.",
+		},
+		text = "Life in the foster care system continues.",
+		category = "childhood",
+		weight = 8,
+		minAge = 3, maxAge = 17,
+		baseChance = 0.35,
+		cooldown = 4,
+		eligibility = function(state)
+			return state.Flags and state.Flags.in_foster_care
+		end,
+		
+		choices = {
+			{
+				text = "Hope for adoption",
+				effects = { Happiness = 5 },
+				feedText = "Maybe someday...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					local age = state.Age or 10
+					local adoptChance = math.max(10, 60 - (age * 3))
+					if roll <= adoptChance then
+						state.Flags = state.Flags or {}
+						state.Flags.adopted = true
+						state.Flags.in_foster_care = nil
+						state:ModifyStat("Happiness", 40)
+						state:AddFeed("🏠 A family wants to ADOPT you! You finally have a real home! This is the happiest day of your life!")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("🏠 No one came to adopt you this year. The waiting is the hardest part.")
+					end
+				end,
+			},
+			{
+				text = "Focus on school to escape",
+				effects = { Smarts = 5, Happiness = 3 },
+				setFlags = { determined = true, resilient = true },
+				feedText = "Education is my ticket out...",
+				onResolve = function(state)
+					state:AddFeed("🏠 You buried yourself in books. If life won't give you a break, you'll make your own.")
+				end,
+			},
+			{
+				text = "Act out",
+				effects = { Happiness = -5, Health = 5 },
+				feedText = "Why should I follow the rules?",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state.Flags.troubled_youth = true
+						state:AddFeed("🏠 You got in fights, broke things, talked back. Moved to a stricter home.")
+					else
+						state.Flags.street_smart = true
+						state:AddFeed("🏠 You pushed boundaries. Got in trouble. But also learned how the world really works.")
+					end
+				end,
+			},
+		},
+	},
+	
+	{
+		id = "young_childhood_flu",
+		title = "🤧 Really Sick!",
+		emoji = "🤧",
+		textVariants = {
+			"You caught something nasty! Can't stop throwing up!",
+			"Stomach bug hit HARD. You're stuck in bed for days.",
+			"The flu season got you good. Everything aches.",
+		},
+		text = "You got really sick! Fever, chills, the works!",
+		category = "childhood",
+		weight = 12,
+		minAge = 1, maxAge = 14,
+		baseChance = 0.30,
+		cooldown = 5,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Stay home and rest",
+				effects = { Health = -8, Happiness = -10 },
+				feedText = "Sick day...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 75 then
+						state:ModifyStat("Health", 8)
+						state:AddFeed("🤧 After a few days of rest, chicken soup, and cartoons, you feel much better!")
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("🤧 Took a full week to recover. Missed so much school!")
+					end
+				end,
+			},
+		},
+	},
+
+	{
+		id = "young_bullied",
+		title = "😢 Being Bullied",
+		emoji = "😢",
+		textVariants = {
+			"The older kids won't leave you alone. Every day at school is torture.",
+			"Someone keeps taking your lunch money and pushing you in the hallway.",
+			"They're calling you names online. The whole class is laughing.",
+		},
+		text = "You're being bullied at school. It's getting worse every day.",
+		category = "childhood",
+		weight = 10,
+		minAge = 6, maxAge = 17,
+		baseChance = 0.20,
+		cooldown = 6,
+		blockedByFlags = { in_prison = true },
+		
+		choices = {
+			{
+				text = "Tell a teacher or parent",
+				effects = { Happiness = -10 },
+				feedText = "Asking for help...",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("😢 The school took action! The bully got suspended. You feel safer now.")
+					elseif roll <= 80 then
+						state:AddFeed("😢 The teacher talked to the bully but nothing really changed. At least someone knows.")
+					else
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("😢 'Just ignore them' was the only advice you got. Unhelpful!")
+						state.Flags = state.Flags or {}
+						state.Flags.has_anxiety = true
+					end
+				end,
+			},
+			{
+				text = "Stand up to the bully",
+				effects = { Happiness = -5, Health = -5 },
+				feedText = "Enough is ENOUGH!",
+				onResolve = function(state)
+					local roll = math.random(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 20)
+						state.Flags = state.Flags or {}
+						state.Flags.stood_up_for_self = true
+						state.Flags.brave = true
+						state:AddFeed("😢 You stood your ground! The bully backed down! You feel POWERFUL!")
+					elseif roll <= 70 then
+						state:ModifyStat("Health", -10)
+						state:AddFeed("😢 You fought back and both got in trouble. Worth it though. They left you alone after.")
+					else
+						state:ModifyStat("Health", -15)
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("😢 The bully beat you up. Now it's even worse. Maybe that wasn't the best plan.")
+					end
+				end,
+			},
+			{
+				text = "Suffer in silence",
+				effects = { Happiness = -25, Health = -5 },
+				setFlags = { has_anxiety = true, low_self_esteem = true },
+				feedText = "Maybe it'll stop if I just keep my head down...",
+				onResolve = function(state)
+					state:AddFeed("😢 The bullying continued all year. You started to believe what they said about you.")
+				end,
+			},
+		},
+	},
+
 	{
 		id = "young_college_acceptance",
 		title = "📬 College Decision!",
