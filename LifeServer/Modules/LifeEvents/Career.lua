@@ -852,40 +852,46 @@ Career.events = {
 			{ 
 				text = "Come prepared with market data and achievements", 
 				effects = { Smarts = 1 },
-				onResolve = function(state, choice)
-					local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
-					local performance = (state.CareerInfo and state.CareerInfo.performance) or 60
-					-- Preparation + smart + good performance = better odds
-					local successChance = 0.3 + (smarts / 200) + (performance / 200)
-					local roll = math.random()
-					if roll < successChance then
-						choice.effects = { Money = 800, Smarts = 2, Happiness = 5 }
-						choice.feedText = "Your research paid off! You got a solid raise!"
-					elseif roll < successChance + 0.3 then
-						choice.effects = { Money = 300, Happiness = 2 }
-						choice.feedText = "You got a small raise. Better than nothing."
-					else
-						choice.effects = { Happiness = -5 }
-						choice.feedText = "Denied. Budget constraints, they said."
-					end
-				end,
+			onResolve = function(state, choice)
+				local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
+				local performance = (state.CareerInfo and state.CareerInfo.performance) or 60
+				local successChance = 0.3 + (smarts / 200) + (performance / 200)
+				local roll = math.random()
+				state.Stats = state.Stats or {}
+				if roll < successChance then
+					state.Money = (state.Money or 0) + 800
+					state.Stats.Smarts = math.clamp((state.Stats.Smarts or 50) + 2, 0, 100)
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 5, 0, 100)
+					choice.feedText = "Your research paid off! You got a solid raise!"
+				elseif roll < successChance + 0.3 then
+					state.Money = (state.Money or 0) + 300
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 2, 0, 100)
+					choice.feedText = "You got a small raise. Better than nothing."
+				else
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) - 5, 0, 100)
+					choice.feedText = "Denied. Budget constraints, they said."
+				end
+			end,
 			},
 			{ 
 				text = "Ask confidently but wing it", 
 				effects = {},
-				onResolve = function(state, choice)
-					local roll = math.random()
-					if roll < 0.25 then
-						choice.effects = { Money = 500, Happiness = 5 }
-						choice.feedText = "They respected your confidence! Raise granted."
-					elseif roll < 0.55 then
-						choice.effects = { Money = 150, Happiness = 1 }
-						choice.feedText = "You got a token increase."
-					else
-						choice.effects = { Happiness = -4 }
-						choice.feedText = "Denied. Should have prepared better."
-					end
-				end,
+			onResolve = function(state, choice)
+				local roll = math.random()
+				state.Stats = state.Stats or {}
+				if roll < 0.25 then
+					state.Money = (state.Money or 0) + 500
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 5, 0, 100)
+					choice.feedText = "They respected your confidence! Raise granted."
+				elseif roll < 0.55 then
+					state.Money = (state.Money or 0) + 150
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 1, 0, 100)
+					choice.feedText = "You got a token increase."
+				else
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) - 4, 0, 100)
+					choice.feedText = "Denied. Should have prepared better."
+				end
+			end,
 			},
 			{ 
 				text = "Accept the standard cost-of-living increase", 
@@ -895,21 +901,24 @@ Career.events = {
 			{ 
 				text = "Threaten to leave if no raise", 
 				effects = {},
-				onResolve = function(state, choice)
-					local roll = math.random()
-					if roll < 0.35 then
-						choice.effects = { Money = 1200, Happiness = 3 }
-						choice.setFlags = { hardball_negotiator = true }
-						choice.feedText = "They called your bluff and matched your demands!"
-					elseif roll < 0.6 then
-						choice.effects = { Money = 400 }
-						choice.feedText = "They offered a compromise. Tension remains."
-					else
-						choice.effects = { Happiness = -10 }
-						choice.setFlags = { burned_bridges = true }
-						choice.feedText = "They said 'go ahead and leave.' Backfired badly."
-					end
-				end,
+			onResolve = function(state, choice)
+				local roll = math.random()
+				state.Stats = state.Stats or {}
+				state.Flags = state.Flags or {}
+				if roll < 0.35 then
+					state.Money = (state.Money or 0) + 1200
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 3, 0, 100)
+					state.Flags.hardball_negotiator = true
+					choice.feedText = "They called your bluff and matched your demands!"
+				elseif roll < 0.6 then
+					state.Money = (state.Money or 0) + 400
+					choice.feedText = "They offered a compromise. Tension remains."
+				else
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) - 10, 0, 100)
+					state.Flags.burned_bridges = true
+					choice.feedText = "They said 'go ahead and leave.' Backfired badly."
+				end
+			end,
 			},
 			{ 
 				text = "Ask for more vacation instead of money", 
@@ -1627,45 +1636,52 @@ Career.events = {
 			{ 
 				text = "Walk in confident with achievements prepared", 
 				effects = { Smarts = 1 },
-				onResolve = function(state, choice)
-					local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
-					local happiness = (state.Stats and state.Stats.Happiness) or state.Happiness or 50
-					-- Prepared + smart employees get better reviews
-					local successChance = 0.3 + (smarts / 200) + (happiness / 300)
-					local roll = math.random()
-					if roll < successChance then
-						choice.effects = { Happiness = 10, Money = 800, Smarts = 2 }
-						choice.setFlags = { top_performer = true }
-						choice.feedText = "Exceeds expectations! Your preparation paid off!"
-					elseif roll < successChance + 0.35 then
-						choice.effects = { Happiness = 3, Money = 200 }
-						choice.feedText = "Meets expectations. Solid performance."
-					else
-						choice.effects = { Happiness = -5 }
-						choice.feedText = "Needs improvement. Time to step it up."
-					end
-				end,
+			onResolve = function(state, choice)
+				local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
+				local happiness = (state.Stats and state.Stats.Happiness) or state.Happiness or 50
+				local successChance = 0.3 + (smarts / 200) + (happiness / 300)
+				local roll = math.random()
+				state.Stats = state.Stats or {}
+				state.Flags = state.Flags or {}
+				if roll < successChance then
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 10, 0, 100)
+					state.Money = (state.Money or 0) + 800
+					state.Stats.Smarts = math.clamp((state.Stats.Smarts or 50) + 2, 0, 100)
+					state.Flags.top_performer = true
+					choice.feedText = "Exceeds expectations! Your preparation paid off!"
+				elseif roll < successChance + 0.35 then
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 3, 0, 100)
+					state.Money = (state.Money or 0) + 200
+					choice.feedText = "Meets expectations. Solid performance."
+				else
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) - 5, 0, 100)
+					choice.feedText = "Needs improvement. Time to step it up."
+				end
+			end,
 			},
 			{ 
 				text = "Go in casually and wing it", 
 				effects = {},
-				onResolve = function(state, choice)
-					local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
-					-- Winging it has lower success chance
-					local successChance = 0.15 + (smarts / 300)
-					local roll = math.random()
-					if roll < successChance then
-						choice.effects = { Happiness = 8, Money = 500 }
-						choice.feedText = "Somehow you aced it! Lucky break."
-					elseif roll < successChance + 0.4 then
-						choice.effects = { Happiness = 1, Money = 100 }
-						choice.feedText = "Meets expectations. Could have been better."
-					else
-						choice.effects = { Happiness = -8 }
-						choice.setFlags = { on_pip = true }
-						choice.feedText = "Needs improvement. You're on a performance plan now."
-					end
-				end,
+			onResolve = function(state, choice)
+				local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
+				local successChance = 0.15 + (smarts / 300)
+				local roll = math.random()
+				state.Stats = state.Stats or {}
+				state.Flags = state.Flags or {}
+				if roll < successChance then
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 8, 0, 100)
+					state.Money = (state.Money or 0) + 500
+					choice.feedText = "Somehow you aced it! Lucky break."
+				elseif roll < successChance + 0.4 then
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) + 1, 0, 100)
+					state.Money = (state.Money or 0) + 100
+					choice.feedText = "Meets expectations. Could have been better."
+				else
+					state.Stats.Happiness = math.clamp((state.Stats.Happiness or 50) - 8, 0, 100)
+					state.Flags.on_pip = true
+					choice.feedText = "Needs improvement. You're on a performance plan now."
+				end
+			end,
 			},
 		{ 
 			text = "Ask to reschedule - not feeling ready", 

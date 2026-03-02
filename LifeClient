@@ -10910,19 +10910,27 @@ if MinigamesModule then
 								updateFromState()
 							end
 						else
-							-- DIED IN THE PURGE - Trigger actual death!
-							currentState.Health = 0  -- Set health to 0
-							currentState.Feed = currentState.Feed or {}
-							table.insert(currentState.Feed, "💀 You perished in The Purge...")
-							
-							-- Trigger death overlay
-							local deathCause = "Killed during The Purge"
-							if stats and stats.completed then
-								deathCause = "Killed during The Purge (Survived " .. stats.completed .. " scenarios)"
-							end
-							
-							-- Show death screen
-							showDeathOverlay(deathCause, currentState.Age)
+						-- DIED IN THE PURGE - Trigger actual death!
+						currentState.Health = 0  -- Set health to 0
+						currentState.Feed = currentState.Feed or {}
+						table.insert(currentState.Feed, "💀 You perished in The Purge...")
+						
+						-- Trigger death overlay
+						local deathCause = "Killed during The Purge"
+						if stats and stats.completed then
+							deathCause = "Killed during The Purge (Survived " .. stats.completed .. " scenarios)"
+						end
+						
+						-- Notify the server so it can set health=0 and record death
+						if MinigameResult then
+							MinigameResult:FireServer(false, {
+								purgeDeath = true,
+								cause = deathCause,
+							})
+						end
+						
+						-- Show death screen
+						showDeathOverlay(deathCause, currentState.Age)
 						end
 					end
 				end,

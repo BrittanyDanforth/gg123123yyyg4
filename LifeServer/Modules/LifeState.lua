@@ -1432,7 +1432,9 @@ function LifeState:Serialize()
 		
 		-- Event History (needed for client to show recent events)
 		EventHistory = {
-			feed = self.EventHistory.feed or {},
+			occurrences = self.EventHistory.occurrences or {},
+			lastOccurrence = self.EventHistory.lastOccurrence or {},
+			completed = self.EventHistory.completed or {},
 		},
 		
 		-- Death

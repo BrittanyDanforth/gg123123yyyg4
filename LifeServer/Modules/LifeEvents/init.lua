@@ -7471,6 +7471,40 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY MILESTONE EVENTS
+	-- Same pattern as royalty milestones but for fame_career flagged players
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCelebrity = flags.fame_career or flags.is_celebrity or flags.famous_path or (state.FameState and state.FameState.isFamous)
+	
+	if isCelebrity and PremiumMilestoneEvents.celebrity and PremiumMilestoneEvents.celebrity[age] then
+		local celebMilestones = PremiumMilestoneEvents.celebrity[age]
+		if type(celebMilestones) == "string" then
+			celebMilestones = { celebMilestones }
+		end
+		
+		local eligibleCelebMilestones = {}
+		for _, milestoneId in ipairs(celebMilestones) do
+			local event = AllEvents[milestoneId]
+			if event then
+				local occurCount = (history.occurrences[milestoneId] or 0)
+				if occurCount == 0 then
+					if canEventTrigger(event, state) then
+						table.insert(eligibleCelebMilestones, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleCelebMilestones > 0 then
+			local chosenIndex = RANDOM:NextInteger(1, #eligibleCelebMilestones)
+			local chosenEvent = eligibleCelebMilestones[chosenIndex]
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #67: GUARANTEED MILESTONE EVENTS
 	-- First, check if there's an age-specific milestone that MUST trigger
 	-- These are events that should NEVER be skipped (DMV at 16, graduation at 18, etc.)

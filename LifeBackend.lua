@@ -18027,12 +18027,16 @@ function LifeBackend:tickCareer(state)
 		state.Flags.forced_retirement = true
 		state.Flags.retired_at_age = state.Age or 0
 		
-		-- Add to feed
+		-- Add to feed and YearLog for UI popup
 		local oldJobName = catalogJob.name or (state.CurrentJob and state.CurrentJob.name) or "your job"
 		state.Feed = state.Feed or {}
-		table.insert(state.Feed, {
+		table.insert(state.Feed, string.format("🎭 You were forced to retire from %s due to age limits. You've had a good run!", oldJobName))
+		
+		state.YearLog = state.YearLog or {}
+		table.insert(state.YearLog, {
+			type = "forced_retirement",
 			emoji = "🎭",
-			text = string.format("You were forced to retire from %s due to age limits. You've had a good run!", oldJobName),
+			text = string.format("Forced to retire from %s — you've aged out (max age %d). Thanks for the memories!", oldJobName, catalogJob.maxAge or 0),
 		})
 		
 		-- Clear job and employment flags
@@ -40099,6 +40103,23 @@ function LifeBackend:handleMinigameResult(player, won, payload)
 		end
 		self:completeAgeCycle(player, state, feedText, resultData)
 
+		return
+	end
+
+	-- Handle Purge death notification from client
+	if not won and payload and payload.purgeDeath then
+		state.Health = 0
+		state.Stats = state.Stats or {}
+		state.Stats.Health = 0
+		state.Flags = state.Flags or {}
+		state.Flags.dead = true
+		state.CauseOfDeath = payload.cause or "Killed during The Purge"
+		state.DeathReason = state.CauseOfDeath
+		self:processDeathCleanup(state, player)
+		self:pushState(player, "💀 " .. state.CauseOfDeath, {
+			fatal = true,
+			cause = state.CauseOfDeath,
+		})
 		return
 	end
 
