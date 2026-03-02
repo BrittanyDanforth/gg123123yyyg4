@@ -501,6 +501,11 @@ function LifeState:TriggerDeath(cause)
 	self.Flags = self.Flags or {}
 	self.Flags.dead = true
 	self.Flags.deceased = true
+
+	-- Clear job so dead players don't keep accumulating salary/career events
+	self.CurrentJob = nil
+	self.Flags.employed = nil
+	self.Flags.has_job = nil
 	
 	return self
 end

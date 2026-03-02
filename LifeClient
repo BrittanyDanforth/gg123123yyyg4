@@ -10901,6 +10901,14 @@ if MinigamesModule then
 							-- Add feed message
 							currentState.Feed = currentState.Feed or {}
 							table.insert(currentState.Feed, "🎉 You survived The Purge! You're stronger now! (+Health, +Happiness)")
+
+							-- Sync stat boosts to server
+							if MinigameResult then
+								MinigameResult:FireServer(true, {
+									purgeStats = { Health = 10, Happiness = 15 },
+								})
+							end
+
 							-- CRITICAL FIX: Use updateFromState() instead of undefined refreshInfo()
 							if updateFromState then
 								updateFromState()

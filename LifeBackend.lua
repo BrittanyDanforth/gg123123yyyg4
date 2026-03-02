@@ -10272,7 +10272,7 @@ local ActivityCatalog = {
 		cost = 0,
 		requiresAge = 12,
 		requiresFlag = "acting_experience",
-		setFlags = { theater_experience = true, professional_actor = false },
+		setFlags = { theater_experience = true },
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════
@@ -18684,9 +18684,10 @@ function LifeBackend:collectPensionIncome(state)
 
 	-- If still no pension but generically retired with high career earnings, small pension
 	if pensionAmount == 0 and state.Flags.retired then
-		-- Generic retiree gets Social Security-like income
+		-- Generic retiree gets Social Security-like income (calculated once, then stored)
 		local ssIncome = RANDOM:NextInteger(18000, 45000)
 		pensionAmount = ssIncome
+		state.Flags.pension_amount = pensionAmount
 	end
 
 	-- Apply pension income
@@ -22262,9 +22263,13 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 	choicesList = choicesList or {}
 
 	for index, choice in ipairs(choicesList) do
+		local choiceText = choice.text or ("Choice " .. index)
+		if choice.textVariants and type(choice.textVariants) == "table" and #choice.textVariants > 0 then
+			choiceText = choice.textVariants[RANDOM:NextInteger(1, #choice.textVariants)]
+		end
 		local choiceData = {
 			index = index,
-			text = self:replaceTextVariables(choice.text or ("Choice " .. index), state, false),
+			text = self:replaceTextVariables(choiceText, state, false),
 			minigame = choice.minigame,
 		}
 

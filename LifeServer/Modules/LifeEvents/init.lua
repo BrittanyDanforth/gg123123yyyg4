@@ -75,6 +75,17 @@ local function clearRejectionTracking()
 end
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- Canonical royalty check — covers ALL flag variants so callers stay consistent
+-- ════════════════════════════════════════════════════════════════════════════════════
+local function isRoyal(state)
+	local flags = state.Flags or {}
+	return flags.is_royalty or flags.royal_birth or flags.born_royal
+		or flags.married_to_royalty or flags.royal_by_marriage
+		or flags.royalty_gamepass or flags.is_royal
+		or (state.RoyalState and state.RoyalState.isRoyal)
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #DYNAMIC-1: Safe Dynamic Field Access Helpers
 -- Many event fields (title, text, category, choices) can be FUNCTIONS that return
 -- dynamic content based on state. These helpers safely resolve them.
@@ -1344,11 +1355,9 @@ local function canEventTrigger(event, state)
 	-- User complaint: "IM ROYALTY BUT GETTING NORMAL ELEMENTARY SCHOOL AND LIFE ASSESSMENT EVENTS"
 	-- MASSIVELY expanded list of events that royals should NOT see
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Check all possible royal flags for consistency
-	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal
-		or (state.RoyalState and state.RoyalState.isRoyal)
+	local isRoyal_ = isRoyal(state)
 	
-	if isRoyal then
+	if isRoyal_ then
 		-- If this event is specifically FOR royals, allow it!
 		if event.isRoyalOnly or event.isRoyalEducation or event.isRoyalEvent then
 			-- Royal event - explicitly allow it
@@ -1826,7 +1835,6 @@ local function canEventTrigger(event, state)
 		local allowedInHospital = event.allowedInHospital
 			or eventCategory == "medical"
 			or eventCategory == "recovery"
-			or eventCategory == "random" -- Allow random events like recovery
 			or (eventIdStr ~= "" and (
 				string.find(eventIdStr, "hospital")
 				or string.find(eventIdStr, "recovery")
@@ -1839,7 +1847,53 @@ local function canEventTrigger(event, state)
 			return false -- Block this event - player is hospitalized
 		end
 	end
-	
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SEASONAL DATE CHECK
+	-- Only allow seasonal events during their real-world time window
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local eventCategory = event._category or event.category or ""
+	if eventCategory == "seasonal" then
+		local eventTags = event.tags or {}
+		local tagSet = {}
+		for _, t in ipairs(eventTags) do tagSet[t] = true end
+
+		local currentMonth = tonumber(os.date("*t").month)
+
+		local seasonMatch = false
+		-- Birthday/anniversary events are always valid
+		if tagSet["birthday"] or tagSet["anniversary"] then
+			seasonMatch = true
+		-- Christmas / winter holidays: Nov-Dec
+		elseif tagSet["holiday"] or tagSet["winter"] or tagSet["storm"] then
+			seasonMatch = (currentMonth >= 11 or currentMonth <= 1)
+		-- New Year: Dec-Jan
+		elseif tagSet["new_year"] then
+			seasonMatch = (currentMonth == 12 or currentMonth == 1)
+		-- Valentine's: Jan-Feb
+		elseif tagSet["valentines"] then
+			seasonMatch = (currentMonth >= 1 and currentMonth <= 2)
+		-- Spring (Easter, allergies, cleaning): Mar-May
+		elseif tagSet["spring"] or tagSet["easter"] or tagSet["allergies"] then
+			seasonMatch = (currentMonth >= 3 and currentMonth <= 5)
+		-- Summer (vacation, heat, July 4th): Jun-Aug
+		elseif tagSet["summer"] or tagSet["july_4th"] or tagSet["patriotic"] or tagSet["heat"] then
+			seasonMatch = (currentMonth >= 6 and currentMonth <= 8)
+		-- Halloween / fall: Sep-Oct
+		elseif tagSet["halloween"] or tagSet["spooky"] or tagSet["fall"] or tagSet["autumn"] then
+			seasonMatch = (currentMonth >= 9 and currentMonth <= 10)
+		-- Thanksgiving: Nov
+		elseif tagSet["thanksgiving"] or tagSet["gratitude"] then
+			seasonMatch = (currentMonth >= 10 and currentMonth <= 11)
+		else
+			seasonMatch = true
+		end
+
+		if not seasonMatch then
+			return false
+		end
+	end
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BASIC CHECKS
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3275,9 +3329,7 @@ local function calculateEventWeight(event, state)
 	
 	-- Boost royal events for royal players
 	if event.isRoyalOnly then
-		-- CRITICAL FIX: Check all possible royal flags for consistency
-		local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
-		if isRoyal then
+		if isRoyal(state) then
 			weight = weight * 3 -- Triple weight for royal events when player is royal
 		end
 	end
@@ -4542,7 +4594,7 @@ function LifeEvents.buildYearQueue(state, options)
 		(state.GodModeState and state.GodModeState.enabled)
 	
 	-- Validate premium path state and block conflicting event injection
-	local isRoyalty = flags.is_royalty or flags.royal_birth or flags.born_royal or (state.RoyalState and state.RoyalState.isRoyal)
+	local isRoyalty = isRoyal(state)
 	local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
 	local isFamous = flags.fame_career or flags.is_famous or (state.FameState and state.FameState.careerPath)
@@ -4677,9 +4729,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ROYALTY: Only add category if player has gamepass AND is royalty
 	-- CRITICAL FIX: Check both capital and lowercase for compatibility
 	if flags.royalty_gamepass or (state.GamepassOwnership and (state.GamepassOwnership.Royalty or state.GamepassOwnership.royalty)) then
-		-- CRITICAL FIX: Check all possible royal flags for consistency
-		local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
-		if isRoyal then
+		if isRoyal(state) then
 			local hasRoyalCat = false
 			for _, cat in ipairs(categories) do
 				if cat == "royalty" or cat == "royal" then hasRoyalCat = true break end
@@ -4725,8 +4775,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- After 22, auto-graduation handles it server-side.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if age >= 17 and age <= 22 and not flags.graduated_high_school and not flags.high_school_graduate then
-		local isRoyal = flags.is_royalty or flags.born_royal or flags.is_royal or flags.royal_by_marriage
-		local gradEventId = isRoyal and "royal_graduation" or "high_school_graduation"
+		local gradEventId = isRoyal(state) and "royal_graduation" or "high_school_graduation"
 		local gradEvent = AllEvents[gradEventId]
 		if gradEvent then
 			local occurCount = (history.occurrences[gradEventId] or 0)
@@ -5763,9 +5812,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	
 	-- Royal players: 40% chance to get a royal event each year
-	-- CRITICAL FIX: Check all possible royal flags for consistency
-	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
-	if isRoyal and RANDOM_LOCAL:NextNumber() < 0.40 then
+	if isRoyal(state) and RANDOM_LOCAL:NextNumber() < 0.40 then
 		local royalEvents = EventsByCategory["royalty"] or {}
 		local eligibleRoyalEvents = {}
 		
@@ -7433,10 +7480,9 @@ function LifeEvents.buildYearQueue(state, options)
 	-- User complaint: "THE ROYALTY BARELY CHANGES STUFF BRUH LIKE ENSURE ROYATLTY IN BEGINNING OF LIFE WORKS GREAT"
 	-- Royals should ONLY see royal-specific events, not normal school/life events!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Check all possible royal flags for consistency
-	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or (state.RoyalState and state.RoyalState.isRoyal)
+	local isRoyal_ = isRoyal(state)
 	
-	if isRoyal and PremiumMilestoneEvents.royalty[age] then
+	if isRoyal_ and PremiumMilestoneEvents.royalty[age] then
 		local royalMilestones = PremiumMilestoneEvents.royalty[age]
 		-- Convert to array if it's a single string
 		if type(royalMilestones) == "string" then
@@ -7523,7 +7569,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local guaranteedMilestones = AgeMilestoneEvents[age]
 	
 	-- CRITICAL FIX: Skip normal milestones entirely for royalty - they use royal milestones!
-	if isRoyal then
+	if isRoyal_ then
 		guaranteedMilestones = nil -- Royals don't get normal milestones
 	end
 	
