@@ -770,7 +770,7 @@ local Jobs = {
 	{ id = "mafia_don", name = "The Don", company = "The Family", emoji = "👑", salary = 1000000, minAge = 35, requirement = nil, category = "criminal", illegal = true, difficulty = 5, minStats = { Smarts = 70 }, requiresGamepass = "mafia" },
 
 	{ id = "smuggler", name = "Smuggler", company = "Import/Export", emoji = "📦", salary = 95000, minAge = 21, requirement = nil, category = "criminal", illegal = true, difficulty = 5 },
-	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 85000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, description = "Buy and sell stolen merchandise" },
+	{ id = "fence", name = "Stolen Goods Dealer", company = "Underground Market", emoji = "💎", salary = 75000, minAge = 20, requirement = nil, category = "criminal", illegal = true, difficulty = 4, description = "Buy and sell stolen merchandise" },
 
 	-- ════════════════════════════════════════════════════════════════
 	-- HACKER / CYBER CAREERS - CRITICAL FIX: IDs must match server JobCatalog!
@@ -833,7 +833,7 @@ local Jobs = {
 	-- CRITICAL FIX: Synced streamer jobs with LifeBackend.lua - removed dead jobs (small_streamer,
 	-- growing_streamer, top_streamer) that didn't exist on backend, added missing jobs 
 	-- (popular_streamer, famous_streamer) that backend actually promotes to
-	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 0, minAge = 13, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "hobbyist_streamer", name = "Hobbyist Streamer", company = "Twitch", emoji = "🎮", salary = 5000, minAge = 13, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
 	{ id = "affiliate_streamer", name = "Affiliate Streamer", company = "Twitch", emoji = "💜", salary = 8000, minAge = 14, requirement = nil, category = "entertainment", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Streaming experience required" },
 	{ id = "partner_streamer", name = "Partner Streamer", company = "Twitch Partner", emoji = "✅", salary = 15000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Affiliate status required" },
 	{ id = "popular_streamer", name = "Popular Streamer", company = "Multi-Platform", emoji = "📺", salary = 150000, minAge = 17, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Partner status required" },
@@ -843,21 +843,21 @@ local Jobs = {
 	-- RAPPER / HIP-HOP PATH
 	-- CRITICAL FIX: Underground Rapper now REQUIRES Celebrity gamepass!
 	-- User feedback: "free players can get underground rapper - missed monetization"
-	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 0, minAge = 14, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
-	{ id = "local_rapper", name = "Local Rapper", company = "City Scene", emoji = "📍", salary = 8000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Underground experience required" },
-	{ id = "buzzing_rapper", name = "Buzzing Artist", company = "Blog Famous", emoji = "📈", salary = 35000, minAge = 17, requirement = nil, category = "entertainment", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Local scene experience required" },
-	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 150000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Industry buzz required" },
+	{ id = "underground_rapper", name = "Underground Rapper", company = "Independent", emoji = "🎤", salary = 5000, minAge = 14, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "local_rapper", name = "Local Rapper", company = "City Scene", emoji = "📍", salary = 3000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Underground experience required" },
+	{ id = "buzzing_rapper", name = "Buzzing Artist", company = "Blog Famous", emoji = "📈", salary = 25000, minAge = 17, requirement = nil, category = "entertainment", difficulty = 4, requiresGamepass = "celebrity", requiresExp = "Local scene experience required" },
+	{ id = "signed_rapper", name = "Signed Rapper", company = "Record Label", emoji = "📝", salary = 125000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Industry buzz required" },
 	{ id = "hot_rapper", name = "Hot Rapper", company = "Major Label", emoji = "🔥", salary = 500000, minAge = 19, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Label experience required" },
 	{ id = "mainstream_rapper", name = "Mainstream Rapper", company = "A-List", emoji = "⭐", salary = 3000000, minAge = 20, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Chart success required" },
 	{ id = "superstar_rapper", name = "Superstar Rapper", company = "Global", emoji = "💎", salary = 25000000, minAge = 22, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Mainstream success required" },
-	{ id = "legend_rapper", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 75000000, minAge = 28, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
+	{ id = "legend_rapper", name = "Hip-Hop Legend", company = "GOAT Status", emoji = "👑", salary = 90000000, minAge = 28, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Superstar status required" },
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- SOCIAL MEDIA INFLUENCER PATH - REQUIRES CELEBRITY GAMEPASS
 	-- CRITICAL FIX: ALL celebrity career paths now require Celebrity gamepass!
 	-- User feedback: "free players can get content creator - missed monetization"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 0, minAge = 13, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
+	{ id = "new_influencer", name = "New Content Creator", company = "Instagram/TikTok", emoji = "📱", salary = 8000, minAge = 13, requirement = nil, category = "entertainment", difficulty = 1, requiresGamepass = "celebrity" },
 	{ id = "micro_influencer", name = "Micro-Influencer", company = "Social Media", emoji = "📊", salary = 15000, minAge = 14, requirement = nil, category = "entertainment", difficulty = 2, requiresGamepass = "celebrity", requiresExp = "Content creation experience required" },
 	{ id = "growing_influencer", name = "Growing Influencer", company = "Brand Partnerships", emoji = "📈", salary = 50000, minAge = 16, requirement = nil, category = "entertainment", difficulty = 3, requiresGamepass = "celebrity", requiresExp = "Micro influencer status required" },
 	{ id = "established_influencer", name = "Established Influencer", company = "Verified Creator", emoji = "✅", salary = 150000, minAge = 18, requirement = nil, category = "entertainment", difficulty = 5, requiresGamepass = "celebrity", requiresExp = "Growing following required" },
@@ -4497,19 +4497,8 @@ function OccupationScreen:healUIState(state)
 		healed = healed + 1
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════
-	-- ROYALTY JOB CONFLICT - Clear non-royal jobs for royalty
-	-- ═══════════════════════════════════════════════════════════════════════
-	if isRoyal and state.CurrentJob then
-		-- Check if it's a "royal duty" type job - those are OK
-		local jobId = tostring(state.CurrentJob.id or ""):lower()
-		local isRoyalJob = jobId:find("royal") or jobId:find("monarch") or jobId:find("prince") or jobId:find("king") or jobId:find("queen")
-		if not isRoyalJob then
-			log("[UIStateHealer] Royalty with non-royal job - CLEARING")
-			state.CurrentJob = nil
-			healed = healed + 1
-		end
-	end
+	-- Royalty can have non-royal jobs (doctor, diplomat, military, etc.)
+	-- Only clear if the job is explicitly incompatible (e.g. street criminal for a monarch)
 
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- MAFIA JOB WITHOUT MOB MEMBERSHIP - Clear

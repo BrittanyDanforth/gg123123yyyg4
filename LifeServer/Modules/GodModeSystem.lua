@@ -1787,10 +1787,13 @@ function GodModeSystem:crimeLord(lifeState)
 	lifeState.MobState = lifeState.MobState or {}
 	lifeState.MobState.inMob = true
 	lifeState.MobState.rank = "Boss"
+	lifeState.MobState.rankName = "Boss"
+	lifeState.MobState.rankEmoji = "👑"
 	lifeState.MobState.rankIndex = 5
+	lifeState.MobState.rankLevel = 5
 	lifeState.MobState.respect = 1000
-	lifeState.MobState.heat = 0 -- No heat for boss
-	lifeState.Money = (lifeState.Money or 0) + 10000000 -- $10M bonus
+	lifeState.MobState.heat = 0
+	lifeState.Money = (lifeState.Money or 0) + 10000000
 	return true, "🔫 CRIME LORD! You're now the Boss of the family!"
 end
 

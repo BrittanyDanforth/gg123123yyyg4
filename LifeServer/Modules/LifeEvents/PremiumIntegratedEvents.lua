@@ -1730,9 +1730,35 @@ PremiumIntegratedEvents.events = {
 					local roll = math.random() + (smarts / 200)
 					if roll > 0.5 then
 						state:ModifyStat("Happiness", 15)
-						state:AddFeed("💼 HIRED! You got the job! Hard work paid off!")
+						local jobPool = {
+							{ id = "office_assistant", name = "Office Assistant", company = "Business Solutions Inc.", salary = 35000, category = "office" },
+							{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, category = "entry" },
+							{ id = "receptionist", name = "Receptionist", company = "Corporate Office", salary = 32000, category = "office" },
+							{ id = "customer_service", name = "Customer Service Rep", company = "CallCenter Pro", salary = 30000, category = "service" },
+							{ id = "data_entry", name = "Data Entry Clerk", company = "DataWorks", salary = 33000, category = "office" },
+							{ id = "warehouse", name = "Warehouse Associate", company = "QuickShip Logistics", salary = 28000, category = "entry" },
+							{ id = "bank_teller", name = "Bank Teller", company = "First National Bank", salary = 34000, category = "finance" },
+							{ id = "sales_associate", name = "Sales Associate", company = "TechMart", salary = 31000, category = "entry" },
+						}
+						local job = jobPool[math.random(1, #jobPool)]
+						if smarts >= 70 then
+							local betterJobs = {
+								{ id = "junior_analyst", name = "Junior Analyst", company = "Data Insights Corp", salary = 45000, category = "office" },
+								{ id = "marketing_assistant", name = "Marketing Assistant", company = "BrandWave Agency", salary = 42000, category = "office" },
+								{ id = "junior_developer", name = "Junior Developer", company = "TechStartup Inc.", salary = 55000, category = "tech" },
+							}
+							job = betterJobs[math.random(1, #betterJobs)]
+						end
+						state.CurrentJob = { id = job.id, name = job.name, title = job.name, company = job.company, salary = job.salary, category = job.category }
 						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
 						state.Flags.recently_hired = true
+						state.Flags.got_first_real_job = true
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.yearsAtJob = 0
+						state.CareerInfo.performance = 50
+						state:AddFeed(string.format("💼 HIRED as %s at %s! Salary: $%s/year!", job.name, job.company, tostring(job.salary)))
 					else
 						state:ModifyStat("Happiness", -5)
 						state:AddFeed("💼 Didn't get it. They went with someone else.")
@@ -1747,7 +1773,17 @@ PremiumIntegratedEvents.events = {
 					local roll = math.random()
 					if roll < 0.25 then
 						state:ModifyStat("Happiness", 12)
-						state:AddFeed("💼 Somehow got the job! Natural talent!")
+						local job = { id = "retail", name = "Retail Associate", company = "QuickMart", salary = 25000, category = "entry" }
+						state.CurrentJob = { id = job.id, name = job.name, title = job.name, company = job.company, salary = job.salary, category = job.category }
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						state.Flags.recently_hired = true
+						state.Flags.got_first_real_job = true
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.yearsAtJob = 0
+						state.CareerInfo.performance = 50
+						state:AddFeed(string.format("💼 Somehow got the job at %s! Natural talent!", job.company))
 					else
 						state:ModifyStat("Happiness", -8)
 						state:AddFeed("💼 Should've prepared. Complete disaster.")
@@ -1761,7 +1797,14 @@ PremiumIntegratedEvents.events = {
 				requiresGamepass = "CELEBRITY",
 				gamepassEmoji = "⭐",
 				feedText = "⭐ Your celebrity status impressed them! Hired on the spot!",
-				setFlags = { recently_hired = true },
+				setFlags = { recently_hired = true, employed = true, has_job = true, got_first_real_job = true },
+				onResolve = function(state)
+					local job = { id = "marketing_assistant", name = "Marketing Assistant", company = "StarBrand Agency", salary = 45000, category = "office" }
+					state.CurrentJob = { id = job.id, name = job.name, title = job.name, company = job.company, salary = job.salary, category = job.category }
+					state.CareerInfo = state.CareerInfo or {}
+					state.CareerInfo.yearsAtJob = 0
+					state.CareerInfo.performance = 60
+				end,
 			},
 			-- 🔫 MAFIA PREMIUM OPTION
 			{
@@ -1771,7 +1814,14 @@ PremiumIntegratedEvents.events = {
 				requiresFlags = { in_mob = true },
 				gamepassEmoji = "🔫",
 				feedText = "🔫 The family made some calls. You're hired.",
-				setFlags = { recently_hired = true },
+				setFlags = { recently_hired = true, employed = true, has_job = true, got_first_real_job = true },
+				onResolve = function(state)
+					local job = { id = "warehouse", name = "Warehouse Manager", company = "Import Solutions LLC", salary = 38000, category = "entry" }
+					state.CurrentJob = { id = job.id, name = job.name, title = job.name, company = job.company, salary = job.salary, category = job.category }
+					state.CareerInfo = state.CareerInfo or {}
+					state.CareerInfo.yearsAtJob = 0
+					state.CareerInfo.performance = 55
+				end,
 			},
 		},
 	},
@@ -3298,13 +3348,13 @@ PremiumIntegratedEvents.events = {
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		blockedByFlags = { 
 			is_famous = true,
-			fame_career = true,
-			palace_wish = true,         -- CRITICAL: Block if chose royalty path
-			royal_fantasies = true,     -- CRITICAL: Block if chose royalty path
+			celebrity_career_chosen = true,
+			palace_wish = true,
+			royal_fantasies = true,
 			is_royalty = true,
 			dating_royalty = true,
-			power_wish = true,          -- CRITICAL: Block if chose mafia path
-			mob_fascination = true,     -- CRITICAL: Block if chose mafia path
+			power_wish = true,
+			mob_fascination = true,
 			in_mob = true,
 		},
 		-- CRITICAL FIX: Must have CELEBRITY wish flags

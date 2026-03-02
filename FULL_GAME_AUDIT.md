@@ -802,4 +802,188 @@ These bugs break entire systems, cause data corruption, block paid content, or c
 
 ---
 
-*Fixing P0 items alone would: unblock NBA + NFL career paths, fix the sobriety system, restore asset functionality after new life, enable 3 gamepasses, fix inheritance, close the God Mode exploit, enable premium superhero content, fix the G-League pipeline, fix 3 mafia families, fix 10+ broken money transactions, and stop double pension payments.*
+## FIXES APPLIED (2026-03-02, Batch 4 — Education & Status Accuracy)
+
+Two bugs fixed:
+- [x] onResolve/onComplete handlers for stage transition choices now run for BOTH EventEngine and direct paths
+- [x] applyLivingExpenses college detection now checks education level (not just enrollment status)
+
+## FIXES APPLIED (2026-03-02, Batch 5 — Critical Gameplay Bugs)
+
+### New Critical Findings from Live Gameplay Testing (8 bugs found, 8 fixed):
+
+| ID | Severity | Bug | Root Cause | Fix |
+|----|----------|-----|------------|-----|
+| C-024 | **CRITICAL** | Celebrity/Fame path completely non-functional — wish for fame does nothing, no celebrity events fire, fame expires at 35 | Auto-activation sets `fame_career=true` which blocks `premium_wish_fame_discovery` via `blockedByFlags`; no guaranteed career-choice injection | Removed `fame_career` from auto-activation (set only after discovery/career-choice); removed it from discovery event's blockedByFlags; added guaranteed celebrity career injection in event engine |
+| C-025 | **CRITICAL** | Fame wish expiry clears path even when celebrity path is active | RVS validator only checks `fame_wish && !is_famous && !fame_career` — doesn't check if path is active | Added `pathActive` and `careerChosen` checks to fame wish expiry condition |
+| C-026 | **CRITICAL** | Ghost fame validator clears FameState for aspirant-stage players | Validator doesn't recognize `celebrity_aspirant` or active celebrity path as valid fame sources | Added `celebrity_aspirant`, `pursuing_fame`, and active path checks to ghost validator |
+| H-043 | **HIGH** | Police encounter ("Police Stop!") fires when player has no vehicle — pulled over while walking | `police_encounter_random` event has no vehicle ownership check | Added eligibility function checking `Assets.Vehicles` and vehicle flags |
+| H-044 | **HIGH** | Emergency fund event fires when player has $33K+ savings | `fin_emergency_fund` only checks `money >= $100`, no upper cap | Added `money > $20,000` upper threshold to eligibility |
+| H-045 | **HIGH** | "Parents cover rent!" message displays at age 30+ (even 40+) | No age cap on `livesWithParents` expense logic; players who never trigger move-out stay with parents forever | Added age 26-28 "contributing to household" tier; age 29+ forces rent even with parent flag; message no longer says "Parents cover rent" after 28 |
+| H-046 | **HIGH** | RelationshipScreen "Find Romance" just shows generic text popup | `meet_someone` response only contains text message, no partner details card | Server now returns partner stats (looks, smarts, craziness, wealth, birthplace, occupation); client shows BitLife-style love interest card with stat bars |
+| M-059 | **MEDIUM** | `premium_wish_fame_discovery` injection only 25% chance per year | Fame wish follow-up in event engine has low injection rate, causing many players to never get discovered | Increased to 70% base (85% at age 18+); added guaranteed `celebrity_career_choice` injection for active celebrity path |
+
+### Detailed Changes:
+
+#### Celebrity/Fame System (C-024, C-025, C-026, M-059)
+
+**Files modified:**
+- `LifeBackend.lua` — 3 locations (auto-activation, ghost validator, fame wish expiry)
+- `LifeServer/Modules/LifeEvents/PremiumIntegratedEvents.lua` — `premium_wish_fame_discovery` blockedByFlags
+- `LifeServer/Modules/LifeEvents/init.lua` — Fame wish injection rate + celebrity career injection
+
+**Root cause chain:**
+1. Player wishes for fame → `premium_magic_wish` choice sets `fame_wish=true` and triggers celebrity auto-activation
+2. Auto-activation sets `fame_career=true` (WRONG — this flag means "already in a fame career")
+3. `premium_wish_fame_discovery` event has `blockedByFlags = { fame_career = true }` → discovery NEVER fires
+4. Without discovery, `celebrity_career_choice` never injects (only in random pool, easily drowned out)
+5. At age 35+, RVS validator sees "fame_wish set but never discovered" → clears the wish entirely
+6. Result: Celebrity path is 100% broken from the moment it's activated
+
+**Fix:**
+- Removed `fame_career=true` from auto-activation (only set after player accepts discovery/career-choice)
+- Changed discovery event to block on `celebrity_career_chosen` instead of `fame_career`
+- Added guaranteed `celebrity_career_choice` injection when path is active but career not chosen
+- Increased fame discovery injection rate from 25% to 70-85%
+- Fixed fame wish expiry to check if celebrity path is still active before expiring
+- Fixed ghost validator to recognize `celebrity_aspirant` and active path as valid
+
+#### Police Encounter (H-043)
+
+**File:** `LifeServer/Modules/LifeEvents/Catalog/CrimeEvents`
+
+Added eligibility function that checks `state.Assets.Vehicles` array length and vehicle ownership flags. Also updated text variants to remove non-vehicle scenarios (officer approaching on street, detective at door) — all variants now describe traffic stops.
+
+#### Emergency Fund (H-044)
+
+**File:** `LifeServer/Modules/LifeEvents/FinancialEvents.lua`
+
+Added `money > 20000` upper cap to eligibility. Players with substantial savings no longer get prompted to start an emergency fund.
+
+#### Living Expenses / Parents Cover Rent (H-045)
+
+**File:** `LifeBackend.lua` — `applyLivingExpenses`
+
+- Age 23-25: $2K personal expenses (living with family) — unchanged
+- Age 26-28: $3K "contributing to household" — NEW tier, no longer says "Parents cover rent"
+- Age 29+: Forces rent ($6K-$8K) even if `livesWithParents` flag is set — treated as moved out
+- Added distinct expense message for "contributing to household" tier
+
+#### RelationshipScreen Love Interest Card (H-046)
+
+**Files:** `LifeBackend.lua` (server), `RelationshipsScreen` (client)
+
+**Server changes:**
+- `createBasicRelationship` now generates: birthplace (from 30 cities), occupation (from 30 jobs), looks, smarts, craziness, wealth stats
+- `handleInteraction` return now includes `newPartner` table with all stats when `forceNewRelationship` created a new romance
+
+**Client changes:**
+- New `showLoveInterestCard()` function creates a BitLife-style card with:
+  - Header: "Love Interest Found!" with heart emoji
+  - Name in large bold text
+  - Info rows: Gender, Age, Birthplace, Occupation
+  - Color-coded stat bars: Looks, Smarts, Craziness, Wealth (green/yellow/red with percentages)
+  - "Nice to meet you!" dismiss button
+  - Animated entrance/exit with backdrop overlay
+- `doInteraction` response handler detects `newPartner` data and shows the card instead of generic text popup
+
+### Additional Bugs Found During Audit (Not Yet Fixed):
+
+| ID | Severity | Bug | Location |
+|----|----------|-----|----------|
+| H-047 | HIGH | No recurring "look for a job" events for unemployed adults — if `first_job_interview` (one-time, ages 18-25) is missed, no event-based path to employment exists | Event selection pipeline |
+
+---
+
+## FIXES APPLIED (2026-03-02, Batch 7 — Quality & Consistency)
+
+### 6 more bugs fixed across 4 files:
+
+| ID | Severity | Bug | Fix |
+|----|----------|-----|-----|
+| M-038 | **MEDIUM** | `ValidateStats` function defined twice in LifeState.lua with different behavior (second shadows first) | Merged into single definition: combines first version's `math.floor`, non-number default (50), age validation with second version's fame validation |
+| M-039 | **MEDIUM** | `ModifyRelationship` function defined twice with breaking API change (first returns `self`, second returns `boolean, number`) | Removed first definition (simple stub); kept second (full implementation with reason tracking, best friend detection, enemy conversion) |
+| M-025 | **MEDIUM** | Prison check runs twice in `canEventTrigger` with inconsistent criteria — second check blocks health/death/family events for inmates | Removed redundant second prison check (L1804); first check (L1074) is comprehensive and correctly allows health, death, family visit events |
+| M-028 | **MEDIUM** | Missing career mappings in `careerEventCategories` — entertainment, law, government, intelligence, criminal, esports not mapped | Added 8 missing mappings: entertainment, law, military, government, criminal, intelligence, esports, entry, food_service |
+| H-015 | **HIGH** | 7 salary mismatches between OccupationScreen (client) and LifeBackend (server) | Fixed: underground_rapper $0->$5K, local_rapper $8K->$3K, buzzing_rapper $35K->$25K, signed_rapper $150K->$125K, legend_rapper $75M->$90M, hobbyist_streamer $0->$5K, fence $85K->$75K |
+| M-045 | **MEDIUM** | (Additional) GodMode crimeLord already fixed in Batch 6, now verified consistent with MafiaSystem | Verified rankName/rankEmoji/rankLevel fields match MafiaSystem conventions |
+
+---
+
+## FIXES APPLIED (2026-03-02, Batch 8 — Thorough Review + More Fixes)
+
+### Review pass found 2 issues in previous fixes, fixed both. Then fixed 4 more audit bugs.
+
+| ID | Severity | Bug | Fix |
+|----|----------|-----|-----|
+| (review) | **HIGH** | Love interest card: background tap dismiss could fire during entrance animation, and `AbsoluteSize.Y` could be 0 | Added 0.4s `dismissEnabled` delay and `cardBottom > cardTop` safety check |
+| (review) | **HIGH** | Partner data gaps: EventEngine-created relationships lack birthplace/occupation/stats, so love interest card showed empty fields | Added fallback generation in `handleInteraction` response — generates missing fields on the fly and stores them on the relationship |
+| M-033 | **MEDIUM** | Generic `choice.effects` applied ON TOP of `successEffects`/`failEffects` — stat changes double-counted | Added `hasSuccessFailPath` guard: when `choice.successChance` is set AND successEffects/failEffects exist, generic effects are skipped |
+| M-057 | **MEDIUM** | `healUIState` in OccupationScreen clears ANY non-royal job for royalty — doctors, diplomats, military officers all stripped | Removed aggressive royalty job clearing. Royalty can now hold any career. |
+| M-026 | **MEDIUM** | Double Lives events injected twice per year — two separate injection blocks both fire | Added `injectedDoubleLivesEvent` flag in first block; second block checks flag and skips if already injected |
+| H-015 | (add'l) | More salary mismatches found during review: `fence` was $85K client vs $75K server | Fixed fence salary to match server |
+
+## FIXES APPLIED (2026-03-02, Batch 6 — Deep Bug Sweep)
+
+### 11 more bugs fixed across 10 files:
+
+| ID | Severity | Bug | Fix |
+|----|----------|-----|-----|
+| C-027 | **CRITICAL** | `premium_job_interview` says "HIRED!" but never assigns a job | All 4 success paths now assign actual jobs from a pool with salary, company, category. Smart players get better jobs. CareerInfo initialized. |
+| M-052 | **HIGH** | `fired` event "Argue" choice doesn't clear the job — player stays employed | Added `onResolve` to Argue choice that calls `ClearCareer()`. Also added `fired` and `just_fired` flags. |
+| H-035 | **HIGH** | PoliceEvents uses strict 6-ID lookup — misses patrol_officer, police_sergeant, swat_officer, etc. | Expanded to 17 IDs + pattern matching for police/detective/sheriff/trooper/swat/fbi/cia/marshal/officer. Also checks `law_enforcement` category. |
+| H-036 | **HIGH** | MusicianCareerEvents `hasMusicJob` returns true for ANY entertainment worker with music passion | Tightened passion check: removed broad `jCat == "entertainment"` match, now only accepts jobs with music/singer/band/dj/composer/popstar/rock_star in ID |
+| H-037 | **HIGH** | FastFoodEvents `hasServiceJob` matches ALL entry-category jobs (warehouse, office, etc.) | Fixed logic bug: category check was inside the job-ID loop, causing it to match on every iteration. Now checks `service`/`food_service` category separately, and only matches food/restaurant job IDs. |
+| H-038 | **HIGH** | GamerCareerEvents `hasGamingJob` has no age guard on job-based check | Added `age < 16` early return to job-based path. Children can no longer get esports sponsorship deals. |
+| M-037 | **MEDIUM** | `yearsWithoutPayingRent` incremented per call, not per year — premature eviction | Added `_lastRentFailAge` guard so the counter only increments once per age, matching the `yearsBroke` pattern. |
+| RET-011 | **HIGH** | `expecting` flag never cleared on non-birth path — permanent pregnancy softlock | Added `_expecting_set_age` tracking in RVS validator. If pregnancy flag exists for 2+ years without `baby_due_age`, it auto-expires. Also clears `unexpected_pregnancy` and `pregnancy_announced`. |
+| M-060 | **MEDIUM** | College costs double-charge room/board ($3K living + $8K education = $11K) | Reduced college living expenses from $3K to $1.5K (personal items only). Education costs ($8K) cover room/board/books. Total now ~$9.5K, realistic and non-overlapping. |
+| L-009 | **LOW** | StoryPathsScreen missing blur overlay — no blur effect when opening | Fixed LifeClient to pass `blurOverlay`, `showBlur`, `hideBlur` to StoryPathsScreen constructor. Added `showBlur`/`hideBlur` calls in `show()`/`hide()`. |
+| M-045 | **MEDIUM** | GodMode `crimeLord` sets `rank` instead of `rankName` — boss rank not displayed | Added `rankName = "Boss"`, `rankEmoji = "👑"`, `rankLevel = 5` to match the fields used by the rest of the mafia system. |
+
+---
+
+## STATISTICS SUMMARY (UPDATED)
+
+| Category | Count |
+|----------|-------|
+| CRITICAL | 27 (+1) |
+| HIGH | 51 (+5) |
+| LOW | 25 (+1) |
+| MEDIUM | 63 (+3) |
+| Retention/Progression/Personalization | 17 (+1) |
+| **TOTAL** | **183** (+11 from Batch 6) |
+
+### Fix Status
+
+| Batch | Bugs Fixed | Date |
+|-------|-----------|------|
+| Batch 1 (Initial) | 49 | 2026-03-02 |
+| Batch 2 | 20 | 2026-03-02 |
+| Batch 3 | 18 | 2026-03-02 |
+| Batch 4 (Education) | 2 | 2026-03-02 |
+| Batch 5 (Gameplay) | 8 | 2026-03-02 |
+| Batch 6 (Deep Sweep) | 11 | 2026-03-02 |
+| Batch 7 (Quality) | 6 | 2026-03-02 |
+| Batch 8 (Review+Fixes) | 6 | 2026-03-02 |
+| **TOTAL FIXED** | **120** | |
+| **REMAINING** | **63** | |
+
+### By System (Updated)
+
+| System | Bug Count | Most Critical |
+|--------|-----------|---------------|
+| Career/Job System | 35 (+2) | premium_job_interview fake hire (FIXED), fired event doesn't clear job (FIXED), no job events for unemployed |
+| Event Engine (init.lua) | 29 | Early-return starvation, celebrity path injection (FIXED), fame discovery blocked (FIXED) |
+| Celebrity/Fame System | 4 | Entire system non-functional (FIXED - 3 root causes addressed) |
+| Event Catalog Files | 30 (+4) | Police without car (FIXED), FastFood matches all entry jobs (FIXED), Gamer no age guard (FIXED), Musician too broad (FIXED) |
+| Client Screens | 14 (+2) | StoryPathsScreen blur (FIXED), love interest card (FIXED) |
+| Living Expenses | 3 (+1) | Parents cover rent at 40+ (FIXED), college double-charge (FIXED), yearsBroke inflation (FIXED) |
+| Client-Server Sync | 22 | 3 missing career paths, 21 category mismatches |
+| Retirement/Pension | 11 | Double payments, permanent unemployment |
+| Pregnancy/Family | 2 (+1) | expecting flag softlock (FIXED) |
+| Mafia/GodMode | 10 (+2) | crimeLord wrong field (FIXED), 3/5 families broken |
+| LifeState | 12 | Assets break on reset, inheritance $0 |
+| Combat/TimeMachine/Other | 24 | Various |
+
+*Batches 5+6 restore: Celebrity/Fame path, police realism, financial accuracy, parent-independence, romance cards, job interviews actually hiring, fired events clearing jobs, event eligibility accuracy, pregnancy safety, screen polish, and GodMode consistency.*

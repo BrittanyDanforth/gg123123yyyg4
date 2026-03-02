@@ -1801,29 +1801,8 @@ local function canEventTrigger(event, state)
 	local minAge = event.minAge or cond.minAge
 	local maxAge = event.maxAge or cond.maxAge
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- INCARCERATION CHECK - CRITICAL FIX
-	-- Players in jail cannot receive most events (career, romance, activities, etc.)
-	-- Only allow events specifically marked for prison or with category "prison"
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	
-	if state.InJail then
-		local eventCategory = event._category or event.category or ""
-		-- CRITICAL FIX: Nil-safe string.find
-		local eventIdStr = (event.id and type(event.id) == "string") and event.id or ""
-		local allowedInPrison = event.allowedInPrison 
-			or eventCategory == "prison" 
-			or eventCategory == "crime"
-			or (eventIdStr ~= "" and (
-				string.find(eventIdStr, "prison") 
-				or string.find(eventIdStr, "jail")
-				or string.find(eventIdStr, "inmate")
-			))
-		
-		if not allowedInPrison then
-			return false -- Block this event - player is incarcerated
-		end
-	end
+	-- INCARCERATION CHECK: Handled by comprehensive prison filter at L1074+
+	-- (checks InJail, in_prison, incarcerated flags; allows health/death/family/prison events)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- HOSPITALIZATION CHECK - CRITICAL FIX
@@ -5105,10 +5084,12 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 	end
 	
-	-- FAME WISH FOLLOW-UP: 25% chance per year if player made the wish and is young adult
+	-- FAME WISH FOLLOW-UP: High chance per year if player made the wish and is young adult
 	if hasFameWish and age >= 16 and age <= 30 then
-		if not flags.is_famous and not flags.celebrity then
-			if RANDOM_LOCAL:NextNumber() < 0.25 then
+		if not flags.is_famous and not flags.celebrity_career_chosen then
+			local discoveryChance = 0.70
+			if age >= 18 then discoveryChance = 0.85 end
+			if RANDOM_LOCAL:NextNumber() < discoveryChance then
 				local wishEvent = AllEvents["premium_wish_fame_discovery"]
 				if wishEvent and canEventTrigger(wishEvent, state) then
 					local occurCount = (history.occurrences["premium_wish_fame_discovery"] or 0)
@@ -5117,6 +5098,31 @@ function LifeEvents.buildYearQueue(state, options)
 						recordEventShown(state, wishEvent)
 						return selectedEvents
 					end
+				end
+			end
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CELEBRITY PATH GUARANTEED CAREER CHOICE INJECTION
+	-- If celebrity path is active but player hasn't chosen a career, force-inject
+	-- the career choice event so they can pick actor/musician/influencer/etc.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasCelebrityPath = currentActivePath == "celebrity"
+		or (state.Paths and state.Paths.active == "celebrity")
+		or flags.celebrity_aspirant or flags.pursuing_fame
+	local hasCelebrityGamepass = flags.celebrity_gamepass
+	
+	if hasCelebrityPath and hasCelebrityGamepass and age >= 16 and age <= 35 then
+		if not flags.celebrity_career_chosen and not flags.is_famous then
+			local careerEvent = AllEvents["celebrity_career_choice"]
+			if careerEvent and canEventTrigger(careerEvent, state) then
+				local occurCount = (history.occurrences["celebrity_career_choice"] or 0)
+				if occurCount == 0 then
+					print("[LifeEvents] 🌟 CELEBRITY PATH: Injecting career choice event!")
+					table.insert(selectedEvents, careerEvent)
+					recordEventShown(state, careerEvent)
+					return selectedEvents
 				end
 			end
 		end
@@ -5625,7 +5631,7 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- Regular Double Lives event injection (for players who already have a secret identity)
-	-- 60% chance each year to get a Double Lives mission/progression event
+	local injectedDoubleLivesEvent = false
 	if hasDoubleLives and flags.has_secret_identity and age >= 18 and RANDOM_LOCAL:NextNumber() < 0.60 then
 		-- Find double lives events from the career category
 		local careerEvents = EventsByCategory["career"] or {}
@@ -5672,7 +5678,7 @@ function LifeEvents.buildYearQueue(state, options)
 				print("[LifeEvents] 🕵️ INJECTING DOUBLE LIVES EVENT:", chosenEvent.id)
 				table.insert(selectedEvents, chosenEvent)
 				recordEventShown(state, chosenEvent)
-				-- Continue to allow other life events for variety
+				injectedDoubleLivesEvent = true
 			end
 		end
 	end
@@ -5772,7 +5778,7 @@ function LifeEvents.buildYearQueue(state, options)
 		flags.underground_informant or flags.vigilante or flags.fixer or 
 		flags.whistleblower or flags.double_agent
 	
-	if hasSecretIdentity and RANDOM_LOCAL:NextNumber() < 0.45 then
+	if hasSecretIdentity and not injectedDoubleLivesEvent and RANDOM_LOCAL:NextNumber() < 0.45 then
 		local doubleLifeEvents = EventsByCategory["double_life"] or EventsByCategory["secret_identity"] or {}
 		-- Also check career category for double life events
 		local careerDoubleLife = EventsByCategory["career"] or {}
@@ -7175,9 +7181,17 @@ function LifeEvents.buildYearQueue(state, options)
 			racing = "career_racing",
 			hacker = "career_hacker",
 			gaming = "career_gaming",
+			esports = "career_gaming",
 			acting = "career_acting",
 			sports = "career_sports",
-			-- Note: military, nba, nfl, mafia, celebrity, rapper handled above
+			entertainment = "career_entertainment",
+			law = "career_law",
+			military = "career_military",
+			government = "career_government",
+			criminal = "career_criminal",
+			intelligence = "career_intelligence",
+			entry = "career_service",
+			food_service = "career_service",
 		}
 		
 		local eventCategoryName = careerEventCategories[jobCategory]
@@ -8937,8 +8951,9 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		end
 	end
 	
-	-- Apply stat effects (only if not handled by success/fail above, or if no successChance)
-	local effects = choice.effects or choice.deltas or {}
+	-- Apply stat effects only if NOT already handled by successEffects/failEffects
+	local hasSuccessFailPath = choice.successChance ~= nil and (choice.successEffects or choice.failEffects)
+	local effects = (not hasSuccessFailPath) and (choice.effects or choice.deltas or {}) or {}
 	for stat, change in pairs(effects) do
 		local delta = change
 		

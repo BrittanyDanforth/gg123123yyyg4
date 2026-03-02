@@ -63,13 +63,13 @@ local function hasMusicJob(state)
 	-- CRITICAL FIX #RVS-MUSIC-2: Check premium path blocking first
 	if isBlockedByPremiumPath(state) then return false end
 	
-	-- Only fire passion-based music events if player has a music-related job
-	-- Having music passion alone shouldn't give career events to doctors/cops
 	if hasMusicPassion(state) and (state.Age or 0) >= 16 then
 		if state.CurrentJob then
 			local jId = (state.CurrentJob.id or ""):lower()
 			local jCat = (state.CurrentJob.category or ""):lower()
-			if jId:find("music") or jId:find("artist") or jId:find("performer") or jCat == "entertainment" or jCat == "music" then
+			if jId:find("music") or jId:find("singer") or jId:find("band")
+				or jId:find("dj") or jId:find("composer") or jId:find("popstar")
+				or jId:find("rock_star") or jCat == "music" then
 				return true
 			end
 		end

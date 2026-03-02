@@ -2458,8 +2458,13 @@ function LifeBackend:validatePremiumFlags(state)
 			hasValidFameSource = true
 		end
 
+		-- Check: Active celebrity path (auto-activated from wish)
+		local pathActive = (state.Paths and state.Paths.active == "celebrity") or state.ActivePath == "celebrity"
+		if pathActive or flags.celebrity_aspirant or flags.pursuing_fame then
+			hasValidFameSource = true
+		end
+
 		if not hasValidFameSource then
-			-- Ghost fame flag silently cleared to prevent spam
 			flags.is_famous = nil
 			flags.fame_career = nil
 			flags.celebrity = nil
@@ -2611,9 +2616,10 @@ function LifeBackend:validateEventChains(state)
 
 	if flags.fame_wish and not flags.is_famous and not flags.fame_career then
 		local discoveryOccurred = (occurrences["premium_wish_fame_discovery"] or 0) > 0
+		local careerChosen = flags.celebrity_career_chosen or (occurrences["celebrity_career_choice"] or 0) > 0
+		local pathActive = (state.Paths and state.Paths.active == "celebrity") or state.ActivePath == "celebrity"
 
-		if not discoveryOccurred and age > 35 then
-			-- LOG SPAM FIX: Only warn once per player
+		if not discoveryOccurred and not careerChosen and not pathActive and age > 35 then
 			if not flags._fame_wish_expired_logged then
 				print("[RVS] Fame wish expired: Never discovered by age 35 - clearing wish")
 				flags._fame_wish_expired_logged = true
@@ -3718,9 +3724,16 @@ function LifeBackend:reconcileEventChains(state)
 			-- leaving expecting flag set for years
 			local babyDueAge = flags.baby_due_age
 			if babyDueAge and type(babyDueAge) == "number" and age > babyDueAge + 1 then
-				-- Baby was due 2+ years ago - either born or miscarriage
 				flags[pregFlag] = nil
 				flags.baby_due_age = nil
+				flags.unexpected_pregnancy = nil
+				flags.pregnancy_announced = nil
+				fixes = fixes + 1
+			elseif not babyDueAge and flags._expecting_set_age and type(flags._expecting_set_age) == "number" and age > flags._expecting_set_age + 2 then
+				flags[pregFlag] = nil
+				flags._expecting_set_age = nil
+				flags.unexpected_pregnancy = nil
+				flags.pregnancy_announced = nil
 				fixes = fixes + 1
 			elseif state.InJail then
 				-- Can't be pregnant in prison
@@ -3750,9 +3763,12 @@ function LifeBackend:reconcileEventChains(state)
 				end
 				if not hasRealPartner then
 					flags[pregFlag] = nil
-					-- Also clear stale partner flags
 					flags.has_partner = nil
 					fixes = fixes + 1
+				else
+					if not flags._expecting_set_age then
+						flags._expecting_set_age = age
+					end
 				end
 			end
 		end
@@ -19127,10 +19143,9 @@ function LifeBackend:applyLivingExpenses(state)
 	elseif livesWithParents and not hasOwnHousing and age <= 22 then
 		-- CRITICAL FIX #318: Young adults without their own housing live with parents
 		if inCollege then
-			-- College student: dorm/shared housing, meal plan
-			baseCost = 3000 -- Just personal expenses, food plan covered
+			baseCost = 1500
 			totalExpenses = baseCost
-			expenseDescription = "college living costs"
+			expenseDescription = "college personal expenses"
 		else
 			-- Living with parents - minimal expenses
 			baseCost = 1500 -- Phone, car insurance, personal items only
@@ -19138,10 +19153,13 @@ function LifeBackend:applyLivingExpenses(state)
 			expenseDescription = "personal expenses (living with family)"
 		end
 	elseif livesWithParents and not hasOwnHousing and age <= 25 then
-		-- 23-25 without own housing - still with parents
 		baseCost = 2000
 		totalExpenses = baseCost
 		expenseDescription = "personal expenses (living with family)"
+	elseif livesWithParents and not hasOwnHousing and age <= 28 then
+		baseCost = 3000
+		totalExpenses = baseCost
+		expenseDescription = "personal expenses (contributing to household)"
 	elseif age <= 25 and not hasJob and hasOwnHousing then
 		-- CRITICAL FIX: Young adult with their own place but no job - needs to pay rent!
 		-- This was the bug: renters without jobs were treated as with parents
@@ -19171,10 +19189,14 @@ function LifeBackend:applyLivingExpenses(state)
 			end
 			totalExpenses = totalExpenses + rentCost
 			expenseDescription = "rent and living costs"
-		elseif livesWithParents then
-			-- Living with parents - minimal expenses even as older adult
-			totalExpenses = math.min(totalExpenses, 3000) -- Cap at $3000 for personal expenses
+		elseif livesWithParents and age <= 28 then
+			totalExpenses = math.min(totalExpenses, 3000)
 			expenseDescription = "personal expenses (living with family)"
+		elseif livesWithParents and age > 28 then
+			local rentCost = 6000
+			if age > 35 then rentCost = 8000 end
+			totalExpenses = totalExpenses + rentCost
+			expenseDescription = "rent and living costs (moved out)"
 		else
 			-- No clear housing situation - assume needs rent
 			-- CRITICAL FIX: Reduced rent to be more kid-friendly
@@ -19263,7 +19285,9 @@ function LifeBackend:applyLivingExpenses(state)
 
 		-- Create a clearer, more understandable message
 		local expenseText
-		if expenseDescription:find("living with family") then
+		if expenseDescription:find("contributing to household") then
+			expenseText = string.format("💵 Annual Expenses: %s (Contributing to family household)", formatMoney(totalExpenses))
+		elseif expenseDescription:find("living with family") then
 			expenseText = string.format("💵 Annual Expenses: %s (Food, phone, etc. - Parents cover rent!)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("rent and living") then
 			-- Calculate approximate monthly rent for clarity
@@ -19274,7 +19298,7 @@ function LifeBackend:applyLivingExpenses(state)
 				expenseText = string.format("🏠 Annual Costs: %s (Rent + food, bills, utilities)", formatMoney(totalExpenses))
 			end
 		elseif expenseDescription:find("college") then
-			expenseText = string.format("🎓 College Expenses: %s (Dorm, food, books)", formatMoney(totalExpenses))
+			expenseText = string.format("🎓 College Expenses: %s (Phone, supplies, personal)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("homeowner") then
 			expenseText = string.format("🏡 Homeowner Costs: %s (Utilities, repairs, taxes)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("homeless") or expenseDescription:find("survival") then
@@ -19301,7 +19325,11 @@ function LifeBackend:applyLivingExpenses(state)
 		-- Track years broke to eventually trigger homelessness
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		state.HousingState = state.HousingState or {}
-		state.HousingState.yearsWithoutPayingRent = (state.HousingState.yearsWithoutPayingRent or 0) + 1
+		local currentAge = state.Age or 0
+		if not state.HousingState._lastRentFailAge or state.HousingState._lastRentFailAge ~= currentAge then
+			state.HousingState._lastRentFailAge = currentAge
+			state.HousingState.yearsWithoutPayingRent = (state.HousingState.yearsWithoutPayingRent or 0) + 1
+		end
 		local yearsBroke = state.HousingState.yearsWithoutPayingRent
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -26632,7 +26660,6 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			state.ActivePath = "celebrity"
 			state.Flags.pursuing_fame = true
 			state.Flags.celebrity_aspirant = true
-			state.Flags.fame_career = true
 			state.Flags.celebrity_gamepass = true
 			state.Flags.primary_wish_type = state.Flags.primary_wish_type or "celebrity"
 			state.Flags.celebrity_progress = type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0
@@ -34894,18 +34921,53 @@ function LifeBackend:createBasicRelationship(state, relType)
 
 	local partnerAge = RANDOM:NextInteger(partnerAgeMin, partnerAgeMax)
 
+	local cities = {
+		"New York", "Los Angeles", "Chicago", "Houston", "Phoenix", "San Francisco",
+		"Miami", "Seattle", "Denver", "Boston", "Atlanta", "Dallas", "Portland",
+		"Nashville", "Austin", "San Diego", "Philadelphia", "Minneapolis", "Detroit",
+		"Las Vegas", "Charlotte", "Tampa", "Orlando", "Sacramento", "Columbus",
+		"London", "Paris", "Toronto", "Sydney", "Tokyo"
+	}
+	local occupations = {
+		"Barista", "Teacher", "Nurse", "Software Developer", "Graphic Designer",
+		"Accountant", "Marketing Manager", "Freelance Writer", "Personal Trainer",
+		"Bartender", "Real Estate Agent", "Photographer", "Chef", "Social Worker",
+		"Dental Hygienist", "Mechanic", "Sales Associate", "Electrician",
+		"Veterinary Tech", "Hair Stylist", "Event Planner", "Bank Teller",
+		"Waiter/Waitress", "Uber Driver", "Student", "Unemployed",
+		"Lawyer", "Doctor", "Engineer", "Entrepreneur"
+	}
+
+	local partnerLooks = RANDOM:NextInteger(20, 95)
+	local partnerSmarts = RANDOM:NextInteger(15, 90)
+	local partnerCraziness = RANDOM:NextInteger(0, 60)
+	local partnerWealth = RANDOM:NextInteger(5, 80)
+	local partnerBirthplace = cities[RANDOM:NextInteger(1, #cities)]
+	local partnerOccupation = occupations[RANDOM:NextInteger(1, #occupations)]
+
+	if partnerAge < 22 then
+		partnerOccupation = (RANDOM:NextNumber() < 0.6) and "Student" or partnerOccupation
+		partnerWealth = math.min(partnerWealth, 30)
+	end
+
 	local newId = string.format("%s_%s_%d", relType, os.time(), RANDOM:NextInteger(1000, 9999))
 	local relationship = {
 		id = newId,
 		name = randomName,
 		type = relType,
 		role = relType == "friend" and "Friend" or relType == "romance" and "Partner" or "Person",
-		relationship = 60, -- CRITICAL FIX: Start at 60 instead of 50 for more immediate connection
+		relationship = 60,
 		age = partnerAge,
-		gender = gender, -- CRITICAL FIX #DEEP-4: Store gender for UI display
+		gender = gender,
 		alive = true,
-	metAt = state.Age or 0,
-	lastContact = state.Age or 0,
+		metAt = state.Age or 0,
+		lastContact = state.Age or 0,
+		birthplace = partnerBirthplace,
+		occupation = partnerOccupation,
+		looks = partnerLooks,
+		smarts = partnerSmarts,
+		craziness = partnerCraziness,
+		wealth = partnerWealth,
 	}
 
 	state.Relationships[newId] = relationship
@@ -38064,16 +38126,58 @@ function LifeBackend:handleInteraction(player, payload)
 		state.InteractionCooldowns[cooldownKey] = state.Age or 0
 	end
 
-	-- IMPORTANT: do NOT return full state here – the UI should rely on SyncState,
-	-- or only use this small payload for local row updates.
-	return {
+	local response = {
 		success = true,
 		message = feed,
 		targetId = relationship.id,
 		relationshipValue = relationship.relationship,
-		-- CRITICAL FIX: Flag for client to show a result popup
 		showResult = action.isProposal or action.showResult,
 	}
+
+	if action.forceNewRelationship and relationship then
+		local cities = {
+			"New York", "Los Angeles", "Chicago", "Houston", "Miami", "Seattle",
+			"Denver", "Boston", "Atlanta", "Dallas", "Austin", "San Diego",
+			"London", "Paris", "Toronto", "Sydney", "Tokyo"
+		}
+		local occupations = {
+			"Barista", "Teacher", "Nurse", "Software Developer", "Accountant",
+			"Personal Trainer", "Photographer", "Chef", "Sales Associate",
+			"Bank Teller", "Student", "Freelancer", "Engineer", "Entrepreneur"
+		}
+		if not relationship.birthplace then
+			relationship.birthplace = cities[RANDOM:NextInteger(1, #cities)]
+		end
+		if not relationship.occupation then
+			relationship.occupation = occupations[RANDOM:NextInteger(1, #occupations)]
+		end
+		if not relationship.looks then
+			relationship.looks = RANDOM:NextInteger(20, 95)
+		end
+		if not relationship.smarts then
+			relationship.smarts = RANDOM:NextInteger(15, 90)
+		end
+		if not relationship.craziness then
+			relationship.craziness = RANDOM:NextInteger(0, 60)
+		end
+		if not relationship.wealth then
+			relationship.wealth = RANDOM:NextInteger(5, 80)
+		end
+
+		response.newPartner = {
+			name = relationship.name,
+			gender = relationship.gender,
+			age = relationship.age,
+			birthplace = relationship.birthplace,
+			occupation = relationship.occupation,
+			looks = relationship.looks,
+			smarts = relationship.smarts,
+			craziness = relationship.craziness,
+			wealth = relationship.wealth,
+		}
+	end
+
+	return response
 end
 
 -- ============================================================================

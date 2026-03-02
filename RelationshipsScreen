@@ -4362,10 +4362,18 @@ function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOver
 			self:updateState(newState)
 		end
 
-		-- CRITICAL FIX: Update info bar BEFORE showing result so stats refresh
 		self:updateInfoBar()
 
-		if message then
+		if result.newPartner and type(result.newPartner) == "table" and successFlag then
+			task.delay(0.15, function()
+				self:showLoveInterestCard(result.newPartner, function()
+					self._needsRefreshOnShow = true
+					if self.isVisible then
+						self:switchTab(self.currentTab)
+					end
+				end)
+			end)
+		elseif message then
 			local title = getActionDisplayName(actionId, relType)
 			
 			task.delay(0.15, function()
@@ -4384,6 +4392,271 @@ function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOver
 			self:switchTab(self.currentTab)
 		end
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- BitLife-style Love Interest Card
+-- Shows a beautiful card with the partner's name, stats, and details
+-- ═══════════════════════════════════════════════════════════════════════════════
+function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
+	if not partnerData or type(partnerData) ~= "table" then
+		if onDismiss then onDismiss() end
+		return
+	end
+
+	local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+
+	local overlay = Instance.new("ScreenGui")
+	overlay.Name = "LoveInterestCard"
+	overlay.DisplayOrder = 200
+	overlay.ResetOnSpawn = false
+	overlay.Parent = playerGui
+
+	local bg = Instance.new("Frame")
+	bg.Name = "Background"
+	bg.Size = UDim2.new(1, 0, 1, 0)
+	bg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	bg.BackgroundTransparency = 0.4
+	bg.BorderSizePixel = 0
+	bg.ZIndex = 10
+	bg.Parent = overlay
+
+	local card = Instance.new("Frame")
+	card.Name = "Card"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.new(0.5, 0, 0.5, 0)
+	card.Size = UDim2.new(0, 320, 0, 0)
+	card.AutomaticSize = Enum.AutomaticSize.Y
+	card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	card.BorderSizePixel = 0
+	card.ZIndex = 11
+	card.Parent = bg
+
+	local cardCorner = Instance.new("UICorner")
+	cardCorner.CornerRadius = UDim.new(0, 16)
+	cardCorner.Parent = card
+
+	local cardPadding = Instance.new("UIPadding")
+	cardPadding.PaddingTop = UDim.new(0, 20)
+	cardPadding.PaddingBottom = UDim.new(0, 20)
+	cardPadding.PaddingLeft = UDim.new(0, 20)
+	cardPadding.PaddingRight = UDim.new(0, 20)
+	cardPadding.Parent = card
+
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = card
+
+	local headerEmoji = Instance.new("TextLabel")
+	headerEmoji.Name = "HeaderEmoji"
+	headerEmoji.Size = UDim2.new(1, 0, 0, 40)
+	headerEmoji.BackgroundTransparency = 1
+	headerEmoji.Text = "💕"
+	headerEmoji.TextSize = 36
+	headerEmoji.Font = safeFont(F.Bold)
+	headerEmoji.TextColor3 = Color3.fromRGB(0, 0, 0)
+	headerEmoji.LayoutOrder = 1
+	headerEmoji.Parent = card
+
+	local headerTitle = Instance.new("TextLabel")
+	headerTitle.Name = "HeaderTitle"
+	headerTitle.Size = UDim2.new(1, 0, 0, 24)
+	headerTitle.BackgroundTransparency = 1
+	headerTitle.Text = "Love Interest Found!"
+	headerTitle.TextSize = 18
+	headerTitle.Font = safeFont(F.Bold)
+	headerTitle.TextColor3 = Color3.fromRGB(220, 50, 90)
+	headerTitle.LayoutOrder = 2
+	headerTitle.Parent = card
+
+	local divider1 = Instance.new("Frame")
+	divider1.Name = "Divider1"
+	divider1.Size = UDim2.new(0.9, 0, 0, 1)
+	divider1.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
+	divider1.BorderSizePixel = 0
+	divider1.LayoutOrder = 3
+	divider1.Parent = card
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "NameLabel"
+	nameLabel.Size = UDim2.new(1, 0, 0, 28)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = partnerData.name or "Unknown"
+	nameLabel.TextSize = 22
+	nameLabel.Font = safeFont(F.Bold)
+	nameLabel.TextColor3 = Color3.fromRGB(30, 30, 30)
+	nameLabel.LayoutOrder = 4
+	nameLabel.Parent = card
+
+	local function createInfoRow(label, value, order)
+		local row = Instance.new("Frame")
+		row.Name = label .. "Row"
+		row.Size = UDim2.new(1, 0, 0, 20)
+		row.BackgroundTransparency = 1
+		row.LayoutOrder = order
+		row.Parent = card
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(0.4, 0, 1, 0)
+		lbl.Position = UDim2.new(0, 0, 0, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = label
+		lbl.TextSize = 14
+		lbl.Font = safeFont(F.Bold)
+		lbl.TextColor3 = Color3.fromRGB(120, 120, 120)
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.Parent = row
+
+		local val = Instance.new("TextLabel")
+		val.Size = UDim2.new(0.6, 0, 1, 0)
+		val.Position = UDim2.new(0.4, 0, 0, 0)
+		val.BackgroundTransparency = 1
+		val.Text = tostring(value)
+		val.TextSize = 14
+		val.Font = safeFont(F.SemiBold)
+		val.TextColor3 = Color3.fromRGB(50, 50, 50)
+		val.TextXAlignment = Enum.TextXAlignment.Right
+		val.Parent = row
+	end
+
+	local genderDisplay = partnerData.gender or "Unknown"
+	if genderDisplay == "male" then genderDisplay = "Male"
+	elseif genderDisplay == "female" then genderDisplay = "Female" end
+
+	createInfoRow("Gender", genderDisplay, 5)
+	createInfoRow("Age", tostring(partnerData.age or "?"), 6)
+	createInfoRow("Birthplace", partnerData.birthplace or "Unknown", 7)
+	createInfoRow("Occupation", partnerData.occupation or "Unknown", 8)
+
+	local divider2 = Instance.new("Frame")
+	divider2.Name = "Divider2"
+	divider2.Size = UDim2.new(0.9, 0, 0, 1)
+	divider2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
+	divider2.BorderSizePixel = 0
+	divider2.LayoutOrder = 9
+	divider2.Parent = card
+
+	local function getBarColor(value)
+		if value >= 70 then return Color3.fromRGB(76, 175, 80) end
+		if value >= 40 then return Color3.fromRGB(255, 193, 7) end
+		return Color3.fromRGB(244, 67, 54)
+	end
+
+	local function createStatBar(label, value, order)
+		local statFrame = Instance.new("Frame")
+		statFrame.Name = label .. "Stat"
+		statFrame.Size = UDim2.new(1, 0, 0, 24)
+		statFrame.BackgroundTransparency = 1
+		statFrame.LayoutOrder = order
+		statFrame.Parent = card
+
+		local statLabel = Instance.new("TextLabel")
+		statLabel.Size = UDim2.new(0.35, 0, 1, 0)
+		statLabel.BackgroundTransparency = 1
+		statLabel.Text = label
+		statLabel.TextSize = 13
+		statLabel.Font = safeFont(F.SemiBold)
+		statLabel.TextColor3 = Color3.fromRGB(80, 80, 80)
+		statLabel.TextXAlignment = Enum.TextXAlignment.Left
+		statLabel.Parent = statFrame
+
+		local barBg = Instance.new("Frame")
+		barBg.Size = UDim2.new(0.5, 0, 0, 10)
+		barBg.Position = UDim2.new(0.35, 0, 0.5, -5)
+		barBg.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
+		barBg.BorderSizePixel = 0
+		barBg.Parent = statFrame
+
+		local barBgCorner = Instance.new("UICorner")
+		barBgCorner.CornerRadius = UDim.new(0, 5)
+		barBgCorner.Parent = barBg
+
+		local barFill = Instance.new("Frame")
+		barFill.Size = UDim2.new(math.clamp(value / 100, 0, 1), 0, 1, 0)
+		barFill.BackgroundColor3 = getBarColor(value)
+		barFill.BorderSizePixel = 0
+		barFill.Parent = barBg
+
+		local barFillCorner = Instance.new("UICorner")
+		barFillCorner.CornerRadius = UDim.new(0, 5)
+		barFillCorner.Parent = barFill
+
+		local statValue = Instance.new("TextLabel")
+		statValue.Size = UDim2.new(0.15, 0, 1, 0)
+		statValue.Position = UDim2.new(0.85, 0, 0, 0)
+		statValue.BackgroundTransparency = 1
+		statValue.Text = tostring(math.floor(value)) .. "%"
+		statValue.TextSize = 12
+		statValue.Font = safeFont(F.Bold)
+		statValue.TextColor3 = getBarColor(value)
+		statValue.TextXAlignment = Enum.TextXAlignment.Right
+		statValue.Parent = statFrame
+	end
+
+	createStatBar("Looks", partnerData.looks or 50, 10)
+	createStatBar("Smarts", partnerData.smarts or 50, 11)
+	createStatBar("Craziness", partnerData.craziness or 20, 12)
+	createStatBar("Wealth", partnerData.wealth or 30, 13)
+
+	local spacer = Instance.new("Frame")
+	spacer.Size = UDim2.new(1, 0, 0, 4)
+	spacer.BackgroundTransparency = 1
+	spacer.LayoutOrder = 14
+	spacer.Parent = card
+
+	local okBtn = Instance.new("TextButton")
+	okBtn.Name = "OkButton"
+	okBtn.Size = UDim2.new(1, 0, 0, 42)
+	okBtn.BackgroundColor3 = Color3.fromRGB(220, 50, 90)
+	okBtn.BorderSizePixel = 0
+	okBtn.Text = "💕  Nice to meet you!"
+	okBtn.TextSize = 16
+	okBtn.Font = safeFont(F.Bold)
+	okBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	okBtn.LayoutOrder = 15
+	okBtn.AutoButtonColor = true
+	okBtn.Parent = card
+
+	local okCorner = Instance.new("UICorner")
+	okCorner.CornerRadius = UDim.new(0, 10)
+	okCorner.Parent = okBtn
+
+	card.Position = UDim2.new(0.5, 0, 1.5, 0)
+	bg.BackgroundTransparency = 1
+
+	UI.tween(bg, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { BackgroundTransparency = 0.4 })
+	UI.tween(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, 0, 0.5, 0)
+	})
+
+	local function dismiss()
+		UI.tween(card, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.new(0.5, 0, 1.5, 0)
+		})
+		UI.tween(bg, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+		task.delay(0.3, function()
+			overlay:Destroy()
+			if onDismiss then onDismiss() end
+		end)
+	end
+
+	local dismissEnabled = false
+	okBtn.MouseButton1Click:Connect(dismiss)
+	task.delay(0.4, function()
+		dismissEnabled = true
+	end)
+	bg.InputBegan:Connect(function(input)
+		if not dismissEnabled then return end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local cardTop = card.AbsolutePosition.Y
+			local cardBottom = cardTop + card.AbsoluteSize.Y
+			if cardBottom > cardTop and (input.Position.Y < cardTop or input.Position.Y > cardBottom) then
+				dismiss()
+			end
+		end
+	end)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════

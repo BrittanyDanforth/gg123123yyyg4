@@ -29,14 +29,18 @@ local function hasServiceJob(state)
     local flags = state.Flags or {}
     if flags.in_prison or flags.incarcerated then return false end
     
-    local jobId = state.CurrentJob.id or state.CurrentJob.Id or ""
-    local category = state.CurrentJob.category or ""
+    local jobId = (state.CurrentJob.id or state.CurrentJob.Id or ""):lower()
+    local category = (state.CurrentJob.category or ""):lower()
+    if category == "service" or category == "food_service" then
+        return true
+    end
     local serviceJobs = {
-        "fastfood", "waiter", "waitress", "barista", "bagger", "retail", "cashier",
-        "server", "busser", "host", "dishwasher", "cook", "line_cook"
+        "fastfood", "fast_food", "waiter", "waitress", "barista", "bagger",
+        "cashier", "server", "busser", "host", "dishwasher", "cook",
+        "line_cook", "fry_cook", "burger", "pizza", "cafe", "restaurant"
     }
     for _, svc in ipairs(serviceJobs) do
-        if string.find(jobId:lower(), svc) or string.find(category:lower(), "entry") or string.find(category:lower(), "service") then
+        if jobId:find(svc) then
             return true
         end
     end

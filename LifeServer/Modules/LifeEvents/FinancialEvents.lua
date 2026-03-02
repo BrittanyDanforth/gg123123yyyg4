@@ -418,6 +418,9 @@ FinancialEvents.events = {
 			if money < 100 then
 				return false, "Not enough to start saving"
 			end
+			if money > 20000 then
+				return false, "Already have substantial savings"
+			end
 			return true
 		end,
 		

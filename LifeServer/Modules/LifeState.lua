@@ -707,13 +707,7 @@ function LifeState:GetRelationship(id)
 	return self.Relationships[id]
 end
 
-function LifeState:ModifyRelationship(id, delta)
-	local rel = self.Relationships[id]
-	if rel then
-		rel.relationship = math.clamp((rel.relationship or 50) + delta, 0, 100)
-	end
-	return self
-end
+-- ModifyRelationship: defined at L3532+ with full relationship tracking
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- ASSETS
@@ -4272,23 +4266,28 @@ end
 function LifeState:ValidateStats()
 	self.Stats = self.Stats or {}
 	
-	for stat, value in pairs(self.Stats) do
-		if type(value) == "number" then
-			self.Stats[stat] = math.clamp(value, 0, 100)
+	local statNames = { "Happiness", "Health", "Smarts", "Looks" }
+	for _, statName in ipairs(statNames) do
+		local value = self.Stats[statName]
+		if type(value) ~= "number" then
+			value = 50
 		end
+		self.Stats[statName] = math.clamp(math.floor(value), 0, 100)
+		self[statName] = self.Stats[statName]
 	end
 	
-	-- Sync shortcuts
-	self.Happiness = self.Stats.Happiness
-	self.Health = self.Stats.Health
-	self.Smarts = self.Stats.Smarts
-	self.Looks = self.Stats.Looks
+	if type(self.Money) ~= "number" then
+		self.Money = 0
+	end
+	self.Money = math.max(0, math.floor(self.Money))
 	
-	-- Validate money
-	self.Money = math.max(0, self.Money or 0)
+	if type(self.Age) ~= "number" or self.Age < 0 then
+		self.Age = 0
+	end
 	
-	-- Validate fame
 	self.Fame = math.clamp(self.Fame or 0, 0, 100)
+	
+	return self
 end
 
 function LifeState:ValidateAll()

@@ -66,11 +66,11 @@ local function hasGamingJob(state)
 	end
 	
 	if not state.CurrentJob then return false end
+	if (state.Age or 0) < 16 then return false end
 	local jobId = (state.CurrentJob.id or ""):lower()
 	local jobCat = (state.CurrentJob.category or ""):lower()
 	local jobName = (state.CurrentJob.name or ""):lower()
 	
-	-- CRITICAL FIX #30: Exclude non-gaming content creators
 	if jobId:find("youtuber") and not jobId:find("gam") and not jobName:find("gam") then
 		return false
 	end
@@ -78,7 +78,6 @@ local function hasGamingJob(state)
 		return false
 	end
 	
-	-- CRITICAL FIX #GAMER-4: Also check job name, not just id and category
 	return jobId:find("gamer") or jobId:find("esports") or jobId:find("streamer") or 
 		   jobId:find("gaming") or jobCat == "gaming" or jobCat == "esports" or
 		   jobName:find("gamer") or jobName:find("esports") or jobName:find("gaming")
