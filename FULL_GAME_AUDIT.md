@@ -95,10 +95,12 @@ The following bugs have been **FIXED** in this commit batch:
 - [x] H-040: All 19 money subtraction patterns in Random.lua wrapped with math.max(0)
 - [x] H-041: All 29 senior event cooldowns increased from 2 to 4
 
+### Event Engine Structural Fixes:
+- [x] C-011: buildYearQueue double-call guard (prevents state mutation compounding)
+- [x] C-012: Weighted selection now always runs alongside priority injections (adds variety)
+
 ### Remaining (Not Yet Fixed):
-- C-006: BITIZENSHIP/BOSS_MODE/DARK_MODE gamepass IDs = 0 (create in Studio, paste IDs in GamepassSystem.lua)
-- C-011: buildYearQueue mutates state during selection (structural refactor)
-- C-012: 40+ early returns starve normal event pool (structural refactor)
+- C-006: BITIZENSHIP/BOSS_MODE/DARK_MODE gamepass IDs = 0 (create in Studio, paste IDs in GamepassSystem.lua line 45-47)
 - H-017: Purge stat changes don't sync to server
 - H-018: MLB Career Events module not yet created
 - H-030: Seasonal events no date checking
