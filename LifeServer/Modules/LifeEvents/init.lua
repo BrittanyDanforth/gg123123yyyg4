@@ -681,6 +681,7 @@ function LifeEvents.init()
 		{ name = "AthleteCareerEvents",       category = "career_sports" },     -- Professional Athlete
 		{ name = "NBACareerEvents",           category = "career_nba" },        -- NBA Basketball Career Path
 		{ name = "NFLCareerEvents",           category = "career_nfl" },        -- NFL Football Career Path
+		{ name = "MLBCareerEvents",           category = "career_mlb" },        -- MLB Baseball Career Path
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
 		-- YOUTH TO PRO SPORTS PIPELINE - Complete flag chain for sports careers

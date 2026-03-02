@@ -1,0 +1,710 @@
+--[[
+	MLB Professional Baseball Career Events
+	Complete career progression for baseball players
+	
+	Career Path:
+	1. Youth baseball (likes_sports, plays_baseball flags from childhood)
+	2. High school varsity baseball (varsity_athlete, baseball_star flags)
+	3. College baseball / Minor league draft
+	4. Minor League (A, AA, AAA progression)
+	5. MLB Call-Up → Starter → All-Star → Superstar → Legend
+	6. Retirement → Hall of Fame
+	
+	Key flags: plays_baseball, baseball_talent, minor_league_player, mlb_player,
+	mlb_starter, mlb_allstar, mlb_active, mlb_retired
+]]
+
+local MLBCareerEvents = {}
+
+local RANDOM = Random.new()
+
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
+local function isActiveMLBPlayer(state)
+	if not state then return false end
+	if state.Flags and state.Flags.mlb_retired then return false end
+	if not state.CurrentJob then return false end
+	local jobId = (state.CurrentJob.id or ""):lower()
+	local hasMLBJob = jobId:find("mlb") or jobId:find("baseball") or
+		jobId:find("minor_league")
+	return hasMLBJob ~= nil
+end
+
+local function isMLBStar(state)
+	if not state or not state.Flags then return false end
+	return state.Flags.mlb_allstar or state.Flags.mlb_mvp or state.Flags.world_series_champion
+end
+
+local function getMLBYearsPlayed(state)
+	if not state or not state.Flags then return 0 end
+	local draftAge = state.Flags.mlb_draft_age or 22
+	return math.max(0, (state.Age or 0) - draftAge)
+end
+
+local function formatMoney(amount)
+	if amount >= 1000000 then
+		return string.format("$%.1fM", amount / 1000000)
+	elseif amount >= 1000 then
+		return string.format("$%dK", math.floor(amount / 1000))
+	end
+	return "$" .. tostring(amount)
+end
+
+MLBCareerEvents.events = {
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SPRING TRAINING
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_spring_training",
+		title = "Spring Training!",
+		emoji = "⚾",
+		text = "Spring training has begun! Time to get back in game shape and compete for your roster spot.",
+		category = "career_mlb",
+		weight = 12,
+		minAge = 19, maxAge = 42,
+		baseChance = 0.45,
+		cooldown = 3,
+		eligibility = function(state)
+			return isActiveMLBPlayer(state)
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Train harder than everyone",
+				effects = { Health = -5, Happiness = 5 },
+				feedText = "Grinding in the sun...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 15)
+						state.Flags = state.Flags or {}
+						state.Flags.spring_training_mvp = true
+						state:AddFeed("⚾ You were the BEST player in spring training! Coaches are raving about you!")
+					elseif roll <= 80 then
+						state:ModifyStat("Happiness", 8)
+						state:AddFeed("⚾ Solid spring training! You're ready for the season. Feeling sharp!")
+					else
+						state:ModifyStat("Health", -10)
+						state:AddFeed("⚾ Tweaked something during training. Trainer says rest up before opening day.")
+					end
+				end,
+			},
+			{
+				text = "Pace yourself - it's a long season",
+				effects = { Health = 3, Happiness = 3 },
+				feedText = "Smart approach...",
+				onResolve = function(state)
+					state:AddFeed("⚾ Took it easy in spring training. Feeling fresh and healthy for 162 games!")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EARNING STARTING ROLE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_earning_starter",
+		title = "⚾ Earning the Starting Job!",
+		emoji = "⚾",
+		text = "The manager is deciding who starts on opening day. Your performance in spring training will determine your fate!",
+		category = "career_mlb",
+		weight = 14,
+		minAge = 19, maxAge = 35,
+		baseChance = 0.40,
+		cooldown = 99,
+		oneTime = true,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return not (state.Flags and state.Flags.mlb_starter)
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true, mlb_starter = true },
+		
+		choices = {
+			{
+				text = "Show them what you've got!",
+				effects = { Happiness = 10 },
+				feedText = "Time to prove yourself...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags and state.Flags.spring_training_mvp then bonus = 20 end
+					if state.Flags and state.Flags.baseball_talent then bonus = bonus + 10 end
+					
+					if roll + bonus >= 50 then
+						state.Flags = state.Flags or {}
+						state.Flags.mlb_starter = true
+						local salary = RANDOM:NextInteger(5000000, 12000000)
+						if state.CurrentJob then
+							state.CurrentJob.id = "mlb_starter"
+							state.CurrentJob.name = "MLB Starter"
+							state.CurrentJob.salary = salary
+						end
+						state.Fame = math.min(100, (state.Fame or 0) + 20)
+						state:ModifyStat("Happiness", 25)
+						state:AddFeed(string.format("⚾ YOU'RE THE STARTER! Opening day is yours! %s contract!", formatMoney(salary)))
+					else
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed("⚾ Coming off the bench for now. Keep working - your chance will come!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ALL-STAR SELECTION
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_allstar_selection",
+		title = "⭐ MLB All-Star Selection!",
+		emoji = "⭐",
+		text = "The All-Star votes are in! Your name is being called for the Midsummer Classic!",
+		category = "career_mlb",
+		weight = 10,
+		minAge = 21, maxAge = 40,
+		baseChance = 0.25,
+		cooldown = 4,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return state.Flags and state.Flags.mlb_starter
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "This is incredible!",
+				effects = { Happiness = 20 },
+				feedText = "All-Star! Midsummer Classic!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					state.Flags = state.Flags or {}
+					state.Flags.mlb_allstar = true
+					state.Flags.mlb_allstar_count = (safeNumFlag(state, "mlb_allstar_count") + 1)
+					state.Fame = math.min(100, (state.Fame or 0) + 15)
+					
+					if roll <= 30 then
+						state.Flags.allstar_mvp = true
+						state:AddFeed("⭐ ALL-STAR MVP! You were the best player in the game! Your star is RISING!")
+					elseif roll <= 70 then
+						state:AddFeed("⭐ All-Star selection! You belonged on that field with the best in baseball!")
+					else
+						state:AddFeed("⭐ All-Star game! Didn't get in the game much but the experience was amazing!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HOME RUN DERBY
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_home_run_derby",
+		title = "🏠 Home Run Derby!",
+		emoji = "💥",
+		text = "You've been invited to the Home Run Derby! The crowd is going WILD!",
+		category = "career_mlb",
+		weight = 8,
+		minAge = 22, maxAge = 38,
+		baseChance = 0.20,
+		cooldown = 5,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return state.Flags and state.Flags.mlb_allstar
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Swing for the fences!",
+				effects = { Happiness = 15 },
+				feedText = "GOING YARD!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 25 then
+						state.Flags = state.Flags or {}
+						state.Flags.hr_derby_champion = true
+						state.Fame = math.min(100, (state.Fame or 0) + 10)
+						state:ModifyStat("Happiness", 25)
+						state:AddFeed("💥 HOME RUN DERBY CHAMPION! You launched BOMBS into the stands! Crowd went INSANE!")
+					elseif roll <= 60 then
+						state:AddFeed("💥 Made it to the finals of the Home Run Derby! So close to winning!")
+					else
+						state:AddFeed("💥 Put on a show but got eliminated early. Still an incredible experience!")
+					end
+				end,
+			},
+			{
+				text = "Decline the invitation",
+				effects = { Health = 5 },
+				feedText = "Saving energy for the season.",
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- WORLD SERIES
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_world_series",
+		title = "🏆 THE WORLD SERIES!",
+		emoji = "🏆",
+		text = "Your team made it to the WORLD SERIES! This is what every baseball player dreams of!",
+		category = "career_mlb",
+		weight = 10,
+		minAge = 21, maxAge = 42,
+		baseChance = 0.20,
+		cooldown = 5,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return state.Flags and state.Flags.mlb_starter
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Give it EVERYTHING!",
+				effects = { Happiness = 15, Health = -5 },
+				feedText = "October baseball... there's nothing like it!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					local bonus = 0
+					if state.Flags and state.Flags.mlb_allstar then bonus = 15 end
+					if state.Flags and state.Flags.spring_training_mvp then bonus = bonus + 10 end
+					
+					if roll + bonus >= 55 then
+						state.Flags = state.Flags or {}
+						state.Flags.world_series_champion = true
+						state.Flags.world_series_wins = (safeNumFlag(state, "world_series_wins") + 1)
+						state.Fame = math.min(100, (state.Fame or 0) + 25)
+						state:ModifyStat("Happiness", 40)
+						local wsBonus = RANDOM:NextInteger(500000, 2000000)
+						state.Money = (state.Money or 0) + wsBonus
+						
+						if roll + bonus >= 80 then
+							state.Flags.world_series_mvp = true
+							state:AddFeed(string.format("🏆 WORLD SERIES CHAMPION AND MVP!!! The trophy is YOURS! %s bonus! LEGENDARY!", formatMoney(wsBonus)))
+						else
+							state:AddFeed(string.format("🏆 WORLD SERIES CHAMPION!!! You did it! Champions of baseball! %s bonus!", formatMoney(wsBonus)))
+						end
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("🏆 Lost the World Series. So close to glory. The pain fuels the hunger for next year.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CONTRACT NEGOTIATION
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_contract_negotiation",
+		title = "📝 Contract Negotiation!",
+		emoji = "📝",
+		text = "Your contract is up! Time to negotiate your next deal. Your agent says multiple teams are interested.",
+		category = "career_mlb",
+		weight = 10,
+		minAge = 23, maxAge = 40,
+		baseChance = 0.30,
+		cooldown = 5,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return getMLBYearsPlayed(state) >= 3
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Demand top dollar!",
+				effects = { Happiness = 5 },
+				feedText = "Show me the money!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					local baseSalary = 8000000
+					if state.Flags and state.Flags.mlb_allstar then baseSalary = 20000000 end
+					if state.Flags and state.Flags.world_series_mvp then baseSalary = 35000000 end
+					if state.Flags and state.Flags.mlb_mvp then baseSalary = 40000000 end
+					
+					if roll <= 40 then
+						local megaDeal = baseSalary + RANDOM:NextInteger(5000000, 15000000)
+						if state.CurrentJob then state.CurrentJob.salary = megaDeal end
+						state:ModifyStat("Happiness", 30)
+						state:AddFeed(string.format("📝 MEGA DEAL! %s per year! Record-breaking contract! You're set for LIFE!", formatMoney(megaDeal)))
+					elseif roll <= 75 then
+						local goodDeal = baseSalary
+						if state.CurrentJob then state.CurrentJob.salary = goodDeal end
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed(string.format("📝 Signed for %s per year! Solid deal. Well-deserved!", formatMoney(goodDeal)))
+					else
+						local lowDeal = math.floor(baseSalary * 0.6)
+						if state.CurrentJob then state.CurrentJob.salary = lowDeal end
+						state:ModifyStat("Happiness", -5)
+						state:AddFeed(string.format("📝 Market wasn't great. Signed for %s. Less than expected but still playing!", formatMoney(lowDeal)))
+					end
+				end,
+			},
+			{
+				text = "Stay loyal to your team",
+				effects = { Happiness = 10 },
+				feedText = "Hometown discount for the fans!",
+				onResolve = function(state)
+					local salary = 12000000 + RANDOM:NextInteger(0, 8000000)
+					if state.Flags and state.Flags.mlb_allstar then salary = salary + 10000000 end
+					if state.CurrentJob then state.CurrentJob.salary = salary end
+					state.Flags = state.Flags or {}
+					state.Flags.fan_favorite = true
+					state:AddFeed(string.format("📝 Staying with the team! %s per year and the fans LOVE you for it!", formatMoney(salary)))
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MVP RACE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_mvp_race",
+		title = "🏅 MLB MVP Race!",
+		emoji = "🏅",
+		text = "You're having a HISTORIC season! The MVP award could be yours!",
+		category = "career_mlb",
+		weight = 8,
+		minAge = 22, maxAge = 40,
+		baseChance = 0.15,
+		cooldown = 6,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return state.Flags and state.Flags.mlb_allstar
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Keep putting up numbers!",
+				effects = { Happiness = 10, Health = -3 },
+				feedText = "Chasing history!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 35 then
+						state.Flags = state.Flags or {}
+						state.Flags.mlb_mvp = true
+						state.Flags.mlb_mvp_count = (safeNumFlag(state, "mlb_mvp_count") + 1)
+						state.Fame = math.min(100, (state.Fame or 0) + 20)
+						state:ModifyStat("Happiness", 30)
+						state:AddFeed("🏅 MLB MVP!!! The most valuable player in all of baseball! Your name is IMMORTAL!")
+					elseif roll <= 65 then
+						state:ModifyStat("Happiness", 5)
+						state:AddFeed("🏅 Finished top 3 in MVP voting! Incredible season even without the trophy!")
+					else
+						state:AddFeed("🏅 Great year but the voters went another direction. There's always next year!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- INJURY SCARE
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_injury",
+		title = "🤕 Injury on the Field!",
+		emoji = "🤕",
+		text = "You went down hard during the game! The trainer is rushing to the field!",
+		category = "career_mlb",
+		weight = 10,
+		minAge = 19, maxAge = 42,
+		baseChance = 0.25,
+		cooldown = 4,
+		eligibility = function(state)
+			return isActiveMLBPlayer(state)
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Try to play through it",
+				effects = { Health = -15, Happiness = -10 },
+				feedText = "Toughing it out...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 30 then
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("🤕 Played through the pain! Won the game! Teammates carried you off the field!")
+					elseif roll <= 70 then
+						state:ModifyStat("Health", -10)
+						state:AddFeed("🤕 Made it worse. 4-6 weeks on the injured list. Should've listened to the trainer.")
+					else
+						state:ModifyStat("Health", -20)
+						state.Flags = state.Flags or {}
+						state.Flags.serious_injury = true
+						state:AddFeed("🤕 Serious injury. Could be season-ending. The road to recovery starts now.")
+					end
+				end,
+			},
+			{
+				text = "Listen to the trainer",
+				effects = { Health = -5, Happiness = -5 },
+				feedText = "Being smart about it...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 60 then
+						state:AddFeed("🤕 Just a scare! Day-to-day. Should be back in the lineup soon!")
+					else
+						state:ModifyStat("Health", -8)
+						state:AddFeed("🤕 15-day IL stint. Frustrating but could've been way worse. Smart decision.")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PERFECT GAME / NO-HITTER (for pitchers)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_perfect_game",
+		title = "⚾ Historic Performance!",
+		emoji = "⚾",
+		text = "You're having a once-in-a-lifetime game! The crowd is on the edge of their seats!",
+		category = "career_mlb",
+		weight = 5,
+		minAge = 22, maxAge = 38,
+		baseChance = 0.10,
+		cooldown = 10,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return state.Flags and state.Flags.mlb_starter
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Stay focused - don't think about it!",
+				effects = { Happiness = 15 },
+				feedText = "One pitch at a time...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 15 then
+						state.Flags = state.Flags or {}
+						state.Flags.perfect_game = true
+						state.Fame = math.min(100, (state.Fame or 0) + 30)
+						state:ModifyStat("Happiness", 40)
+						state:AddFeed("⚾ PERFECT GAME!!! 27 up, 27 down! One of the rarest feats in ALL of sports! HISTORIC!")
+					elseif roll <= 40 then
+						state.Flags = state.Flags or {}
+						state.Flags.no_hitter = true
+						state.Fame = math.min(100, (state.Fame or 0) + 15)
+						state:ModifyStat("Happiness", 30)
+						state:AddFeed("⚾ NO-HITTER!!! You didn't allow a single hit! The dugout ERUPTED!")
+					else
+						state:ModifyStat("Happiness", 10)
+						state:AddFeed("⚾ Dominant performance but it wasn't meant to be. Still a career-best game!")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RETIREMENT DECISION
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_retirement_decision",
+		title = "⚾ Time to Hang 'Em Up?",
+		emoji = "⚾",
+		text = "Your body is telling you it might be time. The game you love is getting harder every day.",
+		category = "career_mlb",
+		weight = 12,
+		minAge = 34, maxAge = 45,
+		baseChance = 0.30,
+		cooldown = 4,
+		eligibility = function(state)
+			if not isActiveMLBPlayer(state) then return false end
+			return getMLBYearsPlayed(state) >= 8
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Retire as a legend",
+				effects = { Happiness = 15, Health = 10 },
+				setFlags = { mlb_retired = true, retired_athlete = true, retired = true },
+				feedText = "What a career...",
+				onResolve = function(state)
+					state.Fame = math.min(100, (state.Fame or 0) + 20)
+					if state.CurrentJob then
+						local lastSalary = state.CurrentJob.salary or 0
+						state.Flags = state.Flags or {}
+						state.Flags.pension_amount = math.floor(lastSalary * 0.4)
+					end
+					state.CurrentJob = nil
+					state.Flags = state.Flags or {}
+					state.Flags.employed = nil
+					state.Flags.has_job = nil
+					state.Flags.hall_of_fame_lock = true
+					state:AddFeed("⚾ You retired from professional baseball. What an incredible journey! The fans gave you a standing ovation.")
+				end,
+			},
+			{
+				text = "One more season!",
+				effects = { Health = -8, Happiness = 5 },
+				feedText = "Not ready to give this up...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 40 then
+						state:ModifyStat("Happiness", 15)
+						state:AddFeed("⚾ Proved the doubters wrong! Had a solid season! Maybe one MORE year...")
+					else
+						state:ModifyStat("Health", -10)
+						state:ModifyStat("Happiness", -10)
+						state:AddFeed("⚾ The body can't keep up anymore. Every game is a struggle. Maybe next year is the last...")
+					end
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- HALL OF FAME
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_hall_of_fame",
+		title = "🏆 Hall of Fame Induction!",
+		emoji = "🏆",
+		text = "The call came from Cooperstown! You've been elected to the Baseball Hall of Fame!",
+		category = "career_mlb",
+		weight = 8,
+		minAge = 38, maxAge = 75,
+		baseChance = 0.25,
+		cooldown = 99,
+		oneTime = true,
+		eligibility = function(state)
+			if not state.Flags then return false end
+			return state.Flags.mlb_retired and state.Flags.hall_of_fame_lock
+				and not state.Flags.mlb_hall_of_fame_inducted
+		end,
+		
+		choices = {
+			{
+				text = "Give a speech that makes everyone cry",
+				effects = { Happiness = 30 },
+				feedText = "Cooperstown forever!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.mlb_hall_of_fame_inducted = true
+					state.Flags.hall_of_fame_inducted = true
+					state.Fame = 100
+					state:AddFeed("🏆 BASEBALL HALL OF FAME!!! Your plaque hangs in Cooperstown forever! Your speech had the whole crowd in tears!")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- JERSEY RETIREMENT
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_jersey_retirement",
+		title = "🎽 Jersey Retirement Ceremony!",
+		emoji = "🎽",
+		text = "Your former team wants to retire your number! It will hang in the stadium forever!",
+		category = "career_mlb",
+		weight = 8,
+		minAge = 36, maxAge = 70,
+		baseChance = 0.30,
+		cooldown = 99,
+		oneTime = true,
+		eligibility = function(state)
+			if not state.Flags then return false end
+			return state.Flags.mlb_retired and (state.Flags.mlb_allstar or state.Flags.world_series_champion)
+				and not state.Flags.mlb_jersey_retired
+		end,
+		
+		choices = {
+			{
+				text = "Attend the ceremony",
+				effects = { Happiness = 25 },
+				feedText = "Forever honored!",
+				onResolve = function(state)
+					state.Flags = state.Flags or {}
+					state.Flags.mlb_jersey_retired = true
+					state.Flags.jersey_retired = true
+					state.Fame = math.min(100, (state.Fame or 0) + 15)
+					state:AddFeed("🎽 YOUR NUMBER IS RETIRED! It hangs on the outfield wall forever! Standing ovation from the fans!")
+				end,
+			},
+		},
+	},
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TRADE DRAMA
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "mlb_trade_rumors",
+		title = "📰 Trade Rumors!",
+		emoji = "📰",
+		text = "Your name is all over the trade deadline rumors! Teams are calling about you!",
+		category = "career_mlb",
+		weight = 10,
+		minAge = 22, maxAge = 38,
+		baseChance = 0.25,
+		cooldown = 5,
+		eligibility = function(state)
+			return isActiveMLBPlayer(state) and getMLBYearsPlayed(state) >= 2
+		end,
+		blockedByFlags = { in_prison = true, mlb_retired = true },
+		
+		choices = {
+			{
+				text = "Embrace the trade - fresh start!",
+				effects = { Happiness = 5 },
+				feedText = "New city, new fans...",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 50 then
+						state:ModifyStat("Happiness", 15)
+						local raise = RANDOM:NextInteger(1000000, 5000000)
+						if state.CurrentJob then
+							state.CurrentJob.salary = (state.CurrentJob.salary or 5000000) + raise
+							state.CurrentJob.company = "New MLB Team"
+						end
+						state:AddFeed(string.format("📰 Traded to a contender! Better team AND a %s raise! Fresh start!", formatMoney(raise)))
+					else
+						state:ModifyStat("Happiness", -8)
+						state:AddFeed("📰 Traded to a rebuilding team. Smaller market but at least you're still playing.")
+					end
+				end,
+			},
+			{
+				text = "Fight to stay with your team",
+				effects = { Happiness = -5 },
+				feedText = "This is my HOME!",
+				onResolve = function(state)
+					local roll = RANDOM:NextInteger(1, 100)
+					if roll <= 60 then
+						state:ModifyStat("Happiness", 10)
+						state.Flags = state.Flags or {}
+						state.Flags.fan_favorite = true
+						state:AddFeed("📰 Not traded! You're staying put! The fans are THRILLED!")
+					else
+						state:ModifyStat("Happiness", -15)
+						state:AddFeed("📰 Despite your wishes... you were traded anyway. That hurts.")
+					end
+				end,
+			},
+		},
+	},
+}
+
+return MLBCareerEvents
