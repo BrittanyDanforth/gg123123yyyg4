@@ -1995,7 +1995,7 @@ NFLCareerEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.nfl_retired and state.Flags.hall_of_fame_lock and not state.Flags.hall_of_fame_inducted
+			return state.Flags.nfl_retired and state.Flags.hall_of_fame_lock and not state.Flags.nfl_hall_of_fame_inducted
 		end,
 		
 		choices = {
@@ -2005,6 +2005,7 @@ NFLCareerEvents.events = {
 				feedText = "Canton, Ohio!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					state.Flags.nfl_hall_of_fame_inducted = true
 					state.Flags.hall_of_fame_inducted = true
 					state.Fame = 100
 					state:AddFeed("🏆 PRO FOOTBALL HALL OF FAME!!! Your gold jacket awaits! IMMORTAL!")
@@ -2025,7 +2026,7 @@ NFLCareerEvents.events = {
 		oneTime = true,
 		eligibility = function(state)
 			if not state.Flags then return false end
-			return state.Flags.nfl_retired and (state.Flags.nfl_pro_bowl or state.Flags.super_bowl_champion) and not state.Flags.jersey_retired
+			return state.Flags.nfl_retired and (state.Flags.nfl_pro_bowl or state.Flags.super_bowl_champion) and not state.Flags.nfl_jersey_retired
 		end,
 		
 		choices = {
@@ -2035,6 +2036,7 @@ NFLCareerEvents.events = {
 				feedText = "Forever honored!",
 				onResolve = function(state)
 					state.Flags = state.Flags or {}
+					state.Flags.nfl_jersey_retired = true
 					state.Flags.jersey_retired = true
 					state.Fame = math.min(100, (state.Fame or 0) + 20)
 					state:AddFeed("🎽 JERSEY RETIRED! Your number will never be worn again! Standing ovation!")

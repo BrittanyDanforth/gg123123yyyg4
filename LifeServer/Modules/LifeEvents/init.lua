@@ -1698,12 +1698,14 @@ local function canEventTrigger(event, state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local eventId = event.id or ""
 	local eventCategory = event._category or event.category or ""
-	local isSportsEvent = eventCategory == "youth_athletics" or eventCategory == "sports"
+	local isEsportsEvent = eventCategory == "esports" or eventCategory == "gaming"
+		or eventId:find("esports") or eventId:find("gaming_career") or eventId:find("streamer")
+	local isSportsEvent = (not isEsportsEvent) and (eventCategory == "youth_athletics" or eventCategory == "sports"
 		or eventCategory == "college_sports" or eventCategory == "athlete"
 		or eventId:find("sports") or eventId:find("athletic") or eventId:find("tryout")
 		or eventId:find("varsity") or eventId:find("basketball") or eventId:find("football")
 		or eventId:find("soccer") or eventId:find("baseball") or eventId:find("nba")
-		or eventId:find("nfl") or eventId:find("mlb")
+		or eventId:find("nfl") or eventId:find("mlb"))
 	
 	if isSportsEvent then
 		-- Check if player has explicitly opted out of sports or chose non-athletic passion
@@ -6910,13 +6912,15 @@ function LifeEvents.buildYearQueue(state, options)
 			science = "career_science",
 			creative = "career_creative",
 			finance = "career_finance",
-			entertainment = "career_acting",
+			entertainment = "career_entertainment",
 			sports = "career_sports",
 			racing = "career_racing",
 			hacker = "career_hacker",
-			-- CRITICAL FIX: Map criminal category to career_mafia for EnforcerEvents!
-			-- Mafia jobs use category "criminal" but enforcer events use "career_mafia"
-			criminal = "career_mafia",
+			criminal = "career_criminal",
+			military = "career_military",
+			law = "career_law",
+			gaming = "career_gaming",
+			esports = "career_gaming",
 		}
 		
 		local eventCategory = careerCategoryMap[jobCategory]
@@ -6941,11 +6945,24 @@ function LifeEvents.buildYearQueue(state, options)
 				eventCategory = "career_finance"
 			elseif jobId:find("actor") or jobId:find("actress") then
 				eventCategory = "career_acting"
+			elseif jobId:find("rapper") or jobId:find("musician") or jobId:find("singer") or jobId:find("music") then
+				eventCategory = "career_entertainment"
+			elseif jobId:find("streamer") or jobId:find("influencer") or jobId:find("content") then
+				eventCategory = "career_entertainment"
+			elseif jobId:find("model") then
+				eventCategory = "career_entertainment"
 			elseif jobId:find("racer") or jobId:find("driver") then
 				eventCategory = "career_racing"
-			-- CRITICAL FIX: Match enforcer/mafia job IDs to career_mafia events!
 			elseif jobId:find("enforcer") or jobId:find("hitman") or jobId:find("muscle") or jobId:find("mafia") or jobId:find("mob") then
 				eventCategory = "career_mafia"
+			elseif jobId:find("dealer") or jobId:find("hustler") or jobId:find("smuggler") or jobId:find("thief") then
+				eventCategory = "career_criminal"
+			elseif jobId:find("military") or jobId:find("army") or jobId:find("marine") or jobId:find("navy") or jobId:find("soldier") then
+				eventCategory = "career_military"
+			elseif jobId:find("lawyer") or jobId:find("attorney") or jobId:find("judge") or jobId:find("paralegal") then
+				eventCategory = "career_law"
+			elseif jobId:find("gamer") or jobId:find("esport") then
+				eventCategory = "career_gaming"
 			end
 		end
 		
