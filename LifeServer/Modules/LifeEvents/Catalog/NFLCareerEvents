@@ -101,7 +101,7 @@ local function isActiveNFLPlayer(state)
 	-- MUST have an actual NFL/football job - flag alone is NOT sufficient!
 	local hasNFLJob = jobId:find("nfl") or jobId:find("football") or
 		jobId:find("pro_prospect") or jobId:find("college_athlete")
-	return hasNFLJob == true -- Explicit boolean, not truthy string index
+	return hasNFLJob ~= nil
 end
 
 local function isNFLStar(state)

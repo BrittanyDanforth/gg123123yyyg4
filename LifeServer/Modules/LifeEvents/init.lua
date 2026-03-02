@@ -5390,7 +5390,7 @@ function LifeEvents.buildYearQueue(state, options)
 					table.insert(superheroEvents, evt)
 				end
 			else
-				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_training" }
+				local allCategories = { "superhero", "superhero_discovery", "superhero_alignment", "superhero_identity", "superhero_mission", "superhero_training", "superhero_premium" }
 				if trainingSessions >= 2 then
 					table.insert(allCategories, "superhero_reputation")
 				end
@@ -9583,7 +9583,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		
 		-- For royal proposal events, verify the marriage actually happened
 		if eventDef.id and eventDef.id:find("proposal") and eventDef.id:find("royal") then
-			if outcome.wasSuccess and not (flags.married_to_royalty or flags.engaged) then
+			if outcome.wasSuccessful and not (flags.married_to_royalty or flags.engaged) then
 				warn("[EventEngine] Royal proposal success but no marriage/engagement flag set!")
 				outcome.incompleteChain = true
 			end
@@ -9592,7 +9592,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		-- For mafia join events, verify the in_mob flag was set
 		if eventDef.id and (eventDef.id:find("mafia") or eventDef.id:find("mob")) then
 			if eventDef.id:find("approach") or eventDef.id:find("join") or eventDef.id:find("recruit") then
-				if outcome.wasSuccess and not flags.in_mob and not (state.MobState and state.MobState.inMob) then
+				if outcome.wasSuccessful and not flags.in_mob and not (state.MobState and state.MobState.inMob) then
 					warn("[EventEngine] Mafia join success but no in_mob flag set!")
 					outcome.incompleteChain = true
 				end
@@ -9601,7 +9601,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 		
 		-- For fame discovery events, verify the fame state was set
 		if eventDef.id and (eventDef.id:find("fame") or eventDef.id:find("discovery") or eventDef.id:find("celebrity")) then
-			if outcome.wasSuccess and not flags.fame_career and not (state.FameState and state.FameState.careerPath) then
+			if outcome.wasSuccessful and not flags.fame_career and not (state.FameState and state.FameState.careerPath) then
 				warn("[EventEngine] Fame discovery success but no fame_career flag set!")
 				outcome.incompleteChain = true
 			end

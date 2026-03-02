@@ -2343,7 +2343,7 @@ end
 function LifeState:TickSobriety()
 	if not self.SobrietyData then return self end
 	
-	local yearssSober = (self.Age or 0) - (self.SobrietyData.startAge or 0)
+	local yearsSober = (self.Age or 0) - (self.SobrietyData.startAge or 0)
 	
 	-- Track sobriety milestones
 	if yearsSober >= 1 and not self.Flags.one_year_sober then
@@ -3957,7 +3957,7 @@ function LifeState:ResetForNewLife(keepPermanent)
 	
 	-- Clear money and assets
 	self.Money = 0
-	self.Assets = { properties = {}, vehicles = {}, items = {} }
+	self.Assets = { Properties = {}, Vehicles = {}, Items = {} }
 	
 	-- Clear relationships
 	self.Relationships = {}
@@ -4048,7 +4048,7 @@ function LifeState:EndRelationship(relationshipId)
 		self.Flags.royal_romance = nil
 		self.Flags.back_with_ex = nil
 		self.Flags.met_through_friend = nil
-		self.Flags.great_first_date = true
+		self.Flags.great_first_date = nil
 		-- Set recently single flag
 		self.Flags.recently_single = true
 	end
@@ -4090,7 +4090,7 @@ function LifeState:ClearRomanticRelationship(reason)
 	self.Flags.royal_romance = nil
 	self.Flags.back_with_ex = nil
 	self.Flags.met_through_friend = nil
-	self.Flags.met_cute = true
+	self.Flags.met_cute = nil
 	self.Flags.great_first_date = nil
 	self.Flags.years_engaged = nil
 	

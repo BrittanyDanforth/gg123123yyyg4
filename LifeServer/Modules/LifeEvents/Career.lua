@@ -2569,7 +2569,7 @@ Career.events = {
 					state:AddFeed("📱 Making enough to get by. Freedom has a price.")
 				else
 					state:ModifyStat("Happiness", -12)
-					state:ModifyStat("Money", -5000)
+					state.Money = (state.Money or 0) - 5000
 					state.Flags = state.Flags or {}
 					state.Flags.unemployed = true
 					if state.ClearCareer then state:ClearCareer() end

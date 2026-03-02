@@ -2738,7 +2738,7 @@ Random.events = {
 							if state.AddFeed then state:AddFeed("😬 It didn't go well. Old wounds reopened. Some things can't be fixed.") end
 						end
 					elseif visitor.type == "scammer" then
-						if state.ModifyStat then state:ModifyStat("Money", -200) end
+						state.Money = math.max(0, (state.Money or 0) - 200)
 						if state.AddFeed then state:AddFeed("🚨 You got SCAMMED! Lost money to their fake prize scheme!") end
 					elseif visitor.type == "package" then
 						if state.ModifyStat then state:ModifyStat("Happiness", 8) end

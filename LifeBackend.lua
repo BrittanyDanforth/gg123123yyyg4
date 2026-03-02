@@ -23599,67 +23599,8 @@ function LifeBackend:handleAgeUp(player)
 		return
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #4: Pay pension to retired players
-	-- Retirees should receive annual pension income based on their career history
-	-- Without this, retired players had NO income and would slowly go broke!
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	if state.Flags and state.Flags.retired then
-		local pensionAmount = 0
-
-		-- Get pension from stored amount (set during retirement event)
-		if state.Flags.pension_amount and type(state.Flags.pension_amount) == "number" then
-			pensionAmount = state.Flags.pension_amount
-		end
-
-		-- CRITICAL FIX: If pension seems suspiciously low, recalculate from better sources
-		-- This handles fame careers where state.CurrentJob.salary wasn't updated
-		if pensionAmount < 1000 then
-			local lastSalary = 0
-
-			-- Try lastPaidSalary first (most accurate for fame careers)
-			if state.CareerInfo and state.CareerInfo.lastPaidSalary and state.CareerInfo.lastPaidSalary > 0 then
-				lastSalary = state.CareerInfo.lastPaidSalary
-				-- Try lastJobSalary (stored during retirement)
-			elseif state.CareerInfo and state.CareerInfo.lastJobSalary and state.CareerInfo.lastJobSalary > 0 then
-				lastSalary = state.CareerInfo.lastJobSalary
-				-- Try lastJob.salary
-			elseif state.CareerInfo and state.CareerInfo.lastJob and state.CareerInfo.lastJob.salary then
-				lastSalary = state.CareerInfo.lastJob.salary
-			end
-
-			-- If we found a better salary, recalculate pension
-			if lastSalary > 0 then
-				pensionAmount = math.floor(lastSalary * 0.4) -- 40% of last salary
-			end
-
-			-- Estimate from net worth if still too low (for wealthy retirees)
-			if pensionAmount < 1000 and state.Money and state.Money > 1000000 then
-				pensionAmount = math.floor(state.Money * 0.06) -- 6% withdrawal rate
-			end
-
-			-- Enforce minimum pension
-			pensionAmount = math.max(15000, pensionAmount)
-
-			-- Store corrected pension for future years
-			state.Flags.pension_amount = pensionAmount
-		end
-
-		-- Pay the pension
-		if pensionAmount > 0 then
-			self:addMoney(state, pensionAmount)
-			debugPrint("Pension paid:", pensionAmount, "to retired player. New balance:", state.Money)
-
-			-- CRITICAL FIX #149: Log pension to YearLog so retired players see their income
-			state.YearLog = state.YearLog or {}
-			table.insert(state.YearLog, {
-				type = "pension",
-				emoji = "🏖️",
-				text = string.format("Received %s pension", formatMoney(pensionAmount)),
-				amount = pensionAmount,
-			})
-		end
-	end
+	-- Pension is now handled ONLY in self:collectPensionIncome(state) called above
+	-- Removed duplicate pension block that was causing double payments
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Removed duplicate family aging and death logic!
@@ -30843,10 +30784,17 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		return { success = false, message = "You can't apply while incarcerated." }
 	end
 
-	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs!
-	-- User bug: "WHEN IM 60-70 YEARS OLD EVEN AFTER THE YOUR RETIRED POPUP I GO TO OCCUPATIONSCREEN AND APPLY TO NBA AND IT LETS ME"
+	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs
+	-- Allow forced-retired athletes to apply for non-sports jobs (career transition)
 	if state.Flags and state.Flags.retired then
-		return { success = false, message = "You're retired! Enjoy your golden years instead of job hunting." }
+		local jobCat = (job.category or ""):lower()
+		local isSportsJob = jobCat == "sports" or jobCat == "athletics" or (job.id or ""):lower():find("nba") or (job.id or ""):lower():find("nfl") or (job.id or ""):lower():find("mlb")
+		local isForcedRetired = state.Flags.forced_retirement or state.Flags.retired_athlete
+		if not isForcedRetired or isSportsJob then
+			return { success = false, message = isSportsJob and "You're retired from sports. Those days are behind you." or "You're retired! Enjoy your golden years instead of job hunting." }
+		end
+		state.Flags.retired = nil
+		state.Flags.semi_retired = nil
 	end
 
 	if (state.Age or 0) < job.minAge then

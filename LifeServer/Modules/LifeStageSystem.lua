@@ -630,7 +630,7 @@ local DeathCauses = {
 
 function LifeStageSystem.checkDeath(state)
 	local age = state.Age or 0
-	local health = state.Health or state.Stats.Health or 50
+	local health = state.Health or (state.Stats and state.Stats.Health) or 50
 	local flags = state.Flags or {}
 	
 	-- Health at 0 = immediate death
@@ -918,8 +918,8 @@ function LifeStageSystem.calculateInheritance(deceasedState)
 	-- Asset values
 	local assetTotal = 0
 	if deceasedState.Assets then
-		if deceasedState.Assets.properties then
-			for _, prop in ipairs(deceasedState.Assets.properties) do
+		if deceasedState.Assets.Properties then
+			for _, prop in ipairs(deceasedState.Assets.Properties) do
 				local value = prop.currentValue or prop.purchasePrice or 0
 				assetTotal = assetTotal + value
 				table.insert(inheritance.assets, {
@@ -929,8 +929,8 @@ function LifeStageSystem.calculateInheritance(deceasedState)
 				})
 			end
 		end
-		if deceasedState.Assets.vehicles then
-			for _, vehicle in ipairs(deceasedState.Assets.vehicles) do
+		if deceasedState.Assets.Vehicles then
+			for _, vehicle in ipairs(deceasedState.Assets.Vehicles) do
 				local value = vehicle.currentValue or 0
 				assetTotal = assetTotal + value
 				table.insert(inheritance.assets, {

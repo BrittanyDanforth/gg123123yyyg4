@@ -100,7 +100,7 @@ local function isActiveNBAPlayer(state)
 	-- MUST have an actual NBA/basketball job - flag alone is NOT sufficient!
 	local hasNBAJob = jobId:find("nba") or jobId:find("basketball") or
 		jobId:find("g_league") or jobId:find("college_athlete")
-	return hasNBAJob == true -- Explicit boolean
+	return hasNBAJob ~= nil
 end
 
 local function isNBAStar(state)
