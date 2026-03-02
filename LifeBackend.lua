@@ -19046,7 +19046,15 @@ function LifeBackend:applyLivingExpenses(state)
 	end
 	-- CRITICAL FIX: state.Education is a string (like "bachelor"), not an object!
 	-- Use state.EducationData.Status to check enrollment status
-	local inCollege = state.EducationData and state.EducationData.Status == "enrolled"
+	-- CRITICAL FIX: Also verify the enrollment is college-level, not high school!
+	-- Bug: high school enrollment (Status="enrolled", Level="high_school") was treated
+	-- as "in college" at age 18, charging $3K college expenses to non-college students.
+	local eduLevel = state.EducationData and state.EducationData.Level or ""
+	local isCollegeLevel = eduLevel == "bachelor" or eduLevel == "community" or eduLevel == "trade"
+		or eduLevel == "master" or eduLevel == "phd" or eduLevel == "law" or eduLevel == "medical"
+		or eduLevel == "business" or eduLevel == "bootcamp" or eduLevel == "associate"
+		or eduLevel == "doctorate" or eduLevel == "mba"
+	local inCollege = state.EducationData and state.EducationData.Status == "enrolled" and isCollegeLevel
 	local hasProperty = state.Assets and state.Assets.Properties and #state.Assets.Properties > 0
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -26580,22 +26588,28 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			end
 		end
 
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Call eventDef.onComplete for dynamically created events
-		-- This ensures custom logic (like freeing from prison) actually runs
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		if eventDef.onComplete and type(eventDef.onComplete) == "function" then
-			local success, err = pcall(eventDef.onComplete, state, choice, eventDef, {})
-			if not success then
-				warn("[LifeBackend] onComplete handler error:", err)
-			end
-		end
+	end
 
-		if choice.onResolve and type(choice.onResolve) == "function" then
-			local success, err = pcall(choice.onResolve, state, choice, eventDef, {})
-			if not success then
-				warn("[LifeBackend] onResolve handler error:", err)
-			end
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Call eventDef.onComplete and choice.onResolve AFTER both branches
+	-- Previously these only ran in the else (non-EventEngine) branch, so stage
+	-- transition events like "Go to college" that have choice.effects (routing them
+	-- through EventEngine) would never execute their onResolve/onComplete handlers
+	-- from LifeBackend's side. EventEngine does call them internally, but this
+	-- guarantees they fire even if EventEngine's call was skipped or errored.
+	-- The handlers are idempotent (set flags/values), so double-calling is safe.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if eventDef.onComplete and type(eventDef.onComplete) == "function" then
+		local success, err = pcall(eventDef.onComplete, state, choice, eventDef, {})
+		if not success then
+			warn("[LifeBackend] onComplete handler error:", err)
+		end
+	end
+
+	if choice.onResolve and type(choice.onResolve) == "function" then
+		local success, err = pcall(choice.onResolve, state, choice, eventDef, {})
+		if not success then
+			warn("[LifeBackend] onResolve handler error:", err)
 		end
 	end
 
