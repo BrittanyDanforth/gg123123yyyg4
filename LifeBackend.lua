@@ -9173,7 +9173,7 @@ local CareerTracks = {
 	-- Musician path
 	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
 	-- famous_artist and music_legend don't exist - actual jobs are platinum_artist and music_superstar
-	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "platinum_artist", "music_superstar" },
+	entertainment_musician = { "street_performer", "local_artist", "indie_artist", "signed_artist", "touring_artist", "platinum_artist", "music_superstar", "music_icon" },
 
 	-- Actor path
 	-- CRITICAL FIX: Updated to match actual job IDs in JobCatalog!
@@ -40652,6 +40652,9 @@ function LifeBackend:handleGodModeEdit(player, payload)
 	-- Handle quickAction from in-game God Mode editor
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if payload.quickAction then
+		if not self:checkGamepassOwnership(player, "GOD_MODE") then
+			return { success = false, message = "God Mode gamepass required for this action." }
+		end
 		local action = payload.quickAction
 		if GodModeSystem then
 			if action == "cure_diseases" then

@@ -1989,7 +1989,7 @@ Career.events = {
 	title = "Championship Opportunity",
 	emoji = "🏆",
 	text = "Your team made it to the championship! All your hard work led to this moment. The whole world is watching. Nerves are electric.",
-	question = "How do you perform?",
+	question = "How do you prepare?",
 	minAge = 18, maxAge = 40,
 	baseChance = 0.4,
 	cooldown = 4,
@@ -2005,32 +2005,65 @@ Career.events = {
 
 	choices = {
 		{
-			text = "MVP performance - CHAMPIONS!",
-			effects = { Happiness = 25, Health = -5 },
-			setFlags = { championship_winner = true, sports_legend = true },
-			feedText = "YOU DID IT! MVP! CHAMPIONS! Parade through the city!",
+			text = "Give it everything you've got",
+			effects = { Health = -5 },
+			feedText = "You leave it all on the field...",
 			onResolve = function(state)
-				local bonus = math.random(100000, 500000)
-				state.Money = (state.Money or 0) + bonus
-				if state.AddFeed then
-					state:AddFeed(string.format("🏆 Championship bonus: $%d! You're a LEGEND!", bonus))
+				local roll = math.random()
+				if roll < 0.25 then
+					-- MVP performance
+					local bonus = math.random(100000, 500000)
+					state.Money = (state.Money or 0) + bonus
+					state.Flags = state.Flags or {}
+					state.Flags.championship_winner = true
+					state.Flags.sports_legend = true
+					if state.ModifyStat then state:ModifyStat("Happiness", 25) end
+					if state.AddFeed then
+						state:AddFeed(string.format("🏆 MVP! CHAMPIONS! Championship bonus: $%d! You're a LEGEND!", bonus))
+					end
+				elseif roll < 0.55 then
+					-- Team wins, solid contribution
+					local bonus = math.random(50000, 150000)
+					state.Money = (state.Money or 0) + bonus
+					state.Flags = state.Flags or {}
+					state.Flags.championship_winner = true
+					if state.ModifyStat then state:ModifyStat("Happiness", 18) end
+					if state.AddFeed then
+						state:AddFeed(string.format("🏆 Your team won the championship! Bonus: $%d!", bonus))
+					end
+				else
+					-- Heartbreaking loss
+					if state.ModifyStat then state:ModifyStat("Happiness", -15) end
+					if state.AddFeed then
+						state:AddFeed("😢 So close. Runner-up. The 'what ifs' will haunt you.")
+					end
 				end
 			end,
 		},
 		{
-			text = "Solid contribution - team wins",
-			effects = { Happiness = 18, Health = -3 },
-			setFlags = { championship_winner = true },
-			feedText = "Your team won! You contributed. Champion!",
+			text = "Stay calm and trust the team",
+			effects = { Health = -3 },
+			feedText = "You play your role and trust the process...",
 			onResolve = function(state)
-				local bonus = math.random(50000, 150000)
-				state.Money = (state.Money or 0) + bonus
+				local roll = math.random()
+				if roll < 0.40 then
+					-- Team wins
+					local bonus = math.random(50000, 150000)
+					state.Money = (state.Money or 0) + bonus
+					state.Flags = state.Flags or {}
+					state.Flags.championship_winner = true
+					if state.ModifyStat then state:ModifyStat("Happiness", 18) end
+					if state.AddFeed then
+						state:AddFeed(string.format("🏆 Champions! Team effort! Bonus: $%d!", bonus))
+					end
+				else
+					-- Loss
+					if state.ModifyStat then state:ModifyStat("Happiness", -10) end
+					if state.AddFeed then
+						state:AddFeed("😔 Tough loss, but you played with heart. There's always next season.")
+					end
+				end
 			end,
-		},
-		{
-			text = "Heartbreaking loss in finals",
-			effects = { Happiness = -15, Health = -5 },
-			feedText = "So close. Runner-up. The 'what ifs' will haunt you.",
 		},
 	},
 },

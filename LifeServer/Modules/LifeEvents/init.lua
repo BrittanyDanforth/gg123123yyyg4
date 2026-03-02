@@ -31,6 +31,14 @@ local AllEvents = {}
 local EventsByCategory = {}
 local LoadedModules = {}
 
+local MafiaSystem = nil
+pcall(function()
+	local mafiaModule = script.Parent and script.Parent:FindFirstChild("MafiaSystem")
+	if mafiaModule and mafiaModule:IsA("ModuleScript") then
+		MafiaSystem = require(mafiaModule)
+	end
+end)
+
 -- ════════════════════════════════════════════════════════════════════════════════════
 -- DEBUG SYSTEM - Toggle for detailed event selection logging
 -- Set DEBUG_EVENTS = true to see why events were rejected during selection
@@ -4903,9 +4911,15 @@ function LifeEvents.buildYearQueue(state, options)
 				local followupEvent = AllEvents[arcData.eventId]
 				if followupEvent then
 					local occurCount = (history.occurrences[arcData.eventId] or 0)
-					-- Story arc followups BYPASS canEventTrigger (cooldowns, category limits, etc.)
-					-- They're already scheduled and validated - they MUST fire or the chain breaks.
-					-- Only check: not already shown + basic flag requirements
+					-- Story arc followups bypass cooldowns but NOT death/prison
+					if state.IsDead or (flags and flags.dead) then
+						state.PendingStoryArcs[arcId] = nil
+						break
+					end
+					if state.InJail or (flags and flags.in_prison) then
+						arcData.targetAge = (arcData.targetAge or age) + 1
+						break
+					end
 					local flagsOk = true
 					if followupEvent.requiresFlags then
 						for flagName, flagValue in pairs(followupEvent.requiresFlags) do

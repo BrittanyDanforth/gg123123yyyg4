@@ -9,9 +9,9 @@
 -- New events should use RANDOM:NextInteger() or RANDOM:NextNumber()
 local RANDOM = Random.new()
 
-local Random = {}
+local RandomModule = {}
 
-Random.events = {
+RandomModule.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- LUCK & FORTUNE
 	-- ══════════════════════════════════════════════════════════════════════════════
@@ -452,12 +452,12 @@ Random.events = {
 				onResolve = function(state)
 					local money = state.Money or 0
 					if money >= 800 then
-						state.Money = money - 800
+						state.Money = math.max(0, money - 800)
 						if state.ModifyStat then state:ModifyStat("Happiness", 8) end
 						if state.AddFeed then state:AddFeed("📱 New phone! It's shiny and does everything. $800 well spent!") end
 					elseif money >= 200 then
 						-- Can only afford basic model
-						state.Money = money - 200
+						state.Money = math.max(0, money - 200)
 						if state.ModifyStat then state:ModifyStat("Happiness", 2) end
 						if state.AddFeed then state:AddFeed("📱 Couldn't afford the latest model, got a basic one instead.") end
 					else
@@ -474,7 +474,7 @@ Random.events = {
 				onResolve = function(state)
 					local money = state.Money or 0
 					if money >= 200 then
-						state.Money = money - 200
+						state.Money = math.max(0, money - 200)
 						if state.ModifyStat then state:ModifyStat("Happiness", 2) end
 						if state.AddFeed then state:AddFeed("📱 Got a basic replacement phone. It works. That's what matters.") end
 					else
@@ -491,7 +491,7 @@ Random.events = {
 				onResolve = function(state)
 					local money = state.Money or 0
 					if money >= 100 then
-						state.Money = money - 100
+						state.Money = math.max(0, money - 100)
 						if state.ModifyStat then
 							state:ModifyStat("Happiness", 3)
 							state:ModifyStat("Smarts", 2)
@@ -3934,7 +3934,7 @@ Random.events = {
 				onResolve = function(state)
 					local cost = 150
 					if (state.Money or 0) >= cost then
-						state.Money = state.Money - cost
+						state.Money = math.max(0, state.Money - cost)
 						if state.AddFeed then
 							state:AddFeed("🚗 Tow truck came. Car's at the shop now. -$" .. cost)
 						end
@@ -3965,7 +3965,7 @@ Random.events = {
 					else
 						local cost = math.random(200, 500)
 						if (state.Money or 0) >= cost then
-							state.Money = state.Money - cost
+							state.Money = math.max(0, state.Money - cost)
 						else
 							state.Money = 0
 						end
@@ -4025,7 +4025,7 @@ Random.events = {
 						-- Insurance doesn't cover it all
 						local cost = math.random(100, 300)
 						if (state.Money or 0) >= cost then
-							state.Money = state.Money - cost
+							state.Money = math.max(0, state.Money - cost)
 						else
 							state.Money = 0
 						end
@@ -4091,7 +4091,7 @@ Random.events = {
 				feedText = "Time to show off your ride...",
 				onResolve = function(state)
 					if (state.Money or 0) >= 50 then
-						state.Money = state.Money - 50
+						state.Money = math.max(0, state.Money - 50)
 					else
 						state.Money = 0
 					end
@@ -4161,7 +4161,7 @@ Random.events = {
 				feedText = "Adventure awaits!",
 				onResolve = function(state)
 					if (state.Money or 0) >= 200 then
-						state.Money = state.Money - 200
+						state.Money = math.max(0, state.Money - 200)
 					else
 						state.Money = 0
 					end
@@ -4243,7 +4243,7 @@ Random.events = {
 					else
 						local damage = math.random(100, 400)
 						if (state.Money or 0) >= damage then
-							state.Money = state.Money - damage
+							state.Money = math.max(0, state.Money - damage)
 						else
 							state.Money = 0
 						end
@@ -4298,7 +4298,7 @@ Random.events = {
 						-- Ticket
 						local fine = math.random(150, 350)
 						if (state.Money or 0) >= fine then
-							state.Money = state.Money - fine
+							state.Money = math.max(0, state.Money - fine)
 						else
 							state.Money = 0
 						end
@@ -4324,7 +4324,7 @@ Random.events = {
 					else
 						local fine = math.random(200, 400)
 						if (state.Money or 0) >= fine then
-							state.Money = state.Money - fine
+							state.Money = math.max(0, state.Money - fine)
 						else
 							state.Money = 0
 						end
@@ -4342,7 +4342,7 @@ Random.events = {
 				onResolve = function(state)
 					local fine = math.random(175, 325)
 					if (state.Money or 0) >= fine then
-						state.Money = state.Money - fine
+						state.Money = math.max(0, state.Money - fine)
 					else
 						state.Money = 0
 					end
@@ -4377,7 +4377,7 @@ Random.events = {
 				feedText = "Time to boost your ride...",
 				onResolve = function(state)
 					if (state.Money or 0) >= 800 then
-						state.Money = state.Money - 800
+						state.Money = math.max(0, state.Money - 800)
 						state.Flags = state.Flags or {}
 						state.Flags.car_upgraded = true
 						state.Flags.fast_car = true
@@ -4398,7 +4398,7 @@ Random.events = {
 				feedText = "Making it look good...",
 				onResolve = function(state)
 					if (state.Money or 0) >= 500 then
-						state.Money = state.Money - 500
+						state.Money = math.max(0, state.Money - 500)
 						state.Flags = state.Flags or {}
 						state.Flags.car_customized = true
 						if state.ModifyStat then state:ModifyStat("Looks", 2) end
@@ -4537,7 +4537,7 @@ Random.events = {
 					else
 						local damage = math.random(100, 300)
 						if (state.Money or 0) >= damage then
-							state.Money = state.Money - damage
+							state.Money = math.max(0, state.Money - damage)
 						else
 							state.Money = 0
 						end
@@ -4574,7 +4574,7 @@ Random.events = {
 				onResolve = function(state)
 					local cost = math.random(60, 100)
 					if (state.Money or 0) >= cost then
-						state.Money = state.Money - cost
+						state.Money = math.max(0, state.Money - cost)
 					else
 						state.Money = 0
 					end
@@ -4590,7 +4590,7 @@ Random.events = {
 				feedText = "A little is better than none.",
 				onResolve = function(state)
 					if (state.Money or 0) >= 20 then
-						state.Money = state.Money - 20
+						state.Money = math.max(0, state.Money - 20)
 					else
 						state.Money = 0
 					end
@@ -4607,7 +4607,7 @@ Random.events = {
 				onResolve = function(state)
 					local cost = math.random(40, 70)
 					if (state.Money or 0) >= cost then
-						state.Money = state.Money - cost
+						state.Money = math.max(0, state.Money - cost)
 					else
 						state.Money = 0
 					end
@@ -4626,4 +4626,4 @@ Random.events = {
 	},
 }
 
-return Random
+return RandomModule
