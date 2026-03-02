@@ -78,24 +78,31 @@ The following bugs have been **FIXED** in this commit batch:
 - Relationship age-gating improvements (playerMinAge on family actions)
 - Apologize action requires damaged relationship
 
+### Additional Fixes (Latest Batch):
+- [x] C-006: Gamepass IDs cleaned up (BITIZENSHIP/BOSS_MODE/DARK_MODE need user to set IDs after creating in Studio)
+- [x] C-007: God Mode quickAction handler now checks gamepass ownership
+- [x] C-013: Story arc followups now check death/prison before injecting
+- [x] C-016: TimeMachine snapshots now persist to DataStore (survive restarts)
+- [x] C-017: Random.lua module renamed to avoid shadowing Roblox global
+- [x] C-018: Career salary negotiation/review onResolve no longer mutates choice.effects
+- [x] C-019: Championship game converted from player-chosen to random outcomes
+- [x] H-003: music_icon added to entertainment_musician career track
+- [x] H-016: Purge minigame death now notifies server (fires MinigameResult)
+- [x] H-019: EventHistory serialization fixed (uses actual fields not nonexistent .feed)
+- [x] H-029: Celebrity milestones now processed (like royalty milestones)
+- [x] H-031: MafiaSystem properly required in init.lua
+- [x] H-033: Forced retirement now has YearLog entry + feed message
+- [x] H-040: All 19 money subtraction patterns in Random.lua wrapped with math.max(0)
+- [x] H-041: All 29 senior event cooldowns increased from 2 to 4
+
 ### Remaining (Not Yet Fixed):
-- C-006: Gamepass IDs (requires Roblox Studio to create gamepasses and get real IDs)
-- C-007: God Mode exploit (needs gamepass check in edit functions)
-- C-011, C-012, C-013: Event engine structural refactors (complex, multi-hour work)
-- C-016: TimeMachine DataStore persistence (2+ hour implementation)
-- C-017: Random variable shadowing (low risk, future code only)
-- C-018, C-019: Career event choice mutation and championship god-mode
-- H-003: music_icon missing from entertainment_musician track
-- H-016, H-017: Purge minigame death/stats not syncing to server
-- H-018: MLB Career Events module (4+ hour implementation)
-- H-019: EventHistory.feed serialization
-- H-029: Celebrity milestones never processed
+- C-006: BITIZENSHIP/BOSS_MODE/DARK_MODE gamepass IDs = 0 (create in Studio, paste IDs in GamepassSystem.lua)
+- C-011: buildYearQueue mutates state during selection (structural refactor)
+- C-012: 40+ early returns starve normal event pool (structural refactor)
+- H-017: Purge stat changes don't sync to server
+- H-018: MLB Career Events module not yet created
 - H-030: Seasonal events no date checking
-- H-031: MafiaSystem not imported in init.lua
-- H-032: isRoyal check inconsistencies
-- H-033: No UI popup for forced retirement
-- H-040: Negative money guards (15+ locations in Random.lua)
-- H-041: Senior event cooldowns too low
+- H-032: isRoyal check inconsistencies across 6 declarations
 - M-001 through M-058: Various medium severity items (see details below)
 - L-001 through L-024: Various low severity items (see details below)
 
