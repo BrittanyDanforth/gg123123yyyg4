@@ -591,8 +591,8 @@ function CombatSystem.calculateDamage(attackType, hitLocation, attackerStats)
 		end
 	end
 	
-	-- Critical hit check
-	local critChance = location.critChance + (attack.knockoutBonus or 0)
+	-- Critical hit check (L-013: knockoutBonus no longer inflates critChance)
+	local critChance = location.critChance
 	local critical = math.random(100) <= critChance
 	if critical then
 		damage = damage * 1.5

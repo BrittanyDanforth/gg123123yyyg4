@@ -3975,7 +3975,7 @@ local PromotionOnlyJobs = {
 	-- MILITARY PROMOTIONS - You CANNOT skip ranks!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	"sergeant",              -- CRITICAL FIX: Must be promoted from enlisted
-	"officer",               -- Promoted from sergeant (or direct with degree)
+	-- M-007: officer removed from promotion-only; server allows direct application with a degree
 	"captain",               -- CRITICAL FIX: Must be promoted from officer
 	"colonel",               -- CRITICAL FIX: Must be promoted from captain
 	"general",               -- CRITICAL FIX: Must be promoted from colonel - THE TOP

@@ -17077,6 +17077,15 @@ function LifeBackend:onPlayerRemoving(player)
 	if self._sessionCelebrityPrompted then
 		self._sessionCelebrityPrompted[player.UserId] = nil
 	end
+	-- L-002: Clean up per-player auto-promotion warning keys
+	if self._lastAutoPromoWarn then
+		local prefix = tostring(player.UserId) .. "_"
+		for key in pairs(self._lastAutoPromoWarn) do
+			if type(key) == "string" and key:sub(1, #prefix) == prefix then
+				self._lastAutoPromoWarn[key] = nil
+			end
+		end
+	end
 	if self._lastTimeMachineProductPrompt then
 		self._lastTimeMachineProductPrompt[player.UserId] = nil
 	end
@@ -18122,7 +18131,6 @@ function LifeBackend:tickCareer(state)
 				-- Find next job in career track
 				local currentJobId = state.CurrentJob and state.CurrentJob.id
 				if currentJobId then
-					local promoted = false
 					local currentCategory = (state.CurrentJob.category and state.CurrentJob.category:lower()) or "entry"
 					
 					-- DEBUG: Log promotion attempt details
@@ -18229,7 +18237,9 @@ function LifeBackend:tickCareer(state)
 							if not categoryMatches then
 								-- Category mismatch - BLOCK the promotion entirely!
 								if not self._lastAutoPromoWarn then self._lastAutoPromoWarn = {} end
-								local warnKey = currentJobId .. "_" .. (nextJobId or "")
+								-- L-002: Include player ID so rate-limiter is per-player, not shared
+								local playerId = tostring(state.PlayerId or state.Name or "")
+								local warnKey = playerId .. "_" .. currentJobId .. "_" .. (nextJobId or "")
 								local lastWarn = self._lastAutoPromoWarn[warnKey] or 0
 								if os.clock() - lastWarn > 60 then -- Rate-limit warnings
 									self._lastAutoPromoWarn[warnKey] = os.clock()
@@ -18422,9 +18432,7 @@ function LifeBackend:tickCareer(state)
 											print("[AUTO-PROMO->PATH] Celebrity path progress +", fameGain)
 										end
 									end
-
-										promoted = true
-									end
+									end -- if canPromote
 								end -- categoryMatches
 							end -- nextJob
 						end -- nextJobId
@@ -18494,6 +18502,11 @@ function LifeBackend:tickCareer(state)
 		if currentCatalogJob and currentCatalogJob.salary then
 			salary = currentCatalogJob.salary
 		end
+	end
+
+	-- M-013: Semi-retired players receive pension only, not salary + pension (double income)
+	if state.Flags and state.Flags.semi_retired then
+		salary = 0
 	end
 
 	if salary > 0 then
@@ -18580,14 +18593,31 @@ function LifeBackend:collectPropertyIncome(state)
 	local propertyDetails = {}
 
 	for _, prop in ipairs(properties) do
+		-- M-011: Skip income for the player's primary residence
+		local propId = (prop.id or ""):lower()
+		local propName = (prop.name or ""):lower()
+		local isPrimary = prop.isPrimary
+			or (state.HousingState and state.HousingState.propertyId and state.HousingState.propertyId == prop.id)
+		if not isPrimary then
+			local isResidential = propId:find("house") or propId:find("mansion") or propId:find("penthouse")
+				or propId:find("condo") or propId:find("townhouse")
+				or propName:find("house") or propName:find("mansion") or propName:find("penthouse")
+			local isExplicitRental = propId:find("rental") or propId:find("investment")
+				or propName:find("rental") or propName:find("investment")
+				or prop.isRental or prop.isInvestment
+			if isResidential and not isExplicitRental then
+				isPrimary = true
+			end
+		end
+		if isPrimary then
+			continue
+		end
+
 		-- CRITICAL FIX #18: Handle ALL property types for income
 		local income = prop.income or 0
 
 		-- If no explicit income, calculate based on property type and value
 		if income == 0 and prop.value and prop.value > 0 then
-			local propId = (prop.id or ""):lower()
-			local propName = (prop.name or ""):lower()
-
 			-- Rental properties generate rental income (5-8% of value annually)
 			if propId:find("rental") or propId:find("apartment") or propName:find("rental") then
 				income = math.floor(prop.value * (RANDOM:NextNumber() * 0.03 + 0.05)) -- 5-8%
@@ -18597,9 +18627,6 @@ function LifeBackend:collectPropertyIncome(state)
 				-- Vacation rentals have seasonal income (8-15% but variable)
 			elseif propId:find("vacation") or propId:find("cabin") or propId:find("beach") then
 				income = math.floor(prop.value * (RANDOM:NextNumber() * 0.07 + 0.08)) -- 8-15%
-				-- Primary residence - no rental income (you live there)
-			elseif propId:find("house") or propId:find("mansion") or propId:find("penthouse") then
-				income = 0 -- No income from primary residence
 			end
 		end
 
@@ -24546,6 +24573,12 @@ function LifeBackend:resetLife(player)
 	newState.Flags.pension_amount = nil
 	newState.Flags.happily_retired = nil
 	newState.Flags.retirement_eligible = nil
+	-- M-017: Clear sport-specific retirement flags for new life
+	newState.Flags.nba_retired = nil
+	newState.Flags.nfl_retired = nil
+	newState.Flags.mlb_retired = nil
+	newState.Flags.retired_athlete = nil
+	newState.Flags.forced_retirement = nil
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #10: Clear ALL prison/jail flags

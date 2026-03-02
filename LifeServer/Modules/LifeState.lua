@@ -3873,6 +3873,12 @@ function LifeState:ResetForNewLife(keepPermanent)
 	
 	-- Clear flags (except permanent ones)
 	self.Flags = {}
+	-- M-017: Explicitly clear sport retirement flags after table reset as a safety net,
+	-- in case any restoration logic re-introduces them before the new life begins.
+	local sportRetirementFlags = { "nba_retired", "nfl_retired", "mlb_retired", "retired_athlete", "retired", "forced_retirement" }
+	for _, flag in ipairs(sportRetirementFlags) do
+		self.Flags[flag] = nil
+	end
 	
 	-- Clear education
 	self.Education = "none"
