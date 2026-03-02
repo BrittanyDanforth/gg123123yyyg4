@@ -143,7 +143,7 @@ GodModeSystem.ClearableFlags = {
 		name = "All Addictions",
 		description = "Remove all addictions",
 		category = "health",
-		relatedFlags = { "alcoholic", "substance_issues", "gambling_addict", "nicotine_addict" },
+		relatedFlags = { "unhealthy_lifestyle", "bad_habits", "gambling_addict" },
 	},
 	{
 		key = "debt",
@@ -460,9 +460,7 @@ function GodModeSystem:removeAddictions(lifeState)
 	-- CRITICAL FIX #170: Expanded addiction list to cover all substances
 	local addictionFlags = {
 		-- Substance addictions (TOS-safe naming)
-		"alcoholic", "alcohol_addiction", "heavy_drinker",
-		"substance_issues", "substance_addiction", "bad_habits_severe", "habit_addiction",
-		"pill_issues", "prescription_issues", "painkiller_issues",
+		"unhealthy_lifestyle", "bad_habits", "bad_habits_severe", "habit_addiction",
 		"nicotine_addict", "smoking_addiction", "vaping_addiction",
 		"marijuana_addiction", "weed_addiction",
 		-- Behavioral addictions
@@ -471,8 +469,7 @@ function GodModeSystem:removeAddictions(lifeState)
 		"gaming_addiction", "social_media_addiction", "phone_addiction",
 		"porn_addiction", "sex_addiction",
 		-- General flags
-		"addicted", "substance_abuse", "recovering_addict", "rehab_needed",
-		"overdosed", "withdrawal", "in_rehab",
+		"recovering", "in_wellness",
 	}
 	
 	for _, flag in ipairs(addictionFlags) do
@@ -1662,8 +1659,8 @@ function GodModeSystem:getAddictions(lifeState)
 	
 	-- CRITICAL: Roblox TOS compliant - no explicit substance names
 	local addictionMap = {
-		alcoholic = { name = "Bad Habits", emoji = "🍺", severity = "serious" },
-		alcohol_addiction = { name = "Bad Habits", emoji = "🍺", severity = "serious" },
+		unhealthy_lifestyle = { name = "Bad Habits", emoji = "😔", severity = "serious" },
+		bad_habits = { name = "Bad Habits", emoji = "😔", severity = "serious" },
 		substance_issues = { name = "Substance Issues", emoji = "💊", severity = "critical" },
 		substance_addiction = { name = "Substance Issues", emoji = "💊", severity = "critical" },
 		bad_habits_severe = { name = "Substance Issues", emoji = "💊", severity = "critical" },
@@ -1796,7 +1793,7 @@ function GodModeSystem:resetLife(lifeState)
 		"in_prison", "incarcerated", "in_jail", "on_probation", "on_parole",
 		"criminal_record", "convicted_felon", "fugitive", "warrant",
 		"has_std", "has_cancer", "chronic_illness", "terminal_illness",
-		"alcoholic", "substance_issues", "gambling_addict",
+		"unhealthy_lifestyle", "bad_habits", "gambling_addict",
 		"depressed", "anxious", "stressed", "burned_out",
 		"homeless", "bankrupt", "bad_credit", "in_debt",
 		"fired", "unemployed", "blacklisted",

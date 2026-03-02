@@ -2264,109 +2264,15 @@ function LifeState:TickDiseases()
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
--- CRITICAL FIX #401-402: ADDICTION RECOVERY MECHANICS
--- Proper rehab and recovery system
+-- REMOVED: Addiction recovery removed for TOS compliance - stub only
 -- ════════════════════════════════════════════════════════════════════════════
 function LifeState:AttemptAddictionRecovery(addictionType, method)
-	if not self.Addictions or not self.Addictions[addictionType] then
-		return false, "No such addiction"
-	end
-	
-	local data = self.Addictions[addictionType]
-	method = method or "willpower"
-	
-	-- Recovery chances by method
-	local methodChances = {
-		willpower = 0.05,      -- Very hard on your own
-		aa_meetings = 0.15,   -- 12-step programs
-		outpatient = 0.25,    -- Outpatient rehab
-		inpatient = 0.45,     -- Inpatient rehab (expensive)
-		luxury_rehab = 0.60,  -- Celebrity-style rehab
-	}
-	
-	local baseChance = methodChances[method] or 0.10
-	
-	-- Modifiers
-	local modifier = 0
-	
-	-- Severity makes it harder
-	if data.severity == "severe" then
-		modifier = modifier - 0.15
-	elseif data.severity == "mild" then
-		modifier = modifier + 0.10
-	end
-	
-	-- Years addicted makes it harder
-	if (data.yearsAddicted or 0) > 10 then
-		modifier = modifier - 0.10
-	elseif (data.yearsAddicted or 0) < 2 then
-		modifier = modifier + 0.10
-	end
-	
-	-- Happiness helps
-	if (self.Stats.Happiness or 50) > 70 then
-		modifier = modifier + 0.05
-	end
-	
-	-- Support system helps
-	if self.Flags.strong_support_system or self.Flags.loving_family then
-		modifier = modifier + 0.10
-	end
-	
-	local finalChance = math.clamp(baseChance + modifier, 0.02, 0.90)
-	
-	if math.random() < finalChance then
-		-- Success!
-		self:RemoveAddiction(addictionType)
-		self.Flags["beat_" .. addictionType] = true
-		self.Flags.sober = true
-		
-		-- Track sobriety start
-		self.SobrietyData = self.SobrietyData or {}
-		self.SobrietyData.startAge = self.Age
-		self.SobrietyData.method = method
-		
-		return true, "You've successfully recovered from " .. addictionType:gsub("_", " ") .. "!"
-	else
-		-- Failed attempt
-		data.recoveryAttempts = (data.recoveryAttempts or 0) + 1
-		
-		-- Failed recovery can worsen condition
-		if math.random() < 0.20 then
-			data.severity = "severe"
-		end
-		
-		return false, "Recovery attempt failed. Don't give up!"
-	end
+	-- Removed for TOS compliance - no-op
+	return self
 end
 
 function LifeState:TickSobriety()
-	if not self.SobrietyData then return self end
-	
-	local yearsSober = (self.Age or 0) - (self.SobrietyData.startAge or 0)
-	
-	-- Track sobriety milestones
-	if yearsSober >= 1 and not self.Flags.one_year_sober then
-		self.Flags.one_year_sober = true
-	end
-	if yearsSober >= 5 and not self.Flags.five_years_sober then
-		self.Flags.five_years_sober = true
-	end
-	if yearsSober >= 10 and not self.Flags.ten_years_sober then
-		self.Flags.ten_years_sober = true
-	end
-	
-	-- Relapse risk (decreases over time)
-	local relapseRisk = 0.15 - (yearsSober * 0.02)
-	relapseRisk = math.max(0.02, relapseRisk) -- Always some risk
-	
-	-- Stress increases relapse risk
-	if (self.Stats.Happiness or 50) < 30 then
-		relapseRisk = relapseRisk + 0.10
-	end
-	
-	self.SobrietyData.relapseRisk = relapseRisk
-	
+	-- Removed for TOS compliance - no-op
 	return self
 end
 
@@ -3432,12 +3338,6 @@ end
 function LifeState:TickYear()
 	-- Disease progression
 	self:TickDiseases()
-	
-	-- Addiction progression
-	self:TickAddictions()
-	
-	-- Sobriety tracking
-	self:TickSobriety()
 	
 	-- Relationship aging
 	self:TickRelationships()

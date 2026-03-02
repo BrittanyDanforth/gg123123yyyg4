@@ -438,7 +438,7 @@ local Jobs = {
 	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "shift_lead", name = "Shift Lead", company = "QuickBurger", emoji = "🎖️", salary = 35000, minAge = 18, requirement = "high_school", category = "service", difficulty = 3 },
 	{ id = "restaurant_manager", name = "Restaurant Manager", company = "Family Restaurant", emoji = "🍴", salary = 52000, minAge = 24, requirement = "high_school", category = "service", difficulty = 5 },
-	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service", difficulty = 3 },
+	{ id = "bartender", name = "Juice Bar Mixologist", company = "The Smoothie Spot", emoji = "🥤", salary = 38000, minAge = 16, requirement = nil, category = "service", difficulty = 3 },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service", difficulty = 2 },
 	{ id = "hotel_front_desk", name = "Hotel Receptionist", company = "Grand Hotel", emoji = "🏨", salary = 32000, minAge = 18, requirement = "high_school", category = "service", difficulty = 2 },
 	{ id = "flight_attendant", name = "Flight Attendant", company = "SkyWays Airlines", emoji = "✈️", salary = 55000, minAge = 21, requirement = "high_school", category = "service", difficulty = 4, minStats = { Looks = 50 } },
@@ -3313,22 +3313,22 @@ local JobSpecificQuestions = {
 	},
 	
 	-- ════════════════════════════════════════════════════════════════
-	-- BARTENDER - Hospitality and alcohol service
+	-- JUICE BAR MIXOLOGIST - Hospitality and service
 	-- ════════════════════════════════════════════════════════════════
 	bartender = {
 		{
-			question = "A customer has clearly had too much to drink. What do you do?",
+			question = "A customer is unhappy with their smoothie order. What do you do?",
 			options = {
-				{ text = "Stop serving them, offer water/food, help arrange safe transport home", bonus = 15, correct = true },
-				{ text = "Keep serving them - more tips", bonus = -20 },
-				{ text = "Kick them out immediately", bonus = -5 },
-				{ text = "Let them decide when they've had enough", bonus = -15 },
+				{ text = "Apologize, offer to remake it exactly how they want, no charge", bonus = 15, correct = true },
+				{ text = "Tell them it's what they ordered", bonus = -15 },
+				{ text = "Argue with them about the recipe", bonus = -10 },
+				{ text = "Ignore their complaint", bonus = -20 },
 			},
 		},
 		{
-			question = "Someone orders a drink you don't know how to make. What do you do?",
+			question = "Someone orders a specialty drink you haven't made before. What do you do?",
 			options = {
-				{ text = "Look it up quickly or ask, never pretend to know", bonus = 15, correct = true },
+				{ text = "Check the recipe card or ask a coworker, never guess", bonus = 15, correct = true },
 				{ text = "Make something up and hope they don't notice", bonus = -15 },
 				{ text = "Tell them we don't serve that", bonus = -10 },
 				{ text = "Ask them to order something else", bonus = 0 },
@@ -3338,8 +3338,8 @@ local JobSpecificQuestions = {
 			question = "How do you handle a rowdy group disturbing other customers?",
 			options = {
 				{ text = "Politely ask them to calm down, get management if needed", bonus = 15, correct = true },
-				{ text = "Let them do whatever as long as they're buying drinks", bonus = -15 },
-				{ text = "Yell at them to shut up", bonus = -10 },
+				{ text = "Let them do whatever as long as they keep ordering", bonus = -15 },
+				{ text = "Yell at them to quiet down", bonus = -10 },
 				{ text = "Ignore it and hope they leave soon", bonus = -5 },
 			},
 		},

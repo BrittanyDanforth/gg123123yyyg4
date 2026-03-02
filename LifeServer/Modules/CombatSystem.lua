@@ -308,7 +308,7 @@ CombatSystem.FightContexts = {
 			"A stranger bumped into you and wants to fight!",
 			"Someone doesn't like the way you looked at them.",
 			"Road rage escalated into a physical confrontation.",
-			"A drunk person is looking for trouble.",
+			"An angry person is looking for trouble.",
 		}
 	},
 	{
@@ -375,7 +375,7 @@ CombatSystem.OpponentTypes = {
 		damageMod = 0.5,
 		defenseMod = 0.4,
 		aggressiveness = 30,
-		descriptions = { "a scrawny person", "someone half your size", "a clearly intoxicated person" }
+		descriptions = { "a scrawny person", "someone half your size", "a clearly exhausted person" }
 	},
 	{
 		id = "average",

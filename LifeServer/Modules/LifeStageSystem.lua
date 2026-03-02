@@ -579,8 +579,7 @@ local DeathCauses = {
 	-- ═════════════════════════════════════════════════════════════════════════
 	-- LIFESTYLE-RELATED DEATHS (checked via flags)
 	-- ═════════════════════════════════════════════════════════════════════════
-	{ id = "substance_complications", cause = "complications from poor lifestyle choices", requiresFlag = "substance_issue", chance = 0.03, description = "Bad choices caught up with them" },
-	{ id = "liver_failure", cause = "liver failure", requiresFlag = "heavy_drinker", minAge = 40, chance = 0.015, description = "Years of unhealthy habits took their toll" },
+	{ id = "lifestyle_complications", cause = "complications from poor lifestyle choices", requiresFlag = "unhealthy_lifestyle", chance = 0.02, description = "Bad choices caught up with them" },
 	{ id = "lung_disease", cause = "lung disease", requiresFlag = "smoker", minAge = 50, chance = 0.02, description = "Health issues proved fatal" },
 	{ id = "obesity",        cause = "complications from obesity", requiresFlag = "obese", minAge = 35, chance = 0.01, description = "Weight issues led to health failure" },
 	
@@ -643,7 +642,7 @@ function LifeStageSystem.checkDeath(state)
 	-- CRITICAL FIX: Added all possible cancer/illness flags that could cause death
 	local hasLifeThreateningCondition = flags.has_cancer or flags.cancer or flags.fighting_cancer
 		or flags.terminal_illness or flags.traumatic_injury 
-		or flags.substance_issue or flags.heavy_drinker
+		or flags.unhealthy_lifestyle
 		or flags.heart_disease or flags.refusing_treatment
 	
 	if age < 45 and not hasLifeThreateningCondition then
@@ -744,7 +743,7 @@ local MilestoneAges = {
 	[13] = "Officially a teenager",
 	[16] = "Sweet sixteen",
 	[18] = "Legal adult",
-	[21] = "Can drink legally",
+	[21] = "Fully independent adult",
 	[30] = "The big 3-0",
 	[40] = "The big 4-0",
 	[50] = "Half a century",

@@ -364,7 +364,7 @@ local Social = {
 	{ id = "online_dating", name = "Online Dating", emoji = "📱", effect = "+3 Happiness", minAge = 18, cost = 0, requiresSingle = true },
 	{ id = "speed_dating", name = "Speed Dating", emoji = "⏱️", effect = "+4 Happiness", minAge = 18, cost = 50, requiresSingle = true },
 	{ id = "go_on_date", name = "Go on a Date", emoji = "💑", effect = "+8 Happiness +Relationship", minAge = 16, cost = 50, requiresPartner = true },
-	{ id = "romantic_dinner", name = "Romantic Dinner", emoji = "🍷", effect = "+10 Happiness +Relationship", minAge = 18, cost = 150, requiresPartner = true },
+	{ id = "romantic_dinner", name = "Romantic Dinner", emoji = "🍕", effect = "+10 Happiness +Relationship", minAge = 18, cost = 150, requiresPartner = true },
 	{ id = "spend_time_partner", name = "Spend Time Together", emoji = "💞", effect = "+6 Happiness +Relationship", minAge = 16, cost = 0, requiresPartner = true },
 	-- CRITICAL FIX #BUG-3: Flirt now works both single (to find love) OR with partner (to strengthen bond)
 	{ id = "flirt", name = "Flirt", emoji = "😉", effect = "+4 Happiness", minAge = 16, cost = 0 },
@@ -400,7 +400,7 @@ local RoyalSocial = {
 	-- DATING (much more expensive for royalty - you're royalty, go big or go home!)
 	{ id = "royal_look_for_love", name = "Royal Matchmaking", emoji = "👑💕", effect = "+8 Happiness - Meet eligible nobility!", minAge = 16, cost = 5000, requiresSingle = true },
 	{ id = "royal_gala_date", name = "Private Gala Date", emoji = "👑💃", effect = "+15 Happiness +Relationship", minAge = 18, cost = 25000, requiresPartner = true },
-	{ id = "royal_dinner", name = "Michelin Star Dinner", emoji = "👑🍷", effect = "+12 Happiness +Relationship +3 Looks", minAge = 18, cost = 10000, requiresPartner = true },
+	{ id = "royal_dinner", name = "Michelin Star Dinner", emoji = "👑🍽️", effect = "+12 Happiness +Relationship +3 Looks", minAge = 18, cost = 10000, requiresPartner = true },
 	{ id = "royal_spend_time", name = "Yacht Day Together", emoji = "👑⛵", effect = "+10 Happiness +Relationship", minAge = 16, cost = 5000, requiresPartner = true },
 	{ id = "royal_gift_jewelry", name = "Give Designer Jewelry Gift", emoji = "👑💎", effect = "+15 Relationship +5 Happiness", minAge = 16, cost = 50000, requiresPartner = true },
 	{ id = "royal_gift_car", name = "Gift a Luxury Car", emoji = "👑🚗", effect = "+20 Relationship +10 Happiness", minAge = 18, cost = 250000, requiresPartner = true },

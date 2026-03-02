@@ -7566,9 +7566,9 @@ local JobCatalogList = {
 	{ id = "waiter", name = "Waiter/Waitress", company = "The Grand Restaurant", emoji = "🍽️", salary = 32000, minAge = 16, requirement = nil, category = "service",
 		grantsFlags = { "food_service_experience", "customer_service", "server_experience", "hospitality_experience" },
 		description = "Wait tables and serve customers" },
-	{ id = "bartender", name = "Bartender", company = "The Tipsy Owl", emoji = "🍸", salary = 38000, minAge = 21, requirement = nil, category = "service",
+	{ id = "bartender", name = "Juice Bar Mixologist", company = "The Smoothie Spot", emoji = "🥤", salary = 38000, minAge = 16, requirement = nil, category = "service",
 		grantsFlags = { "bartending_experience", "customer_service", "hospitality_experience", "night_shift" },
-		description = "Mix drinks and entertain guests" },
+		description = "Create smoothies and specialty drinks for customers" },
 	{ id = "barista", name = "Barista", company = "Bean Scene", emoji = "☕", salary = 28000, minAge = 16, requirement = nil, category = "service",
 		grantsFlags = { "barista_experience", "customer_service", "food_service_experience" },
 		description = "Make coffee drinks" },
@@ -9918,7 +9918,7 @@ local ActivityCatalog = {
 	},
 	romantic_dinner = {
 		stats = { Happiness = 10 },
-		feed = "had a romantic dinner! 🍷",
+		feed = "had a romantic dinner! 🍕",
 		cost = 150,
 		requiresAge = 18,
 		requiresPartner = true,
@@ -10457,7 +10457,7 @@ local ActivityCatalog = {
 	},
 	royal_dinner = {
 		stats = { Happiness = 12, Looks = 3 },
-		feed = "dined at a Michelin star restaurant with your partner 👑🍷",
+		feed = "dined at a Michelin star restaurant with your partner 👑🍽️",
 		cost = 10000,
 		requiresFlag = "is_royalty",
 		requiresAge = 18,
@@ -10564,7 +10564,7 @@ local ActivityCatalog = {
 	},
 	royal_vip_club = {
 		stats = { Happiness = 8 },
-		feed = "visited an exclusive VIP members club 👑🥂",
+		feed = "visited an exclusive VIP members club 👑✨",
 		cost = 10000,
 		requiresFlag = "is_royalty",
 		requiresAge = 21,
@@ -10885,29 +10885,29 @@ local ActivityCatalog = {
 		isSemiRetirement = true,
 	},
 
-	-- Rehab activities for addiction recovery
-	go_to_rehab = {
-		stats = { Health = 10, Happiness = -5 },
-		feed = "checked into rehab to get clean!",
-		cost = 5000,
+	-- Wellness activities for self-improvement
+	go_to_wellness = {
+		stats = { Health = 10, Happiness = 5 },
+		feed = "started a wellness program!",
+		cost = 2000,
 		requiresAge = 14,
-		setFlags = { in_rehab = true, seeking_help = true },
+		setFlags = { in_wellness = true, seeking_help = true },
 	},
-	attend_aa = {
+	attend_support_group = {
 		stats = { Health = 5, Happiness = 2 },
-		feed = "attended an AA meeting!",
+		feed = "attended a support group meeting!",
 		cost = 0,
 		requiresAge = 14,
-		setFlags = { attending_aa = true, seeking_help = true },
+		setFlags = { attending_support = true, seeking_help = true },
 	},
-	complete_rehab = {
+	complete_wellness = {
 		stats = { Health = 15, Happiness = 10 },
-		feed = "completed your rehab program! A fresh start!",
+		feed = "completed your wellness program! Feeling great!",
 		cost = 0,
 		requiresAge = 14,
-		requiresFlag = "in_rehab",
-		setFlags = { completed_rehab = true },
-		clearFlags = { in_rehab = true },
+		requiresFlag = "in_wellness",
+		setFlags = { completed_wellness = true },
+		clearFlags = { in_wellness = true },
 		oneTime = false,
 	},
 
@@ -12435,16 +12435,16 @@ local ShopItems = {
 		appreciationRate = 0.15,  -- Pateks appreciate well
 	},
 	{ 
-		id = "wine_collection", 
-		name = "Fine Wine Collection", 
-		emoji = "🍷",
+		id = "rare_tea_collection", 
+		name = "Rare Tea Collection", 
+		emoji = "🍵",
 		price = 75000,
 		tier = "investment",
 		happinessBonus = 8,
 		statusBonus = 12,
-		minAge = 21,
-		description = "Curated collection of vintage wines",
-		grantsFlags = { "wine_collector", "sommelier", "refined_taste", "cultured" },
+		minAge = 18,
+		description = "Curated collection of rare and vintage teas from around the world",
+		grantsFlags = { "tea_collector", "refined_taste", "cultured" },
 		effects = { Happiness = 10, Smarts = 2 },
 		fameBonus = 5,
 		appreciates = true,
@@ -21044,11 +21044,8 @@ function LifeBackend:checkNaturalDeath(state)
 		if state.Flags.fitness_enthusiast or state.Flags.healthy_lifestyle then
 			lifestyleModifier = lifestyleModifier * 0.7 -- 30% reduction
 		end
-		if state.Flags.smoking or state.Flags.heavy_drinking then
-			lifestyleModifier = lifestyleModifier * 1.5 -- 50% increase
-		end
-		if state.Flags.substance_addict or state.Flags.alcoholic then
-			lifestyleModifier = lifestyleModifier * 2.0 -- 100% increase
+		if state.Flags.smoking or state.Flags.unhealthy_lifestyle then
+			lifestyleModifier = lifestyleModifier * 1.5
 		end
 
 		local finalMortality = baseMortality * healthModifier * lifestyleModifier
@@ -22738,7 +22735,7 @@ function LifeBackend:generateYearSummary(state)
 			table.insert(midPool, string.format("Your experience as a %s is invaluable.", jobName))
 		end
 		ageContext = midPool[RANDOM:NextInteger(1, #midPool)]
-		emoji = "🍷"
+		emoji = "🍽️"
 	else
 		local seniorPool = {
 			"Every day is a gift.",
@@ -23350,7 +23347,7 @@ function LifeBackend:handleAgeUp(player)
 		local anniversaryMessages = {
 			[1]  = { emoji = "💕", title = "1st Anniversary!", body = "You and %s celebrate one year of marriage!" },
 			[5]  = { emoji = "💍", title = "5th Anniversary!", body = "Five years with %s! You've built something real together." },
-			[10] = { emoji = "🥂", title = "10th Anniversary!", body = "A decade of marriage with %s. Through thick and thin!" },
+			[10] = { emoji = "🎉", title = "10th Anniversary!", body = "A decade of marriage with %s. Through thick and thin!" },
 			[25] = { emoji = "🥈", title = "Silver Anniversary!", body = "25 years with %s! A quarter century of love." },
 			[50] = { emoji = "🥇", title = "Golden Anniversary!", body = "50 years with %s! A lifetime of memories together." },
 		}
@@ -37085,7 +37082,7 @@ local InteractionEffects = {
 						successChance = 30,
 						outcomes = {
 							{ text = "☠️ " .. enemyName .. " died of 'natural causes'. Only you know the truth.", delta = -100 },
-							{ text = "🍷 " .. enemyName .. "'s last drink. They never saw it coming.", delta = -100, happiness = -12 },
+							{ text = "☠️ " .. enemyName .. " disappeared under mysterious circumstances. Case unsolved.", delta = -100, happiness = -12 },
 						},
 						failOutcomes = {
 							{ text = "🧪 Toxicology report revealed the poison! Investigation opened!", caught = true },
