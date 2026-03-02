@@ -31280,35 +31280,32 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #22: Education GPA affects job applications
-	-- Good grades should help you get better jobs, bad grades hurt your chances
+	-- CRITICAL FIX #22: Education GPA affects job applications (decimal fraction for chance calc)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local gpaBonus = 0
+	local gpaChanceBonus = 0
 	if state.EducationData and state.EducationData.GPA then
 		local gpa = state.EducationData.GPA or 0
-		-- GPA 4.0 = +10% bonus, GPA 2.0 = -5% penalty
 		if gpa >= 3.8 then
-			gpaBonus = 0.10 -- Top of class - excellent!
+			gpaChanceBonus = 0.10
 		elseif gpa >= 3.5 then
-			gpaBonus = 0.07 -- High Honors - very good
+			gpaChanceBonus = 0.07
 		elseif gpa >= 3.0 then
-			gpaBonus = 0.03 -- Dean's list - above average
+			gpaChanceBonus = 0.03
 		elseif gpa >= 2.5 then
-			gpaBonus = 0 -- Average - no bonus or penalty
+			gpaChanceBonus = 0
 		elseif gpa >= 2.0 then
-			gpaBonus = -0.05 -- Below average - slight penalty
+			gpaChanceBonus = -0.05
 		else
-			gpaBonus = -0.10 -- Poor GPA - significant penalty
+			gpaChanceBonus = -0.10
 		end
 
-		-- GPA matters more for competitive jobs
 		if difficulty >= 6 then
-			gpaBonus = gpaBonus * 1.5 -- 50% more impact for competitive jobs
+			gpaChanceBonus = gpaChanceBonus * 1.5
 		end
 	elseif state.Flags and state.Flags.honors_student then
-		gpaBonus = 0.05 -- Honors flag gives small bonus even without explicit GPA
+		gpaChanceBonus = 0.05
 	elseif state.Flags and state.Flags.valedictorian then
-		gpaBonus = 0.10 -- Valedictorian gets significant boost
+		gpaChanceBonus = 0.10
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -31460,7 +31457,7 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	-- CRITICAL FIX #22: Include GPA bonus AND career hint bonus in final chance calculation
 	-- Career hints from early life choices now MATTER for getting jobs!
-	local finalChance = math.clamp(baseChance + experienceBonus + statBonus + gpaBonus + careerHintBonus - rejectionPenalty - criminalPenalty, 0.02, maxChance)
+	local finalChance = math.clamp(baseChance + experienceBonus + statBonus + gpaChanceBonus + careerHintBonus - rejectionPenalty - criminalPenalty, 0.02, maxChance)
 
 	-- Entry-level jobs (no requirements, low salary) - still have some chance of rejection
 	if not job.requirement and (job.salary or 0) < 35000 then

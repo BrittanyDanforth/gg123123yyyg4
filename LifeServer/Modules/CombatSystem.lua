@@ -852,12 +852,24 @@ function CombatSystem.applyOutcome(state, outcome)
 	if outcome.happiness then
 		local happinessChange = math.random(outcome.happiness[1], outcome.happiness[2])
 		state.Happiness = math.clamp((state.Happiness or 50) + happinessChange, 0, 100)
+		if state.Stats then
+			state.Stats.Happiness = state.Happiness
+		end
 	end
 	
 	-- Apply health change
 	if outcome.health then
 		local healthChange = math.random(outcome.health[1], outcome.health[2])
 		state.Health = math.clamp((state.Health or 100) + healthChange, 0, 100)
+		if state.Stats then
+			state.Stats.Health = state.Health
+		end
+		if state.Health <= 0 then
+			state.IsDead = true
+			state.Flags = state.Flags or {}
+			state.Flags.dead = true
+			state.Flags.cause_of_death = outcome.deathCause or "injuries sustained in a fight"
+		end
 	end
 	
 	-- Apply respect/fame change (if exists)
