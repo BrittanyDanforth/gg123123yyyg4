@@ -895,6 +895,21 @@ Added `money > 20000` upper cap to eligibility. Players with substantial savings
 
 ---
 
+## FIXES APPLIED (2026-03-02, Batch 7 — Quality & Consistency)
+
+### 6 more bugs fixed across 4 files:
+
+| ID | Severity | Bug | Fix |
+|----|----------|-----|-----|
+| M-038 | **MEDIUM** | `ValidateStats` function defined twice in LifeState.lua with different behavior (second shadows first) | Merged into single definition: combines first version's `math.floor`, non-number default (50), age validation with second version's fame validation |
+| M-039 | **MEDIUM** | `ModifyRelationship` function defined twice with breaking API change (first returns `self`, second returns `boolean, number`) | Removed first definition (simple stub); kept second (full implementation with reason tracking, best friend detection, enemy conversion) |
+| M-025 | **MEDIUM** | Prison check runs twice in `canEventTrigger` with inconsistent criteria — second check blocks health/death/family events for inmates | Removed redundant second prison check (L1804); first check (L1074) is comprehensive and correctly allows health, death, family visit events |
+| M-028 | **MEDIUM** | Missing career mappings in `careerEventCategories` — entertainment, law, government, intelligence, criminal, esports not mapped | Added 8 missing mappings: entertainment, law, military, government, criminal, intelligence, esports, entry, food_service |
+| H-015 | **HIGH** | 7 salary mismatches between OccupationScreen (client) and LifeBackend (server) | Fixed: underground_rapper $0->$5K, local_rapper $8K->$3K, buzzing_rapper $35K->$25K, signed_rapper $150K->$125K, legend_rapper $75M->$90M, hobbyist_streamer $0->$5K, fence $85K->$75K |
+| M-045 | **MEDIUM** | (Additional) GodMode crimeLord already fixed in Batch 6, now verified consistent with MafiaSystem | Verified rankName/rankEmoji/rankLevel fields match MafiaSystem conventions |
+
+---
+
 ## FIXES APPLIED (2026-03-02, Batch 6 — Deep Bug Sweep)
 
 ### 11 more bugs fixed across 10 files:
@@ -936,8 +951,9 @@ Added `money > 20000` upper cap to eligibility. Players with substantial savings
 | Batch 4 (Education) | 2 | 2026-03-02 |
 | Batch 5 (Gameplay) | 8 | 2026-03-02 |
 | Batch 6 (Deep Sweep) | 11 | 2026-03-02 |
-| **TOTAL FIXED** | **108** | |
-| **REMAINING** | **75** | |
+| Batch 7 (Quality) | 6 | 2026-03-02 |
+| **TOTAL FIXED** | **114** | |
+| **REMAINING** | **69** | |
 
 ### By System (Updated)
 

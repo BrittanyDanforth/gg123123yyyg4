@@ -1801,29 +1801,8 @@ local function canEventTrigger(event, state)
 	local minAge = event.minAge or cond.minAge
 	local maxAge = event.maxAge or cond.maxAge
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- INCARCERATION CHECK - CRITICAL FIX
-	-- Players in jail cannot receive most events (career, romance, activities, etc.)
-	-- Only allow events specifically marked for prison or with category "prison"
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	
-	if state.InJail then
-		local eventCategory = event._category or event.category or ""
-		-- CRITICAL FIX: Nil-safe string.find
-		local eventIdStr = (event.id and type(event.id) == "string") and event.id or ""
-		local allowedInPrison = event.allowedInPrison 
-			or eventCategory == "prison" 
-			or eventCategory == "crime"
-			or (eventIdStr ~= "" and (
-				string.find(eventIdStr, "prison") 
-				or string.find(eventIdStr, "jail")
-				or string.find(eventIdStr, "inmate")
-			))
-		
-		if not allowedInPrison then
-			return false -- Block this event - player is incarcerated
-		end
-	end
+	-- INCARCERATION CHECK: Handled by comprehensive prison filter at L1074+
+	-- (checks InJail, in_prison, incarcerated flags; allows health/death/family/prison events)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- HOSPITALIZATION CHECK - CRITICAL FIX
@@ -7202,9 +7181,17 @@ function LifeEvents.buildYearQueue(state, options)
 			racing = "career_racing",
 			hacker = "career_hacker",
 			gaming = "career_gaming",
+			esports = "career_gaming",
 			acting = "career_acting",
 			sports = "career_sports",
-			-- Note: military, nba, nfl, mafia, celebrity, rapper handled above
+			entertainment = "career_entertainment",
+			law = "career_law",
+			military = "career_military",
+			government = "career_government",
+			criminal = "career_criminal",
+			intelligence = "career_intelligence",
+			entry = "career_service",
+			food_service = "career_service",
 		}
 		
 		local eventCategoryName = careerEventCategories[jobCategory]
