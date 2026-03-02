@@ -643,13 +643,13 @@ local DoInteraction = getRemote("DoInteraction")
 -- Use playerMinAge when the PLAYER needs to meet an age requirement
 -- ═══════════════════════════════════════════════════════════════════════════════
 local FamilyActions = {
-	{ id = "hug",       name = "Hug",           emoji = "Hug",   effect = "+Relationship", minAge = 0 },  -- Can hug anyone
-	{ id = "talk",      name = "Talk",          emoji = "Talk",  effect = "+Relationship", minAge = 3 },  -- Target must be 3+ to talk
-	{ id = "gift",      name = "Give Gift",     emoji = "Gift",  effect = "+Relationship", cost = 100, minAge = 1 },  -- Can gift anyone 1+
-	{ id = "argue",     name = "Argue",         emoji = "Argue", effect = "-Relationship", minAge = 5 },  -- Target must be 5+ to argue
-	{ id = "money",     name = "Ask for Money", emoji = "Money", effect = "+Money maybe", minAge = 18 },  -- Target must be 18+ to ask for money
-	{ id = "vacation",  name = "Vacation",      emoji = "Travel",effect = "+Relationship", cost = 2000, minAge = 0 },  -- Can vacation with anyone
-	{ id = "apologize", name = "Apologize",     emoji = "Sorry", effect = "+Relationship", minAge = 3 },  -- Target must be 3+ to understand apology
+	{ id = "hug",       name = "Hug",           emoji = "Hug",   effect = "+Relationship", minAge = 0, playerMinAge = 2 },
+	{ id = "talk",      name = "Talk",          emoji = "Talk",  effect = "+Relationship", minAge = 3, playerMinAge = 3 },
+	{ id = "gift",      name = "Give Gift",     emoji = "Gift",  effect = "+Relationship", cost = 100, minAge = 1, playerMinAge = 5 },
+	{ id = "argue",     name = "Argue",         emoji = "Argue", effect = "-Relationship", minAge = 5, playerMinAge = 5 },
+	{ id = "money",     name = "Ask for Money", emoji = "Money", effect = "+Money maybe", minAge = 18, playerMinAge = 10 },
+	{ id = "vacation",  name = "Vacation",      emoji = "Travel",effect = "+Relationship", cost = 2000, minAge = 0, playerMinAge = 0 },
+	{ id = "apologize", name = "Apologize",     emoji = "Sorry", effect = "+Relationship", minAge = 3, playerMinAge = 5, requiresLowRelationship = true },
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BITLIFE FEATURE: Eliminate option
 	-- User request: "feature where i can [eliminate] my own loved ones"
@@ -3564,6 +3564,14 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 		-- Check requiresSingle
 		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner) then
 			shouldShow = false
+		end
+		
+		-- Only show Apologize when relationship is actually damaged
+		if action.requiresLowRelationship then
+			local relValue = relationship and (relationship.relationship or relationship.level or relationship.value) or 100
+			if relValue >= 80 then
+				shouldShow = false
+			end
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
