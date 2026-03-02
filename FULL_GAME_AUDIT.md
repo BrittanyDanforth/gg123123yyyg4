@@ -1,9 +1,59 @@
 # FULL GAME AUDIT — 160+ BUGS & ISSUES FOUND
 
-**Date:** 2026-03-01  
+**Date:** 2026-03-01 (Audit) | 2026-03-02 (Fixes Applied)  
 **Scope:** ENTIRE codebase — LifeBackend.lua, init.lua, LifeState.lua, LifeStageSystem.lua, GamepassSystem.lua, MafiaSystem.lua, CombatSystem.lua, TimeMachine.lua, GodModeSystem.lua, OccupationScreen, LifeClient, all Catalog event files (46), all .lua event files (38), all client screen files (9)  
 **Lines audited:** ~150,000+  
 **Total findings:** 163 (23 CRITICAL, 42 HIGH, 58 MEDIUM, 24 LOW, 16 Retention/Personalization/Progression)
+
+## FIXES APPLIED (2026-03-02)
+
+The following bugs have been **FIXED** in this commit batch:
+
+### Critical (P0) — 15 fixed:
+- C-001, C-002: NBA/NFL career paths (isActive returns fixed)
+- C-003: Sobriety typo (yearssSober → yearsSober)
+- C-004: Asset casing in ResetForNewLife
+- C-005: Inheritance asset casing
+- C-008: superhero_premium injection
+- C-009: G-League to NBA pipeline flags
+- C-010: outcome.wasSuccess → wasSuccessful
+- C-014: ModifyStat("Money") → direct Money assignment (10+ locations)
+- C-015: math.random in static effects table
+- C-020: Triad/Russian mafia rank case-sensitivity
+- C-021: checkDeath nil guard
+- C-022: Double pension payment removed
+- C-023: Forced-retired athletes can apply for non-sports jobs
+
+### High (P1) — 18 fixed:
+- H-001, H-002: Breakup/romance flag copy-paste errors
+- H-004: Celebrity stages table wrong IDs
+- H-008: gpaBonus variable shadowing
+- H-010, H-011, H-012: Missing Model/Music/MLB career paths added to client
+- H-013: hvac_apprentice/mechanic_apprentice added to server
+- H-014: 21 category mismatches (celebrity → entertainment)
+- H-020: Athlete retirement clears job + sets pension
+- H-021, H-022: Combat death trigger + stat sync
+- H-023: MafiaSystem leaveFamily full cleanup
+- H-024, H-025: TimeMachine job exploit + divide-by-zero
+- H-026: esports not blocked by sports passion
+- H-027, H-028: Career event mappings fixed
+- H-036: MusicianCareerEvents non-musician check
+- H-038: GamerCareerEvents age guard
+- H-042: Sport-specific hall_of_fame/jersey flags
+
+### Medium/Low — 8 fixed:
+- M-032: gsub pattern escaping for parent names
+- M-042: TimeMachine year 2024 → 2026
+- M-053: ChildCount on birth not pregnancy
+- M-055: BIRTH_YEAR 2025 → 2026
+- L-007: DEBUG mode disabled in OccupationScreen
+- L-017: LifeState constructor year 2025 → 2026
+
+### New Content Added:
+- 8 childhood illness/hardship events (hand-foot-mouth, fever, anxiety, bullying, orphan, foster care)
+- 5 new vehicle events (dealership, drag racing, car wash, performance shop, first car milestone)
+- Relationship age-gating improvements (playerMinAge on family actions)
+- Apologize action requires damaged relationship
 
 ---
 
