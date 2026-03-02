@@ -3712,9 +3712,10 @@ end
 function StoryPathsScreen:show()
 	log("=== SHOWING StoryPathsScreen ===")
 	log("Current state - Age:", self:getAge(), "Money:", self:getMoney(), "Active Path:", self:getActivePath() or "None")
+	if self.showBlur then pcall(self.showBlur) end
 	self:updateInfoBar()
 	self:populatePaths()
-	self:applyTheme() -- Apply theme after rebuilding UI
+	self:applyTheme()
 	UI.slideInScreen(self.overlay, "right")
 	self.isVisible = true
 	log("✅ StoryPathsScreen is now visible")
@@ -3722,6 +3723,7 @@ end
 
 function StoryPathsScreen:hide()
 	log("=== HIDING StoryPathsScreen ===")
+	if self.hideBlur then pcall(self.hideBlur) end
 	UI.slideOutScreen(self.overlay, "right", function()
 		self.resultModal.overlay.Visible = false
 		if self.actionsOverlay then

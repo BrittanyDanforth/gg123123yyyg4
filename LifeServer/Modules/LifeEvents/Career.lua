@@ -1002,8 +1002,19 @@ Career.events = {
 			{ 
 				text = "Argue and make a scene", 
 				effects = { Happiness = -25 }, 
-				setFlags = { burned_bridges = true, between_jobs = true },
+				setFlags = { burned_bridges = true, between_jobs = true, fired = true, just_fired = true },
 				feedText = "You lost it. Burned bridges. No reference letter for you.",
+				onResolve = function(state)
+					if state.ClearCareer then
+						state:ClearCareer()
+					else
+						state.CurrentJob = nil
+						state.Career = nil
+						state.Flags = state.Flags or {}
+						state.Flags.has_job = nil
+						state.Flags.employed = nil
+					end
+				end,
 			},
 		},
 		onComplete = function(state)

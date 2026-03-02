@@ -44,14 +44,35 @@ local POLICE_JOB_IDS = {
 	probation_officer = true,
 	fbi_agent = true,
 	cia_agent = true,
+	patrol_officer = true,
+	police_sergeant = true,
+	swat_officer = true,
+	police_lieutenant = true,
+	police_captain = true,
+	sheriff = true,
+	deputy_sheriff = true,
+	state_trooper = true,
+	federal_agent = true,
+	marshal = true,
+	police_commissioner = true,
 }
 
 local function isPoliceJob(state)
-	-- CRITICAL FIX #RVS-POLICE-2: Check mafia path blocking first
 	if isBlockedByMafiaPath(state) then return false end
 	if not state.CurrentJob then return false end
-	local jobId = state.CurrentJob.id or state.CurrentJob
-	return POLICE_JOB_IDS[jobId] == true
+	local jobId = type(state.CurrentJob) == "table" and (state.CurrentJob.id or "") or tostring(state.CurrentJob)
+	jobId = jobId:lower()
+	if POLICE_JOB_IDS[jobId] then return true end
+	if jobId:find("police") or jobId:find("detective") or jobId:find("sheriff")
+		or jobId:find("trooper") or jobId:find("swat") or jobId:find("fbi")
+		or jobId:find("cia") or jobId:find("marshal") or jobId:find("officer") then
+		return true
+	end
+	local jobCat = type(state.CurrentJob) == "table" and (state.CurrentJob.category or "") or ""
+	if jobCat:lower() == "law_enforcement" or jobCat:lower() == "police" then
+		return true
+	end
+	return false
 end
 
 local events = {

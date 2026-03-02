@@ -3724,9 +3724,16 @@ function LifeBackend:reconcileEventChains(state)
 			-- leaving expecting flag set for years
 			local babyDueAge = flags.baby_due_age
 			if babyDueAge and type(babyDueAge) == "number" and age > babyDueAge + 1 then
-				-- Baby was due 2+ years ago - either born or miscarriage
 				flags[pregFlag] = nil
 				flags.baby_due_age = nil
+				flags.unexpected_pregnancy = nil
+				flags.pregnancy_announced = nil
+				fixes = fixes + 1
+			elseif not babyDueAge and flags._expecting_set_age and type(flags._expecting_set_age) == "number" and age > flags._expecting_set_age + 2 then
+				flags[pregFlag] = nil
+				flags._expecting_set_age = nil
+				flags.unexpected_pregnancy = nil
+				flags.pregnancy_announced = nil
 				fixes = fixes + 1
 			elseif state.InJail then
 				-- Can't be pregnant in prison
@@ -3756,9 +3763,12 @@ function LifeBackend:reconcileEventChains(state)
 				end
 				if not hasRealPartner then
 					flags[pregFlag] = nil
-					-- Also clear stale partner flags
 					flags.has_partner = nil
 					fixes = fixes + 1
+				else
+					if not flags._expecting_set_age then
+						flags._expecting_set_age = age
+					end
 				end
 			end
 		end
@@ -19133,10 +19143,9 @@ function LifeBackend:applyLivingExpenses(state)
 	elseif livesWithParents and not hasOwnHousing and age <= 22 then
 		-- CRITICAL FIX #318: Young adults without their own housing live with parents
 		if inCollege then
-			-- College student: dorm/shared housing, meal plan
-			baseCost = 3000 -- Just personal expenses, food plan covered
+			baseCost = 1500
 			totalExpenses = baseCost
-			expenseDescription = "college living costs"
+			expenseDescription = "college personal expenses"
 		else
 			-- Living with parents - minimal expenses
 			baseCost = 1500 -- Phone, car insurance, personal items only
@@ -19289,7 +19298,7 @@ function LifeBackend:applyLivingExpenses(state)
 				expenseText = string.format("🏠 Annual Costs: %s (Rent + food, bills, utilities)", formatMoney(totalExpenses))
 			end
 		elseif expenseDescription:find("college") then
-			expenseText = string.format("🎓 College Expenses: %s (Dorm, food, books)", formatMoney(totalExpenses))
+			expenseText = string.format("🎓 College Expenses: %s (Phone, supplies, personal)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("homeowner") then
 			expenseText = string.format("🏡 Homeowner Costs: %s (Utilities, repairs, taxes)", formatMoney(totalExpenses))
 		elseif expenseDescription:find("homeless") or expenseDescription:find("survival") then
@@ -19316,7 +19325,11 @@ function LifeBackend:applyLivingExpenses(state)
 		-- Track years broke to eventually trigger homelessness
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		state.HousingState = state.HousingState or {}
-		state.HousingState.yearsWithoutPayingRent = (state.HousingState.yearsWithoutPayingRent or 0) + 1
+		local currentAge = state.Age or 0
+		if not state.HousingState._lastRentFailAge or state.HousingState._lastRentFailAge ~= currentAge then
+			state.HousingState._lastRentFailAge = currentAge
+			state.HousingState.yearsWithoutPayingRent = (state.HousingState.yearsWithoutPayingRent or 0) + 1
+		end
 		local yearsBroke = state.HousingState.yearsWithoutPayingRent
 
 		-- ═══════════════════════════════════════════════════════════════════════════════

@@ -891,9 +891,27 @@ Added `money > 20000` upper cap to eligibility. Players with substantial savings
 
 | ID | Severity | Bug | Location |
 |----|----------|-----|----------|
-| C-027 | CRITICAL | `premium_job_interview` says "HIRED!" but never assigns a job — player stays unemployed despite success message | PremiumIntegratedEvents.lua L1728-1739 |
 | H-047 | HIGH | No recurring "look for a job" events for unemployed adults — if `first_job_interview` (one-time, ages 18-25) is missed, no event-based path to employment exists | Event selection pipeline |
-| M-060 | MEDIUM | College costs double-charge room/board: living expenses ($3K "Dorm, food, books") + education costs ($8K "Room, board, books") = $11K with overlap | LifeBackend.lua applyLivingExpenses + education cost logic |
+
+---
+
+## FIXES APPLIED (2026-03-02, Batch 6 — Deep Bug Sweep)
+
+### 11 more bugs fixed across 10 files:
+
+| ID | Severity | Bug | Fix |
+|----|----------|-----|-----|
+| C-027 | **CRITICAL** | `premium_job_interview` says "HIRED!" but never assigns a job | All 4 success paths now assign actual jobs from a pool with salary, company, category. Smart players get better jobs. CareerInfo initialized. |
+| M-052 | **HIGH** | `fired` event "Argue" choice doesn't clear the job — player stays employed | Added `onResolve` to Argue choice that calls `ClearCareer()`. Also added `fired` and `just_fired` flags. |
+| H-035 | **HIGH** | PoliceEvents uses strict 6-ID lookup — misses patrol_officer, police_sergeant, swat_officer, etc. | Expanded to 17 IDs + pattern matching for police/detective/sheriff/trooper/swat/fbi/cia/marshal/officer. Also checks `law_enforcement` category. |
+| H-036 | **HIGH** | MusicianCareerEvents `hasMusicJob` returns true for ANY entertainment worker with music passion | Tightened passion check: removed broad `jCat == "entertainment"` match, now only accepts jobs with music/singer/band/dj/composer/popstar/rock_star in ID |
+| H-037 | **HIGH** | FastFoodEvents `hasServiceJob` matches ALL entry-category jobs (warehouse, office, etc.) | Fixed logic bug: category check was inside the job-ID loop, causing it to match on every iteration. Now checks `service`/`food_service` category separately, and only matches food/restaurant job IDs. |
+| H-038 | **HIGH** | GamerCareerEvents `hasGamingJob` has no age guard on job-based check | Added `age < 16` early return to job-based path. Children can no longer get esports sponsorship deals. |
+| M-037 | **MEDIUM** | `yearsWithoutPayingRent` incremented per call, not per year — premature eviction | Added `_lastRentFailAge` guard so the counter only increments once per age, matching the `yearsBroke` pattern. |
+| RET-011 | **HIGH** | `expecting` flag never cleared on non-birth path — permanent pregnancy softlock | Added `_expecting_set_age` tracking in RVS validator. If pregnancy flag exists for 2+ years without `baby_due_age`, it auto-expires. Also clears `unexpected_pregnancy` and `pregnancy_announced`. |
+| M-060 | **MEDIUM** | College costs double-charge room/board ($3K living + $8K education = $11K) | Reduced college living expenses from $3K to $1.5K (personal items only). Education costs ($8K) cover room/board/books. Total now ~$9.5K, realistic and non-overlapping. |
+| L-009 | **LOW** | StoryPathsScreen missing blur overlay — no blur effect when opening | Fixed LifeClient to pass `blurOverlay`, `showBlur`, `hideBlur` to StoryPathsScreen constructor. Added `showBlur`/`hideBlur` calls in `show()`/`hide()`. |
+| M-045 | **MEDIUM** | GodMode `crimeLord` sets `rank` instead of `rankName` — boss rank not displayed | Added `rankName = "Boss"`, `rankEmoji = "👑"`, `rankLevel = 5` to match the fields used by the rest of the mafia system. |
 
 ---
 
@@ -901,12 +919,12 @@ Added `money > 20000` upper cap to eligibility. Players with substantial savings
 
 | Category | Count |
 |----------|-------|
-| CRITICAL | 26 (+3) |
-| HIGH | 46 (+4) |
-| LOW | 24 |
-| MEDIUM | 60 (+2) |
-| Retention/Progression/Personalization | 16 |
-| **TOTAL** | **172** (+9 from Batch 5) |
+| CRITICAL | 27 (+1) |
+| HIGH | 51 (+5) |
+| LOW | 25 (+1) |
+| MEDIUM | 63 (+3) |
+| Retention/Progression/Personalization | 17 (+1) |
+| **TOTAL** | **183** (+11 from Batch 6) |
 
 ### Fix Status
 
@@ -917,23 +935,25 @@ Added `money > 20000` upper cap to eligibility. Players with substantial savings
 | Batch 3 | 18 | 2026-03-02 |
 | Batch 4 (Education) | 2 | 2026-03-02 |
 | Batch 5 (Gameplay) | 8 | 2026-03-02 |
-| **TOTAL FIXED** | **97** | |
+| Batch 6 (Deep Sweep) | 11 | 2026-03-02 |
+| **TOTAL FIXED** | **108** | |
 | **REMAINING** | **75** | |
 
 ### By System (Updated)
 
 | System | Bug Count | Most Critical |
 |--------|-----------|---------------|
-| Career/Job System | 33 (+2) | NBA/NFL dead, MLB missing, premium_job_interview fake hire, no job events for unemployed |
-| Event Engine (init.lua) | 29 (+1) | Early-return starvation, celebrity path injection, fame discovery blocked |
-| Celebrity/Fame System | 4 (NEW) | Entire system non-functional due to flag conflicts |
+| Career/Job System | 35 (+2) | premium_job_interview fake hire (FIXED), fired event doesn't clear job (FIXED), no job events for unemployed |
+| Event Engine (init.lua) | 29 | Early-return starvation, celebrity path injection (FIXED), fame discovery blocked (FIXED) |
+| Celebrity/Fame System | 4 | Entire system non-functional (FIXED - 3 root causes addressed) |
+| Event Catalog Files | 30 (+4) | Police without car (FIXED), FastFood matches all entry jobs (FIXED), Gamer no age guard (FIXED), Musician too broad (FIXED) |
+| Client Screens | 14 (+2) | StoryPathsScreen blur (FIXED), love interest card (FIXED) |
+| Living Expenses | 3 (+1) | Parents cover rent at 40+ (FIXED), college double-charge (FIXED), yearsBroke inflation (FIXED) |
 | Client-Server Sync | 22 | 3 missing career paths, 21 category mismatches |
-| Living Expenses | 2 (NEW) | Parents cover rent at 40+, college double-charge |
-| Event Catalog Files | 26 (+2) | Police without car, emergency fund at $33K |
-| RelationshipsScreen | 1 (NEW) | No love interest card on romance discovery |
 | Retirement/Pension | 11 | Double payments, permanent unemployment |
-| Mafia System | 8 | 3/5 families broken |
+| Pregnancy/Family | 2 (+1) | expecting flag softlock (FIXED) |
+| Mafia/GodMode | 10 (+2) | crimeLord wrong field (FIXED), 3/5 families broken |
 | LifeState | 12 | Assets break on reset, inheritance $0 |
 | Combat/TimeMachine/Other | 24 | Various |
 
-*Fixing all Batch 5 items restores: Celebrity/Fame story path functionality, police encounter realism, financial event accuracy, parent-independence progression, and romance discovery UX.*
+*Batches 5+6 restore: Celebrity/Fame path, police realism, financial accuracy, parent-independence, romance cards, job interviews actually hiring, fired events clearing jobs, event eligibility accuracy, pregnancy safety, screen polish, and GodMode consistency.*
