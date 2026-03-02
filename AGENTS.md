@@ -33,6 +33,7 @@ The following tools are installed and available for static analysis (installed v
 
 - `stylua --check LifeServer/` — check formatting across server modules
 - `stylua LifeServer/` — auto-format in place
+- `stylua` cannot parse `LifeBackend.lua` due to Luau numeric literal separators (`1_000_000_000`); use `stylua` only on `LifeServer/` modules
 
 ### Tests
 
