@@ -7844,6 +7844,31 @@ function LifeEvents.applyTextVariation(event)
 		eventCopy.question = event.questionVariants[RANDOM:NextInteger(1, #event.questionVariants)]
 	end
 	
+	-- Apply textVariants on individual choices too
+	local rawChoices = eventCopy.choices
+	if rawChoices then
+		local choicesList = rawChoices
+		if type(rawChoices) == "function" then
+			choicesList = nil
+		end
+		if choicesList and type(choicesList) == "table" then
+			local newChoices = {}
+			for i, choice in ipairs(choicesList) do
+				if choice.textVariants and type(choice.textVariants) == "table" and #choice.textVariants > 0 then
+					local choiceCopy = {}
+					for k, v in pairs(choice) do
+						choiceCopy[k] = v
+					end
+					choiceCopy.text = choice.textVariants[RANDOM:NextInteger(1, #choice.textVariants)]
+					newChoices[i] = choiceCopy
+				else
+					newChoices[i] = choice
+				end
+			end
+			eventCopy.choices = newChoices
+		end
+	end
+	
 	return eventCopy
 end
 

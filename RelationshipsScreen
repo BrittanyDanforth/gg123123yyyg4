@@ -789,11 +789,22 @@ local ActivityChoices = {
 		emoji = "💬",
 		question = "What do you want to talk about?",
 		choices = {
-			{ id = "life", text = "🌟 Life updates", effect = "+Relationship", targetMinAge = 3 },
-			{ id = "memories", text = "📸 Old memories", effect = "+Happiness +Nostalgia", targetMinAge = 5 },
-			{ id = "advice", text = "💡 Ask for advice", effect = "+Smarts", targetMinAge = 16 },  -- CRITICAL FIX: Can't ask a child for life advice!
-			{ id = "deep", text = "🧠 Deep conversation", effect = "+Relationship +Bond", targetMinAge = 12 },  -- CRITICAL FIX: Need maturity for deep talks
-			{ id = "surprise", text = "✨ Random topic", effect = "Random!", targetMinAge = 3 },
+			{ id = "play", text = "🎮 Play together", effect = "+Relationship +Happiness", targetMinAge = 0, playerMinAge = 0, playerMaxAge = 12 },
+			{ id = "silly", text = "😂 Tell jokes & be silly", effect = "+Relationship +Happiness", targetMinAge = 2, playerMinAge = 3, playerMaxAge = 16 },
+			{ id = "feelings", text = "💕 Share how you feel", effect = "+Relationship +Bond", targetMinAge = 0, playerMinAge = 3 },
+			{ id = "funny", text = "🤣 Tell a funny story", effect = "+Happiness +Relationship", targetMinAge = 3, playerMinAge = 5 },
+			{ id = "school", text = "📚 Talk about school", effect = "+Relationship +Smarts", targetMinAge = 5, playerMinAge = 5, playerMaxAge = 22 },
+			{ id = "crushes", text = "😳 Talk about crushes", effect = "+Relationship +Bond", targetMinAge = 10, playerMinAge = 10, playerMaxAge = 25 },
+			{ id = "gossip", text = "🗣️ Gossip about someone", effect = "+Relationship -Risk", targetMinAge = 12, playerMinAge = 12 },
+			{ id = "future", text = "🌟 Talk about dreams & future", effect = "+Relationship +Smarts", targetMinAge = 10, playerMinAge = 10 },
+			{ id = "deep", text = "🧠 Deep heart-to-heart", effect = "+Relationship +Bond", targetMinAge = 14, playerMinAge = 14 },
+			{ id = "complain", text = "😤 Vent about problems", effect = "+Relationship -Happiness", targetMinAge = 10, playerMinAge = 10 },
+			{ id = "career", text = "💼 Talk about work & career", effect = "+Smarts +Relationship", targetMinAge = 16, playerMinAge = 16 },
+			{ id = "advice", text = "💡 Ask for life advice", effect = "+Smarts +Relationship", targetMinAge = 18, playerMinAge = 13 },
+			{ id = "memories", text = "📸 Reminisce about old times", effect = "+Happiness +Bond", targetMinAge = 10, playerMinAge = 16 },
+			{ id = "money", text = "💰 Talk about money & finances", effect = "+Smarts", targetMinAge = 18, playerMinAge = 18 },
+			{ id = "politics", text = "🏛️ Debate politics", effect = "+Smarts -Risk", targetMinAge = 16, playerMinAge = 16 },
+			{ id = "surprise", text = "🎲 Random topic", effect = "Random!" },
 		},
 	},
 	kiss = {
@@ -4149,20 +4160,30 @@ function RelationshipsScreen:showRelationshipChoiceEvent(actionId, person, relTy
 	-- CRITICAL FIX: Get target's age for family sub-choice filtering
 	-- User bug: "How did I ask my 3 year old daughter for life advice"
 	local targetAge = (person and person.age) or 0
+	local playerAge = (self.playerState and self.playerState.Age) or 0
 	local currentRelType = self.currentInteractType or "family"
 	
 	-- Convert our choices to LifeClient's event choice format
-	-- CRITICAL FIX: Filter out inappropriate sub-choices based on target's age for family
+	-- CRITICAL FIX: Filter sub-choices based on target age, player age, and relationship type
 	local eventChoices = {}
 	local choiceIndex = 0
 	for i, choice in ipairs(activityData.choices) do
 		local shouldInclude = true
 		
-		-- For family relationships, filter sub-choices by target's minimum age
-		if currentRelType == "family" and choice.targetMinAge then
-			if targetAge < choice.targetMinAge then
-				shouldInclude = false
-			end
+		-- Filter by target's age range (e.g., can't ask a toddler for advice)
+		if choice.targetMinAge and targetAge < choice.targetMinAge then
+			shouldInclude = false
+		end
+		if choice.targetMaxAge and targetAge > choice.targetMaxAge then
+			shouldInclude = false
+		end
+		
+		-- Filter by player's age range
+		if choice.playerMinAge and playerAge < choice.playerMinAge then
+			shouldInclude = false
+		end
+		if choice.playerMaxAge and playerAge > choice.playerMaxAge then
+			shouldInclude = false
 		end
 		
 		if shouldInclude then
