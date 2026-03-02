@@ -10,50 +10,94 @@
 The following bugs have been **FIXED** in this commit batch:
 
 ### Critical (P0) — 15 fixed:
-- C-001, C-002: NBA/NFL career paths (isActive returns fixed)
-- C-003: Sobriety typo (yearssSober → yearsSober)
-- C-004: Asset casing in ResetForNewLife
-- C-005: Inheritance asset casing
-- C-008: superhero_premium injection
-- C-009: G-League to NBA pipeline flags
-- C-010: outcome.wasSuccess → wasSuccessful
-- C-014: ModifyStat("Money") → direct Money assignment (10+ locations)
-- C-015: math.random in static effects table
-- C-020: Triad/Russian mafia rank case-sensitivity
-- C-021: checkDeath nil guard
-- C-022: Double pension payment removed
-- C-023: Forced-retired athletes can apply for non-sports jobs
+- [x] C-001, C-002: NBA/NFL career paths (isActive returns fixed)
+- [x] C-003: Sobriety system removed entirely (TOS compliance - no alcohol content)
+- [x] C-004: Asset casing in ResetForNewLife
+- [x] C-005: Inheritance asset casing
+- [x] C-008: superhero_premium injection
+- [x] C-009: G-League to NBA pipeline flags
+- [x] C-010: outcome.wasSuccess → wasSuccessful
+- [x] C-014: ModifyStat("Money") → direct Money assignment (10+ locations)
+- [x] C-015: math.random in static effects table
+- [x] C-020: Triad/Russian mafia rank case-sensitivity
+- [x] C-021: checkDeath nil guard
+- [x] C-022: Double pension payment removed
+- [x] C-023: Forced-retired athletes can apply for non-sports jobs
 
-### High (P1) — 18 fixed:
-- H-001, H-002: Breakup/romance flag copy-paste errors
-- H-004: Celebrity stages table wrong IDs
-- H-008: gpaBonus variable shadowing
-- H-010, H-011, H-012: Missing Model/Music/MLB career paths added to client
-- H-013: hvac_apprentice/mechanic_apprentice added to server
-- H-014: 21 category mismatches (celebrity → entertainment)
-- H-020: Athlete retirement clears job + sets pension
-- H-021, H-022: Combat death trigger + stat sync
-- H-023: MafiaSystem leaveFamily full cleanup
-- H-024, H-025: TimeMachine job exploit + divide-by-zero
-- H-026: esports not blocked by sports passion
-- H-027, H-028: Career event mappings fixed
-- H-036: MusicianCareerEvents non-musician check
-- H-038: GamerCareerEvents age guard
-- H-042: Sport-specific hall_of_fame/jersey flags
+### High (P1) — 25 fixed:
+- [x] H-001, H-002: Breakup/romance flag copy-paste errors
+- [x] H-004: Celebrity stages table wrong IDs
+- [x] H-005, H-006, H-007: handlePromotion missing tracks (hr, mafia_family, law)
+- [x] H-008: gpaBonus variable shadowing
+- [x] H-009: handlePromotion uses grantCareerFlag instead of direct flag assignment
+- [x] H-010, H-011, H-012: Missing Model/Music/MLB career paths added to client
+- [x] H-013: hvac_apprentice/mechanic_apprentice added to server
+- [x] H-014: 21 category mismatches (celebrity → entertainment)
+- [x] H-020: Athlete retirement clears job + sets pension
+- [x] H-021, H-022: Combat death trigger + stat sync
+- [x] H-023: MafiaSystem leaveFamily full cleanup
+- [x] H-024, H-025: TimeMachine job exploit + divide-by-zero
+- [x] H-026: esports not blocked by sports passion
+- [x] H-027, H-028: Career event mappings fixed
+- [x] H-034: Forced athlete retirement sets retired=true + clears job
+- [x] H-036: MusicianCareerEvents non-musician check
+- [x] H-038: GamerCareerEvents age guard
+- [x] H-042: Sport-specific hall_of_fame/jersey flags
 
-### Medium/Low — 8 fixed:
-- M-032: gsub pattern escaping for parent names
-- M-042: TimeMachine year 2024 → 2026
-- M-053: ChildCount on birth not pregnancy
-- M-055: BIRTH_YEAR 2025 → 2026
-- L-007: DEBUG mode disabled in OccupationScreen
-- L-017: LifeState constructor year 2025 → 2026
+### Medium/Low — 9 fixed:
+- [x] M-003: Auto-promotion now updates Career.track
+- [x] M-032: gsub pattern escaping for parent names
+- [x] M-042: TimeMachine year 2024 → 2026
+- [x] M-053: ChildCount on birth not pregnancy
+- [x] M-055: BIRTH_YEAR 2025 → 2026
+- [x] L-007: DEBUG mode disabled in OccupationScreen
+- [x] L-017: LifeState constructor year 2025 → 2026
+
+### Roblox TOS Compliance:
+- [x] Removed ALL alcohol/drinking/drunk/sobriety/bar/wine/beer content
+- [x] Bartender → Juice Bar Mixologist (TOS-safe)
+- [x] Rehab/AA activities → Wellness program activities
+- [x] Wine Collection → Rare Tea Collection
+- [x] All alcohol emojis replaced
+- [x] Addiction/sobriety system → no-op stubs
+- [x] GodMode alcoholic flags → unhealthy_lifestyle
+- [x] Combat drunk/intoxicated descriptions removed
+- [x] Military underage drinking events removed
+
+### Nil-Safety Hardening:
+- [x] LifeState AdvanceAge: Stats/Flags/EducationData nil guards
+- [x] LifeState ModifyStat: Stats table nil guard
+- [x] LifeState Serialize: cascading nil-safe stat access
+- [x] LifeState CalculateGPA/pension: nil-safe Stats access
+- [x] LifeBackend getCareerInfo: CareerInfo/Career nil guards
+- [x] LifeBackend eviction: YearLog/Stats/HousingState nil guards
 
 ### New Content Added:
 - 8 childhood illness/hardship events (hand-foot-mouth, fever, anxiety, bullying, orphan, foster care)
 - 5 new vehicle events (dealership, drag racing, car wash, performance shop, first car milestone)
 - Relationship age-gating improvements (playerMinAge on family actions)
 - Apologize action requires damaged relationship
+
+### Remaining (Not Yet Fixed):
+- C-006: Gamepass IDs (requires Roblox Studio to create gamepasses and get real IDs)
+- C-007: God Mode exploit (needs gamepass check in edit functions)
+- C-011, C-012, C-013: Event engine structural refactors (complex, multi-hour work)
+- C-016: TimeMachine DataStore persistence (2+ hour implementation)
+- C-017: Random variable shadowing (low risk, future code only)
+- C-018, C-019: Career event choice mutation and championship god-mode
+- H-003: music_icon missing from entertainment_musician track
+- H-016, H-017: Purge minigame death/stats not syncing to server
+- H-018: MLB Career Events module (4+ hour implementation)
+- H-019: EventHistory.feed serialization
+- H-029: Celebrity milestones never processed
+- H-030: Seasonal events no date checking
+- H-031: MafiaSystem not imported in init.lua
+- H-032: isRoyal check inconsistencies
+- H-033: No UI popup for forced retirement
+- H-040: Negative money guards (15+ locations in Random.lua)
+- H-041: Senior event cooldowns too low
+- M-001 through M-058: Various medium severity items (see details below)
+- L-001 through L-024: Various low severity items (see details below)
 
 ---
 
