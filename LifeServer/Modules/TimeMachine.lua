@@ -399,7 +399,7 @@ function TimeMachine.buildPartialResetState(currentState, targetAge)
 	-- Set new age/year
 	newState.Age = targetAge
 	local yearsBack = currentState.Age - targetAge
-	newState.Year = (currentState.Year or 2024) - yearsBack
+	newState.Year = (currentState.Year or 2026) - yearsBack
 	
 	-- Reset stats to appropriate values
 	local baseStats = TimeMachine.getDefaultStatsForAge(targetAge)
@@ -415,7 +415,8 @@ function TimeMachine.buildPartialResetState(currentState, targetAge)
 		newState.Money = math.floor(math.random(500, 5000))
 	else
 		-- Keep some proportion of current money
-		newState.Money = math.floor((currentState.Money or 0) * (targetAge / currentState.Age) * 0.5)
+		local ageRatio = (currentState.Age or 1) > 0 and (targetAge / currentState.Age) or 0
+		newState.Money = math.floor((currentState.Money or 0) * ageRatio * 0.5)
 	end
 	
 	-- Handle education
@@ -614,9 +615,18 @@ function TimeMachine.buildPartialResetState(currentState, targetAge)
 		if currentState.Flags.bitizen then newState.Flags.bitizen = true end
 	end
 	
-	-- CRITICAL FIX: Preserve CurrentJob if traveling back to adult age
+	-- Preserve job only if target age is close to current age (within 5 years)
+	-- Prevents exploit of keeping CEO job when going back to age 18
 	if targetAge >= 18 and currentState.CurrentJob then
-		newState.CurrentJob = currentState.CurrentJob
+		local ageDiff = (currentState.Age or 0) - targetAge
+		if ageDiff <= 5 then
+			newState.CurrentJob = currentState.CurrentJob
+		else
+			newState.CurrentJob = nil
+			newState.Flags = newState.Flags or {}
+			newState.Flags.employed = nil
+			newState.Flags.has_job = nil
+		end
 	end
 	
 	return newState

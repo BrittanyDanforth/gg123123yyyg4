@@ -7888,13 +7888,15 @@ function LifeEvents.replaceTemplateVariables(text, state)
 	if state.Relationships and state.Relationships.mother then
 		local momActualName = state.Relationships.mother.name or state.Relationships.mother.Name
 		if momActualName and momActualName ~= "" and momActualName ~= "Mom" then
-			result = result:gsub(momActualName, "your mom")
+			local escaped = momActualName:gsub("([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1")
+			result = result:gsub(escaped, "your mom")
 		end
 	end
 	if state.Relationships and state.Relationships.father then
 		local dadActualName = state.Relationships.father.name or state.Relationships.father.Name
 		if dadActualName and dadActualName ~= "" and dadActualName ~= "Dad" then
-			result = result:gsub(dadActualName, "your dad")
+			local escaped = dadActualName:gsub("([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1")
+			result = result:gsub(escaped, "your dad")
 		end
 	end
 	

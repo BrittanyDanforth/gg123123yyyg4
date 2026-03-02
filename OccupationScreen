@@ -4358,7 +4358,7 @@ end
 -- EXTENSIVE DEBUG MODE - Enable for debugging job/promotion/flag issues
 -- Set to true to see detailed logs
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DEBUG = true  -- ENABLED FOR DEBUGGING!
+local DEBUG = false
 local function log(...)
 	if DEBUG then print("[OccupationScreen]", ...) end
 end

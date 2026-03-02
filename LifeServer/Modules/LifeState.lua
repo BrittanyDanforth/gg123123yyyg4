@@ -24,7 +24,7 @@ function LifeState.new(player)
 	
 	-- Age & Time
 	self.Age = 0
-	self.Year = 2025
+	self.Year = 2026
 	
 	-- Core Stats (0-100)
 	self.Stats = {
@@ -3938,7 +3938,7 @@ function LifeState:ResetForNewLife(keepPermanent)
 	
 	-- Clear all data
 	self.Age = 0
-	self.Year = 2025
+	self.Year = 2026
 	self.Name = nil
 	self.Gender = nil
 	self.Country = nil
