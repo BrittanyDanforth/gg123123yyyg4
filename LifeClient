@@ -3297,7 +3297,7 @@ titleLabel.ZIndex = 153
 titleLabel.Parent = headerRow
 
 -- Close button - simple circle with X text
-local closeBtnSize = isTiny and 28 or 32
+local closeBtnSize = isTiny and 32 or 38
 local closeX = Instance.new("TextButton")
 closeX.Size = UDim2.new(0, closeBtnSize, 0, closeBtnSize)
 closeX.Position = UDim2.new(1, -(PAD + closeBtnSize), 0.5, 0)
@@ -6496,10 +6496,9 @@ showEvent = function(payload)
 			scaleFactor = math.min(scaleFactor, buttonScale)
 		end
 		
-		-- Apply scale factor to button sizing with device-appropriate minimums
-		local minHeight = (isPC or isLargeScreen) and 40 or 18  -- Lower min for mobile with many choices
-		local minTextSize = (isPC or isLargeScreen) and 14 or 7  -- Lower min text for mobile
-		local minCorner = (isPC or isLargeScreen) and 8 or 2
+		local minHeight = (isPC or isLargeScreen) and 44 or 24
+		local minTextSize = (isPC or isLargeScreen) and 14 or 9
+		local minCorner = (isPC or isLargeScreen) and 8 or 3
 		
 		local baseMinHeight = math.max(minHeight, math.floor(baseButtonHeight * scaleFactor))
 		local choiceBtnTextSize = math.max(minTextSize, math.floor(baseTextSize * scaleFactor))

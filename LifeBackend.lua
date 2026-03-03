@@ -16170,6 +16170,7 @@ function LifeBackend:serializeState(state)
 		serialized.PendingFeed = nil
 		serialized.lastFeed = nil
 		serialized._trialResultData = nil
+		serialized._graduationResultData = nil
 	else
 		serialized = deepCopy(state)
 		if serialized then
@@ -17875,11 +17876,35 @@ function LifeBackend:updateEducationProgress(state)
 				if eduData.Major and eduData.Major ~= "Undeclared" then
 					majorText = " (Major: " .. eduData.Major .. ")"
 				end
+				local gradFeedText
 				if degreeName then
-					state.PendingFeed = string.format("🎓 You graduated from %s! Earned: %s%s", institutionName, degreeName, majorText)
+					gradFeedText = string.format("🎓 You graduated from %s! Earned: %s%s", institutionName, degreeName, majorText)
 				else
-					state.PendingFeed = string.format("🎓 You graduated from %s!%s", institutionName, majorText)
+					gradFeedText = string.format("🎓 You graduated from %s!%s", institutionName, majorText)
 				end
+				state.PendingFeed = gradFeedText
+
+				local gradBody = gradFeedText
+				if eduData.FinalGPA or eduData.GPA then
+					local gpa = eduData.FinalGPA or eduData.GPA
+					if type(gpa) == "number" then
+						gradBody = gradBody .. string.format("\n\nFinal GPA: %.1f/4.0", gpa)
+						if gpa >= 3.8 then
+							gradBody = gradBody .. " - Summa Cum Laude!"
+						elseif gpa >= 3.5 then
+							gradBody = gradBody .. " - Magna Cum Laude!"
+						elseif gpa >= 3.0 then
+							gradBody = gradBody .. " - Cum Laude"
+						end
+					end
+				end
+				state._graduationResultData = {
+					showPopup = true,
+					emoji = "🎓",
+					title = "Graduation Day!",
+					body = gradBody,
+					wasSuccess = true,
+				}
 
 				-- Apply remaining stat bonuses (70% on completion)
 				local program = EducationCatalog[level]
@@ -25835,6 +25860,16 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	local newAwards = checkAndUnlockAwards(state)
 	if newAwards and #newAwards > 0 then
 		debugPrint("Awards unlocked for", player.Name, ":", table.concat(newAwards, ", "))
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state._graduationResultData then
+		if not resultData then
+			resultData = state._graduationResultData
+		end
+		state._graduationResultData = nil
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
