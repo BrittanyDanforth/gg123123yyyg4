@@ -1604,6 +1604,24 @@ screenGui.IgnoreGuiInset = true
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- DISABLE PLAYER MOVEMENT (mobile joystick + PC WASD/arrow keys)
+-- This is a pure-UI life simulator; character movement must never be active.
+-- Disabling via PlayerModule removes the touch thumbstick and keyboard movement.
+-- ═══════════════════════════════════════════════════════════════════════════════
+pcall(function()
+	local playerScripts = player:WaitForChild("PlayerScripts", 5)
+	if playerScripts then
+		local PlayerModule = require(playerScripts:WaitForChild("PlayerModule", 5))
+		if PlayerModule then
+			local controls = PlayerModule:GetControls()
+			if controls then
+				controls:Disable()
+			end
+		end
+	end
+end)
+
 local blurOverlay = Instance.new("Frame")
 blurOverlay.Name = "BlurOverlay"
 blurOverlay.Size = UDim2.fromScale(1, 1)
