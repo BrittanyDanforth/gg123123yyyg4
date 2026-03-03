@@ -2910,6 +2910,10 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 				UI.tween(shell, TweenInfo.new(0.1), { BackgroundColor3 = accentDark })
 			end
 		end)
+
+		pressArea.MouseButton1Click:Connect(function()
+			self:showInteractionModal(person, relType, accentColor, paleColor)
+		end)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
