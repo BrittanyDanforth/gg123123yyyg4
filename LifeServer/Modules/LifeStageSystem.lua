@@ -221,10 +221,10 @@ local TransitionEvents = {
 			feed = "You got hired and started earning your own money!",
 			onResolve = function(state)
 				local entryJobs = {
-					{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, emoji = "🛒" },
-					{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, emoji = "💵" },
-					{ id = "fastfood", name = "Fast Food Worker", company = "Burger Barn", salary = 22000, emoji = "🍔" },
-					{ id = "bagger", name = "Grocery Bagger", company = "FreshGrocer", salary = 20000, emoji = "🛍️" },
+					{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, category = "entry" },
+					{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, category = "entry" },
+					{ id = "fastfood", name = "Fast Food Worker", company = "Burger Barn", salary = 22000, category = "entry" },
+					{ id = "grocery", name = "Grocery Stocker", company = "FreshGrocer", salary = 23000, category = "entry" },
 				}
 				local pick = entryJobs[math.random(#entryJobs)]
 				state.CurrentJob = {
@@ -233,14 +233,16 @@ local TransitionEvents = {
 					title = pick.name,
 					company = pick.company,
 					salary = pick.salary,
-					emoji = pick.emoji,
-					yearsWorked = 0,
-					performance = 50,
-					hiredAge = state.Age or 18,
+					category = pick.category,
 				}
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.yearsAtJob = 0
+				state.CareerInfo.performance = 50
+				state.CareerInfo.jobStartAge = state.Age or 18
 				state.Flags = state.Flags or {}
 				state.Flags.employed = true
 				state.Flags.has_job = true
+				state.Flags.first_job = true
 				state.Flags.entry_level_experience = true
 			end,
 		},

@@ -9856,7 +9856,10 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 				playerRank = math.max(playerRank, EducationRanks[edLevel] or 0)
 			end
 		end
-		if flags.college_graduate or flags.has_bachelors or flags.has_bachelor then
+		if flags.has_bachelors or flags.has_bachelor then
+			playerRank = math.max(playerRank, 3)
+		end
+		if flags.college_graduate and not flags.has_associates then
 			playerRank = math.max(playerRank, 3)
 		end
 		if flags.has_masters or flags.has_master or flags.masters_degree then
@@ -10890,7 +10893,10 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 			end
 		end
 
-		if flags.college_graduate or flags.has_bachelors or flags.has_bachelor then
+		if flags.has_bachelors or flags.has_bachelor then
+			playerRank = math.max(playerRank, 3)
+		end
+		if flags.college_graduate and not flags.has_associates then
 			playerRank = math.max(playerRank, 3)
 		end
 		if flags.has_masters or flags.has_master or flags.masters_degree then
@@ -10943,7 +10949,11 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		playerHighestRank = math.max(playerHighestRank, 4)
 		if edu.id == "business" then alreadyHasDegree = true end
 	end
-	if flags.has_bachelors or flags.college_graduate then
+	if flags.has_bachelors then
+		playerHighestRank = math.max(playerHighestRank, 3)
+		if edu.id == "bachelor" then alreadyHasDegree = true end
+	end
+	if flags.college_graduate and not flags.has_associates then
 		playerHighestRank = math.max(playerHighestRank, 3)
 		if edu.id == "bachelor" then alreadyHasDegree = true end
 	end

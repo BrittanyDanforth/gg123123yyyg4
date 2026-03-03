@@ -16176,6 +16176,8 @@ function LifeBackend:serializeState(state)
 		if serialized then
 			serialized.PendingFeed = nil
 			serialized.lastFeed = nil
+			serialized._trialResultData = nil
+			serialized._graduationResultData = nil
 		end
 	end
 
@@ -17941,8 +17943,8 @@ function LifeBackend:updateEducationProgress(state)
 					state.Flags.pursuing_bootcamp = nil
 					state.Flags.bootcamp_enrolled = nil
 				elseif level == "community" or level == "associate" then
-					state.Flags.college_graduate = true
 					state.Flags.has_associates = true
+					state.Flags.community_college_graduate = true
 				elseif level == "bachelor" then
 					state.Flags.college_graduate = true
 					state.Flags.has_degree = true
@@ -26370,7 +26372,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	-- Track EventEngine success/fail result for accent bar coloring
 	local eventEngineWasSuccessful = nil -- nil = no successChance roll, true/false = roll result
 
-	if choice.effects or eventDef.source == "lifeevents" or eventDef.source == "stage" then
+	if choice.effects or eventDef.source == "lifeevents" or eventDef.source == "stage" or eventDef.source == "stage_transition" then
 		-- CRITICAL FIX: Ensure Stats exists before cloning to prevent nil error
 		state.Stats = state.Stats or { Health = 50, Happiness = 50, Smarts = 50, Looks = 50 }
 		local preStats = table.clone(state.Stats)
