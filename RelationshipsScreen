@@ -4406,10 +4406,13 @@ function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
 	end
 
 	local name = partnerData.name or "Someone"
+	local age = tostring(partnerData.age or "?")
+	local occupation = partnerData.occupation or "Unemployed"
+	local birthplace = partnerData.birthplace or "Unknown"
 
 	local genderDisplay = partnerData.gender or "Unknown"
-	if genderDisplay == "male" then genderDisplay = "♂️ Male"
-	elseif genderDisplay == "female" then genderDisplay = "♀️ Female"
+	if genderDisplay == "male" then genderDisplay = "Male"
+	elseif genderDisplay == "female" then genderDisplay = "Female"
 	end
 
 	local looks = math.floor(partnerData.looks or 50)
@@ -4418,15 +4421,16 @@ function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
 	local wealth = math.floor(partnerData.wealth or 30)
 
 	local bodyLines = {
-		"You hit it off with " .. name .. "!\n",
-		"👤  " .. genderDisplay .. "  •  Age " .. tostring(partnerData.age or "?"),
-		"📍  " .. (partnerData.birthplace or "Unknown"),
-		"💼  " .. (partnerData.occupation or "Unemployed"),
+		"You met someone new!\n",
+		"Gender:  " .. genderDisplay,
+		"Age:  " .. age,
+		"Location:  " .. birthplace,
+		"Occupation:  " .. occupation,
 		"",
-		"😍 Looks: " .. looks .. "%",
-		"🧠 Smarts: " .. smarts .. "%",
-		"🤪 Craziness: " .. craziness .. "%",
-		"💰 Wealth: " .. wealth .. "%",
+		"Looks:  " .. looks .. "%",
+		"Smarts:  " .. smarts .. "%",
+		"Craziness:  " .. craziness .. "%",
+		"Wealth:  " .. wealth .. "%",
 	}
 
 	local bodyText = table.concat(bodyLines, "\n")
@@ -4438,15 +4442,16 @@ function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
 			emoji = "💕",
 			text = bodyText,
 			body = bodyText,
-			question = name .. ", " .. tostring(partnerData.age or "?") .. " • " .. (partnerData.occupation or "Unemployed"),
+			question = "Do you want to date " .. name .. "?",
 			choices = {
 				{ text = "💕  Nice to meet you!", index = 1 },
+				{ text = "😊  I'm okay, thanks", index = 2 },
 			},
 			category = "romance",
 			wasSuccess = true,
 			isNegative = false,
-		}, function()
-			if onDismiss then onDismiss() end
+		}, function(choiceIndex)
+			if onDismiss then onDismiss(choiceIndex) end
 		end)
 	else
 		log("WARNING: No onShowEventCard callback for love interest card")
