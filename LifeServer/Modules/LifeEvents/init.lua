@@ -6804,7 +6804,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #SPORTS-FLAG-1: Now checks for sport-specific flags from youth choice events!
 	-- Flags: plays_basketball, plays_football, plays_soccer, plays_baseball, dedicated_athlete
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isCollegeAge = age >= 17 and age <= 23
+	local isCollegeAge = age >= 17 and age <= 24
 	
 	-- CRITICAL FIX: Check for sport-specific flags from youth sports choice events!
 	-- These are set by sports_preference_choice event and sports_commitment_check
