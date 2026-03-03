@@ -3452,6 +3452,7 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	state._lastBuildYearAge = currentAge
 	
+	do -- scope: state helper method injection
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #METHODS-EARLY-2: Inject helper methods for eligibility checks
 	-- Some events use state:ModifyStat() or state:AddFeed() in eligibility functions
@@ -3619,14 +3620,20 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 		end
 	end
+	end -- scope: state helper method injection
 	
 	local age = state.Age or 0
 	local stage = LifeEvents.getLifeStage(age)
 	local selectedEvents = {}
 	local currentActivePath = state.ActivePath or (state.Paths and state.Paths.active) or ""
+	local flags = state.Flags or {}
+	local history = getEventHistory(state)
+	local RANDOM_LOCAL = Random.new()
+	local crossLife = state.CrossLifeEventMemory
 	
 	-- Get categories relevant to this life stage
 	local categories = StageCategories[stage.id] or { "random" }
+	do -- scope: category building
 	
 	-- Add career category only if player has a job
 	if state.CurrentJob and age >= 18 then
@@ -4241,7 +4248,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- Story path users: Have path-active flags from StoryPathsScreen
 	-- Gamepass users: Have jobs/flags from direct job applications or events
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local flags = state.Flags or {}
+	-- flags defined at function scope above
 	
 	-- Helper: Check if player has a criminal job
 	local function hasCriminalJob()
@@ -4561,13 +4568,16 @@ function LifeEvents.buildYearQueue(state, options)
 			table.insert(categories, "homeless")
 		end
 	end
+	end -- scope: category building
+
+	do -- scope: premium path validation
 
 	-- ═════════════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #RVS-1: PREMIUM PATH MUTEX VALIDATION AT EVENT SELECTION TIME
 	-- Before selecting ANY events, validate that the player's premium path flags are coherent
 	-- This prevents conflicting events from ever entering the selection pool
 	-- ═════════════════════════════════════════════════════════════════════════════════════
-	local flags = state.Flags or {}
+	-- flags defined at function scope above
 	local primaryWish = flags.primary_wish_type
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4747,13 +4757,16 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	end -- scope: premium path validation
+
+	do -- scope: milestone and priority event injection
 	-- CRITICAL FIX #MILESTONE-1: GUARANTEED MILESTONE EVENT SELECTION FIRST!!!
 	-- User bug: "AT 18 I DIDNT GET ASKED GO TO COLLEGE" - milestones weren't prioritized!
 	-- Milestone events (graduation, turning 18, etc.) MUST trigger before other events!
 	-- This check runs BEFORE all other event selections to guarantee milestones fire!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local history = getEventHistory(state)
-	local RANDOM_LOCAL = Random.new()
+	-- history defined at function scope above
+	-- RANDOM_LOCAL defined at function scope above
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- FORCE-INJECT: High school graduation event at age 17-22
@@ -4801,7 +4814,7 @@ function LifeEvents.buildYearQueue(state, options)
 		[65] = { "retirement_approaching", "senior_transition" },
 	}
 
-	local crossLife = state.CrossLifeEventMemory
+	-- crossLife defined at function scope above
 
 	local ageCritical = criticalMilestones[age]
 	if ageCritical then
@@ -5530,6 +5543,9 @@ function LifeEvents.buildYearQueue(state, options)
 			end
 		end
 	end
+	end -- scope: milestone and priority event injection
+
+	do -- scope: path-specific event injection
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #CRIMINAL-PATH: CRIMINAL/CRIME EMPIRE PATH EVENT INJECTION
@@ -5938,6 +5954,9 @@ function LifeEvents.buildYearQueue(state, options)
 	if isMilitary then
 		flags.military_years = (flags.military_years or 0) + 1
 	end
+	end -- scope: path-specific event injection
+
+	do -- scope: life stage event injection
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #SCHOOL-INTERACTIVE-1: SCHOOL EVENT INJECTION FOR STUDENTS!
@@ -7458,6 +7477,7 @@ function LifeEvents.buildYearQueue(state, options)
 			return selectedEvents
 		end
 	end
+	end -- scope: life stage event injection
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PREMIUM INTEGRATED EVENTS - Same pattern as rapper/creator event injection
