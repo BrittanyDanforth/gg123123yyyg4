@@ -4409,6 +4409,7 @@ function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
 	local overlay = Instance.new("ScreenGui")
 	overlay.Name = "LoveInterestCard"
 	overlay.DisplayOrder = 200
+	overlay.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	overlay.ResetOnSpawn = false
 	overlay.Parent = playerGui
 
