@@ -25866,9 +25866,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
-		if not resultData then
-			resultData = state._graduationResultData
-		end
+		resultData = state._graduationResultData
 		state._graduationResultData = nil
 	end
 

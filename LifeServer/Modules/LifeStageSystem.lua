@@ -214,12 +214,36 @@ local TransitionEvents = {
 					state.Education = "bachelor"
 				end,
 			},
-			{
-				text = "Start working right away",
-				effects = { Money = 500 },
-				setFlags = { early_worker = true, workforce_bound = true },
-				feed = "You're ready to earn your own money.",
-			},
+		{
+			text = "Start working right away",
+			effects = { Money = 500 },
+			setFlags = { early_worker = true, workforce_bound = true },
+			feed = "You got hired and started earning your own money!",
+			onResolve = function(state)
+				local entryJobs = {
+					{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, emoji = "🛒" },
+					{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, emoji = "💵" },
+					{ id = "fastfood", name = "Fast Food Worker", company = "Burger Barn", salary = 22000, emoji = "🍔" },
+					{ id = "bagger", name = "Grocery Bagger", company = "FreshGrocer", salary = 20000, emoji = "🛍️" },
+				}
+				local pick = entryJobs[math.random(#entryJobs)]
+				state.CurrentJob = {
+					id = pick.id,
+					name = pick.name,
+					title = pick.name,
+					company = pick.company,
+					salary = pick.salary,
+					emoji = pick.emoji,
+					yearsWorked = 0,
+					performance = 50,
+					hiredAge = state.Age or 18,
+				}
+				state.Flags = state.Flags or {}
+				state.Flags.employed = true
+				state.Flags.has_job = true
+				state.Flags.entry_level_experience = true
+			end,
+		},
 			{
 				text = "Travel and explore",
 				effects = { Happiness = 8 },

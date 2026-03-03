@@ -967,28 +967,28 @@ local EducationRanks = {
 	none        = 0,
 	high_school = 1,
 	community   = 2,
+	trade       = 2,
+	bootcamp    = 2,
+	associate   = 2,
 	bachelor    = 3,
 	master      = 4,
+	business    = 4,
+	mba         = 4,
 	law         = 5,
 	medical     = 5,
 	phd         = 6,
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX #711: ROYAL EDUCATION EQUIVALENCY (Client-side)
-	-- Royal education should count as equivalent to civilian education levels
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	royal_private = 1,              -- Palace tutors = high school equivalent
-	royal_prep = 1,                 -- Elite prep school = high school equivalent
-	royal_boarding = 1,             -- Elite boarding school = high school equivalent
-	royal_boarding_school = 1,      -- Completed boarding school = high school equivalent
-	royal_private_secondary = 1,    -- Private secondary education = high school equivalent
-	royal_military = 2,             -- Royal Military Academy = above high school
-	royal_university = 3,           -- Royal university (Oxford, Cambridge) = bachelor equivalent
-	private_education = 1,          -- Generic private education = high school equivalent
-	elite_prep = 1,                 -- Elite preparatory school = high school equivalent
-	boarding_school = 1,            -- Boarding school = high school equivalent
-	swiss_finishing = 2,            -- Swiss finishing school = above high school
-	trade = 2,                      -- Trade school
-	bootcamp = 2,                   -- Coding bootcamp
+	doctorate   = 6,
+	royal_private = 1,
+	royal_prep = 1,
+	royal_boarding = 1,
+	royal_boarding_school = 1,
+	royal_private_secondary = 1,
+	royal_military = 2,
+	royal_university = 3,
+	private_education = 1,
+	elite_prep = 1,
+	boarding_school = 1,
+	swiss_finishing = 2,
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -9839,10 +9839,39 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	local maxAge = job.maxAge
 	local tooOld = maxAge and age > maxAge
 
-	-- Check education requirement (FIXED to match actual Education IDs)
 	if job.requirement then
-		local playerRank = EducationRanks[eduLevel] or EducationRanks.high_school
+		local playerRank = EducationRanks[eduLevel] or 0
 		local jobRank = EducationRanks[job.requirement] or 0
+
+		local state = self.playerState
+		local flags = (state and state.Flags) or {}
+		if state and state.EducationData then
+			local completedLevel = state.EducationData.CompletedLevel or state.EducationData.PreviousEducation
+			if completedLevel then
+				playerRank = math.max(playerRank, EducationRanks[completedLevel] or 0)
+			end
+			local edStatus = state.EducationData.Status
+			local edLevel = state.EducationData.Level
+			if edLevel and (edStatus == "completed" or edStatus == "graduated") then
+				playerRank = math.max(playerRank, EducationRanks[edLevel] or 0)
+			end
+		end
+		if flags.college_graduate or flags.has_bachelors or flags.has_bachelor then
+			playerRank = math.max(playerRank, 3)
+		end
+		if flags.has_masters or flags.has_master or flags.masters_degree then
+			playerRank = math.max(playerRank, 4)
+		end
+		if flags.has_phd or flags.has_doctorate then
+			playerRank = math.max(playerRank, 6)
+		end
+		if flags.high_school_graduate or flags.graduated_high_school or flags.has_ged or flags.has_ged_or_diploma then
+			playerRank = math.max(playerRank, 1)
+		end
+		if age >= 18 then
+			playerRank = math.max(playerRank, 1)
+		end
+
 		meetsEdu = playerRank >= jobRank
 		if not meetsEdu then
 			eduNeeded = self:getEducationDisplayName(job.requirement)
@@ -10842,10 +10871,41 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	local meetsMoney = money >= edu.cost
 	local meetsReq = true
 
-	-- Check prerequisite (FIXED to use proper EducationRanks)
 	if edu.requirement then
-		local playerRank = EducationRanks[eduLevel] or EducationRanks.high_school
+		local playerRank = EducationRanks[eduLevel] or 0
 		local reqRank = EducationRanks[edu.requirement] or 0
+
+		local state = self.playerState
+		local flags = (state and state.Flags) or {}
+
+		if state and state.EducationData then
+			local completedLevel = state.EducationData.CompletedLevel or state.EducationData.PreviousEducation
+			if completedLevel then
+				playerRank = math.max(playerRank, EducationRanks[completedLevel] or 0)
+			end
+			local edStatus = state.EducationData.Status
+			local edLevel = state.EducationData.Level
+			if edLevel and (edStatus == "completed" or edStatus == "graduated") then
+				playerRank = math.max(playerRank, EducationRanks[edLevel] or 0)
+			end
+		end
+
+		if flags.college_graduate or flags.has_bachelors or flags.has_bachelor then
+			playerRank = math.max(playerRank, 3)
+		end
+		if flags.has_masters or flags.has_master or flags.masters_degree then
+			playerRank = math.max(playerRank, 4)
+		end
+		if flags.has_phd or flags.has_doctorate then
+			playerRank = math.max(playerRank, 6)
+		end
+		if flags.high_school_graduate or flags.graduated_high_school or flags.has_ged or flags.has_ged_or_diploma then
+			playerRank = math.max(playerRank, 1)
+		end
+		if age >= 18 then
+			playerRank = math.max(playerRank, 1)
+		end
+
 		meetsReq = playerRank >= reqRank
 	end
 
