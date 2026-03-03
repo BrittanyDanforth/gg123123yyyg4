@@ -16169,11 +16169,15 @@ function LifeBackend:serializeState(state)
 		serialized = state:Serialize()
 		serialized.PendingFeed = nil
 		serialized.lastFeed = nil
+		serialized._trialResultData = nil
+		serialized._graduationResultData = nil
 	else
 		serialized = deepCopy(state)
 		if serialized then
 			serialized.PendingFeed = nil
 			serialized.lastFeed = nil
+			serialized._trialResultData = nil
+			serialized._graduationResultData = nil
 		end
 	end
 
@@ -16437,11 +16441,21 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- Auto-trigger enrollment if flagged by a college decision event
 	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
 		local programId = state.Flags.enrollment_program
-		state.Flags.show_enrollment_popup = nil
-		state.Flags.enrollment_program = nil
 		local enrollResult = self:enrollEducation(player, programId, { skipPush = true })
-		if not enrollResult or not enrollResult.success then
-			warn("[LifeBackend] Auto-enrollment failed for program:", programId, enrollResult and enrollResult.message or "unknown error")
+		if enrollResult and enrollResult.success then
+			state.Flags.show_enrollment_popup = nil
+			state.Flags.enrollment_program = nil
+		else
+			local errMsg = enrollResult and enrollResult.message or "unknown error"
+			local isAgeError = errMsg:find("at least") and errMsg:find("years old")
+			if isAgeError then
+				-- Keep flags so enrollment retries next year when the player is old enough
+				print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player too young, will retry next age-up")
+			else
+				state.Flags.show_enrollment_popup = nil
+				state.Flags.enrollment_program = nil
+				warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
+			end
 		end
 	end
 
@@ -17860,12 +17874,39 @@ function LifeBackend:updateEducationProgress(state)
 					end
 				end
 
-				local majorText = eduData.Major and (" (Major: " .. eduData.Major .. ")") or ""
-				if degreeName then
-					state.PendingFeed = string.format("🎓 You graduated from %s! Earned: %s%s", institutionName, degreeName, majorText)
-				else
-					state.PendingFeed = string.format("🎓 You graduated from %s!%s", institutionName, majorText)
+				local majorText = ""
+				if eduData.Major and eduData.Major ~= "Undeclared" then
+					majorText = " (Major: " .. eduData.Major .. ")"
 				end
+				local gradFeedText
+				if degreeName then
+					gradFeedText = string.format("🎓 You graduated from %s! Earned: %s%s", institutionName, degreeName, majorText)
+				else
+					gradFeedText = string.format("🎓 You graduated from %s!%s", institutionName, majorText)
+				end
+				state.PendingFeed = gradFeedText
+
+				local gradBody = gradFeedText
+				if eduData.FinalGPA or eduData.GPA then
+					local gpa = eduData.FinalGPA or eduData.GPA
+					if type(gpa) == "number" then
+						gradBody = gradBody .. string.format("\n\nFinal GPA: %.1f/4.0", gpa)
+						if gpa >= 3.8 then
+							gradBody = gradBody .. " - Summa Cum Laude!"
+						elseif gpa >= 3.5 then
+							gradBody = gradBody .. " - Magna Cum Laude!"
+						elseif gpa >= 3.0 then
+							gradBody = gradBody .. " - Cum Laude"
+						end
+					end
+				end
+				state._graduationResultData = {
+					showPopup = true,
+					emoji = "🎓",
+					title = "Graduation Day!",
+					body = gradBody,
+					wasSuccess = true,
+				}
 
 				-- Apply remaining stat bonuses (70% on completion)
 				local program = EducationCatalog[level]
@@ -17902,8 +17943,8 @@ function LifeBackend:updateEducationProgress(state)
 					state.Flags.pursuing_bootcamp = nil
 					state.Flags.bootcamp_enrolled = nil
 				elseif level == "community" or level == "associate" then
-					state.Flags.college_graduate = true
 					state.Flags.has_associates = true
+					state.Flags.community_college_graduate = true
 				elseif level == "bachelor" then
 					state.Flags.college_graduate = true
 					state.Flags.has_degree = true
@@ -23167,13 +23208,14 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags.has_job = nil
 				end
 
-				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
-				table.insert(state.QueuedRelationshipPopups, {
+				state._trialResultData = {
+					showPopup = true,
 					emoji = "⚖️",
 					title = "Trial Verdict: GUILTY",
 					body = string.format("Your trial has concluded. The jury found you GUILTY of all charges.\n\nYour bail is forfeited and you must now serve your full %d year sentence.\n\nNo bail is possible once convicted.", originalSentence),
 					happiness = -30,
-				})
+					wasSuccess = false,
+				}
 			else
 				-- ACQUITTED - charges dropped!
 				state.Flags.on_bail = nil
@@ -23187,22 +23229,21 @@ function LifeBackend:handleAgeUp(player)
 				state.Flags.serving_sentence = nil
 				state.Flags._pending_plea_deal = nil
 
-				-- CRITICAL FIX B: Refund bail amount - but only if not already refunded!
-				-- This prevents bail refund duping via multiple code paths
 				local bailRefund = state.Flags.bail_amount_paid or 0
 				if bailRefund > 0 and not state.Flags.bail_refunded then
 					self:addMoney(state, bailRefund)
-					state.Flags.bail_refunded = true -- Mark as refunded to prevent duping
+					state.Flags.bail_refunded = true
 					state.Flags.bail_amount_paid = nil
 				end
 
-				state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
-				table.insert(state.QueuedRelationshipPopups, {
+				state._trialResultData = {
+					showPopup = true,
 					emoji = "🎉",
 					title = "Trial Verdict: NOT GUILTY!",
 					body = string.format("Your trial has concluded. The jury found you NOT GUILTY!\n\nAll charges have been dropped and you're completely FREE. Your %s bail has been refunded.", formatMoney(bailRefund)),
 					happiness = 40,
-				})
+					wasSuccess = true,
+				}
 			end
 		end
 	end
@@ -23214,6 +23255,18 @@ function LifeBackend:handleAgeUp(player)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.InJail and state.Flags.awaiting_trial and not state.Flags.on_bail then
 		local pendingDeal = state.Flags._pending_plea_deal
+		if not pendingDeal or type(pendingDeal) ~= "table" then
+			if state.Flags.court_date_scheduled or state.Flags.original_sentence then
+				local fallbackSentence = state.Flags.original_sentence or state.JailYearsLeft or 3
+				pendingDeal = {
+					crimeId = "unknown",
+					maxSentence = fallbackSentence,
+					pleaSentence = math.max(1, math.floor(fallbackSentence * 0.65)),
+					arrestAge = math.max(0, (state.Age or 0) - 1),
+				}
+				state.Flags._pending_plea_deal = pendingDeal
+			end
+		end
 		if pendingDeal and type(pendingDeal) == "table" then
 			local shouldTrial = false
 			local trialReason = "forced"
@@ -23260,16 +23313,16 @@ function LifeBackend:handleAgeUp(player)
 						state.CareerInfo.lastJobBeforeJail = nil
 					end
 					self:applyStatChanges(state, { Happiness = 30 })
-					state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
-					table.insert(state.QueuedRelationshipPopups, {
+					state._trialResultData = {
+						showPopup = true,
 						emoji = "🎉",
 						title = "Trial Verdict: NOT GUILTY!",
 						body = "The jury found you NOT GUILTY! All charges have been dropped and you're completely free!",
 						happiness = 30,
-					})
+						wasSuccess = true,
+					}
 				else
 					local trialSentence = RANDOM:NextInteger(math.max(1, pleaSentence), math.max(pleaSentence, maxSentence))
-					-- Credit time already served (pre-trial detention counts toward sentence)
 					local timeAlreadyServed = math.max(0, (maxSentence or 0) - (state.JailYearsLeft or 0))
 					local remainingAfterCredit = math.max(0, trialSentence - timeAlreadyServed)
 					state.JailYearsLeft = remainingAfterCredit
@@ -23279,16 +23332,17 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags.convicted_this_case = true
 					state.Flags._pending_plea_deal = nil
 					self:applyStatChanges(state, { Happiness = -20 })
-					state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
 					local creditMsg = timeAlreadyServed > 0
 						and string.format(" (%d year%s credit for time served)", timeAlreadyServed, timeAlreadyServed == 1 and "" or "s")
 						or ""
-					table.insert(state.QueuedRelationshipPopups, {
+					state._trialResultData = {
+						showPopup = true,
 						emoji = "⚖️",
 						title = "Trial Verdict: GUILTY",
 						body = string.format("The jury found you GUILTY.\n\nYou have been sentenced to %d year%s in prison.%s\n\nYou may now apply for parole or appeal your sentence.", trialSentence, trialSentence == 1 and "" or "s", creditMsg),
 						happiness = -20,
-					})
+						wasSuccess = false,
+					}
 				end
 			end
 		end
@@ -25811,15 +25865,33 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state._graduationResultData then
+		resultData = state._graduationResultData
+		state._graduationResultData = nil
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TRIAL VERDICT OVERRIDE: Trial results MUST be shown to the player!
+	-- Bug: "When I request a trial, I don't get it after ageing up"
+	-- Root cause: Trial verdict was added to QueuedRelationshipPopups, but regular
+	-- event resultData always existed, so the verdict popup was silently discarded.
+	-- Fix: Store trial result directly and override any other resultData.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state._trialResultData then
+		resultData = state._trialResultData
+		state._trialResultData = nil
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Show relationship decay events as proper card popups!
 	-- User reported: "Robert is furious!" was showing as feed text, not card popup
 	-- These queued popups should display as actual card popups instead of feed text!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state.QueuedRelationshipPopups and #state.QueuedRelationshipPopups > 0 then
-		-- Take the first (most important) relationship popup
 		local relPopup = table.remove(state.QueuedRelationshipPopups, 1)
 		if relPopup and not resultData then
-			-- Only show if there's no other resultData (don't override important events)
 			resultData = {
 				showPopup = true,
 				emoji = relPopup.emoji or "💔",
@@ -25830,8 +25902,9 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 				wasSuccess = false,
 			}
 		end
-		-- Clear remaining popups for this year (to avoid spam)
-		state.QueuedRelationshipPopups = nil
+		if #state.QueuedRelationshipPopups == 0 then
+			state.QueuedRelationshipPopups = nil
+		end
 	end
 
 	local deathInfo
@@ -26299,7 +26372,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 	-- Track EventEngine success/fail result for accent bar coloring
 	local eventEngineWasSuccessful = nil -- nil = no successChance roll, true/false = roll result
 
-	if choice.effects or eventDef.source == "lifeevents" or eventDef.source == "stage" then
+	if choice.effects or eventDef.source == "lifeevents" or eventDef.source == "stage" or eventDef.source == "stage_transition" then
 		-- CRITICAL FIX: Ensure Stats exists before cloning to prevent nil error
 		state.Stats = state.Stats or { Health = 50, Happiness = 50, Smarts = 50, Looks = 50 }
 		local preStats = table.clone(state.Stats)
@@ -30882,6 +30955,18 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	if state.InJail then
 		return { success = false, message = "You can't apply while incarcerated." }
+	end
+
+	-- Royalty cannot hold regular jobs - their duties are to the crown
+	if state.Flags and (state.Flags.is_royalty or state.Flags.born_royal or state.Flags.is_royal) then
+		if not (state.Flags.god_mode_gamepass or state.Flags.god_mode) then
+			return { success = false, message = "As royalty, your duty is to the crown. You cannot hold a regular job." }
+		end
+	end
+	if state.RoyalState and state.RoyalState.isRoyal then
+		if not (state.Flags and (state.Flags.god_mode_gamepass or state.Flags.god_mode)) then
+			return { success = false, message = "As royalty, your duty is to the crown. You cannot hold a regular job." }
+		end
 	end
 
 	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs

@@ -279,19 +279,19 @@ local StageCategories = {
 	-- CRITICAL FIX #MEGA-CAT-4: Added ALL commonly used categories from Adult*.lua, Career.lua, etc!
 	-- BUG: Adult events use "housing", "daily", "adventure", "business", "lifestyle", "mental_health",
 	-- "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck" etc.
-	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge" },
+	young_adult = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge", "academics", "school" },
 	-- CRITICAL FIX #CAREER-CAT-4: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-3: Added career_law, career_government, career_coach, career_retail, career_rapper + generic career categories
 	-- CRITICAL FIX #RETENTION-3: Added "story_arc" category for multi-step retention arcs!
 	-- CRITICAL FIX #MEGA-CAT-5: Added ALL commonly used categories (same as young_adult)
-	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge" },
+	adult       = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_service", "career_street", "career_police", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge", "academics", "school" },
 	-- CRITICAL FIX #CAREER-CAT-5: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- CRITICAL FIX #MISSING-CAREERS-4: Added career_law, career_government, career_coach, career_retail, career_rapper, career_service, career_street + generic career categories
 	-- CRITICAL FIX #AGE-BUCKET-2: REMOVED "senior" from middle_age! Senior events should NOT fire for 50-year-olds!
 	-- This was causing golden_years, retirement events to fire too early!
 	-- CRITICAL FIX #RETENTION-4: Added "story_arc" category for multi-step retention arcs!
 	-- CRITICAL FIX #MEGA-CAT-6: Added ALL commonly used categories (same as adult)
-	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge" },
+	middle_age  = { "adult", "milestones", "milestone", "relationships", "random", "consequence", "karma", "nostalgia", "crime", "crime_path", "homeless", "career_racing", "career_hacker", "career_police", "career_service", "career_street", "career", "career_tech", "career_medical", "career_finance", "career_office", "career_creative", "career_trades", "career_education", "career_military", "career_science", "career_music", "career_entertainment", "career_influencer", "career_streaming", "career_esports", "career_gaming", "career_acting", "career_sports", "career_intelligence", "career_law", "career_government", "career_coach", "career_retail", "career_rapper", "career_entry", "career_workplace", "career_growth", "career_risk", "career_success", "career_travel", "career_decision", "career_entrepreneurship", "career_challenge", "career_change", "career_networking", "career_money", "career_random", "career_opportunity", "assets", "royalty", "celebrity", "mafia", "finance", "health", "family", "legal", "pets", "hobbies", "social", "seasonal", "romance", "vehicle", "property", "double_life", "story_arc", "creativity", "social_media", "inheritance", "entry", "freelance", "executive", "management", "drama", "sports", "education", "intelligence", "general", "housing", "daily", "adventure", "business", "lifestyle", "mental_health", "opportunity", "psychology", "transportation", "gambling", "investment", "scam", "luck", "confrontation", "disaster", "encounter", "hardship", "kindness", "misfortune", "surprise", "hobby", "entertainment", "personal", "money", "identity", "life", "life_transition", "work", "technology", "wedding", "fitness", "wellness", "community", "volunteer", "charity", "civic", "spiritual", "reputation", "achievement", "growth", "experience", "friendship", "planning", "challenge", "academics", "school" },
 	-- CRITICAL FIX #CAREER-CAT-6: REMOVED career_nba, career_nfl - dynamically injected only for actual players
 	-- NOTE: NBA/NFL Hall of Fame and Jersey Retirement events are ONLY for retired NBA/NFL players!
 	-- The dynamic injection at lines ~3145-3188 adds career_nba/career_nfl based on player flags
@@ -6472,6 +6472,53 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- COLLEGE EVENTS INJECTION FOR ENROLLED STUDENTS (ages 18-25)
+	-- Mirrors the school injection above but for college students.
+	-- Ensures major declaration, college parties, all-nighters, etc. actually fire.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local isCollegeStudent = (flags.in_college or flags.college_student or flags.in_university)
+		and age >= 18 and age <= 25
+	
+	if isCollegeStudent and RANDOM_LOCAL:NextNumber() < 0.40 then
+		local academicsEvents = EventsByCategory["academics"] or {}
+		local educationEvents = EventsByCategory["education"] or {}
+		local eligibleCollegeEvents = {}
+		
+		for _, event in ipairs(academicsEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					table.insert(eligibleCollegeEvents, event)
+					if event.priority == "high" then
+						table.insert(eligibleCollegeEvents, event)
+						table.insert(eligibleCollegeEvents, event)
+					end
+				end
+			end
+		end
+		
+		for _, event in ipairs(educationEvents) do
+			if canEventTrigger(event, state) then
+				local occurCount = (history.occurrences[event.id] or 0)
+				if occurCount == 0 or not event.oneTime then
+					local eventId = (event.id or ""):lower()
+					if eventId:find("college") or eventId:find("university") or eventId:find("major") then
+						table.insert(eligibleCollegeEvents, event)
+					end
+				end
+			end
+		end
+		
+		if #eligibleCollegeEvents > 0 then
+			local chosenEvent = eligibleCollegeEvents[RANDOM_LOCAL:NextInteger(1, #eligibleCollegeEvents)]
+			print("[LifeEvents] 🎓 INJECTING COLLEGE/ACADEMICS EVENT:", chosenEvent.id)
+			table.insert(selectedEvents, chosenEvent)
+			recordEventShown(state, chosenEvent)
+			return selectedEvents
+		end
+	end
+	
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #CHAIN-5: TECH/CODING CHAIN EVENTS FOR PASSIONATE CODERS!
 	-- BUG: "I chose coding passion but no chain events happen for coding into hacker"
 	-- FIX: 45% chance for tech-passionate kids to get coding chain events!
@@ -6757,7 +6804,7 @@ function LifeEvents.buildYearQueue(state, options)
 	-- CRITICAL FIX #SPORTS-FLAG-1: Now checks for sport-specific flags from youth choice events!
 	-- Flags: plays_basketball, plays_football, plays_soccer, plays_baseball, dedicated_athlete
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isCollegeAge = age >= 17 and age <= 23
+	local isCollegeAge = age >= 17 and age <= 24
 	
 	-- CRITICAL FIX: Check for sport-specific flags from youth sports choice events!
 	-- These are set by sports_preference_choice event and sports_commitment_check

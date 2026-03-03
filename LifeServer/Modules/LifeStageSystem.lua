@@ -174,7 +174,6 @@ local TransitionEvents = {
 		isMilestone = true,
 		-- Ensure high school graduation is set when becoming an adult
 		onComplete = function(state)
-			-- Make sure they have high school education
 			if state.Education == "none" or state.Education == nil then
 				state.Education = "high_school"
 			end
@@ -182,6 +181,8 @@ local TransitionEvents = {
 			state.Flags.is_adult = true
 			state.Flags.graduated_high_school = true
 			state.Flags.high_school_graduate = true
+			state.Flags.has_diploma = true
+			state.Flags.has_ged_or_diploma = true
 		end,
 		choices = {
 			{
@@ -213,12 +214,38 @@ local TransitionEvents = {
 					state.Education = "bachelor"
 				end,
 			},
-			{
-				text = "Start working right away",
-				effects = { Money = 500 },
-				setFlags = { early_worker = true, workforce_bound = true },
-				feed = "You're ready to earn your own money.",
-			},
+		{
+			text = "Start working right away",
+			effects = { Money = 500 },
+			setFlags = { early_worker = true, workforce_bound = true },
+			feed = "You got hired and started earning your own money!",
+			onResolve = function(state)
+				local entryJobs = {
+					{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, category = "entry" },
+					{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, category = "entry" },
+					{ id = "fastfood", name = "Fast Food Worker", company = "Burger Barn", salary = 22000, category = "entry" },
+					{ id = "grocery", name = "Grocery Stocker", company = "FreshGrocer", salary = 23000, category = "entry" },
+				}
+				local pick = entryJobs[math.random(#entryJobs)]
+				state.CurrentJob = {
+					id = pick.id,
+					name = pick.name,
+					title = pick.name,
+					company = pick.company,
+					salary = pick.salary,
+					category = pick.category,
+				}
+				state.CareerInfo = state.CareerInfo or {}
+				state.CareerInfo.yearsAtJob = 0
+				state.CareerInfo.performance = 50
+				state.CareerInfo.jobStartAge = state.Age or 18
+				state.Flags = state.Flags or {}
+				state.Flags.employed = true
+				state.Flags.has_job = true
+				state.Flags.first_job = true
+				state.Flags.entry_level_experience = true
+			end,
+		},
 			{
 				text = "Travel and explore",
 				effects = { Happiness = 8 },

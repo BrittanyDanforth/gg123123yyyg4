@@ -704,30 +704,180 @@ SchoolExpanded.events = {
 		id = "college_major_declaration",
 		title = "Choosing a Major",
 		emoji = "📚",
-		text = "Time to declare a major!",
-		question = "What do you choose?",
-		minAge = 18, maxAge = 22,
-		baseChance = 0.5,
-		cooldown = 4,
+		text = function(state)
+			local eduData = state.EducationData or {}
+			local institution = eduData.Institution or "college"
+			return "Your advisor at " .. institution .. " calls you into their office. \"It's time to officially declare your major,\" they say. \"What direction do you want your life to go?\""
+		end,
+		question = "What kind of career path interests you?",
+		minAge = 18, maxAge = 25,
+		baseChance = 0.85,
+		priority = "high",
+		cooldown = 0,
 		oneTime = true,
 		stage = "adult",
 		ageBand = "young_adult",
 		category = "academics",
-		tags = { "college", "major", "career" },
-		requiresFlags = { college_bound = true },
-		-- CRITICAL FIX #CS-2: Cannot declare major while in prison!
-		blockedByFlags = { in_prison = true, incarcerated = true },
+		tags = { "college", "major", "career", "education" },
+		requiresFlags = { in_college = true },
+		blockedByFlags = { in_prison = true, incarcerated = true, declared_major = true },
+		eligibility = function(state)
+			local eduData = state.EducationData or {}
+			if eduData.Status ~= "enrolled" then
+				return false, "Not currently enrolled"
+			end
+			if eduData.MajorId and eduData.MajorId ~= "undeclared" then
+				return false, "Already declared a major"
+			end
+			return true
+		end,
 		
 		choices = {
-			{ text = "Follow your passion", effects = { Happiness = 8, Smarts = 4 }, setFlags = { passion_major = true }, feedText = "📚 Studying what you love! Classes are exciting!" },
-			{ text = "Practical/high-paying field", effects = { Happiness = 2, Smarts = 4, Money = 50 }, setFlags = { practical_major = true }, feedText = "📚 Engineering/Business/Medicine - future financial security." },
-			{ text = "Undeclared - need more time", effects = { Happiness = 4, Smarts = 2 }, feedText = "📚 Exploring options. No need to rush this decision." },
-			{ 
-				text = "Change major three times ($200)", 
-				effects = { Happiness = 2, Money = -200 }, 
-				setFlags = { changed_majors = true }, 
-				feedText = "📚 Finding yourself is a journey. Extra semester worth it.",
-				eligibility = function(state) return (state.Money or 0) >= 200, "💸 Can't afford to change majors ($200)" end,
+			{
+				text = "🔬 STEM (Science, Tech, Engineering)",
+				effects = { Smarts = 6 },
+				setFlags = { passion_major = true, stem_degree = true, tech_educated = true, declared_major = true },
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					local flags = state.Flags or {}
+					local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
+					local stemMajors = {
+						{ id = "computer_science", name = "Computer Science", extraFlags = { cs_major = true } },
+						{ id = "engineering", name = "Engineering", extraFlags = { engineering_major = true } },
+						{ id = "biology", name = "Biology", extraFlags = { biology_major = true, science_educated = true, pre_med = true } },
+					}
+					if flags.passionate_coder or flags.tech_talent or flags.coding_interest then
+						state.EducationData.Major = "Computer Science"
+						state.EducationData.MajorId = "computer_science"
+						flags.cs_major = true
+					elseif flags.pre_med or flags.science_educated then
+						state.EducationData.Major = "Biology"
+						state.EducationData.MajorId = "biology"
+						flags.biology_major = true
+						flags.pre_med = true
+					elseif smarts >= 80 then
+						state.EducationData.Major = "Engineering"
+						state.EducationData.MajorId = "engineering"
+						flags.engineering_major = true
+					else
+						local pick = stemMajors[math.random(1, #stemMajors)]
+						state.EducationData.Major = pick.name
+						state.EducationData.MajorId = pick.id
+						for k, v in pairs(pick.extraFlags) do flags[k] = v end
+					end
+				end,
+				feedText = function(state)
+					local major = (state.EducationData and state.EducationData.Major) or "a STEM field"
+					return "📚 You declared " .. major .. "! Time to hit the textbooks."
+				end,
+			},
+			{
+				text = "💼 Business & Finance",
+				effects = { Smarts = 4, Money = 50 },
+				setFlags = { practical_major = true, business_educated = true, declared_major = true },
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					local flags = state.Flags or {}
+					local bizMajors = {
+						{ id = "business", name = "Business Administration", extraFlags = { business_major = true } },
+						{ id = "political_science", name = "Political Science", extraFlags = { polisci_major = true, political_background = true } },
+						{ id = "criminal_justice", name = "Criminal Justice", extraFlags = { cj_major = true, legal_background = true } },
+					}
+					if flags.political_background or flags.government_interest then
+						state.EducationData.Major = "Political Science"
+						state.EducationData.MajorId = "political_science"
+						flags.polisci_major = true
+						flags.political_background = true
+					elseif flags.legal_background or flags.law_interest then
+						state.EducationData.Major = "Criminal Justice"
+						state.EducationData.MajorId = "criminal_justice"
+						flags.cj_major = true
+						flags.legal_background = true
+					else
+						state.EducationData.Major = "Business Administration"
+						state.EducationData.MajorId = "business"
+						flags.business_major = true
+					end
+				end,
+				feedText = function(state)
+					local major = (state.EducationData and state.EducationData.Major) or "Business"
+					return "📚 You declared " .. major .. "! Smart career move."
+				end,
+			},
+			{
+				text = "🩺 Healthcare & Medicine",
+				effects = { Smarts = 5, Health = 3 },
+				setFlags = { passion_major = true, medical_training = true, declared_major = true },
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					local flags = state.Flags or {}
+					local smarts = (state.Stats and state.Stats.Smarts) or state.Smarts or 50
+					if smarts >= 75 then
+						state.EducationData.Major = "Biology"
+						state.EducationData.MajorId = "biology"
+						flags.biology_major = true
+						flags.science_educated = true
+						flags.pre_med = true
+					else
+						state.EducationData.Major = "Nursing"
+						state.EducationData.MajorId = "nursing"
+						flags.nursing_major = true
+					end
+				end,
+				feedText = function(state)
+					local major = (state.EducationData and state.EducationData.Major) or "Healthcare"
+					return "📚 You declared " .. major .. "! Saving lives starts here."
+				end,
+			},
+			{
+				text = "🎨 Arts, Media & Humanities",
+				effects = { Happiness = 6, Smarts = 3 },
+				setFlags = { passion_major = true, creative_education = true, declared_major = true },
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					local flags = state.Flags or {}
+					local artsMajors = {
+						{ id = "art", name = "Fine Arts", extraFlags = { art_major = true } },
+						{ id = "communications", name = "Communications", extraFlags = { communications_major = true, media_savvy = true } },
+						{ id = "education", name = "Education", extraFlags = { education_major = true, teaching_background = true } },
+						{ id = "psychology", name = "Psychology", extraFlags = { psychology_major = true, social_science = true } },
+					}
+					if flags.creative_talent or flags.art_interest or flags.artistic then
+						state.EducationData.Major = "Fine Arts"
+						state.EducationData.MajorId = "art"
+						flags.art_major = true
+					elseif flags.media_savvy or flags.social_media_famous or flags.content_creator then
+						state.EducationData.Major = "Communications"
+						state.EducationData.MajorId = "communications"
+						flags.communications_major = true
+						flags.media_savvy = true
+					elseif flags.teaching_background or flags.mentor then
+						state.EducationData.Major = "Education"
+						state.EducationData.MajorId = "education"
+						flags.education_major = true
+						flags.teaching_background = true
+					else
+						local pick = artsMajors[math.random(1, #artsMajors)]
+						state.EducationData.Major = pick.name
+						state.EducationData.MajorId = pick.id
+						for k, v in pairs(pick.extraFlags) do flags[k] = v end
+					end
+				end,
+				feedText = function(state)
+					local major = (state.EducationData and state.EducationData.Major) or "the arts"
+					return "📚 You declared " .. major .. "! Following your passion."
+				end,
+			},
+			{
+				text = "🤷 Stay Undeclared for now",
+				effects = { Happiness = 2, Smarts = 2 },
+				setFlags = { declared_major = true },
+				feedText = "📚 Still exploring your options. You'll figure it out eventually!",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Undeclared"
+					state.EducationData.MajorId = "undeclared"
+				end,
 			},
 		},
 	},
