@@ -23269,7 +23269,10 @@ function LifeBackend:handleAgeUp(player)
 					})
 				else
 					local trialSentence = RANDOM:NextInteger(math.max(1, pleaSentence), math.max(pleaSentence, maxSentence))
-					state.JailYearsLeft = trialSentence
+					-- Credit time already served (pre-trial detention counts toward sentence)
+					local timeAlreadyServed = math.max(0, (maxSentence or 0) - (state.JailYearsLeft or 0))
+					local remainingAfterCredit = math.max(0, trialSentence - timeAlreadyServed)
+					state.JailYearsLeft = remainingAfterCredit
 					state.Flags.original_sentence = trialSentence
 					state.Flags.serving_sentence = true
 					state.Flags.awaiting_trial = nil
@@ -23277,10 +23280,13 @@ function LifeBackend:handleAgeUp(player)
 					state.Flags._pending_plea_deal = nil
 					self:applyStatChanges(state, { Happiness = -20 })
 					state.QueuedRelationshipPopups = state.QueuedRelationshipPopups or {}
+					local creditMsg = timeAlreadyServed > 0
+						and string.format(" (%d year%s credit for time served)", timeAlreadyServed, timeAlreadyServed == 1 and "" or "s")
+						or ""
 					table.insert(state.QueuedRelationshipPopups, {
 						emoji = "⚖️",
 						title = "Trial Verdict: GUILTY",
-						body = string.format("The jury found you GUILTY.\n\nYou have been sentenced to %d year%s in prison.\n\nYou may now apply for parole or appeal your sentence.", trialSentence, trialSentence == 1 and "" or "s"),
+						body = string.format("The jury found you GUILTY.\n\nYou have been sentenced to %d year%s in prison.%s\n\nYou may now apply for parole or appeal your sentence.", trialSentence, trialSentence == 1 and "" or "s", creditMsg),
 						happiness = -20,
 					})
 				end
