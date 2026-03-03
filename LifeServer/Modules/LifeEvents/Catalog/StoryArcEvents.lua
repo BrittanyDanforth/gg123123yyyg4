@@ -83,6 +83,7 @@ local OPPORTUNITY_TYPES = {
 			Smarts = 10, 
 			flagsToSet = { "academic_achiever", "scholarship_recipient", "honors_student", "college_ready" } 
 		},
+		starterJob = { id = "research_assistant", name = "Research Assistant", company = "University Lab", salary = 48000, category = "science", difficulty = 3 },
 	},
 	athletic = {
 		emoji = "🏆",
@@ -94,6 +95,7 @@ local OPPORTUNITY_TYPES = {
 			Health = 10, 
 			flagsToSet = { "athletic_achiever", "athletic_talent", "varsity_athlete", "sports_scholarship", "camp_athlete" } 
 		},
+		starterJob = { id = "minor_league", name = "Minor League Player", company = "Farm Team", salary = 45000, category = "sports", difficulty = 5 },
 	},
 	entertainment = {
 		emoji = "🌟",
@@ -105,6 +107,7 @@ local OPPORTUNITY_TYPES = {
 			Fame = 5, 
 			flagsToSet = { "entertainment_potential", "has_agent", "natural_performer", "audition_experience" } 
 		},
+		starterJob = { id = "background_actor", name = "Background Extra", company = "Film Studios", salary = 1500, category = "entertainment", difficulty = 1 },
 	},
 	music = {
 		emoji = "🎵",
@@ -116,6 +119,7 @@ local OPPORTUNITY_TYPES = {
 			Fame = 3, 
 			flagsToSet = { "music_talent", "musician", "musical_talent", "venue_experience", "has_demo" } 
 		},
+		starterJob = { id = "musician_local", name = "Local Musician", company = "Self-Employed", salary = 28000, category = "creative", difficulty = 3 },
 	},
 	creative = {
 		emoji = "🎨",
@@ -127,6 +131,7 @@ local OPPORTUNITY_TYPES = {
 			Smarts = 5, 
 			flagsToSet = { "creative_achiever", "artistic", "creative", "art_experience", "portfolio_ready" } 
 		},
+		starterJob = { id = "graphic_designer_jr", name = "Junior Graphic Designer", company = "Design Studio", salary = 42000, category = "creative", difficulty = 3 },
 	},
 	tech = {
 		emoji = "💻",
@@ -138,6 +143,7 @@ local OPPORTUNITY_TYPES = {
 			Smarts = 8, 
 			flagsToSet = { "tech_talent", "coder", "computer_skills", "coding_bootcamp", "tech_savvy" } 
 		},
+		starterJob = { id = "junior_developer", name = "Junior Developer", company = "CodeStart Inc", salary = 65000, category = "tech", difficulty = 4 },
 	},
 	general = {
 		emoji = "⭐",
@@ -517,11 +523,42 @@ They take a deep breath. "And now, I need to tell you the results..."]], opp.emo
 								table.insert(flagsSet, flagName)
 							end
 						end
+
+						-- Assign the starter job for this opportunity type
+						if opp.starterJob and not state.CurrentJob then
+							local job = opp.starterJob
+							state.CurrentJob = {
+								id = job.id,
+								name = job.name,
+								title = job.name,
+								company = job.company,
+								salary = job.salary,
+								category = job.category,
+								difficulty = job.difficulty or 1,
+							}
+							state.CareerInfo = state.CareerInfo or {}
+							state.CareerInfo.performance = 60
+							state.CareerInfo.promotionProgress = 0
+							state.CareerInfo.yearsAtJob = 0
+							state.CareerInfo.raises = 0
+							state.CareerInfo.promotions = 0
+							state.Career = state.Career or {}
+							state.Career.track = job.category
+							state.Flags.employed = true
+							state.Flags.has_job = true
+							state.Flags.unemployed = nil
+							state.Flags.just_hired = true
+							print("[StoryArc] 💼 Assigned starter job:", job.name, "| Salary:", job.salary)
+						end
 						
 						print("[StoryArc] ✅ SUCCESS! Type:", oppType, "| Money:", bonusMoney, "| Flags:", table.concat(flagsSet, ", "))
 						
 						if state.AddFeed then
-							state:AddFeed(string.format("%s 🎊 YOU DID IT! $%d bonus! Your %s journey begins!", opp.emoji, bonusMoney, oppType:upper()))
+							local jobMsg = ""
+							if opp.starterJob and state.CurrentJob and state.CurrentJob.id == opp.starterJob.id then
+								jobMsg = string.format(" You landed a job as %s!", opp.starterJob.name)
+							end
+							state:AddFeed(string.format("%s 🎊 YOU DID IT! $%d bonus! Your %s journey begins!%s", opp.emoji, bonusMoney, oppType:upper(), jobMsg))
 						end
 					else
 						-- FAILURE - but still learned something valuable
