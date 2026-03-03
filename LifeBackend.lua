@@ -37631,6 +37631,36 @@ function LifeBackend:handleInteraction(player, payload)
 		return { success = false, message = "No action specified." }
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Pending-partner confirmation / decline from the love-interest card.
+	-- meet_someone creates a partner in _pendingPartner instead of committing it
+	-- immediately, so the player can accept or decline on the love-interest card.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if actionId == "confirm_partner" then
+		local pending = state._pendingPartner
+		if pending and type(pending) == "table" then
+			state.Relationships = state.Relationships or {}
+			state.Flags = state.Flags or {}
+			state.Relationships.partner = pending
+			if pending.id then
+				state.Relationships[pending.id] = pending
+			end
+			state.Flags.has_partner = true
+			state.Flags.dating = true
+			state._pendingPartner = nil
+			local partnerName = pending.name or "someone"
+			self:pushState(player, string.format("💕 You started dating %s!", partnerName))
+			return { success = true, message = string.format("💕 You're now dating %s!", partnerName) }
+		else
+			return { success = false, message = "No one waiting." }
+		end
+	end
+
+	if actionId == "decline_partner" then
+		state._pendingPartner = nil
+		return { success = true, message = "You decided to stay single for now." }
+	end
+
 	local actionSet = InteractionEffects[relType]
 	if not actionSet then
 		-- CRITICAL FIX #133: Try fallback to common action sets
@@ -37806,6 +37836,22 @@ function LifeBackend:handleInteraction(player, payload)
 		else
 			return { success = false, message = string.format("No %s to interact with. Try selecting someone first.", relType or "one") }
 		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- For meet_someone (romance): hold the newly-created partner in _pendingPartner
+	-- so the love-interest card can let the player accept or decline BEFORE the
+	-- relationship is committed to state.  The local `relationship` variable still
+	-- references the object so downstream code (message, delta, newPartner) works.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if action.forceNewRelationship and relType == "romance" and relationship then
+		state._pendingPartner = relationship
+		if relationship.id then
+			state.Relationships[relationship.id] = nil
+		end
+		state.Relationships.partner = nil
+		state.Flags.has_partner = nil
+		state.Flags.dating = nil
 	end
 
 	-- Apply relationship strength change

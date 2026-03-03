@@ -4366,7 +4366,26 @@ function RelationshipsScreen:doInteraction(actionId, relTypeOverride, personOver
 
 		if result.newPartner and type(result.newPartner) == "table" and successFlag then
 			task.delay(0.15, function()
-				self:showLoveInterestCard(result.newPartner, function()
+				self:showLoveInterestCard(result.newPartner, function(choiceIndex)
+					if choiceIndex == 1 then
+						pcall(function()
+							if DoInteraction and DoInteraction:IsA("RemoteFunction") then
+								DoInteraction:InvokeServer({
+									actionId = "confirm_partner",
+									relationshipType = "romance",
+								})
+							end
+						end)
+					else
+						pcall(function()
+							if DoInteraction and DoInteraction:IsA("RemoteFunction") then
+								DoInteraction:InvokeServer({
+									actionId = "decline_partner",
+									relationshipType = "romance",
+								})
+							end
+						end)
+					end
 					self._needsRefreshOnShow = true
 					if self.isVisible then
 						self:switchTab(self.currentTab)
