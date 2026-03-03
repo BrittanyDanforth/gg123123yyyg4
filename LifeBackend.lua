@@ -16437,11 +16437,21 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- Auto-trigger enrollment if flagged by a college decision event
 	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
 		local programId = state.Flags.enrollment_program
-		state.Flags.show_enrollment_popup = nil
-		state.Flags.enrollment_program = nil
 		local enrollResult = self:enrollEducation(player, programId, { skipPush = true })
-		if not enrollResult or not enrollResult.success then
-			warn("[LifeBackend] Auto-enrollment failed for program:", programId, enrollResult and enrollResult.message or "unknown error")
+		if enrollResult and enrollResult.success then
+			state.Flags.show_enrollment_popup = nil
+			state.Flags.enrollment_program = nil
+		else
+			local errMsg = enrollResult and enrollResult.message or "unknown error"
+			local isAgeError = errMsg:find("at least") and errMsg:find("years old")
+			if isAgeError then
+				-- Keep flags so enrollment retries next year when the player is old enough
+				print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player too young, will retry next age-up")
+			else
+				state.Flags.show_enrollment_popup = nil
+				state.Flags.enrollment_program = nil
+				warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
+			end
 		end
 	end
 
@@ -17860,7 +17870,10 @@ function LifeBackend:updateEducationProgress(state)
 					end
 				end
 
-				local majorText = eduData.Major and (" (Major: " .. eduData.Major .. ")") or ""
+				local majorText = ""
+				if eduData.Major and eduData.Major ~= "Undeclared" then
+					majorText = " (Major: " .. eduData.Major .. ")"
+				end
 				if degreeName then
 					state.PendingFeed = string.format("🎓 You graduated from %s! Earned: %s%s", institutionName, degreeName, majorText)
 				else
@@ -30882,6 +30895,18 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 
 	if state.InJail then
 		return { success = false, message = "You can't apply while incarcerated." }
+	end
+
+	-- Royalty cannot hold regular jobs - their duties are to the crown
+	if state.Flags and (state.Flags.is_royalty or state.Flags.born_royal or state.Flags.is_royal) then
+		if not (state.Flags.god_mode_gamepass or state.Flags.god_mode) then
+			return { success = false, message = "As royalty, your duty is to the crown. You cannot hold a regular job." }
+		end
+	end
+	if state.RoyalState and state.RoyalState.isRoyal then
+		if not (state.Flags and (state.Flags.god_mode_gamepass or state.Flags.god_mode)) then
+			return { success = false, message = "As royalty, your duty is to the crown. You cannot hold a regular job." }
+		end
 	end
 
 	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs

@@ -704,30 +704,166 @@ SchoolExpanded.events = {
 		id = "college_major_declaration",
 		title = "Choosing a Major",
 		emoji = "📚",
-		text = "Time to declare a major!",
-		question = "What do you choose?",
-		minAge = 18, maxAge = 22,
-		baseChance = 0.5,
-		cooldown = 4,
+		text = function(state)
+			local eduData = state.EducationData or {}
+			local institution = eduData.Institution or "college"
+			return "Your advisor at " .. institution .. " says it's time to officially declare your major. This will shape your coursework and career path. What field speaks to you?"
+		end,
+		question = "What will you study?",
+		minAge = 18, maxAge = 25,
+		baseChance = 0.85,
+		priority = "high",
+		cooldown = 0,
 		oneTime = true,
 		stage = "adult",
 		ageBand = "young_adult",
 		category = "academics",
-		tags = { "college", "major", "career" },
-		requiresFlags = { college_bound = true },
-		-- CRITICAL FIX #CS-2: Cannot declare major while in prison!
-		blockedByFlags = { in_prison = true, incarcerated = true },
+		tags = { "college", "major", "career", "education" },
+		requiresFlags = { in_college = true },
+		blockedByFlags = { in_prison = true, incarcerated = true, declared_major = true },
+		eligibility = function(state)
+			local eduData = state.EducationData or {}
+			if eduData.Status ~= "enrolled" then
+				return false, "Not currently enrolled"
+			end
+			if eduData.MajorId and eduData.MajorId ~= "undeclared" then
+				return false, "Already declared a major"
+			end
+			return true
+		end,
 		
 		choices = {
-			{ text = "Follow your passion", effects = { Happiness = 8, Smarts = 4 }, setFlags = { passion_major = true }, feedText = "📚 Studying what you love! Classes are exciting!" },
-			{ text = "Practical/high-paying field", effects = { Happiness = 2, Smarts = 4, Money = 50 }, setFlags = { practical_major = true }, feedText = "📚 Engineering/Business/Medicine - future financial security." },
-			{ text = "Undeclared - need more time", effects = { Happiness = 4, Smarts = 2 }, feedText = "📚 Exploring options. No need to rush this decision." },
-			{ 
-				text = "Change major three times ($200)", 
-				effects = { Happiness = 2, Money = -200 }, 
-				setFlags = { changed_majors = true }, 
-				feedText = "📚 Finding yourself is a journey. Extra semester worth it.",
-				eligibility = function(state) return (state.Money or 0) >= 200, "💸 Can't afford to change majors ($200)" end,
+			{
+				text = "💻 Computer Science",
+				effects = { Smarts = 6 },
+				setFlags = { passion_major = true, cs_major = true, tech_educated = true, declared_major = true },
+				feedText = "📚 You declared Computer Science! Software, AI, and the future of tech await.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Computer Science"
+					state.EducationData.MajorId = "computer_science"
+				end,
+			},
+			{
+				text = "📊 Business Administration",
+				effects = { Smarts = 4, Money = 50 },
+				setFlags = { practical_major = true, business_major = true, business_educated = true, declared_major = true },
+				feedText = "📚 You declared Business! Management, finance, and entrepreneurship - smart money move.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Business Administration"
+					state.EducationData.MajorId = "business"
+				end,
+			},
+			{
+				text = "⚙️ Engineering",
+				effects = { Smarts = 7 },
+				setFlags = { passion_major = true, engineering_major = true, tech_educated = true, stem_degree = true, declared_major = true },
+				feedText = "📚 You declared Engineering! Building the future, one design at a time.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Engineering"
+					state.EducationData.MajorId = "engineering"
+				end,
+			},
+			{
+				text = "🧬 Biology / Pre-Med",
+				effects = { Smarts = 6, Health = 2 },
+				setFlags = { passion_major = true, biology_major = true, science_educated = true, pre_med = true, declared_major = true },
+				feedText = "📚 You declared Biology! Research, healthcare, and saving lives.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Biology"
+					state.EducationData.MajorId = "biology"
+				end,
+			},
+			{
+				text = "🧠 Psychology",
+				effects = { Smarts = 5, Happiness = 3 },
+				setFlags = { passion_major = true, psychology_major = true, social_science = true, declared_major = true },
+				feedText = "📚 You declared Psychology! Understanding the human mind is fascinating.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Psychology"
+					state.EducationData.MajorId = "psychology"
+				end,
+			},
+			{
+				text = "⚖️ Criminal Justice",
+				effects = { Smarts = 4 },
+				setFlags = { practical_major = true, cj_major = true, legal_background = true, declared_major = true },
+				feedText = "📚 You declared Criminal Justice! Law enforcement and legal careers await.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Criminal Justice"
+					state.EducationData.MajorId = "criminal_justice"
+				end,
+			},
+			{
+				text = "🩺 Nursing",
+				effects = { Smarts = 5, Health = 3 },
+				setFlags = { passion_major = true, nursing_major = true, medical_training = true, declared_major = true },
+				feedText = "📚 You declared Nursing! Hands-on healthcare - making a difference every day.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Nursing"
+					state.EducationData.MajorId = "nursing"
+				end,
+			},
+			{
+				text = "📢 Communications / Media",
+				effects = { Smarts = 3, Happiness = 4 },
+				setFlags = { passion_major = true, communications_major = true, media_savvy = true, declared_major = true },
+				feedText = "📚 You declared Communications! Journalism, PR, and telling stories that matter.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Communications"
+					state.EducationData.MajorId = "communications"
+				end,
+			},
+			{
+				text = "🎨 Fine Arts",
+				effects = { Happiness = 8, Smarts = 2 },
+				setFlags = { passion_major = true, art_major = true, creative_education = true, declared_major = true },
+				feedText = "📚 You declared Fine Arts! Creative expression and following your heart.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Fine Arts"
+					state.EducationData.MajorId = "art"
+				end,
+			},
+			{
+				text = "🏛️ Political Science",
+				effects = { Smarts = 5 },
+				setFlags = { practical_major = true, polisci_major = true, political_background = true, declared_major = true },
+				feedText = "📚 You declared Political Science! Government, policy, and changing the world.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Political Science"
+					state.EducationData.MajorId = "political_science"
+				end,
+			},
+			{
+				text = "📚 Education",
+				effects = { Smarts = 4, Happiness = 3 },
+				setFlags = { passion_major = true, education_major = true, teaching_background = true, declared_major = true },
+				feedText = "📚 You declared Education! Shaping young minds and inspiring the next generation.",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Education"
+					state.EducationData.MajorId = "education"
+				end,
+			},
+			{
+				text = "🤷 Stay Undeclared",
+				effects = { Happiness = 2, Smarts = 2 },
+				setFlags = { declared_major = true },
+				feedText = "📚 Still exploring your options. You'll figure it out eventually!",
+				onResolve = function(state)
+					state.EducationData = state.EducationData or {}
+					state.EducationData.Major = "Undeclared"
+					state.EducationData.MajorId = "undeclared"
+				end,
 			},
 		},
 	},

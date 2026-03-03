@@ -174,7 +174,6 @@ local TransitionEvents = {
 		isMilestone = true,
 		-- Ensure high school graduation is set when becoming an adult
 		onComplete = function(state)
-			-- Make sure they have high school education
 			if state.Education == "none" or state.Education == nil then
 				state.Education = "high_school"
 			end
@@ -182,6 +181,8 @@ local TransitionEvents = {
 			state.Flags.is_adult = true
 			state.Flags.graduated_high_school = true
 			state.Flags.high_school_graduate = true
+			state.Flags.has_diploma = true
+			state.Flags.has_ged_or_diploma = true
 		end,
 		choices = {
 			{
