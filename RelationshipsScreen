@@ -4420,20 +4420,26 @@ function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
 	local craziness = math.floor(partnerData.craziness or 20)
 	local wealth = math.floor(partnerData.wealth or 30)
 
-	local bodyLines = {
-		"You met someone new!\n",
-		"Gender:  " .. genderDisplay,
-		"Age:  " .. age,
-		"Location:  " .. birthplace,
-		"Occupation:  " .. occupation,
-		"",
-		"Looks:  " .. looks .. "%",
-		"Smarts:  " .. smarts .. "%",
-		"Craziness:  " .. craziness .. "%",
-		"Wealth:  " .. wealth .. "%",
-	}
+	local function statColor(v)
+		if v >= 70 then return "#4CAF50" end
+		if v >= 40 then return "#FF9800" end
+		return "#F44336"
+	end
 
-	local bodyText = table.concat(bodyLines, "\n")
+	local function statLine(emoji, label, value)
+		return emoji .. " <b>" .. label .. ":</b>  <font color=\"" .. statColor(value) .. "\">" .. value .. "%</font>"
+	end
+
+	local bodyText = "<b>" .. name .. "</b>"
+		.. "\n<font color=\"#888888\">" .. age .. " · " .. genderDisplay .. " · " .. birthplace .. "</font>"
+		.. "\n<font color=\"#888888\">" .. occupation .. "</font>"
+		.. "\n"
+		.. "\n━━━━━━━━━━━━━━━━━━"
+		.. "\n"
+		.. "\n" .. statLine("😍", "Looks", looks)
+		.. "\n" .. statLine("🧠", "Smarts", smarts)
+		.. "\n" .. statLine("🤪", "Craziness", craziness)
+		.. "\n" .. statLine("💰", "Wealth", wealth)
 
 	if self.onShowEventCard then
 		self.onShowEventCard({
@@ -4444,8 +4450,8 @@ function RelationshipsScreen:showLoveInterestCard(partnerData, onDismiss)
 			body = bodyText,
 			question = "Do you want to date " .. name .. "?",
 			choices = {
-				{ text = "💕  Nice to meet you!", index = 1 },
-				{ text = "😊  I'm okay, thanks", index = 2 },
+				{ text = "💕  Date them!", index = 1 },
+				{ text = "😊  I'm okay", index = 2 },
 			},
 			category = "romance",
 			wasSuccess = true,
