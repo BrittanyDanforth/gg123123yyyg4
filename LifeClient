@@ -6779,38 +6779,9 @@ showEvent = function(payload)
 			local function handleChoice()
 				if not EventUI.currentEventId then return end
 				
-				-- ═══════════════════════════════════════════════════════════════════════════════
-				-- EXTENSIVE DEBUG: Log choice selection for debugging flag/progression issues
-				-- ═══════════════════════════════════════════════════════════════════════════════
-				print("═══════════════════════════════════════════════════════════════")
-				print("[CHOICE DEBUG] 🎯 CHOICE SELECTED!")
-				print("[CHOICE DEBUG] Event ID:", EventUI.currentEventId)
-				print("[CHOICE DEBUG] Choice Index:", choiceIndex)
-				print("[CHOICE DEBUG] Choice Text:", choice.text or "N/A")
-				print("[CHOICE DEBUG] Has Effects:", choice.effects and "YES" or "NO")
-				if choice.effects then
-					for stat, val in pairs(choice.effects) do
-						print("[CHOICE DEBUG]   Effect:", stat, "=", val)
-					end
-				end
-				print("[CHOICE DEBUG] Has SetFlags:", choice.setFlags and "YES" or "NO")
-				if choice.setFlags then
-					for flag, val in pairs(choice.setFlags) do
-						print("[CHOICE DEBUG]   SetFlag:", flag, "=", tostring(val))
-					end
-				end
-				print("[CHOICE DEBUG] Has ClearFlags:", choice.clearFlags and "YES" or "NO")
-				if choice.clearFlags then
-					for flag, val in pairs(choice.clearFlags) do
-						print("[CHOICE DEBUG]   ClearFlag:", flag, "=", tostring(val))
-					end
-				end
-				print("[CHOICE DEBUG] Has Minigame:", minigameType and "YES ("..tostring(minigameType)..")" or "NO")
-				print("[CHOICE DEBUG] FeedText:", choice.feedText or "N/A")
-				print("[CHOICE DEBUG] Is Activity Event:", payload.isActivityEvent and "YES" or "NO")
-				print("[CHOICE DEBUG] Is Mafia Operation:", payload.isMafiaOperation and "YES" or "NO")
-				print("[CHOICE DEBUG] Requires Gamepass:", choice.requiresGamepass or "NONE")
-				print("═══════════════════════════════════════════════════════════════")
+				-- Compact choice log (one line)
+				print(string.format("[LifeClient] Choice: event=%s idx=%d text='%s'",
+					tostring(EventUI.currentEventId):sub(1, 50), choiceIndex, tostring(choice.text or ""):sub(1, 40)))
 				
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Block clicking UNAVAILABLE choices (from retry after can't afford)
@@ -6829,12 +6800,12 @@ showEvent = function(payload)
 						elseif gp == "TIME_MACHINE" then nowOwns = GamepassCache.timeMachine
 						end
 						if nowOwns then
-							print("[CHOICE DEBUG] Choice was unavailable but player NOW owns", gp, "- allowing through!")
+							print("[LifeClient] Choice was unavailable but player NOW owns", gp, "- allowing through!")
 							isUnavailable = false
 						end
 					end
 					if isUnavailable then
-						print("[CHOICE DEBUG] ❌ BLOCKED - Choice is UNAVAILABLE")
+						print("[LifeClient] ❌ BLOCKED - Choice is UNAVAILABLE")
 						flashScreen(Color3.fromRGB(255, 100, 100), 0.5, 0.2)
 						return
 					end
@@ -6847,14 +6818,14 @@ showEvent = function(payload)
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				if cannotAfford then
 					-- Show feedback that player can't afford this
-					print("[CHOICE DEBUG] ❌ BLOCKED - Cannot afford this choice")
+					print("[LifeClient] ❌ BLOCKED - Cannot afford this choice")
 					flashScreen(Color3.fromRGB(255, 180, 100), 0.5, 0.2)  -- Orange flash
 					-- Don't process - they need to pick an affordable choice
 					return
 				end
 				
 				if isUnavailable then
-					print("[CHOICE DEBUG] ❌ BLOCKED - Choice is unavailable (non-money reason)")
+					print("[LifeClient] ❌ BLOCKED - Choice is unavailable (non-money reason)")
 					flashScreen(Color3.fromRGB(200, 150, 100), 0.5, 0.2)
 					return
 				end
@@ -6927,7 +6898,7 @@ showEvent = function(payload)
 				if minigameType and minigamesInstance then
 					pendingMinigameEventId     = EventUI.currentEventId
 					pendingMinigameChoiceIndex = choiceIndex
-					print("[CHOICE DEBUG] 🎮 Starting minigame:", minigameType, "| Context:", minigameContext)
+					print("[LifeClient] 🎮 Starting minigame:", minigameType, "| Context:", minigameContext)
 					hideEvent()
 
 					local choiceMinigameOptions = {
@@ -6936,8 +6907,8 @@ showEvent = function(payload)
 						powerType = choice.powerType,
 					}
 				minigamesInstance:play(minigameType, function(won, data)
-					print("[CHOICE DEBUG] 🎮 Minigame complete! Won:", won)
-					print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
+					print("[LifeClient] 🎮 Minigame complete! Won:", won)
+					print("[LifeClient] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
 					if SubmitChoice then
 						SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex)
 					end
@@ -6948,7 +6919,7 @@ showEvent = function(payload)
 					pendingMinigameChoiceIndex = nil
 				end, choiceMinigameOptions)
 			else
-				print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
+				print("[LifeClient] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
 				if SubmitChoice and EventUI.currentEventId then
 					SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
 				elseif SubmitChoice then

@@ -372,25 +372,26 @@ function LifeState:AdvanceAge()
 		end
 	end
 	
-	-- Age 19+: FALLBACK auto-graduation if the event somehow never fired
-	-- This ensures nobody gets permanently stuck without a diploma
-	if self.Age == 19 and not self.Flags.graduated_high_school and not self.InJail then
-		local currentLevel = self.EducationData and self.EducationData.Level or "none"
-		local isHigherEd = currentLevel == "bachelor" or currentLevel == "community" or currentLevel == "trade" 
-			or currentLevel == "master" or currentLevel == "phd" or currentLevel == "law" or currentLevel == "medical"
-		local hasCollegeFlags = self.Flags.in_college or self.Flags.college_student or self.Flags.enrolled_college
-		
-		if not isHigherEd and not hasCollegeFlags then
-			self.Education = "high_school"
-			self.EducationData.Status = "completed"
-			self.EducationData.Level = "high_school"
-			self.Flags.graduated_high_school = true
-			self.Flags.high_school_graduate = true
-			self.Flags.has_diploma = true
-			self.Flags.has_ged_or_diploma = true
-			self.Flags.in_high_school = nil
-		end
+-- Age 20+: FALLBACK auto-graduation if the event somehow never fired.
+-- Delayed to age 20 (was 19) so the high_school_graduation EVENT has a
+-- chance to fire at age 19 and give the player the ceremony experience.
+if self.Age >= 20 and not self.Flags.graduated_high_school and not self.InJail then
+	local currentLevel = self.EducationData and self.EducationData.Level or "none"
+	local isHigherEd = currentLevel == "bachelor" or currentLevel == "community" or currentLevel == "trade" 
+		or currentLevel == "master" or currentLevel == "phd" or currentLevel == "law" or currentLevel == "medical"
+	local hasCollegeFlags = self.Flags.in_college or self.Flags.college_student or self.Flags.enrolled_college
+	
+	if not isHigherEd and not hasCollegeFlags then
+		self.Education = "high_school"
+		self.EducationData.Status = "completed"
+		self.EducationData.Level = "high_school"
+		self.Flags.graduated_high_school = true
+		self.Flags.high_school_graduate = true
+		self.Flags.has_diploma = true
+		self.Flags.has_ged_or_diploma = true
+		self.Flags.in_high_school = nil
 	end
+end
 	
 	-- CRITICAL FIX: Allow late high school graduation when released from jail
 	-- If player missed graduation due to jail and is now out, let them complete it

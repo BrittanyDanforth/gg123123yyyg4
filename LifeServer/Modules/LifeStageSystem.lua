@@ -178,13 +178,9 @@ local TransitionEvents = {
 			end
 			state.Flags = state.Flags or {}
 			state.Flags.is_adult = true
-			state.Flags.graduated_high_school = true
-			state.Flags.high_school_graduate = true
 			state.Flags.has_diploma = true
 			state.Flags.has_ged_or_diploma = true
-			if state.EducationData and state.EducationData.Level == "high_school" and state.EducationData.Status == "enrolled" then
-				state.EducationData.Status = "completed"
-			end
+			state.Flags.in_high_school = nil
 		end,
 		choices = function(state)
 			local flags = state.Flags or {}
@@ -882,13 +878,12 @@ function LifeStageSystem.onStageTransition(state, fromStage, toStage)
 	
 	-- Stage-specific transitions
 	if toStage.id == "young_adult" then
-		-- Becoming an adult - ensure graduation
 		if not state.Education or state.Education == "none" then
 			state.Education = "high_school"
 		end
 		state.Flags.is_adult = true
-		state.Flags.graduated_high_school = true
-		table.insert(results.messages, "You've graduated high school!")
+		state.Flags.has_diploma = true
+		state.Flags.has_ged_or_diploma = true
 		
 	elseif toStage.id == "senior" then
 		-- Auto-calculate pension if employed

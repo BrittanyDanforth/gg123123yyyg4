@@ -3967,9 +3967,9 @@ function LifeBackend:validateEducationSystem(state)
 		fixes = fixes + 1
 	end
 
-	-- Unified HS graduation fallback for age 19+:
-	-- If the graduation event never properly fired (or was lost), ensure HS is completed.
-	if age >= 19 and not flags.dropped_out_high_school then
+	-- Unified HS graduation fallback for age 20+:
+	-- Delayed to 20 so the high_school_graduation EVENT can fire at 19.
+	if age >= 20 and not flags.dropped_out_high_school then
 		local hsLevel = (edu.Level == "high_school" or edu.Level == "" or not edu.Level)
 		local isHigherEd = edu.Level == "bachelor" or edu.Level == "community" or edu.Level == "trade"
 			or edu.Level == "master" or edu.Level == "phd" or edu.Level == "law" or edu.Level == "medical"
@@ -17753,6 +17753,19 @@ function LifeBackend:updateEducationProgress(state)
 		return -- Waiting for formal enrollment via auto-enrollment system
 	end
 
+	-- If high school is marked enrolled but the player already graduated, fix it and bail.
+	-- Prevents the education processor from re-graduating and creating a stale popup.
+	if eduData and eduData.Status == "enrolled" and (eduData.Level == "high_school" or eduData.Level == "" or not eduData.Level) then
+		if state.Flags and state.Flags.graduated_high_school then
+			eduData.Status = "completed"
+			eduData.Progress = 100
+			if eduData.Level == "" or not eduData.Level then
+				eduData.Level = "high_school"
+			end
+			return
+		end
+	end
+
 	-- Detect education enrolled for way too long and force progress to 100.
 	-- Excludes pre-high-school and royal early education (they have their own progression).
 	if eduData and eduData.Status == "enrolled" and eduData.Level then
@@ -17809,12 +17822,19 @@ function LifeBackend:updateEducationProgress(state)
 			-- HIGH SCHOOL: defer to graduation event at 17-18, auto-graduate at 19+
 			if level == "high_school" then
 				state.Flags = state.Flags or {}
+
+				if state.Flags.graduated_high_school then
+					eduData.Status = "completed"
+					eduData.Progress = 100
+					return
+				end
+
 				state.Flags.ready_to_graduate_hs = true
 				state.Flags.has_diploma = true
 				state.Flags.has_ged_or_diploma = true
 				
 				local age = state.Age or 0
-				if age <= 18 then
+				if age <= 19 then
 					return
 				end
 			end
@@ -25888,14 +25908,14 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text
-	-- BUT only if there's no existing event result popup (otherwise the graduation
-	-- hijacks unrelated event results like cooking disasters, combat, etc.)
-	-- The graduation info is already in the feed text via PendingFeed so the
-	-- player won't miss it even when a different popup takes priority.
+	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text.
+	-- Only use the graduation popup when NO other event result exists. An event the
+	-- player just interacted with ALWAYS takes priority so graduation never hijacks
+	-- unrelated popups (cooking disasters, combat, etc.). The graduation info still
+	-- appears in the feed text via PendingFeed.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
-		if not resultData or not resultData.showPopup then
+		if not resultData then
 			resultData = state._graduationResultData
 		end
 		state._graduationResultData = nil
