@@ -6349,7 +6349,7 @@ showEvent = function(payload)
 			end
 			local liveMaxH
 			if isLandscapeCompact then
-				liveMaxH = math.min(screenHeight - 20, 380)
+				liveMaxH = math.min(screenHeight - 10, 400)
 			elseif isSmallViewport then
 				liveMaxH = math.min(safeHeight, 420)
 			elseif isPC or isLargeScreen then
@@ -6364,7 +6364,7 @@ showEvent = function(payload)
 
 		local maxCardHeight
 		if isLandscapeCompact then
-			maxCardHeight = math.min(screenHeight - 20, 380)
+			maxCardHeight = math.min(screenHeight - 10, 400)
 		elseif isSmallViewport then
 			maxCardHeight = math.min(safeHeight, 420)
 		elseif isPC or isLargeScreen then
@@ -6376,8 +6376,8 @@ showEvent = function(payload)
 
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
 		if isLandscapeCompact then
-			baseButtonHeight = 26
-			baseSpacing = 3
+			baseButtonHeight = 28
+			baseSpacing = 4
 			baseTextSize = 10
 			baseCorner = 6
 		elseif isSmallViewport then
