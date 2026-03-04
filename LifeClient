@@ -1997,6 +1997,31 @@ end
 local function showResultPopup(data, callback)
 	if not ResultUI.overlay then createResultPopup() end
 
+	-- Adapt result popup sizing to current viewport (handles rotation)
+	local rpW = screenGui.AbsoluteSize.X
+	local rpH = screenGui.AbsoluteSize.Y
+	local rpLandscape = rpH < 500 and rpW > rpH
+	local rpSmall = rpH < 500 or math.min(rpW, rpH) < 400
+	if ResultUI.shadow then
+		local liveW
+		if rpLandscape then
+			liveW = math.min(rpW * 0.40, 280)
+		elseif rpSmall then
+			liveW = math.min(rpW - 20, 280)
+		else
+			liveW = modalWidth(320)
+		end
+		local liveMaxH = rpLandscape and math.min(rpH - 10, 380) or (rpSmall and math.min(rpH - 60, 400) or (rpH - 80))
+		ResultUI.shadow.Size = UDim2.new(0, liveW, 0, 0)
+		local sc = ResultUI.shadow:FindFirstChildOfClass("UISizeConstraint")
+		if sc then sc.MaxSize = Vector2.new(liveW, liveMaxH) end
+	end
+	if ResultUI.okButton then
+		local okH = rpLandscape and 30 or (rpSmall and 32 or btnHeight(40))
+		ResultUI.okButton.Size = UDim2.new(1, 0, 0, okH)
+		ResultUI.okButton.TextSize = (rpLandscape or rpSmall) and 11 or textSize(14)
+	end
+
 	resultCallback = callback
 
 	-- ═══════════════════════════════════════════════════════════════════════════════

@@ -24358,7 +24358,10 @@ function LifeBackend:handleAgeUp(player)
 	local transitionEvent = LifeStageSystem.getTransitionEvent(oldAge, state.Age)
 	-- Skip young_adult stage transition at 18 -- graduation handles it
 	if transitionEvent and transitionEvent.id == "stage_transition_young_adult" and (state.Age or 0) == 18 then
-		feedText = string.format("🎂 %s\n%s", transitionEvent.text or "You're 18!", feedText)
+		local alreadyHas18Text = type(feedText) == "string" and feedText:find("You're 18")
+		if not alreadyHas18Text then
+			feedText = string.format("🎂 %s\n%s", transitionEvent.text or "You're 18!", feedText)
+		end
 		if transitionEvent.onComplete then
 			pcall(transitionEvent.onComplete, state)
 		end
