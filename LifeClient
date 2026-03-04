@@ -10636,7 +10636,8 @@ task.defer(function()
 			e.Parent = btn
 
 			local n = Instance.new("TextLabel")
-			n.Size = UDim2.new(0, 110, 1, 0)
+			n.Size = UDim2.new(0, 0, 1, 0)
+			n.AutomaticSize = Enum.AutomaticSize.X
 			n.BackgroundTransparency = 1
 			n.Text = major.name or "Major"
 			n.TextSize = 13
@@ -10647,8 +10648,12 @@ task.defer(function()
 			n.ZIndex = 94
 			n.Parent = btn
 
+			local nsc = Instance.new("UISizeConstraint")
+			nsc.MaxSize = Vector2.new(140, 36)
+			nsc.Parent = n
+
 			local d = Instance.new("TextLabel")
-			d.Size = UDim2.new(1, -150, 1, 0)
+			d.Size = UDim2.new(0, 100, 1, 0)
 			d.BackgroundTransparency = 1
 			d.Text = major.description or ""
 			d.TextSize = 10
@@ -10687,16 +10692,30 @@ task.defer(function()
 		corner(conf, 8)
 
 		conf.MouseButton1Click:Connect(function()
+			local enrollResult
 			if selId and _ewRemote then
-				pcall(function()
-					_ewRemote:InvokeServer({
+				local ok, res = pcall(function()
+					return _ewRemote:InvokeServer({
 						programId = data.programId or "bachelor",
 						majorId = selId,
 						paymentMethod = "student_loan",
 					})
 				end)
+				if ok and type(res) == "table" then
+					enrollResult = res
+				end
 			end
 			dismissPicker()
+			if enrollResult and enrollResult.success then
+				task.delay(0.3, function()
+					showResultPopup({
+						emoji = "🎓",
+						title = "Enrolled!",
+						body = enrollResult.message or string.format("You're now studying %s at %s!", enrollResult.major or "your major", enrollResult.institution or "university"),
+						wasSuccess = true,
+					})
+				end)
+			end
 		end)
 
 		local skip = Instance.new("TextButton")
