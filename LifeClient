@@ -6333,7 +6333,7 @@ showEvent = function(payload)
 		if EventUI.sizeConstraint then
 			local liveWidth
 			if isLandscapeCompact then
-				liveWidth = math.min(screenWidth * 0.52, 320)
+				liveWidth = math.min(screenWidth * 0.44, 300)
 			elseif isSmallViewport then
 				liveWidth = math.min(screenWidth - 20, 280)
 			elseif isPC or isLargeScreen then
@@ -6349,7 +6349,7 @@ showEvent = function(payload)
 			end
 			local liveMaxH
 			if isLandscapeCompact then
-				liveMaxH = math.min(screenHeight - 30, 360)
+				liveMaxH = math.min(screenHeight - 20, 380)
 			elseif isSmallViewport then
 				liveMaxH = math.min(safeHeight, 420)
 			elseif isPC or isLargeScreen then
@@ -6364,7 +6364,7 @@ showEvent = function(payload)
 
 		local maxCardHeight
 		if isLandscapeCompact then
-			maxCardHeight = math.min(screenHeight - 30, 360)
+			maxCardHeight = math.min(screenHeight - 20, 380)
 		elseif isSmallViewport then
 			maxCardHeight = math.min(safeHeight, 420)
 		elseif isPC or isLargeScreen then
@@ -6376,13 +6376,13 @@ showEvent = function(payload)
 
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
 		if isLandscapeCompact then
-			baseButtonHeight = 22
-			baseSpacing = 2
-			baseTextSize = 9
-			baseCorner = 4
+			baseButtonHeight = 26
+			baseSpacing = 3
+			baseTextSize = 10
+			baseCorner = 6
 		elseif isSmallViewport then
 			baseButtonHeight = 28
-			baseSpacing = 2
+			baseSpacing = 3
 			baseTextSize = 10
 			baseCorner = 5
 		elseif isPC or isLargeScreen then
@@ -6536,8 +6536,8 @@ showEvent = function(payload)
 		local baseMinHeight = math.max(minHeight, math.floor(baseButtonHeight * scaleFactor))
 		local choiceBtnTextSize = math.max(minTextSize, math.floor(baseTextSize * scaleFactor))
 		local choiceBtnCorner = math.max(minCorner, math.floor(baseCorner * scaleFactor))
-		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (isLandscapeCompact and 2 or (Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or 6)))
-		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (isLandscapeCompact and 1 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3)))
+		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (isLandscapeCompact and 6 or (Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or 6)))
+		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (isLandscapeCompact and 2 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3)))
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Scale EVERYTHING on mobile for long cards!
