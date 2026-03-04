@@ -24308,6 +24308,68 @@ function LifeBackend:handleAgeUp(player)
 				onComplete = transitionEvent.onComplete,
 			}
 			table.insert(queue, transEventForQueue)
+
+			-- At age 18 the stage transition takes the only queue slot, blocking
+			-- the high_school_graduation event.  Inject it ahead of the stage
+			-- transition so the player sees the graduation ceremony first.
+			if (state.Age or 0) >= 18 and (state.Age or 0) <= 19 then
+				local flags = state.Flags or {}
+				if not flags.graduated_high_school and not flags.high_school_graduate then
+					local gradEvent = LifeEvents.getEventById and LifeEvents.getEventById("high_school_graduation")
+					if gradEvent then
+						local eligible = true
+						if gradEvent.eligibility and type(gradEvent.eligibility) == "function" then
+							local ok, res = pcall(gradEvent.eligibility, state)
+							if not ok or not res then eligible = false end
+						end
+						if eligible then
+							local gradChoices = gradEvent.choices
+							if type(gradChoices) == "function" then
+								local ok2, res2 = pcall(gradChoices, state)
+								gradChoices = (ok2 and type(res2) == "table") and res2 or nil
+							end
+							if gradChoices and #gradChoices > 0 then
+								local builtChoices = {}
+								for i, c in ipairs(gradChoices) do
+									table.insert(builtChoices, {
+										text = c.text or ("Option " .. i),
+										effects = c.effects or {},
+										setFlags = c.setFlags,
+										clearFlags = c.clearFlags,
+										feedText = c.feed or c.feedText,
+										onResolve = c.onResolve,
+										index = i,
+									})
+								end
+								local gradText = gradEvent.text
+								if type(gradText) == "function" then
+									local ok3, r3 = pcall(gradText, state)
+									gradText = (ok3 and type(r3) == "string") and r3 or nil
+								end
+								if gradEvent.textVariants and #gradEvent.textVariants > 0 then
+									gradText = gradEvent.textVariants[RANDOM:NextInteger(1, #gradEvent.textVariants)]
+								end
+								local gradQuestion = gradEvent.question or "What's your next chapter?"
+								if gradEvent.questionVariants and #gradEvent.questionVariants > 0 then
+									gradQuestion = gradEvent.questionVariants[RANDOM:NextInteger(1, #gradEvent.questionVariants)]
+								end
+								table.insert(queue, 1, {
+									id = "high_school_graduation",
+									title = gradEvent.title or "High School Graduation Day",
+									emoji = gradEvent.emoji or "🎓",
+									text = gradText or "You did it! High school is officially over.",
+									question = gradQuestion,
+									choices = builtChoices,
+									category = "milestone",
+									isMilestone = true,
+									source = "lifeevents",
+									onComplete = gradEvent.onComplete,
+								})
+							end
+						end
+					end
+				end
+			end
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -24559,23 +24621,15 @@ function LifeBackend:handleAgeUp(player)
 		end -- Close canShowMoreThisYear else block
 	end
 
-	-- Get just ONE event from the year queue (BitLife style) if no priority event.
-	-- At age 18 the stage transition occupies the queue, so also pull a LifeEvents
-	-- event when the queue only contains stage transitions -- the graduation event
-	-- (mustTrigger + critical) needs a chance to be selected alongside the transition.
+	-- Get just ONE event from the year queue (BitLife style) if no priority event
 	local yearlyEvents = {}
-	local queueOnlyHasStageTransition = (#queue == 1 and queue[1] and queue[1].source == "stage_transition")
-	if #queue == 0 or queueOnlyHasStageTransition then
+	if #queue == 0 then
 		yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1 }) or {}
 	end
 	if #yearlyEvents > 0 then
 		local eventDef = yearlyEvents[1]
 		eventDef.source = "lifeevents"
-		if queueOnlyHasStageTransition then
-			table.insert(queue, 1, eventDef)
-		else
-			table.insert(queue, eventDef)
-		end
+		table.insert(queue, eventDef)
 	end
 
 	local careerEvent = self:buildCareerEvent(state)

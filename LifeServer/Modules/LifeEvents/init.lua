@@ -10849,4 +10849,8 @@ end
 
 LifeEvents.init()
 
+function LifeEvents.getEventById(id)
+	return AllEvents[id]
+end
+
 return LifeEvents
