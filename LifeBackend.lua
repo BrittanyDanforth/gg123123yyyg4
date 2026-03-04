@@ -5316,6 +5316,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		
 		-- CRITICAL FIX #PRODUCT-POPUPS: Clear queued popups and pending events!
 		state.QueuedRelationshipPopups = nil
+		state.QueuedPopups = nil
 		state.PendingEvent = nil
 		state.awaitingDecision = false
 		state.Feed = {}
@@ -5436,6 +5437,7 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		
 		-- Clear stale data
 		state.QueuedRelationshipPopups = nil
+		state.QueuedPopups = nil
 		state.PendingEvent = nil
 		state.awaitingDecision = false
 		state._awaitingDecisionTimestamp = nil
@@ -16171,6 +16173,7 @@ function LifeBackend:serializeState(state)
 		serialized.lastFeed = nil
 		serialized._trialResultData = nil
 		serialized._graduationResultData = nil
+		serialized.QueuedPopups = nil
 	else
 		serialized = deepCopy(state)
 		if serialized then
@@ -16178,6 +16181,7 @@ function LifeBackend:serializeState(state)
 			serialized.lastFeed = nil
 			serialized._trialResultData = nil
 			serialized._graduationResultData = nil
+			serialized.QueuedPopups = nil
 		end
 	end
 
@@ -16806,6 +16810,7 @@ function LifeBackend:onPlayerAdded(player)
 				-- CRITICAL FIX #NEW-LIFE-POPUPS: Clear queued popups and pending events!
 				-- Without this, old life's popups and events would show for new life
 				state.QueuedRelationshipPopups = nil
+				state.QueuedPopups = nil
 				state.PendingEvent = nil
 				state.awaitingDecision = false
 				state.Feed = {}
@@ -25053,6 +25058,7 @@ function LifeBackend:resetLife(player)
 	-- CRITICAL FIX #RESET-POPUPS: Clear queued popups and pending events!
 	-- Without this, old life's relationship popups could show for new baby
 	newState.QueuedRelationshipPopups = nil
+	newState.QueuedPopups = nil
 	newState.PendingEvent = nil
 	newState.awaitingDecision = false
 
@@ -25606,6 +25612,7 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	}
 	newState.PendingEvent = nil
 	newState.QueuedRelationshipPopups = nil
+	newState.QueuedPopups = nil
 	newState.awaitingDecision = false
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -25996,14 +26003,20 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GRADUATION POPUP: College/trade/grad-school graduation always gets its own
-	-- popup -- it's a major life milestone.  The graduation popup takes priority
-	-- over whatever random event the player just interacted with.  The random
-	-- event result is folded into the feed text instead.
+	-- GRADUATION POPUP: Show graduation as its own popup when no event result is
+	-- active.  When the player just interacted with an event, the event result
+	-- takes priority (the player expects feedback on their choice).  Graduation
+	-- info is already present in the feed text, and the graduation popup is queued
+	-- for the next age cycle so it still gets its moment.
 	-- (High school graduation is handled by direct queue injection, not here.)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
-		resultData = state._graduationResultData
+		if resultData and resultData.showPopup then
+			state.QueuedPopups = state.QueuedPopups or {}
+			table.insert(state.QueuedPopups, state._graduationResultData)
+		else
+			resultData = state._graduationResultData
+		end
 		state._graduationResultData = nil
 	end
 
@@ -26039,6 +26052,17 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		end
 		if #state.QueuedRelationshipPopups == 0 then
 			state.QueuedRelationshipPopups = nil
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- GENERAL POPUP QUEUE: Drain one queued popup per cycle (graduation, etc.)
+	-- These are popups that were deferred because an event result was active.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not resultData and state.QueuedPopups and #state.QueuedPopups > 0 then
+		resultData = table.remove(state.QueuedPopups, 1)
+		if #state.QueuedPopups == 0 then
+			state.QueuedPopups = nil
 		end
 	end
 
@@ -41592,6 +41616,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		-- CRITICAL FIX #TIME-MACHINE-POPUPS: Clear queued popups and pending events!
 		-- Without this, old life's relationship popups and pending events would show for baby
 		state.QueuedRelationshipPopups = nil
+		state.QueuedPopups = nil
 		state.PendingEvent = nil
 		state.awaitingDecision = false
 		state.Feed = {}  -- Clear feed for fresh start
@@ -41807,6 +41832,7 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		
 		-- Clear queued popups from old timeline
 		state.QueuedRelationshipPopups = nil
+		state.QueuedPopups = nil
 		state.PendingEvent = nil
 		state.awaitingDecision = false
 		state._awaitingDecisionTimestamp = nil

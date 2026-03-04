@@ -10499,26 +10499,55 @@ task.defer(function()
 	if not _mpRemote then return end
 	_mpRemote.OnClientEvent:Connect(function(data)
 		if not data or not data.showMajorPicker or not data.majors then return end
+
+		-- Wait for result popup to close so we don't cover it
+		local waitStart = tick()
+		while resultVisible and (tick() - waitStart) < 10 do
+			task.wait(0.15)
+		end
+		if tick() - waitStart > 0.1 then
+			task.wait(0.35)
+		end
+
 		local overlay = Instance.new("Frame")
 		overlay.Name = "MajorPickerOverlay"
 		overlay.Size = UDim2.new(1, 0, 1, 0)
 		overlay.BackgroundColor3 = C.Black
-		overlay.BackgroundTransparency = 0.4
+		overlay.BackgroundTransparency = 1
 		overlay.ZIndex = 90
+		overlay.Active = true
 		overlay.Parent = screenGui
 
 		local cw = math.min(380, screenGui.AbsoluteSize.X - 40)
 		local card = Instance.new("Frame")
 		card.Size = UDim2.new(0, cw, 0, 0)
 		card.AutomaticSize = Enum.AutomaticSize.Y
-		card.Position = UDim2.new(0.5, 0, 0.5, 0)
+		card.Position = UDim2.new(0.5, 0, 0.5, 40)
 		card.AnchorPoint = Vector2.new(0.5, 0.5)
 		card.BackgroundColor3 = C.White
+		card.BackgroundTransparency = 1
 		card.ZIndex = 91
 		card.Parent = overlay
 		corner(card, 16)
 		stroke(card, 1, 0.3, C.Gray300)
 		pad(card, 16, 16, 16, 16)
+
+		tween(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.4 })
+		tween(card, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			BackgroundTransparency = 0,
+		})
+
+		local function dismissPicker()
+			tween(card, TweenInfo.new(0.2), {
+				Position = UDim2.new(0.5, 0, 0.5, 40),
+				BackgroundTransparency = 1,
+			})
+			tween(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 1 })
+			task.delay(0.25, function()
+				if overlay and overlay.Parent then overlay:Destroy() end
+			end)
+		end
 
 		local cl = Instance.new("UIListLayout")
 		cl.SortOrder = Enum.SortOrder.LayoutOrder
@@ -10657,7 +10686,7 @@ task.defer(function()
 					})
 				end)
 			end
-			overlay:Destroy()
+			dismissPicker()
 		end)
 
 		local skip = Instance.new("TextButton")
@@ -10670,7 +10699,7 @@ task.defer(function()
 		skip.LayoutOrder = 8
 		skip.ZIndex = 92
 		skip.Parent = card
-		skip.MouseButton1Click:Connect(function() overlay:Destroy() end)
+		skip.MouseButton1Click:Connect(function() dismissPicker() end)
 	end)
 end)
 
