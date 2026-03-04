@@ -24559,15 +24559,23 @@ function LifeBackend:handleAgeUp(player)
 		end -- Close canShowMoreThisYear else block
 	end
 
-	-- Get just ONE event from the year queue (BitLife style) if no priority event
+	-- Get just ONE event from the year queue (BitLife style) if no priority event.
+	-- At age 18 the stage transition occupies the queue, so also pull a LifeEvents
+	-- event when the queue only contains stage transitions -- the graduation event
+	-- (mustTrigger + critical) needs a chance to be selected alongside the transition.
 	local yearlyEvents = {}
-	if #queue == 0 then
+	local queueOnlyHasStageTransition = (#queue == 1 and queue[1] and queue[1].source == "stage_transition")
+	if #queue == 0 or queueOnlyHasStageTransition then
 		yearlyEvents = LifeEvents.buildYearQueue(state, { maxEvents = 1 }) or {}
 	end
 	if #yearlyEvents > 0 then
 		local eventDef = yearlyEvents[1]
 		eventDef.source = "lifeevents"
-		table.insert(queue, eventDef)
+		if queueOnlyHasStageTransition then
+			table.insert(queue, 1, eventDef)
+		else
+			table.insert(queue, eventDef)
+		end
 	end
 
 	local careerEvent = self:buildCareerEvent(state)

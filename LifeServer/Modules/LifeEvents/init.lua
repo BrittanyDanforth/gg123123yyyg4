@@ -4805,6 +4805,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local criticalMilestones = {
 		[17] = { "high_school_graduation", "royal_graduation" },
 		[18] = { "high_school_graduation", "royal_graduation", "turning_18" },
+		[19] = { "high_school_graduation", "royal_graduation" },
 		[21] = { "turning_21", "college_graduation" },
 		[22] = { "college_graduation", "degree_celebration" },
 	}
