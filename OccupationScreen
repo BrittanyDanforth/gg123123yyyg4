@@ -4802,13 +4802,8 @@ function OccupationScreen:getEducationLevel()
 		return "none"
 	end
 
-	-- BUG FIX: When enrolled in a program, use the enrolled program's level
-	-- instead of state.Education (which is the *completed* education).
-	-- e.g. a high school graduate enrolled in community college should return
-	-- "community", not "high_school" — otherwise the card title shows
-	-- "High School Student at City Community College".
 	local eduData = state.EducationData
-	if eduData and eduData.Status == "enrolled" and eduData.Level then
+	if eduData and (eduData.Status == "enrolled" or eduData.Status == "pending_enrollment") and eduData.Level then
 		return eduData.Level
 	end
 
@@ -4830,10 +4825,10 @@ end
 function OccupationScreen:isEnrolled()
 	local state = self.playerState
 	if not state then return false end
-	-- Check multiple sources for enrolled status
 	if state.Enrolled then return true end
-	if state.EducationData and state.EducationData.Status == "enrolled" then return true end
+	if state.EducationData and (state.EducationData.Status == "enrolled" or state.EducationData.Status == "pending_enrollment") then return true end
 	if state.Career and state.Career.enrolled then return true end
+	if state.Flags and state.Flags.show_enrollment_popup and state.Flags.enrollment_program then return true end
 	return false
 end
 
@@ -4846,8 +4841,13 @@ function OccupationScreen:getCurrentEnrolledProgram()
 	if not state then return nil end
 
 	-- Check EducationData first (most reliable source)
-	if state.EducationData and state.EducationData.Status == "enrolled" then
+	if state.EducationData and (state.EducationData.Status == "enrolled" or state.EducationData.Status == "pending_enrollment") then
 		return state.EducationData.Level or state.EducationData.Institution or state.EducationData.Program
+	end
+
+	-- Check pending enrollment flags (player chose from graduation but not yet age 18)
+	if state.Flags and state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
+		return state.Flags.enrollment_program
 	end
 
 	-- Check Career education tracking
@@ -5139,10 +5139,20 @@ function OccupationScreen:getEducationDisplayName(levelId)
 	local enrolledLevel = eduData and eduData.Level
 	local flags = state and state.Flags or {}
 
-	-- If enrolled somewhere, show that
-	-- CRITICAL FIX: Don't show "In Elementary School" for adults!
-	-- BUG: EducationData could get stuck at Level="elementary" Status="enrolled" even at age 27+
-	-- due to the education sync bug. Sanity-check the level against the player's age.
+	-- If pending enrollment (chose education path at graduation but not yet officially enrolled)
+	if eduData and eduData.Status == "pending_enrollment" and enrolledLevel then
+		local pendingNames = {
+			bachelor = "🎓 Heading to State University",
+			community = "📚 Heading to Community College",
+			trade = "🔧 Starting Trade School",
+		}
+		if pendingNames[enrolledLevel] then
+			return pendingNames[enrolledLevel]
+		elseif enrolledInstitution then
+			return "📚 Heading to " .. enrolledInstitution
+		end
+	end
+
 	if isEnrolled and enrolledLevel then
 		local loweredLevel = enrolledLevel:lower()
 		local isPreHighSchool = (loweredLevel == "elementary" or loweredLevel == "middle_school" 
@@ -5412,10 +5422,9 @@ function OccupationScreen:getEducationStatus()
 	local state = self.playerState
 	if state and state.EducationData and state.EducationData.Status then
 		local status = state.EducationData.Status
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- MEGA FIX: Normalize "completed" to "graduated" for UI consistency
-		-- The backend uses "completed" but UI expects "graduated" in some places
-		-- ═══════════════════════════════════════════════════════════════════════════════
+		if status == "pending_enrollment" then
+			return "enrolled"
+		end
 		if status == "completed" then
 			return "graduated"
 		end

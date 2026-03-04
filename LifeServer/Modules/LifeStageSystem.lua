@@ -187,7 +187,8 @@ local TransitionEvents = {
 			local flags = state.Flags or {}
 			local eduData = state.EducationData or {}
 
-			local alreadyEnrolled = eduData.Status == "enrolled"
+			local alreadyEnrolled = eduData.Status == "enrolled" or eduData.Status == "pending_enrollment"
+			local hasPendingEnrollment = flags.show_enrollment_popup and flags.enrollment_program
 			local alreadyChoseCollege = flags.college_bound or flags.plans_for_college
 				or flags.community_college_path or flags.in_college
 				or flags.college_student or flags.in_university
@@ -195,7 +196,8 @@ local TransitionEvents = {
 			local alreadyChoseWork = flags.early_worker or flags.working_class or flags.hustler
 			local alreadyChoseGap = flags.gap_year or flags.wanderlust
 
-			local alreadyDecided = alreadyEnrolled or alreadyChoseCollege or alreadyChoseTrade
+			local alreadyDecided = alreadyEnrolled or hasPendingEnrollment
+				or alreadyChoseCollege or alreadyChoseTrade
 				or alreadyChoseWork or alreadyChoseGap
 
 			if alreadyDecided then
