@@ -3967,9 +3967,9 @@ function LifeBackend:validateEducationSystem(state)
 		fixes = fixes + 1
 	end
 
-	-- Unified HS graduation fallback for age 19+:
-	-- If the graduation event never properly fired (or was lost), ensure HS is completed.
-	if age >= 19 and not flags.dropped_out_high_school then
+	-- Unified HS graduation fallback for age 20+:
+	-- Delayed to 20 so the high_school_graduation EVENT can fire at 19.
+	if age >= 20 and not flags.dropped_out_high_school then
 		local hsLevel = (edu.Level == "high_school" or edu.Level == "" or not edu.Level)
 		local isHigherEd = edu.Level == "bachelor" or edu.Level == "community" or edu.Level == "trade"
 			or edu.Level == "master" or edu.Level == "phd" or edu.Level == "law" or edu.Level == "medical"
@@ -16459,6 +16459,23 @@ function LifeBackend:pushState(player, feedText, resultData)
 			if enrollResult and enrollResult.success then
 				state.Flags.show_enrollment_popup = nil
 				state.Flags.enrollment_program = nil
+				-- Show major picker for bachelor/community programs
+				if programId == "bachelor" or programId == "community" then
+					local majorList = {}
+					for _, m in ipairs(UniversityMajors or {}) do
+						table.insert(majorList, { id = m.id, name = m.name, emoji = m.emoji, description = m.description })
+					end
+					if #majorList > 0 and self.remotes.ShowEnrollmentPopup then
+						task.defer(function()
+							self.remotes.ShowEnrollmentPopup:FireClient(player, {
+								showMajorPicker = true,
+								programId = programId,
+								institution = state.EducationData and state.EducationData.Institution or "University",
+								majors = majorList,
+							})
+						end)
+					end
+				end
 			else
 				local errMsg = enrollResult and enrollResult.message or "unknown error"
 				local isAgeError = type(errMsg) == "string" and (errMsg:find("at least") or errMsg:find("years old") or errMsg:find("too young"))
@@ -17753,6 +17770,19 @@ function LifeBackend:updateEducationProgress(state)
 		return -- Waiting for formal enrollment via auto-enrollment system
 	end
 
+	-- If high school is marked enrolled but the player already graduated, fix it and bail.
+	-- Prevents the education processor from re-graduating and creating a stale popup.
+	if eduData and eduData.Status == "enrolled" and (eduData.Level == "high_school" or eduData.Level == "" or not eduData.Level) then
+		if state.Flags and state.Flags.graduated_high_school then
+			eduData.Status = "completed"
+			eduData.Progress = 100
+			if eduData.Level == "" or not eduData.Level then
+				eduData.Level = "high_school"
+			end
+			return
+		end
+	end
+
 	-- Detect education enrolled for way too long and force progress to 100.
 	-- Excludes pre-high-school and royal early education (they have their own progression).
 	if eduData and eduData.Status == "enrolled" and eduData.Level then
@@ -17809,12 +17839,19 @@ function LifeBackend:updateEducationProgress(state)
 			-- HIGH SCHOOL: defer to graduation event at 17-18, auto-graduate at 19+
 			if level == "high_school" then
 				state.Flags = state.Flags or {}
+
+				if state.Flags.graduated_high_school then
+					eduData.Status = "completed"
+					eduData.Progress = 100
+					return
+				end
+
 				state.Flags.ready_to_graduate_hs = true
 				state.Flags.has_diploma = true
 				state.Flags.has_ged_or_diploma = true
 				
 				local age = state.Age or 0
-				if age <= 18 then
+				if age <= 19 then
 					return
 				end
 			end
@@ -24249,8 +24286,79 @@ function LifeBackend:handleAgeUp(player)
 	-- BitLife style: ONE event per age up, not multiple stacked events
 	local queue = {}
 
+	-- Inject high_school_graduation at ages 18-19 if player hasn't graduated yet.
+	-- This must run BEFORE the stage transition check so graduation always takes
+	-- priority over stage_transition_young_adult and random events.
+	if (state.Age or 0) >= 18 and (state.Age or 0) <= 19 then
+		local gflags = state.Flags or {}
+		if not gflags.graduated_high_school and not gflags.high_school_graduate then
+			local gradEvent = LifeEvents.getEventById and LifeEvents.getEventById("high_school_graduation")
+			if gradEvent then
+				local eligible = true
+				if gradEvent.eligibility and type(gradEvent.eligibility) == "function" then
+					local ok, res = pcall(gradEvent.eligibility, state)
+					if not ok or not res then eligible = false end
+				end
+				if eligible then
+					local gradChoices = gradEvent.choices
+					if type(gradChoices) == "function" then
+						local ok2, res2 = pcall(gradChoices, state)
+						gradChoices = (ok2 and type(res2) == "table") and res2 or nil
+					end
+					if gradChoices and #gradChoices > 0 then
+						local builtChoices = {}
+						for i, c in ipairs(gradChoices) do
+							table.insert(builtChoices, {
+								text = c.text or ("Option " .. i),
+								effects = c.effects or {},
+								setFlags = c.setFlags,
+								clearFlags = c.clearFlags,
+								feedText = c.feed or c.feedText,
+								onResolve = c.onResolve,
+								index = i,
+							})
+						end
+						local gradText = gradEvent.text
+						if type(gradText) == "function" then
+							local ok3, r3 = pcall(gradText, state)
+							gradText = (ok3 and type(r3) == "string") and r3 or nil
+						end
+						if gradEvent.textVariants and #gradEvent.textVariants > 0 then
+							gradText = gradEvent.textVariants[RANDOM:NextInteger(1, #gradEvent.textVariants)]
+						end
+						local gradQuestion = gradEvent.question or "What's your next chapter?"
+						if gradEvent.questionVariants and #gradEvent.questionVariants > 0 then
+							gradQuestion = gradEvent.questionVariants[RANDOM:NextInteger(1, #gradEvent.questionVariants)]
+						end
+						table.insert(queue, {
+							id = "high_school_graduation",
+							title = gradEvent.title or "High School Graduation Day",
+							emoji = gradEvent.emoji or "🎓",
+							text = gradText or "You did it! High school is officially over.",
+							question = gradQuestion,
+							choices = builtChoices,
+							category = "milestone",
+							isMilestone = true,
+							source = "lifeevents",
+							onComplete = gradEvent.onComplete,
+						})
+						feedText = string.format("🎂 You're %d! The world is yours to explore.\n%s", state.Age or 18, feedText)
+					end
+				end
+			end
+		end
+	end
+
 	-- Stage transition -> present as interactive choice event (not just feed text)
 	local transitionEvent = LifeStageSystem.getTransitionEvent(oldAge, state.Age)
+	-- Skip young_adult stage transition at 18 -- graduation handles it
+	if transitionEvent and transitionEvent.id == "stage_transition_young_adult" and (state.Age or 0) == 18 then
+		feedText = string.format("🎂 %s\n%s", transitionEvent.text or "You're 18!", feedText)
+		if transitionEvent.onComplete then
+			pcall(transitionEvent.onComplete, state)
+		end
+		transitionEvent = nil
+	end
 	if transitionEvent then
 		local stageName = transitionEvent.title or "a new stage"
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or ("You entered " .. stageName), feedText)
@@ -25888,16 +25996,14 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text
-	-- BUT only if there's no existing event result popup (otherwise the graduation
-	-- hijacks unrelated event results like cooking disasters, combat, etc.)
-	-- The graduation info is already in the feed text via PendingFeed so the
-	-- player won't miss it even when a different popup takes priority.
+	-- GRADUATION POPUP: College/trade/grad-school graduation always gets its own
+	-- popup -- it's a major life milestone.  The graduation popup takes priority
+	-- over whatever random event the player just interacted with.  The random
+	-- event result is folded into the feed text instead.
+	-- (High school graduation is handled by direct queue injection, not here.)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
-		if not resultData or not resultData.showPopup then
-			resultData = state._graduationResultData
-		end
+		resultData = state._graduationResultData
 		state._graduationResultData = nil
 	end
 

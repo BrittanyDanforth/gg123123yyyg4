@@ -432,6 +432,7 @@ local events = {
 		state.Flags.high_school_graduate = true
 		state.Flags.has_diploma = true
 		state.Flags.has_ged_or_diploma = true
+		state.Flags.is_adult = true
 		state.Flags.in_high_school = nil
 		state.Flags.in_school = nil
 		state.Flags.missed_graduation = nil

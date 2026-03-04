@@ -6779,38 +6779,9 @@ showEvent = function(payload)
 			local function handleChoice()
 				if not EventUI.currentEventId then return end
 				
-				-- ═══════════════════════════════════════════════════════════════════════════════
-				-- EXTENSIVE DEBUG: Log choice selection for debugging flag/progression issues
-				-- ═══════════════════════════════════════════════════════════════════════════════
-				print("═══════════════════════════════════════════════════════════════")
-				print("[CHOICE DEBUG] 🎯 CHOICE SELECTED!")
-				print("[CHOICE DEBUG] Event ID:", EventUI.currentEventId)
-				print("[CHOICE DEBUG] Choice Index:", choiceIndex)
-				print("[CHOICE DEBUG] Choice Text:", choice.text or "N/A")
-				print("[CHOICE DEBUG] Has Effects:", choice.effects and "YES" or "NO")
-				if choice.effects then
-					for stat, val in pairs(choice.effects) do
-						print("[CHOICE DEBUG]   Effect:", stat, "=", val)
-					end
-				end
-				print("[CHOICE DEBUG] Has SetFlags:", choice.setFlags and "YES" or "NO")
-				if choice.setFlags then
-					for flag, val in pairs(choice.setFlags) do
-						print("[CHOICE DEBUG]   SetFlag:", flag, "=", tostring(val))
-					end
-				end
-				print("[CHOICE DEBUG] Has ClearFlags:", choice.clearFlags and "YES" or "NO")
-				if choice.clearFlags then
-					for flag, val in pairs(choice.clearFlags) do
-						print("[CHOICE DEBUG]   ClearFlag:", flag, "=", tostring(val))
-					end
-				end
-				print("[CHOICE DEBUG] Has Minigame:", minigameType and "YES ("..tostring(minigameType)..")" or "NO")
-				print("[CHOICE DEBUG] FeedText:", choice.feedText or "N/A")
-				print("[CHOICE DEBUG] Is Activity Event:", payload.isActivityEvent and "YES" or "NO")
-				print("[CHOICE DEBUG] Is Mafia Operation:", payload.isMafiaOperation and "YES" or "NO")
-				print("[CHOICE DEBUG] Requires Gamepass:", choice.requiresGamepass or "NONE")
-				print("═══════════════════════════════════════════════════════════════")
+				-- Compact choice log (one line)
+				print(string.format("[LifeClient] Choice: event=%s idx=%d text='%s'",
+					tostring(EventUI.currentEventId):sub(1, 50), choiceIndex, tostring(choice.text or ""):sub(1, 40)))
 				
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				-- CRITICAL FIX: Block clicking UNAVAILABLE choices (from retry after can't afford)
@@ -6829,12 +6800,12 @@ showEvent = function(payload)
 						elseif gp == "TIME_MACHINE" then nowOwns = GamepassCache.timeMachine
 						end
 						if nowOwns then
-							print("[CHOICE DEBUG] Choice was unavailable but player NOW owns", gp, "- allowing through!")
+							print("[LifeClient] Choice was unavailable but player NOW owns", gp, "- allowing through!")
 							isUnavailable = false
 						end
 					end
 					if isUnavailable then
-						print("[CHOICE DEBUG] ❌ BLOCKED - Choice is UNAVAILABLE")
+						print("[LifeClient] ❌ BLOCKED - Choice is UNAVAILABLE")
 						flashScreen(Color3.fromRGB(255, 100, 100), 0.5, 0.2)
 						return
 					end
@@ -6847,14 +6818,14 @@ showEvent = function(payload)
 				-- ═══════════════════════════════════════════════════════════════════════════════
 				if cannotAfford then
 					-- Show feedback that player can't afford this
-					print("[CHOICE DEBUG] ❌ BLOCKED - Cannot afford this choice")
+					print("[LifeClient] ❌ BLOCKED - Cannot afford this choice")
 					flashScreen(Color3.fromRGB(255, 180, 100), 0.5, 0.2)  -- Orange flash
 					-- Don't process - they need to pick an affordable choice
 					return
 				end
 				
 				if isUnavailable then
-					print("[CHOICE DEBUG] ❌ BLOCKED - Choice is unavailable (non-money reason)")
+					print("[LifeClient] ❌ BLOCKED - Choice is unavailable (non-money reason)")
 					flashScreen(Color3.fromRGB(200, 150, 100), 0.5, 0.2)
 					return
 				end
@@ -6927,7 +6898,7 @@ showEvent = function(payload)
 				if minigameType and minigamesInstance then
 					pendingMinigameEventId     = EventUI.currentEventId
 					pendingMinigameChoiceIndex = choiceIndex
-					print("[CHOICE DEBUG] 🎮 Starting minigame:", minigameType, "| Context:", minigameContext)
+					print("[LifeClient] 🎮 Starting minigame:", minigameType, "| Context:", minigameContext)
 					hideEvent()
 
 					local choiceMinigameOptions = {
@@ -6936,8 +6907,8 @@ showEvent = function(payload)
 						powerType = choice.powerType,
 					}
 				minigamesInstance:play(minigameType, function(won, data)
-					print("[CHOICE DEBUG] 🎮 Minigame complete! Won:", won)
-					print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
+					print("[LifeClient] 🎮 Minigame complete! Won:", won)
+					print("[LifeClient] 📤 Sending choice to server: Event=", pendingMinigameEventId, "Choice=", pendingMinigameChoiceIndex)
 					if SubmitChoice then
 						SubmitChoice:FireServer(pendingMinigameEventId, pendingMinigameChoiceIndex)
 					end
@@ -6948,7 +6919,7 @@ showEvent = function(payload)
 					pendingMinigameChoiceIndex = nil
 				end, choiceMinigameOptions)
 			else
-				print("[CHOICE DEBUG] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
+				print("[LifeClient] 📤 Sending choice to server: Event=", EventUI.currentEventId, "Choice=", choiceIndex)
 				if SubmitChoice and EventUI.currentEventId then
 					SubmitChoice:FireServer(EventUI.currentEventId, choiceIndex)
 				elseif SubmitChoice then
@@ -10516,6 +10487,191 @@ PresentEvent.OnClientEvent:Connect(function(eventData, ageFeedText)
 		relationship     = eventData.relationship,
 		question         = eventData.question,
 	})
+end)
+
+----------------------------------------------------------------
+-- MAJOR PICKER (shown after college enrollment)
+-- Deferred to avoid 200-register limit in the main chunk
+----------------------------------------------------------------
+task.defer(function()
+	local _mpRemote = getRemote("ShowEnrollmentPopup", 3)
+	local _ewRemote = getRemote("EnrollWithOptions", 3)
+	if not _mpRemote then return end
+	_mpRemote.OnClientEvent:Connect(function(data)
+		if not data or not data.showMajorPicker or not data.majors then return end
+		local overlay = Instance.new("Frame")
+		overlay.Name = "MajorPickerOverlay"
+		overlay.Size = UDim2.new(1, 0, 1, 0)
+		overlay.BackgroundColor3 = C.Black
+		overlay.BackgroundTransparency = 0.4
+		overlay.ZIndex = 90
+		overlay.Parent = screenGui
+
+		local cw = math.min(380, screenGui.AbsoluteSize.X - 40)
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(0, cw, 0, 0)
+		card.AutomaticSize = Enum.AutomaticSize.Y
+		card.Position = UDim2.new(0.5, 0, 0.5, 0)
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.BackgroundColor3 = C.White
+		card.ZIndex = 91
+		card.Parent = overlay
+		corner(card, 16)
+		stroke(card, 1, 0.3, C.Gray300)
+		pad(card, 16, 16, 16, 16)
+
+		local cl = Instance.new("UIListLayout")
+		cl.SortOrder = Enum.SortOrder.LayoutOrder
+		cl.Parent = card
+
+		local function lbl(txt, sz, font, col, order, h)
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.new(1, 0, 0, h or 24)
+			l.BackgroundTransparency = 1
+			l.Text = txt
+			l.TextSize = sz
+			l.Font = font
+			l.TextColor3 = col or C.Gray900
+			l.LayoutOrder = order
+			l.ZIndex = 92
+			l.Parent = card
+			return l
+		end
+		lbl("🎓", 32, F.Body, nil, 1, 36)
+		lbl("Choose Your Major", 18, F.Title, C.Gray900, 2)
+		lbl("at " .. (data.institution or "University"), 13, F.Body, C.Gray500, 3, 18)
+
+		local sp = Instance.new("Frame")
+		sp.Size = UDim2.new(1, 0, 0, 8)
+		sp.BackgroundTransparency = 1
+		sp.LayoutOrder = 4
+		sp.Parent = card
+
+		local itemH = 44
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Size = UDim2.new(1, 0, 0, math.min(#data.majors, 5) * itemH)
+		scroll.CanvasSize = UDim2.new(0, 0, 0, #data.majors * itemH)
+		scroll.ScrollBarThickness = 5
+		scroll.ScrollBarImageColor3 = C.Gray400
+		scroll.BackgroundColor3 = C.Gray50
+		scroll.BorderSizePixel = 0
+		scroll.LayoutOrder = 5
+		scroll.ZIndex = 92
+		scroll.Parent = card
+		corner(scroll, 8)
+		stroke(scroll, 1, 0.5, C.Gray200)
+
+		local sl = Instance.new("UIListLayout")
+		sl.SortOrder = Enum.SortOrder.LayoutOrder
+		sl.Padding = UDim.new(0, 1)
+		sl.Parent = scroll
+
+		local selId, selBtn = nil, nil
+
+		for idx, major in ipairs(data.majors) do
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(1, 0, 0, itemH)
+			btn.BackgroundColor3 = C.White
+			btn.BorderSizePixel = 0
+			btn.LayoutOrder = idx
+			btn.ZIndex = 93
+			btn.AutoButtonColor = false
+			btn.Text = ""
+			btn.Parent = scroll
+
+			local rl = Instance.new("UIListLayout")
+			rl.FillDirection = Enum.FillDirection.Horizontal
+			rl.VerticalAlignment = Enum.VerticalAlignment.Center
+			rl.Padding = UDim.new(0, 8)
+			rl.Parent = btn
+			pad(btn, 10, 10, 0, 0)
+
+			local e = Instance.new("TextLabel")
+			e.Size = UDim2.new(0, 28, 1, 0)
+			e.BackgroundTransparency = 1
+			e.Text = major.emoji or "📚"
+			e.TextSize = 20
+			e.Font = F.Body
+			e.LayoutOrder = 1
+			e.ZIndex = 94
+			e.Parent = btn
+
+			local n = Instance.new("TextLabel")
+			n.Size = UDim2.new(0, 120, 1, 0)
+			n.BackgroundTransparency = 1
+			n.Text = major.name or "Major"
+			n.TextSize = 14
+			n.Font = F.Title
+			n.TextColor3 = C.Gray800
+			n.TextXAlignment = Enum.TextXAlignment.Left
+			n.LayoutOrder = 2
+			n.ZIndex = 94
+			n.Parent = btn
+
+			local d = Instance.new("TextLabel")
+			d.Size = UDim2.new(1, -166, 1, 0)
+			d.BackgroundTransparency = 1
+			d.Text = major.description or ""
+			d.TextSize = 11
+			d.Font = F.Body
+			d.TextColor3 = C.Gray500
+			d.TextXAlignment = Enum.TextXAlignment.Left
+			d.TextTruncate = Enum.TextTruncate.AtEnd
+			d.LayoutOrder = 3
+			d.ZIndex = 94
+			d.Parent = btn
+
+			btn.MouseButton1Click:Connect(function()
+				if selBtn then selBtn.BackgroundColor3 = C.White end
+				selId = major.id
+				selBtn = btn
+				btn.BackgroundColor3 = C.BluePale
+			end)
+		end
+
+		local sp2 = Instance.new("Frame")
+		sp2.Size = UDim2.new(1, 0, 0, 10)
+		sp2.BackgroundTransparency = 1
+		sp2.LayoutOrder = 6
+		sp2.Parent = card
+
+		local conf = Instance.new("TextButton")
+		conf.Size = UDim2.new(1, 0, 0, 40)
+		conf.BackgroundColor3 = C.Blue
+		conf.Text = "Confirm Major"
+		conf.TextSize = 15
+		conf.Font = F.Button
+		conf.TextColor3 = C.White
+		conf.LayoutOrder = 7
+		conf.ZIndex = 92
+		conf.Parent = card
+		corner(conf, 10)
+
+		conf.MouseButton1Click:Connect(function()
+			if selId and _ewRemote then
+				pcall(function()
+					_ewRemote:InvokeServer({
+						programId = data.programId or "bachelor",
+						majorId = selId,
+						paymentMethod = "student_loan",
+					})
+				end)
+			end
+			overlay:Destroy()
+		end)
+
+		local skip = Instance.new("TextButton")
+		skip.Size = UDim2.new(1, 0, 0, 34)
+		skip.BackgroundTransparency = 1
+		skip.Text = "Skip - Undeclared"
+		skip.TextSize = 13
+		skip.Font = F.Body
+		skip.TextColor3 = C.Gray500
+		skip.LayoutOrder = 8
+		skip.ZIndex = 92
+		skip.Parent = card
+		skip.MouseButton1Click:Connect(function() overlay:Destroy() end)
+	end)
 end)
 
 ----------------------------------------------------------------
