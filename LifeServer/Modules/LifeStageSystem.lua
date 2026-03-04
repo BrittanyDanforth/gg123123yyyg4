@@ -247,26 +247,12 @@ local TransitionEvents = {
 					hintCareer = "professional",
 					feed = "Higher education is calling your name.",
 					onResolve = function(state)
-						state.EducationData = state.EducationData or {}
-						state.EducationData.Status = "enrolled"
-						state.EducationData.Institution = "University"
-						state.EducationData.Level = "bachelor"
-						state.EducationData.Duration = 4
-						state.EducationData.Progress = 0
-						state.EducationData.Degree = "Bachelor's Degree"
-						state.EducationData.EnrollmentAge = state.Age or 18
-						state.EducationData.ExpectedGraduationAge = (state.Age or 18) + 4
-						state.EducationData.Major = "Undeclared"
-						state.EducationData.MajorId = "undeclared"
-						state.EducationData.PaymentMethod = "student_loan"
-						state.EducationData.Debt = 20000
-						state.EducationData.LoanAmount = 20000
 						state.Flags = state.Flags or {}
-						state.Flags.in_college = true
-						state.Flags.college_student = true
-						state.Flags.in_university = true
-						state.Flags.has_student_loans = true
-						state.Education = "bachelor"
+						state.Flags.show_enrollment_popup = true
+						state.Flags.enrollment_program = "bachelor"
+						state.Flags.college_bound = true
+						state.Flags.plans_for_college = true
+						state.Education = state.Education or "high_school"
 					end,
 				},
 				{
