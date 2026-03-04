@@ -10500,13 +10500,10 @@ task.defer(function()
 	_mpRemote.OnClientEvent:Connect(function(data)
 		if not data or not data.showMajorPicker or not data.majors then return end
 
-		-- Wait for result popup to close so we don't cover it
+		-- Brief wait for result popup to close so transition feels smooth
 		local waitStart = tick()
-		while resultVisible and (tick() - waitStart) < 10 do
-			task.wait(0.15)
-		end
-		if tick() - waitStart > 0.1 then
-			task.wait(0.35)
+		while resultVisible and (tick() - waitStart) < 8 do
+			task.wait(0.05)
 		end
 
 		local overlay = Instance.new("Frame")
@@ -10518,19 +10515,27 @@ task.defer(function()
 		overlay.Active = true
 		overlay.Parent = screenGui
 
-		local cw = math.min(380, screenGui.AbsoluteSize.X - 40)
+		local vpH = screenGui.AbsoluteSize.Y
+		local cw = math.min(360, screenGui.AbsoluteSize.X - 40)
+		local maxCardH = vpH - 60
+
 		local card = Instance.new("Frame")
 		card.Size = UDim2.new(0, cw, 0, 0)
 		card.AutomaticSize = Enum.AutomaticSize.Y
-		card.Position = UDim2.new(0.5, 0, 0.5, 40)
+		card.Position = UDim2.new(0.5, 0, 0.5, 30)
 		card.AnchorPoint = Vector2.new(0.5, 0.5)
 		card.BackgroundColor3 = C.White
 		card.BackgroundTransparency = 1
 		card.ZIndex = 91
+		card.ClipsDescendants = true
 		card.Parent = overlay
-		corner(card, 16)
+		corner(card, 14)
 		stroke(card, 1, 0.3, C.Gray300)
-		pad(card, 16, 16, 16, 16)
+		pad(card, 14, 14, 14, 14)
+
+		local cardSC = Instance.new("UISizeConstraint")
+		cardSC.MaxSize = Vector2.new(cw, maxCardH)
+		cardSC.Parent = card
 
 		tween(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.4 })
 		tween(card, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
@@ -10540,7 +10545,7 @@ task.defer(function()
 
 		local function dismissPicker()
 			tween(card, TweenInfo.new(0.2), {
-				Position = UDim2.new(0.5, 0, 0.5, 40),
+				Position = UDim2.new(0.5, 0, 0.5, 30),
 				BackgroundTransparency = 1,
 			})
 			tween(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 1 })
@@ -10555,7 +10560,7 @@ task.defer(function()
 
 		local function lbl(txt, sz, font, col, order, h)
 			local l = Instance.new("TextLabel")
-			l.Size = UDim2.new(1, 0, 0, h or 24)
+			l.Size = UDim2.new(1, 0, 0, h or 22)
 			l.BackgroundTransparency = 1
 			l.Text = txt
 			l.TextSize = sz
@@ -10566,21 +10571,26 @@ task.defer(function()
 			l.Parent = card
 			return l
 		end
-		lbl("🎓", 32, F.Body, nil, 1, 36)
-		lbl("Choose Your Major", 18, F.Title, C.Gray900, 2)
-		lbl("at " .. (data.institution or "University"), 13, F.Body, C.Gray500, 3, 18)
+		lbl("🎓", 26, F.Body, nil, 1, 30)
+		lbl("Choose Your Major", 16, F.Title, C.Gray900, 2, 22)
+		lbl("at " .. (data.institution or "University"), 12, F.Body, C.Gray500, 3, 16)
 
 		local sp = Instance.new("Frame")
-		sp.Size = UDim2.new(1, 0, 0, 8)
+		sp.Size = UDim2.new(1, 0, 0, 6)
 		sp.BackgroundTransparency = 1
 		sp.LayoutOrder = 4
 		sp.Parent = card
 
-		local itemH = 44
+		local itemH = 36
+		local fixedH = 30 + 22 + 16 + 6 + 8 + 34 + 28 + 28
+		local maxScrollH = math.max(maxCardH - fixedH, itemH * 2)
+		local naturalScrollH = math.min(#data.majors, 6) * itemH
+		local scrollH = math.min(naturalScrollH, maxScrollH)
+
 		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, 0, 0, math.min(#data.majors, 5) * itemH)
+		scroll.Size = UDim2.new(1, 0, 0, scrollH)
 		scroll.CanvasSize = UDim2.new(0, 0, 0, #data.majors * itemH)
-		scroll.ScrollBarThickness = 5
+		scroll.ScrollBarThickness = 4
 		scroll.ScrollBarImageColor3 = C.Gray400
 		scroll.BackgroundColor3 = C.Gray50
 		scroll.BorderSizePixel = 0
@@ -10611,25 +10621,25 @@ task.defer(function()
 			local rl = Instance.new("UIListLayout")
 			rl.FillDirection = Enum.FillDirection.Horizontal
 			rl.VerticalAlignment = Enum.VerticalAlignment.Center
-			rl.Padding = UDim.new(0, 8)
+			rl.Padding = UDim.new(0, 6)
 			rl.Parent = btn
-			pad(btn, 10, 10, 0, 0)
+			pad(btn, 8, 8, 0, 0)
 
 			local e = Instance.new("TextLabel")
-			e.Size = UDim2.new(0, 28, 1, 0)
+			e.Size = UDim2.new(0, 24, 1, 0)
 			e.BackgroundTransparency = 1
 			e.Text = major.emoji or "📚"
-			e.TextSize = 20
+			e.TextSize = 17
 			e.Font = F.Body
 			e.LayoutOrder = 1
 			e.ZIndex = 94
 			e.Parent = btn
 
 			local n = Instance.new("TextLabel")
-			n.Size = UDim2.new(0, 120, 1, 0)
+			n.Size = UDim2.new(0, 110, 1, 0)
 			n.BackgroundTransparency = 1
 			n.Text = major.name or "Major"
-			n.TextSize = 14
+			n.TextSize = 13
 			n.Font = F.Title
 			n.TextColor3 = C.Gray800
 			n.TextXAlignment = Enum.TextXAlignment.Left
@@ -10638,10 +10648,10 @@ task.defer(function()
 			n.Parent = btn
 
 			local d = Instance.new("TextLabel")
-			d.Size = UDim2.new(1, -166, 1, 0)
+			d.Size = UDim2.new(1, -150, 1, 0)
 			d.BackgroundTransparency = 1
 			d.Text = major.description or ""
-			d.TextSize = 11
+			d.TextSize = 10
 			d.Font = F.Body
 			d.TextColor3 = C.Gray500
 			d.TextXAlignment = Enum.TextXAlignment.Left
@@ -10659,22 +10669,22 @@ task.defer(function()
 		end
 
 		local sp2 = Instance.new("Frame")
-		sp2.Size = UDim2.new(1, 0, 0, 10)
+		sp2.Size = UDim2.new(1, 0, 0, 8)
 		sp2.BackgroundTransparency = 1
 		sp2.LayoutOrder = 6
 		sp2.Parent = card
 
 		local conf = Instance.new("TextButton")
-		conf.Size = UDim2.new(1, 0, 0, 40)
+		conf.Size = UDim2.new(1, 0, 0, 34)
 		conf.BackgroundColor3 = C.Blue
 		conf.Text = "Confirm Major"
-		conf.TextSize = 15
+		conf.TextSize = 14
 		conf.Font = F.Button
 		conf.TextColor3 = C.White
 		conf.LayoutOrder = 7
 		conf.ZIndex = 92
 		conf.Parent = card
-		corner(conf, 10)
+		corner(conf, 8)
 
 		conf.MouseButton1Click:Connect(function()
 			if selId and _ewRemote then
@@ -10690,10 +10700,10 @@ task.defer(function()
 		end)
 
 		local skip = Instance.new("TextButton")
-		skip.Size = UDim2.new(1, 0, 0, 34)
+		skip.Size = UDim2.new(1, 0, 0, 28)
 		skip.BackgroundTransparency = 1
 		skip.Text = "Skip - Undeclared"
-		skip.TextSize = 13
+		skip.TextSize = 12
 		skip.Font = F.Body
 		skip.TextColor3 = C.Gray500
 		skip.LayoutOrder = 8
