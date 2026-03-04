@@ -16441,20 +16441,34 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- Auto-trigger enrollment if flagged by a college decision event
 	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
 		local programId = state.Flags.enrollment_program
-		local enrollResult = self:enrollEducation(player, programId, { skipPush = true })
-		if enrollResult and enrollResult.success then
+		local playerAge = state.Age or 0
+
+		-- Guard: don't attempt enrollment if player is too young, dead, or incarcerated
+		if playerAge < 17 then
+			-- Stale flags from a corrupted state – clear them silently
 			state.Flags.show_enrollment_popup = nil
 			state.Flags.enrollment_program = nil
+		elseif state.IsDead or (state.Flags and state.Flags.dead) then
+			state.Flags.show_enrollment_popup = nil
+			state.Flags.enrollment_program = nil
+		elseif state.InJail or (state.Flags and (state.Flags.in_prison or state.Flags.incarcerated)) then
+			-- Keep flags so enrollment retries after release
+			print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player is incarcerated, will retry after release")
 		else
-			local errMsg = enrollResult and enrollResult.message or "unknown error"
-			local isAgeError = errMsg:find("at least") and errMsg:find("years old")
-			if isAgeError then
-				-- Keep flags so enrollment retries next year when the player is old enough
-				print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player too young, will retry next age-up")
-			else
+			local enrollResult = self:enrollEducation(player, programId, { skipPush = true })
+			if enrollResult and enrollResult.success then
 				state.Flags.show_enrollment_popup = nil
 				state.Flags.enrollment_program = nil
-				warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
+			else
+				local errMsg = enrollResult and enrollResult.message or "unknown error"
+				local isAgeError = type(errMsg) == "string" and (errMsg:find("at least") or errMsg:find("years old") or errMsg:find("too young"))
+				if isAgeError then
+					print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player too young, will retry next age-up")
+				else
+					state.Flags.show_enrollment_popup = nil
+					state.Flags.enrollment_program = nil
+					warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
+				end
 			end
 		end
 	end
@@ -24238,9 +24252,14 @@ function LifeBackend:handleAgeUp(player)
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or ("You entered " .. stageName), feedText)
 
 		-- Build a presentable event from the transition data
-		if transitionEvent.choices and #transitionEvent.choices > 0 then
+		local rawTransChoices = transitionEvent.choices
+		if type(rawTransChoices) == "function" then
+			local ok, result = pcall(rawTransChoices, state)
+			rawTransChoices = (ok and type(result) == "table") and result or nil
+		end
+		if rawTransChoices and #rawTransChoices > 0 then
 			local transChoices = {}
-			for i, c in ipairs(transitionEvent.choices) do
+			for i, c in ipairs(rawTransChoices) do
 				table.insert(transChoices, {
 					text = c.text or ("Option " .. i),
 					effects = c.effects or {},
