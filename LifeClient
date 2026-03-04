@@ -6323,18 +6323,21 @@ showEvent = function(payload)
 		local screenWidth = screenGui.AbsoluteSize.X
 		local safeHeight = screenHeight - 80
 
-		local isPC = not Device.IS_MOBILE
 		local isLargeScreen = screenHeight >= 800 and screenWidth >= 1000
 		local isLandscapeCompact = screenHeight < 500 and screenWidth > screenHeight
+		local isSmallViewport = not isLargeScreen and (screenHeight < 500 or math.min(screenWidth, screenHeight) < 400)
+		local isPC = not Device.IS_MOBILE and not isSmallViewport
 
 		-- Refresh frame width and max-height for the CURRENT viewport so
 		-- rotation from portrait to landscape (or vice-versa) is handled.
 		if EventUI.sizeConstraint then
 			local liveWidth
-			if isPC or isLargeScreen then
+			if isLandscapeCompact then
+				liveWidth = math.min(screenWidth * 0.52, 320)
+			elseif isSmallViewport then
+				liveWidth = math.min(screenWidth - 20, 280)
+			elseif isPC or isLargeScreen then
 				liveWidth = modalWidth(360)
-			elseif isLandscapeCompact then
-				liveWidth = math.min(screenWidth * 0.55, 340)
 			elseif Device.IS_TINY_PHONE then
 				liveWidth = math.min(screenWidth - 16, 260)
 			elseif Device.IS_SMALL_PHONE then
@@ -6345,10 +6348,12 @@ showEvent = function(payload)
 				liveWidth = modalWidth(360)
 			end
 			local liveMaxH
-			if isPC or isLargeScreen then
+			if isLandscapeCompact then
+				liveMaxH = math.min(screenHeight - 30, 360)
+			elseif isSmallViewport then
+				liveMaxH = math.min(safeHeight, 420)
+			elseif isPC or isLargeScreen then
 				liveMaxH = math.min(750, safeHeight)
-			elseif isLandscapeCompact then
-				liveMaxH = math.min(screenHeight - 40, 400)
 			else
 				local cap = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
 				liveMaxH = math.min(cap, safeHeight)
@@ -6358,26 +6363,33 @@ showEvent = function(payload)
 		end
 
 		local maxCardHeight
-		if isPC or isLargeScreen then
+		if isLandscapeCompact then
+			maxCardHeight = math.min(screenHeight - 30, 360)
+		elseif isSmallViewport then
+			maxCardHeight = math.min(safeHeight, 420)
+		elseif isPC or isLargeScreen then
 			maxCardHeight = math.min(750, safeHeight)
-		elseif isLandscapeCompact then
-			maxCardHeight = math.min(screenHeight - 40, 400)
 		else
 			maxCardHeight = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
 			maxCardHeight = math.min(maxCardHeight, safeHeight)
 		end
 
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
-		if isPC or isLargeScreen then
+		if isLandscapeCompact then
+			baseButtonHeight = 22
+			baseSpacing = 2
+			baseTextSize = 9
+			baseCorner = 4
+		elseif isSmallViewport then
+			baseButtonHeight = 28
+			baseSpacing = 2
+			baseTextSize = 10
+			baseCorner = 5
+		elseif isPC or isLargeScreen then
 			baseButtonHeight = 48
 			baseSpacing = 8
 			baseTextSize = 15
 			baseCorner = 10
-		elseif isLandscapeCompact then
-			baseButtonHeight = 24
-			baseSpacing = 2
-			baseTextSize = 10
-			baseCorner = 4
 		elseif Device.IS_TINY_PHONE then
 			baseButtonHeight = 28
 			baseSpacing = 2
@@ -6533,7 +6545,7 @@ showEvent = function(payload)
 		-- We need to scale body text, emoji, title, etc. to fit everything
 		-- Now triggers for EITHER many choices OR long text (or both)
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local needsScaling = not isPC and (isLandscapeCompact or isManyChoices or hasLongText or scaleFactor < 0.90)
+		local needsScaling = not isPC and (isLandscapeCompact or isSmallViewport or isManyChoices or hasLongText or scaleFactor < 0.90)
 		
 		if needsScaling then
 			-- Scale body text based on scale factor
@@ -6568,9 +6580,9 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					emojiScale = 0.80
 				end
-				local baseEmojiSize = isLandscapeCompact and 12 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34))
+				local baseEmojiSize = (isLandscapeCompact or isSmallViewport) and 12 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34))
 				EventUI.emoji.TextSize = math.max(10, math.floor(baseEmojiSize * emojiScale))
-				local frameSize = math.max(12, math.floor((isLandscapeCompact and 16 or (Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or 40))) * emojiScale))
+				local frameSize = math.max(12, math.floor(((isLandscapeCompact or isSmallViewport) and 16 or (Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or 40))) * emojiScale))
 				EventUI.emoji.Size = UDim2.new(0, frameSize, 0, frameSize)
 			end
 			
@@ -6591,7 +6603,7 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					titleScale = 0.90
 				end
-				local baseTitleSize = isLandscapeCompact and 11 or (Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18))
+				local baseTitleSize = (isLandscapeCompact or isSmallViewport) and 11 or (Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18))
 				safeSetTextSize(EventUI.title, math.max(9, math.floor(baseTitleSize * titleScale)))
 			end
 			
@@ -6606,7 +6618,7 @@ showEvent = function(payload)
 				elseif isManyChoices or hasLongText then
 					questionScale = 0.85
 				end
-				local baseQuestionSize = isLandscapeCompact and 9 or (Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16))
+				local baseQuestionSize = (isLandscapeCompact or isSmallViewport) and 9 or (Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16))
 				safeSetTextSize(EventUI.question, math.max(8, math.floor(baseQuestionSize * questionScale)))
 			end
 		end
@@ -6754,7 +6766,7 @@ showEvent = function(payload)
 			pad(btn, choiceBtnPadH, choiceBtnPadH, choiceBtnPadV, choiceBtnPadV)
 
 			local sizeConstraint = Instance.new("UISizeConstraint")
-			local effectiveMinH = isLandscapeCompact and baseMinHeight or btnHeight(baseMinHeight)
+			local effectiveMinH = (isLandscapeCompact or isSmallViewport) and baseMinHeight or btnHeight(baseMinHeight)
 			sizeConstraint.MinSize = Vector2.new(0, effectiveMinH)
 			sizeConstraint.Parent = btn
 
