@@ -4283,33 +4283,30 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 			navRight.Position = UDim2.new(0.5, newAgeBtnGap, 0, 0)
 		end
 		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Flexible nav button width to prevent overlap!
-		-- Instead of fixed 38/46/56, compute from available space
-		-- Each side has 3 buttons, need to fit without colliding
-		-- ═══════════════════════════════════════════════════════════════════════════════
 		if navBtnRefs and navLeft then
-			-- Calculate available width for buttons (account for padding)
-			local availableWidth = navLeft.AbsoluteSize.X
-			if availableWidth < 10 then
-				-- Fallback if AbsoluteSize not ready
-				availableWidth = (newViewport.X / 2) - newAgeBtnGap - 30
-			end
-			
-			local paddingPerBtn = isTinyNow and 4 or (isSmallNow and 8 or 12)
-			local numButtons = 3 -- 3 buttons per side
-			local totalPadding = paddingPerBtn * (numButtons + 1)
-			local flexBtnWidth = math.floor((availableWidth - totalPadding) / numButtons)
-			
-			-- Clamp to reasonable range (never too small or too big)
-			local minBtnW = isTinyNow and 32 or (isSmallNow and 38 or 44)
-			local maxBtnW = isTinyNow and 50 or (isSmallNow and 60 or 70)
-			flexBtnWidth = math.max(minBtnW, math.min(maxBtnW, flexBtnWidth))
-			
-			-- Update all nav buttons with flexible width
+			local sideWidth = math.max(10, (newViewport.X / 2) - newAgeBtnGap - 20)
+			local numBtns = 3
+			local btnGap = math.max(2, math.floor(sideWidth * 0.04))
+			local totalGaps = btnGap * (numBtns - 1)
+			local sidePad = math.max(4, math.floor(sideWidth * 0.05))
+			local flexBtnWidth = math.floor((sideWidth - totalGaps - sidePad * 2) / numBtns)
+			flexBtnWidth = math.max(30, math.min(70, flexBtnWidth))
+
+			local navLeftLayout2 = navLeft:FindFirstChildOfClass("UIListLayout")
+			if navLeftLayout2 then navLeftLayout2.Padding = UDim.new(0, btnGap) end
+			local navRightLayout2 = navRight:FindFirstChildOfClass("UIListLayout")
+			if navRightLayout2 then navRightLayout2.Padding = UDim.new(0, btnGap) end
+
+			local labelFontSize = math.max(7, math.min(11, math.floor(flexBtnWidth * 0.20)))
 			for _, ref in pairs(navBtnRefs) do
 				if ref and ref.btn then
 					ref.btn.Size = UDim2.new(0, flexBtnWidth, 0, newNavBtnHeight)
+					local tl = ref.btn:FindFirstChild("TextLabel")
+					if not tl then
+						for _, c in ipairs(ref.btn:GetChildren()) do
+							if c:IsA("TextLabel") and c.LayoutOrder ~= 0 then tl = c break end
+						end
+					end
 				end
 			end
 		end
@@ -6445,7 +6442,7 @@ showEvent = function(payload)
 		local emojiHeight = isLandscapeCompact and 14 or (Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 28 or (Device.IS_MOBILE and 44 or 60)))
 		local titleHeight = isLandscapeCompact and 12 or (Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or (Device.IS_MOBILE and 28 or 36)))
 		local questionHeight = isLandscapeCompact and 10 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or (Device.IS_MOBILE and 24 or 30)))
-		local paddingAndMargins = isLandscapeCompact and 20 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80)))
+		local paddingAndMargins = isLandscapeCompact and 30 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80)))
 		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
 		
 		-- Better body height estimation based on text length, newlines, and line height
@@ -6570,10 +6567,10 @@ showEvent = function(payload)
 		-- We need to scale body text, emoji, title, etc. to fit everything
 		-- Now triggers for EITHER many choices OR long text (or both)
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local needsScaling = not isPC and (isLandscapeCompact or isSmallViewport or isManyChoices or hasLongText or scaleFactor < 0.90)
+		local needsScaling = not isPC and (isManyChoices or hasLongText or scaleFactor < 0.90)
+		local needsHeavyScaling = isManyChoices or hasVeryLongText or totalButtons >= 5
 		
 		if needsScaling then
-			-- Scale body text based on scale factor
 			local bodyScaleFactor = scaleFactor
 			if isExtremeChoices or hasVeryLongText then
 				bodyScaleFactor = math.min(bodyScaleFactor, 0.50)
@@ -6583,43 +6580,32 @@ showEvent = function(payload)
 				bodyScaleFactor = math.min(bodyScaleFactor, 0.75)
 			end
 			adjustedBodyTextSize = math.max(8, math.floor(adjustedBodyTextSize * bodyScaleFactor))
-			adjustedLineHeight = math.max(0.95, 1.0)  -- Tighter line height
+			adjustedLineHeight = math.max(0.95, 1.0)
 			safeSetTextSize(EventUI.body, adjustedBodyTextSize)
 			EventUI.body.LineHeight = adjustedLineHeight
-			
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Scale emoji size for long cards!
-			-- User feedback: "make emoji on top smaller a tiny bit"
-			-- Smaller emoji leaves more room for text and buttons
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			if EventUI.emoji then
-				local emojiScale = 1.0
-				if isLandscapeCompact then
-					emojiScale = 0.45
-				elseif isExtremeChoices or hasVeryLongText then
-					emojiScale = 0.45
-				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
+		end
+
+		if EventUI.emoji then
+			local baseEmojiSize = (isLandscapeCompact or isSmallViewport) and 20 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34))
+			local emojiScale = 1.0
+			if needsHeavyScaling then
+				if isExtremeChoices or hasVeryLongText then
 					emojiScale = 0.55
-				elseif isManyChoices or hasLongText then
-					emojiScale = 0.70
-				elseif scaleFactor < 0.85 then
+				elseif isVeryManyChoices then
+					emojiScale = 0.65
+				else
 					emojiScale = 0.80
 				end
-				local baseEmojiSize = (isLandscapeCompact or isSmallViewport) and 12 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34))
-				EventUI.emoji.TextSize = math.max(10, math.floor(baseEmojiSize * emojiScale))
-				local frameSize = math.max(12, math.floor(((isLandscapeCompact or isSmallViewport) and 16 or (Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or 40))) * emojiScale))
-				EventUI.emoji.Size = UDim2.new(0, frameSize, 0, frameSize)
 			end
-			
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Scale title for long cards!
-			-- Smaller title leaves more room for content
-			-- ═══════════════════════════════════════════════════════════════════════════════
+			EventUI.emoji.TextSize = math.max(14, math.floor(baseEmojiSize * emojiScale))
+			local frameSize = math.max(18, math.floor(baseEmojiSize * 1.2 * emojiScale))
+			EventUI.emoji.Size = UDim2.new(0, frameSize, 0, frameSize)
+		end
+
+		if needsScaling then
 			if EventUI.title then
 				local titleScale = 1.0
-				if isLandscapeCompact then
-					titleScale = 0.60
-				elseif isExtremeChoices or hasVeryLongText then
+				if isExtremeChoices or hasVeryLongText then
 					titleScale = 0.60
 				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
 					titleScale = 0.70
@@ -6628,22 +6614,20 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					titleScale = 0.90
 				end
-				local baseTitleSize = (isLandscapeCompact or isSmallViewport) and 11 or (Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18))
+				local baseTitleSize = (isLandscapeCompact or isSmallViewport) and 13 or (Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18))
 				safeSetTextSize(EventUI.title, math.max(9, math.floor(baseTitleSize * titleScale)))
 			end
 			
 			if EventUI.question then
 				local questionScale = 1.0
-				if isLandscapeCompact then
-					questionScale = 0.60
-				elseif isExtremeChoices or hasVeryLongText then
+				if isExtremeChoices or hasVeryLongText then
 					questionScale = 0.60
 				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
 					questionScale = 0.70
 				elseif isManyChoices or hasLongText then
 					questionScale = 0.85
 				end
-				local baseQuestionSize = (isLandscapeCompact or isSmallViewport) and 9 or (Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16))
+				local baseQuestionSize = (isLandscapeCompact or isSmallViewport) and 11 or (Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16))
 				safeSetTextSize(EventUI.question, math.max(8, math.floor(baseQuestionSize * questionScale)))
 			end
 		end
