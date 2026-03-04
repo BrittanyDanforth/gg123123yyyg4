@@ -10491,232 +10491,188 @@ end)
 
 ----------------------------------------------------------------
 -- MAJOR PICKER (shown after college enrollment)
+-- Deferred to avoid 200-register limit in the main chunk
 ----------------------------------------------------------------
-do
-	local majorRemote = getRemote("ShowEnrollmentPopup", 3)
-	local enrollRemote = getRemote("EnrollWithOptions", 3)
-	if majorRemote then
-		majorRemote.OnClientEvent:Connect(function(data)
-			if not data or not data.showMajorPicker or not data.majors then return end
+task.defer(function()
+	local _mpRemote = getRemote("ShowEnrollmentPopup", 3)
+	local _ewRemote = getRemote("EnrollWithOptions", 3)
+	if not _mpRemote then return end
+	_mpRemote.OnClientEvent:Connect(function(data)
+		if not data or not data.showMajorPicker or not data.majors then return end
+		local overlay = Instance.new("Frame")
+		overlay.Name = "MajorPickerOverlay"
+		overlay.Size = UDim2.new(1, 0, 1, 0)
+		overlay.BackgroundColor3 = C.Black
+		overlay.BackgroundTransparency = 0.4
+		overlay.ZIndex = 90
+		overlay.Parent = screenGui
 
-			local pickerOverlay = Instance.new("Frame")
-			pickerOverlay.Name = "MajorPickerOverlay"
-			pickerOverlay.Size = UDim2.new(1, 0, 1, 0)
-			pickerOverlay.BackgroundColor3 = C.Black
-			pickerOverlay.BackgroundTransparency = 0.4
-			pickerOverlay.ZIndex = 90
-			pickerOverlay.Parent = screenGui
+		local cw = math.min(380, screenGui.AbsoluteSize.X - 40)
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(0, cw, 0, 0)
+		card.AutomaticSize = Enum.AutomaticSize.Y
+		card.Position = UDim2.new(0.5, 0, 0.5, 0)
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.BackgroundColor3 = C.White
+		card.ZIndex = 91
+		card.Parent = overlay
+		corner(card, 16)
+		stroke(card, 1, 0.3, C.Gray300)
+		pad(card, 16, 16, 16, 16)
 
-			local cardWidth = math.min(380, screenGui.AbsoluteSize.X - 40)
-			local card = Instance.new("Frame")
-			card.Name = "MajorPickerCard"
-			card.Size = UDim2.new(0, cardWidth, 0, 0)
-			card.AutomaticSize = Enum.AutomaticSize.Y
-			card.Position = UDim2.new(0.5, 0, 0.5, 0)
-			card.AnchorPoint = Vector2.new(0.5, 0.5)
-			card.BackgroundColor3 = C.White
-			card.ZIndex = 91
-			card.Parent = pickerOverlay
-			corner(card, 16)
-			stroke(card, 1, 0.3, C.Gray300)
+		local cl = Instance.new("UIListLayout")
+		cl.SortOrder = Enum.SortOrder.LayoutOrder
+		cl.Parent = card
 
-			local cardLayout = Instance.new("UIListLayout")
-			cardLayout.SortOrder = Enum.SortOrder.LayoutOrder
-			cardLayout.Padding = UDim.new(0, 0)
-			cardLayout.Parent = card
+		local function lbl(txt, sz, font, col, order, h)
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.new(1, 0, 0, h or 24)
+			l.BackgroundTransparency = 1
+			l.Text = txt
+			l.TextSize = sz
+			l.Font = font
+			l.TextColor3 = col or C.Gray900
+			l.LayoutOrder = order
+			l.ZIndex = 92
+			l.Parent = card
+			return l
+		end
+		lbl("🎓", 32, F.Body, nil, 1, 36)
+		lbl("Choose Your Major", 18, F.Title, C.Gray900, 2)
+		lbl("at " .. (data.institution or "University"), 13, F.Body, C.Gray500, 3, 18)
 
-			local cardPad = Instance.new("UIPadding")
-			cardPad.PaddingLeft = UDim.new(0, 16)
-			cardPad.PaddingRight = UDim.new(0, 16)
-			cardPad.PaddingTop = UDim.new(0, 16)
-			cardPad.PaddingBottom = UDim.new(0, 16)
-			cardPad.Parent = card
+		local sp = Instance.new("Frame")
+		sp.Size = UDim2.new(1, 0, 0, 8)
+		sp.BackgroundTransparency = 1
+		sp.LayoutOrder = 4
+		sp.Parent = card
 
-			local emojiLbl = Instance.new("TextLabel")
-			emojiLbl.Size = UDim2.new(1, 0, 0, 36)
-			emojiLbl.BackgroundTransparency = 1
-			emojiLbl.Text = "🎓"
-			emojiLbl.TextSize = 32
-			emojiLbl.Font = F.Body
-			emojiLbl.LayoutOrder = 1
-			emojiLbl.ZIndex = 92
-			emojiLbl.Parent = card
+		local itemH = 44
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Size = UDim2.new(1, 0, 0, math.min(#data.majors, 5) * itemH)
+		scroll.CanvasSize = UDim2.new(0, 0, 0, #data.majors * itemH)
+		scroll.ScrollBarThickness = 5
+		scroll.ScrollBarImageColor3 = C.Gray400
+		scroll.BackgroundColor3 = C.Gray50
+		scroll.BorderSizePixel = 0
+		scroll.LayoutOrder = 5
+		scroll.ZIndex = 92
+		scroll.Parent = card
+		corner(scroll, 8)
+		stroke(scroll, 1, 0.5, C.Gray200)
 
-			local titleLbl = Instance.new("TextLabel")
-			titleLbl.Size = UDim2.new(1, 0, 0, 24)
-			titleLbl.BackgroundTransparency = 1
-			titleLbl.Text = "Choose Your Major"
-			titleLbl.TextSize = 18
-			titleLbl.Font = F.Title
-			titleLbl.TextColor3 = C.Gray900
-			titleLbl.LayoutOrder = 2
-			titleLbl.ZIndex = 92
-			titleLbl.Parent = card
+		local sl = Instance.new("UIListLayout")
+		sl.SortOrder = Enum.SortOrder.LayoutOrder
+		sl.Padding = UDim.new(0, 1)
+		sl.Parent = scroll
 
-			local subtitleLbl = Instance.new("TextLabel")
-			subtitleLbl.Size = UDim2.new(1, 0, 0, 18)
-			subtitleLbl.BackgroundTransparency = 1
-			subtitleLbl.Text = "at " .. (data.institution or "University")
-			subtitleLbl.TextSize = 13
-			subtitleLbl.Font = F.Body
-			subtitleLbl.TextColor3 = C.Gray500
-			subtitleLbl.LayoutOrder = 3
-			subtitleLbl.ZIndex = 92
-			subtitleLbl.Parent = card
+		local selId, selBtn = nil, nil
 
-			local spacer1 = Instance.new("Frame")
-			spacer1.Size = UDim2.new(1, 0, 0, 8)
-			spacer1.BackgroundTransparency = 1
-			spacer1.LayoutOrder = 4
-			spacer1.Parent = card
+		for idx, major in ipairs(data.majors) do
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(1, 0, 0, itemH)
+			btn.BackgroundColor3 = C.White
+			btn.BorderSizePixel = 0
+			btn.LayoutOrder = idx
+			btn.ZIndex = 93
+			btn.AutoButtonColor = false
+			btn.Text = ""
+			btn.Parent = scroll
 
-			local itemH = 44
-			local maxVisible = math.min(#data.majors, 5)
-			local listH = maxVisible * itemH
+			local rl = Instance.new("UIListLayout")
+			rl.FillDirection = Enum.FillDirection.Horizontal
+			rl.VerticalAlignment = Enum.VerticalAlignment.Center
+			rl.Padding = UDim.new(0, 8)
+			rl.Parent = btn
+			pad(btn, 10, 10, 0, 0)
 
-			local scroll = Instance.new("ScrollingFrame")
-			scroll.Name = "MajorList"
-			scroll.Size = UDim2.new(1, 0, 0, listH)
-			scroll.CanvasSize = UDim2.new(0, 0, 0, #data.majors * itemH)
-			scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
-			scroll.ScrollBarThickness = 5
-			scroll.ScrollBarImageColor3 = C.Gray400
-			scroll.BackgroundColor3 = C.Gray50
-			scroll.BorderSizePixel = 0
-			scroll.LayoutOrder = 5
-			scroll.ZIndex = 92
-			scroll.Parent = card
-			corner(scroll, 8)
-			stroke(scroll, 1, 0.5, C.Gray200)
+			local e = Instance.new("TextLabel")
+			e.Size = UDim2.new(0, 28, 1, 0)
+			e.BackgroundTransparency = 1
+			e.Text = major.emoji or "📚"
+			e.TextSize = 20
+			e.Font = F.Body
+			e.LayoutOrder = 1
+			e.ZIndex = 94
+			e.Parent = btn
 
-			local listLayout = Instance.new("UIListLayout")
-			listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-			listLayout.Padding = UDim.new(0, 1)
-			listLayout.Parent = scroll
+			local n = Instance.new("TextLabel")
+			n.Size = UDim2.new(0, 120, 1, 0)
+			n.BackgroundTransparency = 1
+			n.Text = major.name or "Major"
+			n.TextSize = 14
+			n.Font = F.Title
+			n.TextColor3 = C.Gray800
+			n.TextXAlignment = Enum.TextXAlignment.Left
+			n.LayoutOrder = 2
+			n.ZIndex = 94
+			n.Parent = btn
 
-			local selectedMajorId = nil
-			local selectedBtn = nil
+			local d = Instance.new("TextLabel")
+			d.Size = UDim2.new(1, -166, 1, 0)
+			d.BackgroundTransparency = 1
+			d.Text = major.description or ""
+			d.TextSize = 11
+			d.Font = F.Body
+			d.TextColor3 = C.Gray500
+			d.TextXAlignment = Enum.TextXAlignment.Left
+			d.TextTruncate = Enum.TextTruncate.AtEnd
+			d.LayoutOrder = 3
+			d.ZIndex = 94
+			d.Parent = btn
 
-			for idx, major in ipairs(data.majors) do
-				local btn = Instance.new("TextButton")
-				btn.Name = "Major_" .. major.id
-				btn.Size = UDim2.new(1, 0, 0, itemH)
-				btn.BackgroundColor3 = C.White
-				btn.BorderSizePixel = 0
-				btn.LayoutOrder = idx
-				btn.ZIndex = 93
-				btn.AutoButtonColor = false
-				btn.Text = ""
-				btn.Parent = scroll
+			btn.MouseButton1Click:Connect(function()
+				if selBtn then selBtn.BackgroundColor3 = C.White end
+				selId = major.id
+				selBtn = btn
+				btn.BackgroundColor3 = C.BluePale
+			end)
+		end
 
-				local rowLayout = Instance.new("UIListLayout")
-				rowLayout.FillDirection = Enum.FillDirection.Horizontal
-				rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-				rowLayout.Padding = UDim.new(0, 8)
-				rowLayout.Parent = btn
+		local sp2 = Instance.new("Frame")
+		sp2.Size = UDim2.new(1, 0, 0, 10)
+		sp2.BackgroundTransparency = 1
+		sp2.LayoutOrder = 6
+		sp2.Parent = card
 
-				local rowPad = Instance.new("UIPadding")
-				rowPad.PaddingLeft = UDim.new(0, 10)
-				rowPad.PaddingRight = UDim.new(0, 10)
-				rowPad.Parent = btn
+		local conf = Instance.new("TextButton")
+		conf.Size = UDim2.new(1, 0, 0, 40)
+		conf.BackgroundColor3 = C.Blue
+		conf.Text = "Confirm Major"
+		conf.TextSize = 15
+		conf.Font = F.Button
+		conf.TextColor3 = C.White
+		conf.LayoutOrder = 7
+		conf.ZIndex = 92
+		conf.Parent = card
+		corner(conf, 10)
 
-				local emojiItem = Instance.new("TextLabel")
-				emojiItem.Size = UDim2.new(0, 28, 1, 0)
-				emojiItem.BackgroundTransparency = 1
-				emojiItem.Text = major.emoji or "📚"
-				emojiItem.TextSize = 20
-				emojiItem.Font = F.Body
-				emojiItem.LayoutOrder = 1
-				emojiItem.ZIndex = 94
-				emojiItem.Parent = btn
-
-				local nameItem = Instance.new("TextLabel")
-				nameItem.Size = UDim2.new(0, 120, 1, 0)
-				nameItem.BackgroundTransparency = 1
-				nameItem.Text = major.name or "Major"
-				nameItem.TextSize = 14
-				nameItem.Font = F.Title
-				nameItem.TextColor3 = C.Gray800
-				nameItem.TextXAlignment = Enum.TextXAlignment.Left
-				nameItem.LayoutOrder = 2
-				nameItem.ZIndex = 94
-				nameItem.Parent = btn
-
-				local descItem = Instance.new("TextLabel")
-				descItem.Size = UDim2.new(1, -166, 1, 0)
-				descItem.BackgroundTransparency = 1
-				descItem.Text = major.description or ""
-				descItem.TextSize = 11
-				descItem.Font = F.Body
-				descItem.TextColor3 = C.Gray500
-				descItem.TextXAlignment = Enum.TextXAlignment.Left
-				descItem.TextTruncate = Enum.TextTruncate.AtEnd
-				descItem.LayoutOrder = 3
-				descItem.ZIndex = 94
-				descItem.Parent = btn
-
-				btn.MouseButton1Click:Connect(function()
-					if selectedBtn then
-						selectedBtn.BackgroundColor3 = C.White
-					end
-					selectedMajorId = major.id
-					selectedBtn = btn
-					btn.BackgroundColor3 = C.BluePale
+		conf.MouseButton1Click:Connect(function()
+			if selId and _ewRemote then
+				pcall(function()
+					_ewRemote:InvokeServer({
+						programId = data.programId or "bachelor",
+						majorId = selId,
+						paymentMethod = "student_loan",
+					})
 				end)
 			end
-
-			local spacer2 = Instance.new("Frame")
-			spacer2.Size = UDim2.new(1, 0, 0, 10)
-			spacer2.BackgroundTransparency = 1
-			spacer2.LayoutOrder = 6
-			spacer2.Parent = card
-
-			local function closePicker()
-				pickerOverlay:Destroy()
-			end
-
-			local confirmBtn = Instance.new("TextButton")
-			confirmBtn.Size = UDim2.new(1, 0, 0, 40)
-			confirmBtn.BackgroundColor3 = C.Blue
-			confirmBtn.Text = "Confirm Major"
-			confirmBtn.TextSize = 15
-			confirmBtn.Font = F.Button
-			confirmBtn.TextColor3 = C.White
-			confirmBtn.LayoutOrder = 7
-			confirmBtn.ZIndex = 92
-			confirmBtn.Parent = card
-			corner(confirmBtn, 10)
-
-			confirmBtn.MouseButton1Click:Connect(function()
-				if selectedMajorId and enrollRemote then
-					pcall(function()
-						enrollRemote:InvokeServer({
-							programId = data.programId or "bachelor",
-							majorId = selectedMajorId,
-							paymentMethod = "student_loan",
-						})
-					end)
-				end
-				closePicker()
-			end)
-
-			local skipBtn = Instance.new("TextButton")
-			skipBtn.Size = UDim2.new(1, 0, 0, 34)
-			skipBtn.BackgroundTransparency = 1
-			skipBtn.Text = "Skip - Undeclared"
-			skipBtn.TextSize = 13
-			skipBtn.Font = F.Body
-			skipBtn.TextColor3 = C.Gray500
-			skipBtn.LayoutOrder = 8
-			skipBtn.ZIndex = 92
-			skipBtn.Parent = card
-
-			skipBtn.MouseButton1Click:Connect(function()
-				closePicker()
-			end)
+			overlay:Destroy()
 		end)
-	end
-end
+
+		local skip = Instance.new("TextButton")
+		skip.Size = UDim2.new(1, 0, 0, 34)
+		skip.BackgroundTransparency = 1
+		skip.Text = "Skip - Undeclared"
+		skip.TextSize = 13
+		skip.Font = F.Body
+		skip.TextColor3 = C.Gray500
+		skip.LayoutOrder = 8
+		skip.ZIndex = 92
+		skip.Parent = card
+		skip.MouseButton1Click:Connect(function() overlay:Destroy() end)
+	end)
+end)
 
 ----------------------------------------------------------------
 -- MINIGAME START HANDLER (Server triggers minigame)
