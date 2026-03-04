@@ -16459,6 +16459,23 @@ function LifeBackend:pushState(player, feedText, resultData)
 			if enrollResult and enrollResult.success then
 				state.Flags.show_enrollment_popup = nil
 				state.Flags.enrollment_program = nil
+				-- Show major picker for bachelor/community programs
+				if programId == "bachelor" or programId == "community" then
+					local majorList = {}
+					for _, m in ipairs(UniversityMajors or {}) do
+						table.insert(majorList, { id = m.id, name = m.name, emoji = m.emoji, description = m.description })
+					end
+					if #majorList > 0 and self.remotes.ShowEnrollmentPopup then
+						task.defer(function()
+							self.remotes.ShowEnrollmentPopup:FireClient(player, {
+								showMajorPicker = true,
+								programId = programId,
+								institution = state.EducationData and state.EducationData.Institution or "University",
+								majors = majorList,
+							})
+						end)
+					end
+				end
 			else
 				local errMsg = enrollResult and enrollResult.message or "unknown error"
 				local isAgeError = type(errMsg) == "string" and (errMsg:find("at least") or errMsg:find("years old") or errMsg:find("too young"))
@@ -24271,6 +24288,14 @@ function LifeBackend:handleAgeUp(player)
 
 	-- Stage transition -> present as interactive choice event (not just feed text)
 	local transitionEvent = LifeStageSystem.getTransitionEvent(oldAge, state.Age)
+	-- Skip young_adult stage transition at 18 -- high_school_graduation handles it
+	if transitionEvent and transitionEvent.id == "stage_transition_young_adult" and (state.Age or 0) == 18 then
+		feedText = string.format("🎂 %s\n%s", transitionEvent.text or "You're 18!", feedText)
+		if transitionEvent.onComplete then
+			pcall(transitionEvent.onComplete, state)
+		end
+		transitionEvent = nil
+	end
 	if transitionEvent then
 		local stageName = transitionEvent.title or "a new stage"
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or ("You entered " .. stageName), feedText)
@@ -24353,7 +24378,7 @@ function LifeBackend:handleAgeUp(player)
 								if gradEvent.questionVariants and #gradEvent.questionVariants > 0 then
 									gradQuestion = gradEvent.questionVariants[RANDOM:NextInteger(1, #gradEvent.questionVariants)]
 								end
-								table.insert(queue, 1, {
+								queue[1] = {
 									id = "high_school_graduation",
 									title = gradEvent.title or "High School Graduation Day",
 									emoji = gradEvent.emoji or "🎓",
@@ -24364,7 +24389,8 @@ function LifeBackend:handleAgeUp(player)
 									isMilestone = true,
 									source = "lifeevents",
 									onComplete = gradEvent.onComplete,
-								})
+								}
+								feedText = string.format("🎂 You're %d! The world is yours to explore.\n%s", state.Age or 18, feedText)
 							end
 						end
 					end
@@ -25970,16 +25996,14 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text.
-	-- Only use the graduation popup when NO other event result exists. An event the
-	-- player just interacted with ALWAYS takes priority so graduation never hijacks
-	-- unrelated popups (cooking disasters, combat, etc.). The graduation info still
-	-- appears in the feed text via PendingFeed.
+	-- GRADUATION POPUP: College/trade/grad-school graduation always gets its own
+	-- popup -- it's a major life milestone.  The graduation popup takes priority
+	-- over whatever random event the player just interacted with.  The random
+	-- event result is folded into the feed text instead.
+	-- (High school graduation is handled by direct queue injection, not here.)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
-		if not resultData then
-			resultData = state._graduationResultData
-		end
+		resultData = state._graduationResultData
 		state._graduationResultData = nil
 	end
 
