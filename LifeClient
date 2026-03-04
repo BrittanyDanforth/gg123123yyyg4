@@ -6273,14 +6273,12 @@ showEvent = function(payload)
 		bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
 		
 		local textLen = #bodyText
-		local baseBodyTextSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or textSize(18))
+		local isLandscapeCompactBody = screenGui.AbsoluteSize.Y < 500 and screenGui.AbsoluteSize.X > screenGui.AbsoluteSize.Y
+		local baseBodyTextSize = isLandscapeCompactBody and 11 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or textSize(18)))
 		local adjustedBodyTextSize = baseBodyTextSize
-		local adjustedLineHeight = Device.IS_TINY_PHONE and 1.2 or (Device.IS_SMALL_PHONE and 1.25 or 1.35)
+		local adjustedLineHeight = isLandscapeCompactBody and 1.05 or (Device.IS_TINY_PHONE and 1.2 or (Device.IS_SMALL_PHONE and 1.25 or 1.35))
 		
-		-- CRITICAL FIX: Progressive text shrinking AND truncation for long content
-		-- BUG: "card was completely off screen on top and bottom" for very long event text
-		-- The card uses AutomaticSize which expands infinitely - need to cap text length
-		local maxChars = Device.IS_TINY_PHONE and 250 or (Device.IS_SMALL_PHONE and 300 or 400)
+		local maxChars = isLandscapeCompactBody and 200 or (Device.IS_TINY_PHONE and 250 or (Device.IS_SMALL_PHONE and 300 or 400))
 		
 		if textLen > 500 then
 			-- VERY long text - aggressive shrink + truncate
@@ -6323,39 +6321,63 @@ showEvent = function(payload)
 		-- Get screen dimensions for smart scaling
 		local screenHeight = screenGui.AbsoluteSize.Y
 		local screenWidth = screenGui.AbsoluteSize.X
-		local safeHeight = screenHeight - 80  -- Account for header/notch
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: PC vs MOBILE scaling!
-		-- User bug: "PC THE BUTTONS GET TINY EVEN THO THERES MORE SCREEN SIZE"
-		-- On PC with large screens, buttons should be BIGGER, not smaller!
-		-- Only apply aggressive scaling on mobile devices where space is limited.
-		-- ═══════════════════════════════════════════════════════════════════════════════
+		local safeHeight = screenHeight - 80
+
 		local isPC = not Device.IS_MOBILE
 		local isLargeScreen = screenHeight >= 800 and screenWidth >= 1000
-		
-		-- PC gets larger card and no aggressive scaling
+		local isLandscapeCompact = screenHeight < 500 and screenWidth > screenHeight
+
+		-- Refresh frame width and max-height for the CURRENT viewport so
+		-- rotation from portrait to landscape (or vice-versa) is handled.
+		if EventUI.sizeConstraint then
+			local liveWidth
+			if isPC or isLargeScreen then
+				liveWidth = modalWidth(360)
+			elseif isLandscapeCompact then
+				liveWidth = math.min(screenWidth * 0.55, 340)
+			elseif Device.IS_TINY_PHONE then
+				liveWidth = math.min(screenWidth - 16, 260)
+			elseif Device.IS_SMALL_PHONE then
+				liveWidth = math.min(screenWidth - 20, 290)
+			elseif Device.IS_MOBILE then
+				liveWidth = modalWidth(310)
+			else
+				liveWidth = modalWidth(360)
+			end
+			local liveMaxH
+			if isPC or isLargeScreen then
+				liveMaxH = math.min(750, safeHeight)
+			elseif isLandscapeCompact then
+				liveMaxH = math.min(screenHeight - 40, 400)
+			else
+				local cap = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
+				liveMaxH = math.min(cap, safeHeight)
+			end
+			EventUI.sizeConstraint.MaxSize = Vector2.new(liveWidth, liveMaxH)
+			EventUI.shadowFrame.Size = UDim2.new(0, liveWidth, 0, 0)
+		end
+
 		local maxCardHeight
 		if isPC or isLargeScreen then
 			maxCardHeight = math.min(750, safeHeight)
+		elseif isLandscapeCompact then
+			maxCardHeight = math.min(screenHeight - 40, 400)
 		else
 			maxCardHeight = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
 			maxCardHeight = math.min(maxCardHeight, safeHeight)
 		end
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: SMALLER base button sizes on mobile to prevent card cutoff!
-		-- User feedback: "make buttons smaller on mobile"
-		-- Reduced button heights: tiny 36->30, small 42->34, regular 52->42
-		-- This prevents long cards from being cut off
-		-- ═══════════════════════════════════════════════════════════════════════════════
+
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
 		if isPC or isLargeScreen then
-			-- PC/Tablet unchanged - user said they work fine
 			baseButtonHeight = 48
 			baseSpacing = 8
 			baseTextSize = 15
 			baseCorner = 10
+		elseif isLandscapeCompact then
+			baseButtonHeight = 24
+			baseSpacing = 2
+			baseTextSize = 10
+			baseCorner = 4
 		elseif Device.IS_TINY_PHONE then
 			baseButtonHeight = 28
 			baseSpacing = 2
@@ -6372,7 +6394,6 @@ showEvent = function(payload)
 			baseTextSize = 14
 			baseCorner = 7
 		else
-			-- Tablets and larger phones - unchanged
 			baseButtonHeight = 52
 			baseSpacing = 8
 			baseTextSize = 20
@@ -6384,15 +6405,15 @@ showEvent = function(payload)
 		-- User feedback: "long cards with lots of text and buttons get cut off"
 		-- Now accounts for ALL card elements, not just body + buttons
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local emojiHeight = Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 28 or (Device.IS_MOBILE and 44 or 60))
-		local titleHeight = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or (Device.IS_MOBILE and 28 or 36))
-		local questionHeight = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or (Device.IS_MOBILE and 24 or 30))
-		local paddingAndMargins = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80))
+		local emojiHeight = isLandscapeCompact and 14 or (Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 28 or (Device.IS_MOBILE and 44 or 60)))
+		local titleHeight = isLandscapeCompact and 12 or (Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or (Device.IS_MOBILE and 28 or 36)))
+		local questionHeight = isLandscapeCompact and 10 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or (Device.IS_MOBILE and 24 or 30)))
+		local paddingAndMargins = isLandscapeCompact and 20 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80)))
 		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
 		
 		-- Better body height estimation based on text length, newlines, and line height
-		local charsPerLine = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 35 or 45)
-		local lineHeightPx = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or 26)
+		local charsPerLine = isLandscapeCompact and 40 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 35 or 45))
+		local lineHeightPx = isLandscapeCompact and 13 or (Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or 26))
 		-- Count forced line breaks from \n (each creates a new line)
 		local newlineCount = 0
 		for _ in bodyText:gmatch("\n") do newlineCount = newlineCount + 1 end
@@ -6401,7 +6422,7 @@ showEvent = function(payload)
 		for segment in (bodyText .. "\n"):gmatch("(.-)\n") do
 			estimatedLines = estimatedLines + math.max(1, math.ceil(#segment / charsPerLine))
 		end
-		local maxBodyHeight = Device.IS_TINY_PHONE and 120 or (Device.IS_SMALL_PHONE and 140 or 160)
+		local maxBodyHeight = isLandscapeCompact and 80 or (Device.IS_TINY_PHONE and 120 or (Device.IS_SMALL_PHONE and 140 or 160))
 		local estimatedBodyHeight = math.min(maxBodyHeight, estimatedLines * lineHeightPx)
 		
 		local estimatedButtonsHeight = (baseButtonHeight + baseSpacing) * totalButtons
@@ -6496,15 +6517,15 @@ showEvent = function(payload)
 			scaleFactor = math.min(scaleFactor, buttonScale)
 		end
 		
-		local minHeight = (isPC or isLargeScreen) and 44 or 24
+		local minHeight = (isPC or isLargeScreen) and 44 or (isLandscapeCompact and 20 or 24)
 		local minTextSize = (isPC or isLargeScreen) and 14 or 9
 		local minCorner = (isPC or isLargeScreen) and 8 or 3
 		
 		local baseMinHeight = math.max(minHeight, math.floor(baseButtonHeight * scaleFactor))
 		local choiceBtnTextSize = math.max(minTextSize, math.floor(baseTextSize * scaleFactor))
 		local choiceBtnCorner = math.max(minCorner, math.floor(baseCorner * scaleFactor))
-		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or 6))
-		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3))
+		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (isLandscapeCompact and 2 or (Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or 6)))
+		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (isLandscapeCompact and 1 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3)))
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Scale EVERYTHING on mobile for long cards!
@@ -6512,7 +6533,7 @@ showEvent = function(payload)
 		-- We need to scale body text, emoji, title, etc. to fit everything
 		-- Now triggers for EITHER many choices OR long text (or both)
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local needsScaling = not isPC and (isManyChoices or hasLongText or scaleFactor < 0.90)
+		local needsScaling = not isPC and (isLandscapeCompact or isManyChoices or hasLongText or scaleFactor < 0.90)
 		
 		if needsScaling then
 			-- Scale body text based on scale factor
@@ -6536,8 +6557,10 @@ showEvent = function(payload)
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			if EventUI.emoji then
 				local emojiScale = 1.0
-				if isExtremeChoices or hasVeryLongText then
-					emojiScale = 0.45  -- Much smaller for extreme cases
+				if isLandscapeCompact then
+					emojiScale = 0.45
+				elseif isExtremeChoices or hasVeryLongText then
+					emojiScale = 0.45
 				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
 					emojiScale = 0.55
 				elseif isManyChoices or hasLongText then
@@ -6545,11 +6568,9 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					emojiScale = 0.80
 				end
-				-- Use device-appropriate base size
-				local baseEmojiSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34)
+				local baseEmojiSize = isLandscapeCompact and 12 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34))
 				EventUI.emoji.TextSize = math.max(10, math.floor(baseEmojiSize * emojiScale))
-				-- Also scale the emoji frame size
-				local frameSize = math.max(12, math.floor((Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or 40)) * emojiScale))
+				local frameSize = math.max(12, math.floor((isLandscapeCompact and 16 or (Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or 40))) * emojiScale))
 				EventUI.emoji.Size = UDim2.new(0, frameSize, 0, frameSize)
 			end
 			
@@ -6559,7 +6580,9 @@ showEvent = function(payload)
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			if EventUI.title then
 				local titleScale = 1.0
-				if isExtremeChoices or hasVeryLongText then
+				if isLandscapeCompact then
+					titleScale = 0.60
+				elseif isExtremeChoices or hasVeryLongText then
 					titleScale = 0.60
 				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
 					titleScale = 0.70
@@ -6568,21 +6591,22 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					titleScale = 0.90
 				end
-				local baseTitleSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18)
+				local baseTitleSize = isLandscapeCompact and 11 or (Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18))
 				safeSetTextSize(EventUI.title, math.max(9, math.floor(baseTitleSize * titleScale)))
 			end
 			
-			-- Scale question text for long cards
 			if EventUI.question then
 				local questionScale = 1.0
-				if isExtremeChoices or hasVeryLongText then
+				if isLandscapeCompact then
+					questionScale = 0.60
+				elseif isExtremeChoices or hasVeryLongText then
 					questionScale = 0.60
 				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
 					questionScale = 0.70
 				elseif isManyChoices or hasLongText then
 					questionScale = 0.85
 				end
-				local baseQuestionSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16)
+				local baseQuestionSize = isLandscapeCompact and 9 or (Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16))
 				safeSetTextSize(EventUI.question, math.max(8, math.floor(baseQuestionSize * questionScale)))
 			end
 		end
@@ -6729,9 +6753,9 @@ showEvent = function(payload)
 			-- Add padding so text doesn't touch edges
 			pad(btn, choiceBtnPadH, choiceBtnPadH, choiceBtnPadV, choiceBtnPadV)
 
-			-- Enforce minimum tap height
 			local sizeConstraint = Instance.new("UISizeConstraint")
-			sizeConstraint.MinSize = Vector2.new(0, btnHeight(baseMinHeight))
+			local effectiveMinH = isLandscapeCompact and baseMinHeight or btnHeight(baseMinHeight)
+			sizeConstraint.MinSize = Vector2.new(0, effectiveMinH)
 			sizeConstraint.Parent = btn
 
 			if choice.minigame then
