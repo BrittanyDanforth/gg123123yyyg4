@@ -24286,9 +24286,72 @@ function LifeBackend:handleAgeUp(player)
 	-- BitLife style: ONE event per age up, not multiple stacked events
 	local queue = {}
 
+	-- Inject high_school_graduation at ages 18-19 if player hasn't graduated yet.
+	-- This must run BEFORE the stage transition check so graduation always takes
+	-- priority over stage_transition_young_adult and random events.
+	if (state.Age or 0) >= 18 and (state.Age or 0) <= 19 then
+		local gflags = state.Flags or {}
+		if not gflags.graduated_high_school and not gflags.high_school_graduate then
+			local gradEvent = LifeEvents.getEventById and LifeEvents.getEventById("high_school_graduation")
+			if gradEvent then
+				local eligible = true
+				if gradEvent.eligibility and type(gradEvent.eligibility) == "function" then
+					local ok, res = pcall(gradEvent.eligibility, state)
+					if not ok or not res then eligible = false end
+				end
+				if eligible then
+					local gradChoices = gradEvent.choices
+					if type(gradChoices) == "function" then
+						local ok2, res2 = pcall(gradChoices, state)
+						gradChoices = (ok2 and type(res2) == "table") and res2 or nil
+					end
+					if gradChoices and #gradChoices > 0 then
+						local builtChoices = {}
+						for i, c in ipairs(gradChoices) do
+							table.insert(builtChoices, {
+								text = c.text or ("Option " .. i),
+								effects = c.effects or {},
+								setFlags = c.setFlags,
+								clearFlags = c.clearFlags,
+								feedText = c.feed or c.feedText,
+								onResolve = c.onResolve,
+								index = i,
+							})
+						end
+						local gradText = gradEvent.text
+						if type(gradText) == "function" then
+							local ok3, r3 = pcall(gradText, state)
+							gradText = (ok3 and type(r3) == "string") and r3 or nil
+						end
+						if gradEvent.textVariants and #gradEvent.textVariants > 0 then
+							gradText = gradEvent.textVariants[RANDOM:NextInteger(1, #gradEvent.textVariants)]
+						end
+						local gradQuestion = gradEvent.question or "What's your next chapter?"
+						if gradEvent.questionVariants and #gradEvent.questionVariants > 0 then
+							gradQuestion = gradEvent.questionVariants[RANDOM:NextInteger(1, #gradEvent.questionVariants)]
+						end
+						table.insert(queue, {
+							id = "high_school_graduation",
+							title = gradEvent.title or "High School Graduation Day",
+							emoji = gradEvent.emoji or "🎓",
+							text = gradText or "You did it! High school is officially over.",
+							question = gradQuestion,
+							choices = builtChoices,
+							category = "milestone",
+							isMilestone = true,
+							source = "lifeevents",
+							onComplete = gradEvent.onComplete,
+						})
+						feedText = string.format("🎂 You're %d! The world is yours to explore.\n%s", state.Age or 18, feedText)
+					end
+				end
+			end
+		end
+	end
+
 	-- Stage transition -> present as interactive choice event (not just feed text)
 	local transitionEvent = LifeStageSystem.getTransitionEvent(oldAge, state.Age)
-	-- Skip young_adult stage transition at 18 -- high_school_graduation handles it
+	-- Skip young_adult stage transition at 18 -- graduation handles it
 	if transitionEvent and transitionEvent.id == "stage_transition_young_adult" and (state.Age or 0) == 18 then
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or "You're 18!", feedText)
 		if transitionEvent.onComplete then
@@ -24333,69 +24396,6 @@ function LifeBackend:handleAgeUp(player)
 				onComplete = transitionEvent.onComplete,
 			}
 			table.insert(queue, transEventForQueue)
-
-			-- At age 18 the stage transition takes the only queue slot, blocking
-			-- the high_school_graduation event.  Inject it ahead of the stage
-			-- transition so the player sees the graduation ceremony first.
-			if (state.Age or 0) >= 18 and (state.Age or 0) <= 19 then
-				local flags = state.Flags or {}
-				if not flags.graduated_high_school and not flags.high_school_graduate then
-					local gradEvent = LifeEvents.getEventById and LifeEvents.getEventById("high_school_graduation")
-					if gradEvent then
-						local eligible = true
-						if gradEvent.eligibility and type(gradEvent.eligibility) == "function" then
-							local ok, res = pcall(gradEvent.eligibility, state)
-							if not ok or not res then eligible = false end
-						end
-						if eligible then
-							local gradChoices = gradEvent.choices
-							if type(gradChoices) == "function" then
-								local ok2, res2 = pcall(gradChoices, state)
-								gradChoices = (ok2 and type(res2) == "table") and res2 or nil
-							end
-							if gradChoices and #gradChoices > 0 then
-								local builtChoices = {}
-								for i, c in ipairs(gradChoices) do
-									table.insert(builtChoices, {
-										text = c.text or ("Option " .. i),
-										effects = c.effects or {},
-										setFlags = c.setFlags,
-										clearFlags = c.clearFlags,
-										feedText = c.feed or c.feedText,
-										onResolve = c.onResolve,
-										index = i,
-									})
-								end
-								local gradText = gradEvent.text
-								if type(gradText) == "function" then
-									local ok3, r3 = pcall(gradText, state)
-									gradText = (ok3 and type(r3) == "string") and r3 or nil
-								end
-								if gradEvent.textVariants and #gradEvent.textVariants > 0 then
-									gradText = gradEvent.textVariants[RANDOM:NextInteger(1, #gradEvent.textVariants)]
-								end
-								local gradQuestion = gradEvent.question or "What's your next chapter?"
-								if gradEvent.questionVariants and #gradEvent.questionVariants > 0 then
-									gradQuestion = gradEvent.questionVariants[RANDOM:NextInteger(1, #gradEvent.questionVariants)]
-								end
-								queue[1] = {
-									id = "high_school_graduation",
-									title = gradEvent.title or "High School Graduation Day",
-									emoji = gradEvent.emoji or "🎓",
-									text = gradText or "You did it! High school is officially over.",
-									question = gradQuestion,
-									choices = builtChoices,
-									category = "milestone",
-									isMilestone = true,
-									source = "lifeevents",
-									onComplete = gradEvent.onComplete,
-								}
-								feedText = string.format("🎂 You're %d! The world is yours to explore.\n%s", state.Age or 18, feedText)
-							end
-						end
-					end
-				end
-			end
 		end
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
