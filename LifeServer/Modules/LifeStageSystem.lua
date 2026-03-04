@@ -182,6 +182,9 @@ local TransitionEvents = {
 			state.Flags.high_school_graduate = true
 			state.Flags.has_diploma = true
 			state.Flags.has_ged_or_diploma = true
+			if state.EducationData and state.EducationData.Level == "high_school" and state.EducationData.Status == "enrolled" then
+				state.EducationData.Status = "completed"
+			end
 		end,
 		choices = function(state)
 			local flags = state.Flags or {}

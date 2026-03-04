@@ -17910,11 +17910,11 @@ function LifeBackend:updateEducationProgress(state)
 					if type(gpa) == "number" then
 						gradBody = gradBody .. string.format("\n\nFinal GPA: %.1f/4.0", gpa)
 						if gpa >= 3.8 then
-							gradBody = gradBody .. " - Summa Cum Laude!"
+							gradBody = gradBody .. " - Top Honors!"
 						elseif gpa >= 3.5 then
-							gradBody = gradBody .. " - Magna Cum Laude!"
+							gradBody = gradBody .. " - High Honors!"
 						elseif gpa >= 3.0 then
-							gradBody = gradBody .. " - Cum Laude"
+							gradBody = gradBody .. " - Honors"
 						end
 					end
 				end
@@ -25889,9 +25889,15 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- GRADUATION POPUP: Show graduation as a proper card popup, not just feed text
+	-- BUT only if there's no existing event result popup (otherwise the graduation
+	-- hijacks unrelated event results like cooking disasters, combat, etc.)
+	-- The graduation info is already in the feed text via PendingFeed so the
+	-- player won't miss it even when a different popup takes priority.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
-		resultData = state._graduationResultData
+		if not resultData or not resultData.showPopup then
+			resultData = state._graduationResultData
+		end
 		state._graduationResultData = nil
 	end
 
