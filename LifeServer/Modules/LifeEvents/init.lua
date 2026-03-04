@@ -4779,11 +4779,24 @@ function LifeEvents.buildYearQueue(state, options)
 		local gradEvent = AllEvents[gradEventId]
 		if gradEvent then
 			local occurCount = (history.occurrences[gradEventId] or 0)
-			if occurCount == 0 and canEventTrigger(gradEvent, state) then
-				print("[LifeEvents] 🎓 FORCE-INJECTING GRADUATION EVENT:", gradEventId, "at age", age)
-				table.insert(selectedEvents, gradEvent)
-				recordEventShown(state, gradEvent)
-				return selectedEvents
+			if occurCount == 0 then
+				-- Use only the event's own eligibility check for graduation
+				-- (not the full canEventTrigger which may block critical milestones)
+				local eligible = true
+				if gradEvent.eligibility then
+					local ok, result = pcall(gradEvent.eligibility, state)
+					if ok and result == false then
+						eligible = false
+					elseif not ok then
+						eligible = false
+					end
+				end
+				if eligible then
+					print("[LifeEvents] 🎓 FORCE-INJECTING GRADUATION EVENT:", gradEventId, "at age", age)
+					table.insert(selectedEvents, gradEvent)
+					recordEventShown(state, gradEvent)
+					return selectedEvents
+				end
 			end
 		end
 	end
@@ -7922,12 +7935,12 @@ function LifeEvents.buildYearQueue(state, options)
 		for i, evt in ipairs(selectedEvents) do
 			local eventId = evt.id or "unknown"
 			local eventCat = evt.category or "none"
-			local eventWeight = evt.weight or 0
+			local eventWeight = tonumber(evt.weight) or 0
 			local eventArc = evt.storyArcId or "none"
-			local eventStep = evt.storyArcStep or 0
+			local eventStep = tonumber(evt.storyArcStep) or 0
 			
 			print(string.format("[LifeEvents] 🎯 EVENT SELECTED #%d: '%s' | Category: %s | Weight: %d | Age: %d | StoryArc: %s (step %d)",
-				i, eventId, eventCat, eventWeight, state.Age or 0, eventArc, eventStep))
+				i, tostring(eventId), tostring(eventCat), eventWeight, state.Age or 0, tostring(eventArc), eventStep))
 			
 			-- Log key eligibility factors
 			if evt.requiresFlags then
@@ -8883,9 +8896,12 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 				outcome.moneyChange = choice.successMoney
 			end
 			if choice.successFame then
-				state.Fame = math.min(100, (state.Fame or 0) + choice.successFame)
-				if choice.successFame > 0 and state.Flags and state.Flags.fame_career then
-					state.Flags.celebrity_progress = math.min(120, (state.Flags.celebrity_progress or 0) + choice.successFame)
+				local fameVal = tonumber(state.Fame) or 0
+				local fameDelta = tonumber(choice.successFame) or 0
+				state.Fame = math.min(100, fameVal + fameDelta)
+				if fameDelta > 0 and state.Flags and state.Flags.fame_career then
+					local celProg = tonumber(state.Flags.celebrity_progress) or 0
+					state.Flags.celebrity_progress = math.min(120, celProg + fameDelta)
 				end
 			end
 			-- ═══════════════════════════════════════════════════════════════════════════════

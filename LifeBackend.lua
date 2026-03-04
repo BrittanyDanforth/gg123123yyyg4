@@ -9224,8 +9224,8 @@ local function suspendEducationForJail(state, debugPrefix)
 
 	debugPrefix = debugPrefix or "[JAIL]"
 
-	-- Check if player is currently enrolled in education
-	if state.EducationData and state.EducationData.Status == "enrolled" then
+	-- Check if player is currently enrolled or pending enrollment
+	if state.EducationData and (state.EducationData.Status == "enrolled" or state.EducationData.Status == "pending_enrollment") then
 		local schoolName = state.EducationData.Institution or state.EducationData.Level or "school"
 
 		-- Save complete education state before suspending
@@ -16441,20 +16441,34 @@ function LifeBackend:pushState(player, feedText, resultData)
 	-- Auto-trigger enrollment if flagged by a college decision event
 	if state.Flags.show_enrollment_popup and state.Flags.enrollment_program then
 		local programId = state.Flags.enrollment_program
-		local enrollResult = self:enrollEducation(player, programId, { skipPush = true })
-		if enrollResult and enrollResult.success then
+		local playerAge = state.Age or 0
+
+		-- Guard: don't attempt enrollment if player is too young, dead, or incarcerated
+		if playerAge < 17 then
+			-- Stale flags from a corrupted state – clear them silently
 			state.Flags.show_enrollment_popup = nil
 			state.Flags.enrollment_program = nil
+		elseif state.IsDead or (state.Flags and state.Flags.dead) then
+			state.Flags.show_enrollment_popup = nil
+			state.Flags.enrollment_program = nil
+		elseif state.InJail or (state.Flags and (state.Flags.in_prison or state.Flags.incarcerated)) then
+			-- Keep flags so enrollment retries after release
+			print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player is incarcerated, will retry after release")
 		else
-			local errMsg = enrollResult and enrollResult.message or "unknown error"
-			local isAgeError = errMsg:find("at least") and errMsg:find("years old")
-			if isAgeError then
-				-- Keep flags so enrollment retries next year when the player is old enough
-				print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player too young, will retry next age-up")
-			else
+			local enrollResult = self:enrollEducation(player, programId, { skipPush = true, fromAutoEnrollment = true })
+			if enrollResult and enrollResult.success then
 				state.Flags.show_enrollment_popup = nil
 				state.Flags.enrollment_program = nil
-				warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
+			else
+				local errMsg = enrollResult and enrollResult.message or "unknown error"
+				local isAgeError = type(errMsg) == "string" and (errMsg:find("at least") or errMsg:find("years old") or errMsg:find("too young"))
+				if isAgeError then
+					print("[LifeBackend] Auto-enrollment deferred for program:", programId, "- player too young, will retry next age-up")
+				else
+					state.Flags.show_enrollment_popup = nil
+					state.Flags.enrollment_program = nil
+					warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
+				end
 			end
 		end
 	end
@@ -17733,6 +17747,10 @@ function LifeBackend:updateEducationProgress(state)
 	-- User complaint: "WHEN I GOT OUT OF JAIL I LEGIT GRADUATED INSTANTLY"
 	if eduData and eduData.Status == "suspended" then
 		return -- Education is suspended, no progress this year
+	end
+
+	if eduData and eduData.Status == "pending_enrollment" then
+		return -- Waiting for formal enrollment via auto-enrollment system
 	end
 
 	-- Detect education enrolled for way too long and force progress to 100.
@@ -19791,8 +19809,8 @@ function LifeBackend:applyDebtInterest(state)
 		return
 	end
 
-	-- No interest while enrolled in school (subsidized loans / in-school deferment)
-	if eduData.Status == "enrolled" then
+	-- No interest while enrolled or pending enrollment (subsidized loans / in-school deferment)
+	if eduData.Status == "enrolled" or eduData.Status == "pending_enrollment" then
 		return
 	end
 
@@ -24238,9 +24256,14 @@ function LifeBackend:handleAgeUp(player)
 		feedText = string.format("🎂 %s\n%s", transitionEvent.text or ("You entered " .. stageName), feedText)
 
 		-- Build a presentable event from the transition data
-		if transitionEvent.choices and #transitionEvent.choices > 0 then
+		local rawTransChoices = transitionEvent.choices
+		if type(rawTransChoices) == "function" then
+			local ok, result = pcall(rawTransChoices, state)
+			rawTransChoices = (ok and type(result) == "table") and result or nil
+		end
+		if rawTransChoices and #rawTransChoices > 0 then
 			local transChoices = {}
-			for i, c in ipairs(transitionEvent.choices) do
+			for i, c in ipairs(rawTransChoices) do
 				table.insert(transChoices, {
 					text = c.text or ("Option " .. i),
 					effects = c.effects or {},
@@ -33305,7 +33328,7 @@ function LifeBackend:getEducationInfo(player)
 	-- doesn't make it look like the bachelor's degree vanished.
 	local educationLevel = nil
 	local completedEducation = state.Education
-	if edu.Status == "enrolled" and edu.Level then
+	if (edu.Status == "enrolled" or edu.Status == "pending_enrollment") and edu.Level then
 		educationLevel = edu.Level
 		if not completedEducation or completedEducation == "none" or completedEducation == "" then
 			completedEducation = edu.PreviousEducation
@@ -33336,7 +33359,7 @@ function LifeBackend:getEducationInfo(player)
 		end
 	end
 	
-	if edu.Status == "enrolled" or edu.Status == "suspended" then
+	if edu.Status == "enrolled" or edu.Status == "suspended" or edu.Status == "pending_enrollment" then
 		if flags.in_college or flags.college_student then
 			if not educationLevel or educationLevel == "none" then
 				educationLevel = "high_school"
@@ -33471,6 +33494,16 @@ function LifeBackend:enrollEducation(player, programId, options)
 			success = false, 
 			message = string.format("You're already enrolled in %s! Complete it first or drop out.", currentProgram)
 		}
+	end
+
+	if state.EducationData and state.EducationData.Status == "pending_enrollment" then
+		local pendingProgram = state.EducationData.Institution or state.EducationData.Level or "a program"
+		if not options.fromAutoEnrollment then
+			return {
+				success = false,
+				message = string.format("You're already set to attend %s! Wait until next year to start.", pendingProgram)
+			}
+		end
 	end
 
 	-- CRITICAL FIX: Check minimum age for enrollment
@@ -33727,7 +33760,7 @@ function LifeBackend:getEnrollmentOptions(player, programId)
 		return { success = false, message = "Unknown education program." }
 	end
 
-	if state.EducationData and state.EducationData.Status == "enrolled" then
+	if state.EducationData and (state.EducationData.Status == "enrolled" or state.EducationData.Status == "pending_enrollment") then
 		local currentProgram = state.EducationData.Institution or "a program"
 		return { success = false, message = string.format("You're already enrolled in %s! Complete it first or drop out.", currentProgram) }
 	end
@@ -33852,7 +33885,7 @@ function LifeBackend:enrollWithOptions(player, options)
 		end
 	end
 
-	if state.EducationData and state.EducationData.Status == "enrolled" then
+	if state.EducationData and (state.EducationData.Status == "enrolled" or state.EducationData.Status == "pending_enrollment") then
 		return { success = false, message = "You're already enrolled in a program! Complete it first." }
 	end
 

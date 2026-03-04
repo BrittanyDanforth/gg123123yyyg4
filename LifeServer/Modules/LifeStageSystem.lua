@@ -172,7 +172,6 @@ local TransitionEvents = {
 		question = "What's your plan for the future?",
 		priority = "high",
 		isMilestone = true,
-		-- Ensure high school graduation is set when becoming an adult
 		onComplete = function(state)
 			if state.Education == "none" or state.Education == nil then
 				state.Education = "high_school"
@@ -184,81 +183,126 @@ local TransitionEvents = {
 			state.Flags.has_diploma = true
 			state.Flags.has_ged_or_diploma = true
 		end,
-		choices = {
-			{
-				text = "Go to college",
-				effects = { Smarts = 5 },
-				setFlags = { college_bound = true, plans_for_college = true },
-				hintCareer = "professional",
-				feed = "Higher education is calling your name.",
-				onResolve = function(state)
-					state.EducationData = state.EducationData or {}
-					state.EducationData.Status = "enrolled"
-					state.EducationData.Institution = "University"
-					state.EducationData.Level = "bachelor"
-					state.EducationData.Duration = 4
-					state.EducationData.Progress = 0
-					state.EducationData.Degree = "Bachelor's Degree"
-					state.EducationData.EnrollmentAge = state.Age or 18
-					state.EducationData.ExpectedGraduationAge = (state.Age or 18) + 4
-					state.EducationData.Major = "Undeclared"
-					state.EducationData.MajorId = "undeclared"
-					state.EducationData.PaymentMethod = "student_loan"
-					state.EducationData.Debt = 20000
-					state.EducationData.LoanAmount = 20000
-					state.Flags = state.Flags or {}
-					state.Flags.in_college = true
-					state.Flags.college_student = true
-					state.Flags.in_university = true
-					state.Flags.has_student_loans = true
-					state.Education = "bachelor"
-				end,
-			},
-		{
-			text = "Start working right away",
-			effects = { Money = 500 },
-			setFlags = { early_worker = true, workforce_bound = true },
-			feed = "You got hired and started earning your own money!",
-			onResolve = function(state)
-				local entryJobs = {
-					{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, category = "entry" },
-					{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, category = "entry" },
-					{ id = "fastfood", name = "Fast Food Worker", company = "Burger Barn", salary = 22000, category = "entry" },
-					{ id = "grocery", name = "Grocery Stocker", company = "FreshGrocer", salary = 23000, category = "entry" },
-				}
-				local pick = entryJobs[math.random(#entryJobs)]
-				state.CurrentJob = {
-					id = pick.id,
-					name = pick.name,
-					title = pick.name,
-					company = pick.company,
-					salary = pick.salary,
-					category = pick.category,
-				}
-				state.CareerInfo = state.CareerInfo or {}
-				state.CareerInfo.yearsAtJob = 0
-				state.CareerInfo.performance = 50
-				state.CareerInfo.jobStartAge = state.Age or 18
-				state.Flags = state.Flags or {}
-				state.Flags.employed = true
-				state.Flags.has_job = true
-				state.Flags.first_job = true
-				state.Flags.entry_level_experience = true
-			end,
-		},
-			{
-				text = "Travel and explore",
-				effects = { Happiness = 8 },
-				setFlags = { wanderer = true, gap_year = true },
-				feed = "You want to see the world before settling down.",
-			},
-			{
-				text = "Figure it out as I go",
-				effects = { Happiness = 3 },
-				setFlags = { spontaneous = true },
-				feed = "You'll take life one day at a time.",
-			},
-		},
+		choices = function(state)
+			local flags = state.Flags or {}
+			local eduData = state.EducationData or {}
+
+			local alreadyEnrolled = eduData.Status == "enrolled" or eduData.Status == "pending_enrollment"
+			local hasPendingEnrollment = flags.show_enrollment_popup and flags.enrollment_program
+			local alreadyChoseCollege = flags.college_bound or flags.plans_for_college
+				or flags.community_college_path or flags.in_college
+				or flags.college_student or flags.in_university
+			local alreadyChoseTrade = flags.trade_school or flags.practical_path
+			local alreadyChoseWork = flags.early_worker or flags.working_class or flags.hustler
+			local alreadyChoseGap = flags.gap_year or flags.wanderlust
+
+			local alreadyDecided = alreadyEnrolled or hasPendingEnrollment
+				or alreadyChoseCollege or alreadyChoseTrade
+				or alreadyChoseWork or alreadyChoseGap
+
+			if alreadyDecided then
+				local result = {}
+				if alreadyEnrolled or alreadyChoseCollege then
+					table.insert(result, {
+						text = "Focus on your studies",
+						effects = { Smarts = 5, Happiness = 3 },
+						feed = "College life, here you come!",
+					})
+				elseif alreadyChoseTrade then
+					table.insert(result, {
+						text = "Dive into your trade training",
+						effects = { Smarts = 4, Happiness = 4 },
+						feed = "Hands-on skills are the future!",
+					})
+				elseif alreadyChoseWork then
+					table.insert(result, {
+						text = "Keep grinding at your job",
+						effects = { Happiness = 3, Money = 500 },
+						feed = "Hard work pays off!",
+					})
+				else
+					table.insert(result, {
+						text = "Enjoy the adventure",
+						effects = { Happiness = 5 },
+						feed = "The world is your oyster!",
+					})
+				end
+				table.insert(result, {
+					text = "Make new friends",
+					effects = { Happiness = 5 },
+					feed = "New chapter, new people!",
+				})
+				table.insert(result, {
+					text = "Set big goals for yourself",
+					effects = { Smarts = 3, Happiness = 3 },
+					setFlags = { ambitious_adult = true },
+					feed = "You're determined to make something of yourself.",
+				})
+				return result
+			end
+
+			return {
+				{
+					text = "Go to college",
+					effects = { Smarts = 5 },
+					setFlags = { college_bound = true, plans_for_college = true },
+					hintCareer = "professional",
+					feed = "Higher education is calling your name.",
+					onResolve = function(state)
+						state.Flags = state.Flags or {}
+						state.Flags.show_enrollment_popup = true
+						state.Flags.enrollment_program = "bachelor"
+						state.Flags.college_bound = true
+						state.Flags.plans_for_college = true
+						state.Education = state.Education or "high_school"
+					end,
+				},
+				{
+					text = "Start working right away",
+					effects = { Money = 500 },
+					setFlags = { early_worker = true, workforce_bound = true },
+					feed = "You got hired and started earning your own money!",
+					onResolve = function(state)
+						local entryJobs = {
+							{ id = "retail", name = "Retail Associate", company = "MegaMart", salary = 26000, category = "entry" },
+							{ id = "cashier", name = "Cashier", company = "QuickMart", salary = 24000, category = "entry" },
+							{ id = "fastfood", name = "Fast Food Worker", company = "Burger Barn", salary = 22000, category = "entry" },
+							{ id = "grocery", name = "Grocery Stocker", company = "FreshGrocer", salary = 23000, category = "entry" },
+						}
+						local pick = entryJobs[math.random(#entryJobs)]
+						state.CurrentJob = {
+							id = pick.id,
+							name = pick.name,
+							title = pick.name,
+							company = pick.company,
+							salary = pick.salary,
+							category = pick.category,
+						}
+						state.CareerInfo = state.CareerInfo or {}
+						state.CareerInfo.yearsAtJob = 0
+						state.CareerInfo.performance = 50
+						state.CareerInfo.jobStartAge = state.Age or 18
+						state.Flags = state.Flags or {}
+						state.Flags.employed = true
+						state.Flags.has_job = true
+						state.Flags.first_job = true
+						state.Flags.entry_level_experience = true
+					end,
+				},
+				{
+					text = "Travel and explore",
+					effects = { Happiness = 8 },
+					setFlags = { wanderer = true, gap_year = true },
+					feed = "You want to see the world before settling down.",
+				},
+				{
+					text = "Figure it out as I go",
+					effects = { Happiness = 3 },
+					setFlags = { spontaneous = true },
+					feed = "You'll take life one day at a time.",
+				},
+			}
+		end,
 	},
 	
 	adult = {

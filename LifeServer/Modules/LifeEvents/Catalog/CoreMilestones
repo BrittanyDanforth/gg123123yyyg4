@@ -422,21 +422,29 @@ local events = {
 		minAge = 17,
 		maxAge = 22,
 		oneTime = true,
-		onComplete = function(state, choice, eventDef, outcome)
+	onComplete = function(state, choice, eventDef, outcome)
+		state.Education = state.Education or "high_school"
+		if state.Education == "none" or state.Education == "" then
 			state.Education = "high_school"
-			state.Flags = state.Flags or {}
-			state.Flags.graduated_high_school = true
-			state.Flags.high_school_graduate = true
-			state.Flags.has_diploma = true
-			state.Flags.has_ged_or_diploma = true
-			state.Flags.in_high_school = nil
-			state.Flags.in_school = nil
-			state.Flags.missed_graduation = nil
+		end
+		state.Flags = state.Flags or {}
+		state.Flags.graduated_high_school = true
+		state.Flags.high_school_graduate = true
+		state.Flags.has_diploma = true
+		state.Flags.has_ged_or_diploma = true
+		state.Flags.in_high_school = nil
+		state.Flags.in_school = nil
+		state.Flags.missed_graduation = nil
+		-- Only set EducationData to HS-completed if onResolve hasn't already
+		-- set up a pending enrollment (onResolve runs before onComplete)
+		local edu = state.EducationData
+		if not edu or (edu.Status ~= "pending_enrollment" and not state.Flags.show_enrollment_popup) then
 			state.EducationData = state.EducationData or {}
 			state.EducationData.Status = "completed"
 			state.EducationData.Level = "high_school"
 			state.EducationData.Progress = 100
-		end,
+		end
+	end,
 		-- CRITICAL FIX: Dynamic choices based on player's financial situation
 	-- User complaint: "WHY DOES IT SAY PAY TUITION IF YOU CAN WHEN I CANT AFFORD IT"
 	-- Royalty and wealthy players see different text than broke players
@@ -512,78 +520,92 @@ local events = {
 				setFlags = { plans_for_college = true, higher_education_path = true, college_bound = true,
 					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
 				feedText = "Time to pick your major and figure out tuition...",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.graduated_high_school = true
-					state.Flags.high_school_graduate = true
-					state.Flags.has_diploma = true
-					state.Flags.has_ged_or_diploma = true
-					state.Education = "high_school"
-					state.Flags.show_enrollment_popup = true
-					state.Flags.enrollment_program = "bachelor"
-					if state.AddFeed then
-						state:AddFeed("🎓 You graduated! Now choose your major and how you'll pay for university...")
-					end
-				end,
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.graduated_high_school = true
+				state.Flags.high_school_graduate = true
+				state.Flags.has_diploma = true
+				state.Flags.has_ged_or_diploma = true
+				state.Education = "high_school"
+				state.Flags.show_enrollment_popup = true
+				state.Flags.enrollment_program = "bachelor"
+				state.Flags.college_bound = true
+				state.Flags.in_college = true
+				state.EducationData = state.EducationData or {}
+				state.EducationData.Status = "pending_enrollment"
+				state.EducationData.Level = "bachelor"
+				state.EducationData.Institution = "State University"
+				state.EducationData.Degree = "Bachelor's Degree"
+				state.EducationData.Progress = 0
+			end,
+		},
+		{
+			index = 2,
+			text = pick({
+				"📚 Community College (way cheaper, transfer later!)",
+				"📚 Community college - Save money now, transfer later!",
+				"📚 Start at community college (budget-friendly path!)",
+			}),
+			textVariants = {
+				"📚 Community college - save money, transfer later!",
+				"📚 Start at CC - it's affordable and smart!",
+				"📚 2-year program first, then transfer to a 4-year school",
+				"📚 Community college route - less debt, same degree later!",
 			},
-			{
-				index = 2,
-				text = pick({
-					"📚 Community College (way cheaper, transfer later!)",
-					"📚 Community college - Save money now, transfer later!",
-					"📚 Start at community college (budget-friendly path!)",
-				}),
-				textVariants = {
-					"📚 Community college - save money, transfer later!",
-					"📚 Start at CC - it's affordable and smart!",
-					"📚 2-year program first, then transfer to a 4-year school",
-					"📚 Community college route - less debt, same degree later!",
-				},
-				effects = { Happiness = 6, Smarts = 3 },
-				setFlags = { plans_for_college = true, community_college_path = true, college_bound = true,
-					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
-				feedText = "Smart choice - save money and transfer later...",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.graduated_high_school = true
-					state.Flags.high_school_graduate = true
-					state.Flags.has_diploma = true
-					state.Flags.has_ged_or_diploma = true
-					state.Education = "high_school"
-					state.Flags.show_enrollment_popup = true
-					state.Flags.enrollment_program = "community"
-					if state.AddFeed then
-						state:AddFeed("🎓 You graduated! Community college is the smart money move. Pick your major...")
-					end
-				end,
+			effects = { Happiness = 6, Smarts = 3 },
+			setFlags = { plans_for_college = true, community_college_path = true, college_bound = true,
+				graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
+			feedText = "Smart choice - save money and transfer later...",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.graduated_high_school = true
+				state.Flags.high_school_graduate = true
+				state.Flags.has_diploma = true
+				state.Flags.has_ged_or_diploma = true
+				state.Education = "high_school"
+				state.Flags.show_enrollment_popup = true
+				state.Flags.enrollment_program = "community"
+				state.Flags.college_bound = true
+				state.Flags.community_college_path = true
+				state.EducationData = state.EducationData or {}
+				state.EducationData.Status = "pending_enrollment"
+				state.EducationData.Level = "community"
+				state.EducationData.Institution = "City Community College"
+				state.EducationData.Degree = "Associate's Degree"
+				state.EducationData.Progress = 0
+			end,
+		},
+		{
+			index = 3,
+			text = tradeText,
+			textVariants = {
+				"🔧 Trade school - learn a skill that actually pays!",
+				"🔧 Skip the textbooks, learn a real trade!",
+				"🔧 Vocational training - hands-on career path!",
+				"🔧 Trade school - master a craft and start earning fast!",
 			},
-			{
-				index = 3,
-				text = tradeText,
-				textVariants = {
-					"🔧 Trade school - learn a skill that actually pays!",
-					"🔧 Skip the textbooks, learn a real trade!",
-					"🔧 Vocational training - hands-on career path!",
-					"🔧 Trade school - master a craft and start earning fast!",
-				},
-				effects = { Happiness = 6, Smarts = 4 },
-				setFlags = { trade_school = true, practical_path = true,
-					graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
-				feedText = "Learning real-world skills!",
-				onResolve = function(state)
-					state.Flags = state.Flags or {}
-					state.Flags.graduated_high_school = true
-					state.Flags.high_school_graduate = true
-					state.Flags.has_diploma = true
-					state.Flags.has_ged_or_diploma = true
-					state.Education = "high_school"
-					state.Flags.show_enrollment_popup = true
-					state.Flags.enrollment_program = "trade"
-					if state.AddFeed then
-						state:AddFeed("🔧 Trade school! Learn a real skill that pays real money.")
-					end
-				end,
-			},
+			effects = { Happiness = 6, Smarts = 4 },
+			setFlags = { trade_school = true, practical_path = true,
+				graduated_high_school = true, high_school_graduate = true, has_diploma = true, has_ged_or_diploma = true },
+			feedText = "Learning real-world skills!",
+			onResolve = function(state)
+				state.Flags = state.Flags or {}
+				state.Flags.graduated_high_school = true
+				state.Flags.high_school_graduate = true
+				state.Flags.has_diploma = true
+				state.Flags.has_ged_or_diploma = true
+				state.Education = "high_school"
+				state.Flags.show_enrollment_popup = true
+				state.Flags.enrollment_program = "trade"
+				state.Flags.trade_school = true
+				state.EducationData = state.EducationData or {}
+				state.EducationData.Status = "pending_enrollment"
+				state.EducationData.Level = "trade"
+				state.EducationData.Institution = "Technical Institute"
+				state.EducationData.Degree = "Trade Certification"
+				state.EducationData.Progress = 0
+			end,
+		},
 			{
 				index = 4,
 				text = pick({
