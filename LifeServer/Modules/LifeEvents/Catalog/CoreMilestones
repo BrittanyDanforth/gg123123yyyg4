@@ -422,21 +422,29 @@ local events = {
 		minAge = 17,
 		maxAge = 22,
 		oneTime = true,
-		onComplete = function(state, choice, eventDef, outcome)
+	onComplete = function(state, choice, eventDef, outcome)
+		state.Education = state.Education or "high_school"
+		if state.Education == "none" or state.Education == "" then
 			state.Education = "high_school"
-			state.Flags = state.Flags or {}
-			state.Flags.graduated_high_school = true
-			state.Flags.high_school_graduate = true
-			state.Flags.has_diploma = true
-			state.Flags.has_ged_or_diploma = true
-			state.Flags.in_high_school = nil
-			state.Flags.in_school = nil
-			state.Flags.missed_graduation = nil
+		end
+		state.Flags = state.Flags or {}
+		state.Flags.graduated_high_school = true
+		state.Flags.high_school_graduate = true
+		state.Flags.has_diploma = true
+		state.Flags.has_ged_or_diploma = true
+		state.Flags.in_high_school = nil
+		state.Flags.in_school = nil
+		state.Flags.missed_graduation = nil
+		-- Only set EducationData to HS-completed if onResolve hasn't already
+		-- set up a pending enrollment (onResolve runs before onComplete)
+		local edu = state.EducationData
+		if not edu or (edu.Status ~= "pending_enrollment" and not state.Flags.show_enrollment_popup) then
 			state.EducationData = state.EducationData or {}
 			state.EducationData.Status = "completed"
 			state.EducationData.Level = "high_school"
 			state.EducationData.Progress = 100
-		end,
+		end
+	end,
 		-- CRITICAL FIX: Dynamic choices based on player's financial situation
 	-- User complaint: "WHY DOES IT SAY PAY TUITION IF YOU CAN WHEN I CANT AFFORD IT"
 	-- Royalty and wealthy players see different text than broke players

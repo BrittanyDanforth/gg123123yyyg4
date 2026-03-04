@@ -5134,7 +5134,7 @@ function OccupationScreen:getEducationDisplayName(levelId)
 
 	-- Check if actively enrolled in something
 	local eduData = state and state.EducationData
-	local isEnrolled = eduData and eduData.Status == "enrolled"
+	local isEnrolled = eduData and (eduData.Status == "enrolled" or eduData.Status == "pending_enrollment")
 	local enrolledInstitution = eduData and eduData.Institution
 	local enrolledLevel = eduData and eduData.Level
 	local flags = state and state.Flags or {}
@@ -5447,7 +5447,7 @@ function OccupationScreen:getEducationStatus()
 			-- If player has higher education enrolled, don't return graduated for HS
 			if state.EducationData and state.EducationData.Level and state.EducationData.Level ~= "high_school" then
 				-- They're in college or higher
-				if state.EducationData.Status == "enrolled" then
+				if state.EducationData.Status == "enrolled" or state.EducationData.Status == "pending_enrollment" then
 					return "enrolled"
 				end
 			end
@@ -10528,9 +10528,11 @@ function OccupationScreen:populateEducation()
 	-- Add education options
 	local order = 1
 	for _, edu in ipairs(Education) do
-		-- Check if player is enrolled in THIS SPECIFIC program
+		-- When enrolled/pending in ANY program, block ALL cards (can't dual-enroll)
+		-- But still highlight which specific program they're in
 		local enrolledInThis = enrolled and (currentProgram == edu.id or currentProgram == edu.name)
-		self:createEducationCard(section, edu, order, age, money, eduLevel, enrolledInThis)
+		local blockedByOtherEnrollment = enrolled and not enrolledInThis
+		self:createEducationCard(section, edu, order, age, money, eduLevel, enrolledInThis, blockedByOtherEnrollment)
 		order = order + 1
 	end
 end
@@ -10878,7 +10880,7 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	end
 end
 
-function OccupationScreen:createEducationCard(parent, edu, order, age, money, eduLevel, enrolled)
+function OccupationScreen:createEducationCard(parent, edu, order, age, money, eduLevel, enrolled, blockedByOtherEnrollment)
 	local meetsAge = age >= edu.minAge
 	local meetsMoney = money >= edu.cost
 	local meetsReq = true
@@ -11010,10 +11012,11 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		blockedReason = "Already completed"
 	end
 
-	-- 🔥 FIXED: Money is NO LONGER a hard gate!
-	-- You can enroll with student loans. Only age, prereq, and not-already-enrolled matter.
-	-- MEGA FIX: Also block if already has this degree or higher
-	local canEnroll = meetsAge and meetsReq and not enrolled and not alreadyHasDegree and not hasHigherDegree
+	local canEnroll = meetsAge and meetsReq and not enrolled and not alreadyHasDegree and not hasHigherDegree and not blockedByOtherEnrollment
+
+	if blockedByOtherEnrollment and not blockedReason then
+		blockedReason = "Already enrolled in another program"
+	end
 
 	-- ═══════════════════════════════════════════════════════════
 	-- CRITICAL UI FIX: Proper education option card height (don't over-shrink!)
