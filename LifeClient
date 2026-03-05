@@ -2005,7 +2005,7 @@ local function showResultPopup(data, callback)
 	if ResultUI.shadow then
 		local liveW
 		if rpLandscape then
-			liveW = math.min(rpW * 0.40, 280)
+			liveW = math.min(rpW * 0.50, 340)
 		elseif rpPC or rpLargeScreen then
 			liveW = modalWidth(320)
 		else
@@ -2013,7 +2013,7 @@ local function showResultPopup(data, callback)
 		end
 		local liveMaxH
 		if rpLandscape then
-			liveMaxH = math.min(rpH - 10, 380)
+			liveMaxH = math.floor(rpH * 0.92)
 		elseif rpPC or rpLargeScreen then
 			liveMaxH = rpH - 80
 		elseif rpPortrait then
@@ -2026,9 +2026,9 @@ local function showResultPopup(data, callback)
 		if sc then sc.MaxSize = Vector2.new(liveW, liveMaxH) end
 	end
 	if ResultUI.okButton then
-		local okH = rpLandscape and 30 or ((rpPC or rpLargeScreen) and btnHeight(40) or math.max(36, math.floor(rpH * 0.07)))
+		local okH = (rpPC or rpLargeScreen) and btnHeight(40) or math.min(48, math.max(28, math.floor(rpH * 0.08)))
 		ResultUI.okButton.Size = UDim2.new(1, 0, 0, okH)
-		local okText = rpLandscape and 11 or ((rpPC or rpLargeScreen) and textSize(14) or math.max(12, math.floor(rpH * 0.025)))
+		local okText = (rpPC or rpLargeScreen) and textSize(14) or math.min(16, math.max(10, math.floor(rpH * 0.03)))
 		ResultUI.okButton.TextSize = okText
 	end
 
@@ -4411,8 +4411,8 @@ local function buildEventModal()
 		eventWidth = modalWidth(360)
 		maxEventHeight = math.min(safeHeight - 10, 900)
 	elseif screenHeight < 500 and screenWidth > screenHeight then
-		eventWidth = math.min(screenWidth * 0.44, 300)
-		maxEventHeight = math.min(screenHeight - 10, 400)
+		eventWidth = math.min(screenWidth * 0.50, 340)
+		maxEventHeight = math.floor(screenHeight * 0.92)
 	elseif isInitPortrait then
 		eventWidth = math.min(screenWidth - 20, 340)
 		maxEventHeight = math.floor(safeHeight * 0.93)
@@ -6344,7 +6344,7 @@ showEvent = function(payload)
 		if EventUI.sizeConstraint then
 			local liveWidth
 			if isLandscapeCompact then
-				liveWidth = math.min(screenWidth * 0.44, 300)
+				liveWidth = math.min(screenWidth * 0.50, 340)
 			elseif isPC or isLargeScreen then
 				liveWidth = modalWidth(360)
 			else
@@ -6352,7 +6352,7 @@ showEvent = function(payload)
 			end
 			local liveMaxH
 			if isLandscapeCompact then
-				liveMaxH = math.min(screenHeight - 10, 400)
+				liveMaxH = math.floor(screenHeight * 0.92)
 			elseif isPC or isLargeScreen then
 				liveMaxH = math.min(750, safeHeight)
 			elseif isPortrait then
@@ -6366,7 +6366,7 @@ showEvent = function(payload)
 
 		local maxCardHeight
 		if isLandscapeCompact then
-			maxCardHeight = math.min(screenHeight - 10, 400)
+			maxCardHeight = math.floor(screenHeight * 0.92)
 		elseif isPC or isLargeScreen then
 			maxCardHeight = math.min(750, safeHeight)
 		elseif isPortrait then
@@ -6377,10 +6377,10 @@ showEvent = function(payload)
 
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
 		if isLandscapeCompact then
-			baseButtonHeight = 28
-			baseSpacing = 5
-			baseTextSize = 10
-			baseCorner = 6
+			baseButtonHeight = math.min(38, math.max(28, math.floor(screenHeight * 0.10)))
+			baseSpacing = math.max(4, math.floor(screenHeight * 0.014))
+			baseTextSize = math.min(14, math.max(10, math.floor(screenHeight * 0.035)))
+			baseCorner = math.min(8, math.max(4, math.floor(screenHeight * 0.018)))
 		elseif isPC or isLargeScreen then
 			baseButtonHeight = 48
 			baseSpacing = 10
@@ -6398,10 +6398,10 @@ showEvent = function(payload)
 		-- User feedback: "long cards with lots of text and buttons get cut off"
 		-- Now accounts for ALL card elements, not just body + buttons
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local emojiHeight = isLandscapeCompact and 14 or math.min(60, math.max(20, math.floor(screenHeight * 0.06)))
-		local titleHeight = isLandscapeCompact and 12 or math.min(36, math.max(16, math.floor(screenHeight * 0.04)))
-		local questionHeight = isLandscapeCompact and 10 or math.min(30, math.max(14, math.floor(screenHeight * 0.03)))
-		local paddingAndMargins = isLandscapeCompact and 30 or math.min(80, math.max(30, math.floor(screenHeight * 0.08)))
+		local emojiHeight = math.min(60, math.max(14, math.floor(screenHeight * 0.05)))
+		local titleHeight = math.min(36, math.max(12, math.floor(screenHeight * 0.035)))
+		local questionHeight = math.min(30, math.max(10, math.floor(screenHeight * 0.025)))
+		local paddingAndMargins = math.min(80, math.max(20, math.floor(screenHeight * 0.06)))
 		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
 		
 		-- Better body height estimation based on text length, newlines, and line height
@@ -6510,15 +6510,15 @@ showEvent = function(payload)
 			scaleFactor = math.min(scaleFactor, buttonScale)
 		end
 		
-		local minHeight = (isPC or isLargeScreen) and 44 or (isLandscapeCompact and 20 or 30)
-		local minTextSize = (isPC or isLargeScreen) and 14 or (isLandscapeCompact and 9 or 11)
-		local minCorner = (isPC or isLargeScreen) and 8 or (isLandscapeCompact and 3 or 5)
+		local minHeight = (isPC or isLargeScreen) and 44 or math.max(20, math.floor(screenHeight * 0.06))
+		local minTextSize = (isPC or isLargeScreen) and 14 or math.max(8, math.floor(screenHeight * 0.025))
+		local minCorner = (isPC or isLargeScreen) and 8 or math.max(3, math.floor(screenHeight * 0.01))
 		
 		local baseMinHeight = math.max(minHeight, math.floor(baseButtonHeight * scaleFactor))
 		local choiceBtnTextSize = math.max(minTextSize, math.floor(baseTextSize * scaleFactor))
 		local choiceBtnCorner = math.max(minCorner, math.floor(baseCorner * scaleFactor))
-		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (isLandscapeCompact and 6 or math.max(4, math.floor(screenHeight * 0.01)))
-		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (isLandscapeCompact and 2 or math.max(2, math.floor(screenHeight * 0.005)))
+		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or math.max(4, math.floor(screenHeight * 0.012))
+		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or math.max(2, math.floor(screenHeight * 0.006))
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Scale EVERYTHING on mobile for long cards!
@@ -6545,7 +6545,7 @@ showEvent = function(payload)
 		end
 
 		if EventUI.emoji then
-			local baseEmojiSize = isLandscapeCompact and 20 or math.min(40, math.max(20, math.floor(screenHeight * 0.055)))
+			local baseEmojiSize = math.min(40, math.max(16, math.floor(screenHeight * 0.05)))
 			local emojiScale = 1.0
 			if needsHeavyScaling then
 				if isExtremeChoices or hasVeryLongText then
@@ -6573,7 +6573,7 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					titleScale = 0.90
 				end
-				local baseTitleSize = isLandscapeCompact and 13 or math.min(20, math.max(13, math.floor(screenHeight * 0.032)))
+				local baseTitleSize = math.min(20, math.max(11, math.floor(screenHeight * 0.032)))
 				safeSetTextSize(EventUI.title, math.max(9, math.floor(baseTitleSize * titleScale)))
 			end
 			
@@ -6586,7 +6586,7 @@ showEvent = function(payload)
 				elseif isManyChoices or hasLongText then
 					questionScale = 0.85
 				end
-				local baseQuestionSize = isLandscapeCompact and 11 or math.min(18, math.max(11, math.floor(screenHeight * 0.028)))
+				local baseQuestionSize = math.min(18, math.max(9, math.floor(screenHeight * 0.028)))
 				safeSetTextSize(EventUI.question, math.max(8, math.floor(baseQuestionSize * questionScale)))
 			end
 		end
@@ -6944,9 +6944,9 @@ showEvent = function(payload)
 		
 		-- CRITICAL FIX: Scale surprise button to match choice buttons!
 		-- User bug: "Surprise me cuts off at bottom"
-		local surpriseBaseH = isLandscapeCompact and 24 or ((isPC or isLargeScreen) and 36 or math.max(30, math.floor(screenHeight * 0.06)))
+		local surpriseBaseH = (isPC or isLargeScreen) and 36 or math.min(36, math.max(22, math.floor(screenHeight * 0.055)))
 		local surpriseBtnHeight = math.floor(surpriseBaseH * scaleFactor)
-		local surpriseBaseText = isLandscapeCompact and 10 or ((isPC or isLargeScreen) and 14 or math.max(11, math.floor(screenHeight * 0.022)))
+		local surpriseBaseText = (isPC or isLargeScreen) and 14 or math.min(14, math.max(9, math.floor(screenHeight * 0.022)))
 		local surpriseBtnTextSize = math.floor(surpriseBaseText * scaleFactor)
 		surpriseBtn.Size = UDim2.new(1, 0, 0, surpriseBtnHeight)
 		surpriseBtn.TextSize = math.max(8, surpriseBtnTextSize)
