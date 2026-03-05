@@ -16489,7 +16489,7 @@ function LifeBackend:pushState(player, feedText, resultData)
 					state.Flags.enrollment_program = nil
 					if state.EducationData and state.EducationData.Status == "pending_enrollment" then
 						state.EducationData.Status = "completed"
-						state.EducationData.Level = state.EducationData.Level or state.Education or "high_school"
+						state.EducationData.Level = state.Education or "high_school"
 						state.EducationData.Progress = 100
 						warn("[LifeBackend] Cleared stale pending_enrollment after auto-enrollment failure")
 					end

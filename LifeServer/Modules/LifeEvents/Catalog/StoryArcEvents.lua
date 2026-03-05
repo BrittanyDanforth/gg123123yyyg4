@@ -172,15 +172,7 @@ local StoryArcEvents = {
 			local oppType = getOpportunityType(state)
 			local opp = OPPORTUNITY_TYPES[oppType] or OPPORTUNITY_TYPES.academic
 			
-			return string.format([[%s %s notices your potential!
-
-"%s has been watching you. They see something special - the same spark they had at your age."
-
-They're offering you %s. This could change EVERYTHING.
-
-'This won't be easy,' they warn. 'But if you commit, doors will open that you never imagined.'
-
-This is YOUR moment. What do you do?]], opp.emoji, opp.mentor, opp.mentor, opp.opportunity)
+			return string.format('%s %s notices your potential!\n"%s has been watching you. They see something special - the same spark they had at your age."\nThey\'re offering you %s. This could change EVERYTHING.\n"This won\'t be easy," they warn. "But if you commit, doors will open that you never imagined."\nThis is YOUR moment. What do you do?', opp.emoji, opp.mentor, opp.mentor, opp.opportunity)
 		end,
 		question = "This could change your life...",
 		category = "milestone",
@@ -287,23 +279,9 @@ This is YOUR moment. What do you do?]], opp.emoji, opp.mentor, opp.mentor, opp.o
 			local committed = state.Flags and state.Flags.opportunity_committed
 			
 			if committed then
-				return string.format([[%s A year of intense training has led to this moment.
-
-Your mentor looks at you seriously. "You've grown so much. But now comes the REAL test."
-
-%s
-
-"This is where we find out if you have what it takes. Everything you've learned - it all comes down to this."
-
-Your heart is pounding. This is IT.]], opp.emoji, opp.challenge:gsub("^%l", string.upper))
+				return string.format('%s A year of intense training has led to this moment.\nYour mentor looks at you seriously. "You\'ve grown so much. But now comes the REAL test."\n%s\n"This is where we find out if you have what it takes. Everything you\'ve learned - it all comes down to this."\nYour heart is pounding. This is IT.', opp.emoji, opp.challenge:gsub("^%l", string.upper))
 			else
-				return string.format([[%s It's been a year since you started, but you haven't fully committed.
-
-Your mentor sighs. "I see potential in you, but you're holding back. This is your LAST CHANCE."
-
-They're offering you one final shot at %s.
-
-"Prove to me - and yourself - that you want this. Or walk away forever."]], opp.emoji, opp.challenge)
+				return string.format("%s It's been a year since you started, but you haven't fully committed.\nYour mentor sighs. \"I see potential in you, but you're holding back. This is your LAST CHANCE.\"\nThey're offering you one final shot at %s.\n\"Prove to me - and yourself - that you want this. Or walk away forever.\"", opp.emoji, opp.challenge)
 			end
 		end,
 		question = "The moment of truth approaches...",
@@ -410,17 +388,7 @@ They're offering you one final shot at %s.
 			
 			local introText = committed and "Two years of dedication." or "Despite your hesitation, you pushed through."
 			
-			return string.format([[%s %s
-
-Your mentor calls you in. Their expression is unreadable.
-
-"I've watched you grow through this journey. The %s... it wasn't just about winning."
-
-They pause dramatically.
-
-"It was about discovering who you REALLY are."
-
-They take a deep breath. "And now, I need to tell you the results..."]], opp.emoji, introText, opp.challenge)
+			return string.format('%s %s\nYour mentor calls you in. Their expression is unreadable.\n"I\'ve watched you grow through this journey. The %s... it wasn\'t just about winning."\nThey pause dramatically.\n"It was about discovering who you REALLY are."\nThey take a deep breath. "And now, I need to tell you the results..."', opp.emoji, introText, opp.challenge)
 		end,
 		question = "What did they say?",
 		category = "milestone",
