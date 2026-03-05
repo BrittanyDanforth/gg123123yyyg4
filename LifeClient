@@ -3867,6 +3867,7 @@ local function createNavButton(info, parent, order)
 	textLbl.TextSize = Device.IS_TINY_PHONE and 9 or (Device.IS_SMALL_PHONE and 10 or textSize(12))
 	textLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
 	textLbl.Text = info.text
+	textLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	textLbl.ZIndex = 9
 	textLbl.Parent = btn
 
@@ -4298,14 +4299,19 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 			local navRightLayout2 = navRight:FindFirstChildOfClass("UIListLayout")
 			if navRightLayout2 then navRightLayout2.Padding = UDim.new(0, btnGap) end
 
-			local labelFontSize = math.max(7, math.min(11, math.floor(flexBtnWidth * 0.20)))
+			local labelFontSize = math.max(7, math.min(11, math.floor(flexBtnWidth * 0.18)))
+			local iconFontSize = math.max(14, math.min(22, math.floor(flexBtnWidth * 0.36)))
 			for _, ref in pairs(navBtnRefs) do
 				if ref and ref.btn then
 					ref.btn.Size = UDim2.new(0, flexBtnWidth, 0, newNavBtnHeight)
-					local tl = ref.btn:FindFirstChild("TextLabel")
-					if not tl then
-						for _, c in ipairs(ref.btn:GetChildren()) do
-							if c:IsA("TextLabel") and c.LayoutOrder ~= 0 then tl = c break end
+					for _, child in ipairs(ref.btn:GetChildren()) do
+						if child:IsA("TextLabel") then
+							if child.TextSize > 14 or child.LayoutOrder == 0 then
+								child.TextSize = iconFontSize
+							else
+								child.TextSize = labelFontSize
+								child.TextTruncate = Enum.TextTruncate.AtEnd
+							end
 						end
 					end
 				end

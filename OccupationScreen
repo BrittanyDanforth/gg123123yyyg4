@@ -6672,60 +6672,61 @@ function OccupationScreen:populateJobs()
 			log("No job data found for currentJob:", currentJob)
 		end
 	elseif not currentJob and not inJail and not isRetired then
-		-- CRITICAL UI FIX: Show "Unemployed" status card when player has no job
+		local ucH = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 60 or 75)
+		local ucIconSz = IS_TINY_PHONE and 30 or (IS_SMALL_PHONE and 36 or 44)
+		local ucLeftPad = IS_TINY_PHONE and 8 or 12
+
 		local unemployedCard = Instance.new("Frame")
 		unemployedCard.Name = "UnemployedCard"
-		unemployedCard.Size = UDim2.new(1, 0, 0, 95)
+		unemployedCard.Size = UDim2.new(1, 0, 0, ucH)
 		unemployedCard.BackgroundColor3 = C.AmberPale or Color3.fromRGB(254, 243, 199)
 		unemployedCard.LayoutOrder = 0
 		unemployedCard.ZIndex = 82
 		unemployedCard.Parent = self.contentScroll
-		UI.corner(unemployedCard, 18)
-		UI.stroke(unemployedCard, 2, 0.5, C.Amber or Color3.fromRGB(245, 158, 11))
+		UI.corner(unemployedCard, IS_TINY_PHONE and 10 or 14)
+		UI.stroke(unemployedCard, 1, 0.6, C.Amber or Color3.fromRGB(245, 158, 11))
 
-		-- Icon
 		local iconFrame = Instance.new("Frame")
-		iconFrame.Size = UDim2.new(0, 55, 0, 55)
-		iconFrame.Position = UDim2.new(0, 16, 0.5, -27.5)
+		iconFrame.Size = UDim2.new(0, ucIconSz, 0, ucIconSz)
+		iconFrame.Position = UDim2.new(0, ucLeftPad, 0.5, -ucIconSz/2)
 		iconFrame.BackgroundColor3 = C.Amber or Color3.fromRGB(245, 158, 11)
 		iconFrame.ZIndex = 83
 		iconFrame.Parent = unemployedCard
-		UI.corner(iconFrame, 12)
+		UI.corner(iconFrame, IS_TINY_PHONE and 8 or 10)
 
 		local iconLabel = Instance.new("TextLabel")
 		iconLabel.Size = UDim2.fromScale(1, 1)
 		iconLabel.BackgroundTransparency = 1
 		iconLabel.Font = F.Body
-		iconLabel.TextSize = 28
+		iconLabel.TextSize = IS_TINY_PHONE and 16 or 22
 		iconLabel.Text = "🔍"
 		iconLabel.TextColor3 = C.White
 		iconLabel.ZIndex = 84
 		iconLabel.Parent = iconFrame
 
-		-- Header text
+		local textX = ucLeftPad + ucIconSz + 8
 		local headerText = Instance.new("TextLabel")
-		headerText.Size = UDim2.new(1, -85, 0, 24)
-		headerText.Position = UDim2.new(0, 80, 0, 16)
+		headerText.Size = UDim2.new(1, -(textX + 8), 0, IS_TINY_PHONE and 16 or 20)
+		headerText.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 8 or 10)
 		headerText.BackgroundTransparency = 1
 		headerText.Font = F.Title
-		headerText.TextSize = 18
+		headerText.TextSize = IS_TINY_PHONE and 12 or 14
 		headerText.TextColor3 = C.AmberDark or Color3.fromRGB(217, 119, 6)
 		headerText.TextXAlignment = Enum.TextXAlignment.Left
-		headerText.Text = "Currently Unemployed"
+		headerText.Text = "Unemployed"
 		headerText.ZIndex = 83
 		headerText.Parent = unemployedCard
 
-		-- Sub text
 		local subText = Instance.new("TextLabel")
-		subText.Size = UDim2.new(1, -85, 0, 35)
-		subText.Position = UDim2.new(0, 80, 0, 42)
+		subText.Size = UDim2.new(1, -(textX + 8), 0, IS_TINY_PHONE and 20 or 28)
+		subText.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 24 or 30)
 		subText.BackgroundTransparency = 1
 		subText.Font = F.Body
-		subText.TextSize = 13
+		subText.TextSize = IS_TINY_PHONE and 10 or 12
 		subText.TextColor3 = C.Gray600 or Color3.fromRGB(75, 85, 99)
 		subText.TextXAlignment = Enum.TextXAlignment.Left
 		subText.TextWrapped = true
-		subText.Text = "Browse available jobs below and apply for positions that match your qualifications!"
+		subText.Text = "Browse jobs below and apply!"
 		subText.ZIndex = 83
 		subText.Parent = unemployedCard
 	end
