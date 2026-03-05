@@ -2162,45 +2162,42 @@ local function showResultPopup(data, callback)
 	
 	-- Dynamic text sizing for long result text
 	local textLen = #bodyText
-	local baseResultTextSize = Device.IS_TINY_PHONE and 14 or textSize(18)
+	local baseResultTextSize
+	if rpPC or rpLargeScreen then
+		baseResultTextSize = textSize(18)
+	elseif rpLandscape then
+		baseResultTextSize = math.min(14, math.max(10, math.floor(rpH * 0.035)))
+	else
+		baseResultTextSize = math.min(20, math.max(13, math.floor(rpH * 0.026)))
+	end
 	local adjustedResultTextSize = baseResultTextSize
-	local adjustedResultLineHeight = Device.IS_TINY_PHONE and 1.2 or 1.3
+	local adjustedResultLineHeight = rpLandscape and 1.1 or 1.3
 	
 	-- Estimate lines of text and adjust sizing
-	local charsPerLine = Device.IS_TINY_PHONE and 35 or 45
+	local charsPerLine = rpLandscape and 40 or 45
 	local estimatedLines = math.ceil(textLen / charsPerLine)
 	local lineHeight = adjustedResultTextSize * adjustedResultLineHeight
 	local estimatedTextHeight = estimatedLines * lineHeight
 	
-	-- If text would overflow, progressively shrink
 	if estimatedTextHeight > maxBodyHeight then
-		-- Calculate scale factor needed
 		local scaleFactor = maxBodyHeight / estimatedTextHeight
-		scaleFactor = math.max(0.55, scaleFactor)  -- CRITICAL FIX: Allow smaller text (was 0.6)
+		scaleFactor = math.max(0.55, scaleFactor)
 		
-		adjustedResultTextSize = math.max(9, math.floor(baseResultTextSize * scaleFactor))  -- CRITICAL FIX: Allow smaller (was 10)
-		adjustedResultLineHeight = math.max(1.0, adjustedResultLineHeight * 0.85)  -- CRITICAL FIX: Tighter lines
+		adjustedResultTextSize = math.max(9, math.floor(baseResultTextSize * scaleFactor))
+		adjustedResultLineHeight = math.max(1.0, adjustedResultLineHeight * 0.85)
 		
-		-- CRITICAL FIX: Only truncate for VERY long text (200+ chars)
-		-- Short feedText like "Using your talents for extra cash!" should NEVER be truncated!
-		-- Previous bug: Even 50-char text was getting cut to "extra c...."
 		local newEstimatedLines = maxBodyHeight / (adjustedResultTextSize * adjustedResultLineHeight)
 		local maxChars = math.floor(newEstimatedLines * charsPerLine)
 		
-		-- CRITICAL FIX: Only truncate if text is actually very long AND would overflow
-		-- Minimum threshold of 150 chars before any truncation is considered
 		if textLen > 150 and textLen > maxChars + 30 then
-			-- Truncate with ellipsis, but keep more text visible
-			local truncateAt = math.max(100, maxChars)  -- Keep at least 100 chars
+			local truncateAt = math.max(100, maxChars)
 			bodyText = string.sub(bodyText, 1, truncateAt) .. "..."
 		end
 	elseif textLen > 200 then
-		-- Moderate length - slightly smaller
-		adjustedResultTextSize = Device.IS_TINY_PHONE and 13 or 16
+		adjustedResultTextSize = math.max(12, math.floor(baseResultTextSize * 0.88))
 		adjustedResultLineHeight = 1.15
 	elseif textLen > 120 then
-		-- Slightly smaller for medium text
-		adjustedResultTextSize = Device.IS_TINY_PHONE and 14 or 17
+		adjustedResultTextSize = math.max(13, math.floor(baseResultTextSize * 0.94))
 		adjustedResultLineHeight = 1.2
 	end
 	
@@ -6284,29 +6281,39 @@ showEvent = function(payload)
 		bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
 		
 		local textLen = #bodyText
-		local isLandscapeCompactBody = screenGui.AbsoluteSize.Y < 500 and screenGui.AbsoluteSize.X > screenGui.AbsoluteSize.Y
-		local baseBodyTextSize = isLandscapeCompactBody and 11 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or textSize(18)))
+		local bodyH = screenGui.AbsoluteSize.Y
+		local bodyW = screenGui.AbsoluteSize.X
+		local isLandscapeCompactBody = bodyH < 500 and bodyW > bodyH
+		local isBodyPC = bodyH >= 800 and bodyW >= 1000
+
+		local baseBodyTextSize
+		if isLandscapeCompactBody then
+			baseBodyTextSize = math.min(14, math.max(10, math.floor(bodyH * 0.035)))
+		elseif isBodyPC then
+			baseBodyTextSize = textSize(18)
+		else
+			baseBodyTextSize = math.min(20, math.max(13, math.floor(bodyH * 0.025)))
+		end
 		local adjustedBodyTextSize = baseBodyTextSize
-		local adjustedLineHeight = isLandscapeCompactBody and 1.05 or (Device.IS_TINY_PHONE and 1.2 or (Device.IS_SMALL_PHONE and 1.25 or 1.35))
+		local adjustedLineHeight = isLandscapeCompactBody and 1.05 or 1.35
 		
-		local maxChars = isLandscapeCompactBody and 200 or (Device.IS_TINY_PHONE and 250 or (Device.IS_SMALL_PHONE and 300 or 400))
+		local maxChars = isLandscapeCompactBody and 200 or 400
 		
 		if textLen > 500 then
-			-- VERY long text - aggressive shrink + truncate
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 11 or 12)
+			adjustedBodyTextSize = math.max(10, math.floor(baseBodyTextSize * 0.72))
 			adjustedLineHeight = 1.05
 			if textLen > maxChars then
 				bodyText = bodyText:sub(1, maxChars) .. "..."
 				textLen = #bodyText
 			end
 		elseif textLen > 400 then
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 12 or 13)
+			adjustedBodyTextSize = math.max(10, math.floor(baseBodyTextSize * 0.80))
 			adjustedLineHeight = 1.1
 		elseif textLen > 300 then
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 14 or 15)
+			adjustedBodyTextSize = math.max(11, math.floor(baseBodyTextSize * 0.86))
 			adjustedLineHeight = 1.15
 		elseif textLen > 200 then
-			adjustedBodyTextSize = Device.IS_TINY_PHONE and 13 or (Device.IS_SMALL_PHONE and 15 or 16)
+			adjustedBodyTextSize = math.max(12, math.floor(baseBodyTextSize * 0.92))
 			adjustedLineHeight = 1.2
 		end
 		
@@ -6405,8 +6412,8 @@ showEvent = function(payload)
 		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
 		
 		-- Better body height estimation based on text length, newlines, and line height
-		local charsPerLine = isLandscapeCompact and 40 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 35 or 45))
-		local lineHeightPx = isLandscapeCompact and 13 or (Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or 26))
+		local charsPerLine = isLandscapeCompact and 40 or math.max(30, math.floor(screenWidth / 7))
+		local lineHeightPx = isLandscapeCompact and 13 or math.min(26, math.max(14, math.floor(adjustedBodyTextSize * 1.4)))
 		-- Count forced line breaks from \n (each creates a new line)
 		local newlineCount = 0
 		for _ in bodyText:gmatch("\n") do newlineCount = newlineCount + 1 end
@@ -6415,7 +6422,7 @@ showEvent = function(payload)
 		for segment in (bodyText .. "\n"):gmatch("(.-)\n") do
 			estimatedLines = estimatedLines + math.max(1, math.ceil(#segment / charsPerLine))
 		end
-		local maxBodyHeight = isLandscapeCompact and 80 or (Device.IS_TINY_PHONE and 120 or (Device.IS_SMALL_PHONE and 140 or 160))
+		local maxBodyHeight = isLandscapeCompact and 80 or math.min(200, math.max(100, math.floor(screenHeight * 0.25)))
 		local estimatedBodyHeight = math.min(maxBodyHeight, estimatedLines * lineHeightPx)
 		
 		local estimatedButtonsHeight = (baseButtonHeight + baseSpacing) * totalButtons
@@ -6733,7 +6740,7 @@ showEvent = function(payload)
 			pad(btn, choiceBtnPadH, choiceBtnPadH, choiceBtnPadV, choiceBtnPadV)
 
 			local sizeConstraint = Instance.new("UISizeConstraint")
-			local effectiveMinH = (isLandscapeCompact or isSmallViewport) and baseMinHeight or btnHeight(baseMinHeight)
+			local effectiveMinH = (isLandscapeCompact or isPhoneSized) and baseMinHeight or btnHeight(baseMinHeight)
 			sizeConstraint.MinSize = Vector2.new(0, effectiveMinH)
 			sizeConstraint.Parent = btn
 
@@ -6944,9 +6951,9 @@ showEvent = function(payload)
 		
 		-- CRITICAL FIX: Scale surprise button to match choice buttons!
 		-- User bug: "Surprise me cuts off at bottom"
-		local surpriseBaseH = (isPC or isLargeScreen) and 36 or math.min(36, math.max(22, math.floor(screenHeight * 0.055)))
+		local surpriseBaseH = (isPC or isLargeScreen) and 36 or math.min(40, math.max(24, math.floor(screenHeight * 0.065)))
 		local surpriseBtnHeight = math.floor(surpriseBaseH * scaleFactor)
-		local surpriseBaseText = (isPC or isLargeScreen) and 14 or math.min(14, math.max(9, math.floor(screenHeight * 0.022)))
+		local surpriseBaseText = (isPC or isLargeScreen) and 14 or math.min(16, math.max(10, math.floor(screenHeight * 0.026)))
 		local surpriseBtnTextSize = math.floor(surpriseBaseText * scaleFactor)
 		surpriseBtn.Size = UDim2.new(1, 0, 0, surpriseBtnHeight)
 		surpriseBtn.TextSize = math.max(8, surpriseBtnTextSize)
