@@ -5935,47 +5935,32 @@ end
 
 function OccupationScreen:createCategoryGrid(parent)
 	local age = self:getAge()
-	local TILE_HEIGHT = IS_TINY_PHONE and 72 or (IS_SMALL_PHONE and 80 or 90)
-	local TILE_GAP = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 10)
-	local EMOJI_SZ = IS_TINY_PHONE and 22 or (IS_SMALL_PHONE and 26 or 30)
-	local NAME_SZ = IS_TINY_PHONE and 13 or (IS_SMALL_PHONE and 14 or 16)
-	local DESC_SZ = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 11)
-	local COUNT_SZ = IS_TINY_PHONE and 9 or 10
-	local CORNER = IS_TINY_PHONE and 12 or 16
+	local ROW_HEIGHT = IS_TINY_PHONE and 52 or (IS_SMALL_PHONE and 58 or 64)
+	local ICON_SZ = IS_TINY_PHONE and 32 or (IS_SMALL_PHONE and 36 or 40)
+	local NAME_SZ = IS_TINY_PHONE and 13 or (IS_SMALL_PHONE and 14 or 15)
+	local DESC_SZ = IS_TINY_PHONE and 10 or 11
+	local COUNT_SZ = IS_TINY_PHONE and 11 or 12
+	local CORNER = IS_TINY_PHONE and 12 or 14
+	local PAD_LEFT = IS_TINY_PHONE and 12 or 16
 
-	-- Section header
-	local headerLabel = Instance.new("TextLabel")
-	headerLabel.Name = "CategoryGridHeader"
-	headerLabel.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 22 or 28)
-	headerLabel.BackgroundTransparency = 1
-	headerLabel.Font = F.Title
-	headerLabel.TextSize = IS_TINY_PHONE and 13 or 15
-	headerLabel.TextColor3 = C.Gray700
-	headerLabel.TextXAlignment = Enum.TextXAlignment.Left
-	headerLabel.Text = "Browse by Category"
-	headerLabel.LayoutOrder = 50
-	headerLabel.ZIndex = 83
-	headerLabel.Parent = parent
+	-- List container with rounded card background
+	local listCard = Instance.new("Frame")
+	listCard.Name = "CategoryList"
+	listCard.Size = UDim2.new(1, 0, 0, 0)
+	listCard.AutomaticSize = Enum.AutomaticSize.Y
+	listCard.BackgroundColor3 = C.White
+	listCard.LayoutOrder = 50
+	listCard.ZIndex = 82
+	listCard.Parent = parent
+	UI.corner(listCard, CORNER)
+	UI.stroke(listCard, 1, 0.9, C.Gray200)
 
-	-- Grid container
-	local gridContainer = Instance.new("Frame")
-	gridContainer.Name = "CategoryGrid"
-	gridContainer.Size = UDim2.new(1, 0, 0, 0)
-	gridContainer.AutomaticSize = Enum.AutomaticSize.Y
-	gridContainer.BackgroundTransparency = 1
-	gridContainer.LayoutOrder = 51
-	gridContainer.ZIndex = 82
-	gridContainer.Parent = parent
-
-	local gridLayout = Instance.new("UIGridLayout")
-	gridLayout.CellSize = UDim2.new(0.5, -TILE_GAP / 2, 0, TILE_HEIGHT)
-	gridLayout.CellPadding = UDim2.new(0, TILE_GAP, 0, TILE_GAP)
-	gridLayout.FillDirection = Enum.FillDirection.Horizontal
-	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	gridLayout.Parent = gridContainer
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 0)
+	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	listLayout.Parent = listCard
 
 	for tileIdx, tileData in ipairs(CategoryTiles) do
-		-- Count available jobs (basic age filter)
 		local count = 0
 		for _, job in ipairs(Jobs) do
 			for _, subCat in ipairs(tileData.subCategories) do
@@ -5986,97 +5971,100 @@ function OccupationScreen:createCategoryGrid(parent)
 			end
 		end
 
-		local tile = Instance.new("TextButton")
-		tile.Name = "Tile_" .. tileData.id
-		tile.Size = UDim2.new(1, 0, 1, 0)
-		tile.BackgroundColor3 = tileData.color
-		tile.AutoButtonColor = false
-		tile.Text = ""
-		tile.LayoutOrder = tileIdx
-		tile.ZIndex = 83
-		tile.Parent = gridContainer
-		UI.corner(tile, CORNER)
+		local row = Instance.new("TextButton")
+		row.Name = "Row_" .. tileData.id
+		row.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+		row.BackgroundColor3 = C.White
+		row.BackgroundTransparency = 0
+		row.AutoButtonColor = false
+		row.Text = ""
+		row.LayoutOrder = tileIdx
+		row.ZIndex = 83
+		row.Parent = listCard
 
-		-- Gradient overlay for depth
-		local gradient = Instance.new("UIGradient")
-		gradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 220, 220)),
-		})
-		gradient.Rotation = 145
-		gradient.Parent = tile
+		-- Separator line (skip first row)
+		if tileIdx > 1 then
+			local sep = Instance.new("Frame")
+			sep.Size = UDim2.new(1, -(PAD_LEFT + ICON_SZ + 12), 0, 1)
+			sep.Position = UDim2.new(0, PAD_LEFT + ICON_SZ + 12, 0, 0)
+			sep.BackgroundColor3 = C.Gray200
+			sep.BackgroundTransparency = 0.3
+			sep.ZIndex = 84
+			sep.Parent = row
+		end
 
-		-- Emoji
+		-- Emoji circle
+		local iconBg = Instance.new("Frame")
+		iconBg.Size = UDim2.new(0, ICON_SZ, 0, ICON_SZ)
+		iconBg.Position = UDim2.new(0, PAD_LEFT, 0.5, -ICON_SZ / 2)
+		iconBg.BackgroundColor3 = tileData.color:Lerp(C.White, 0.75)
+		iconBg.ZIndex = 84
+		iconBg.Parent = row
+		UI.corner(iconBg, ICON_SZ / 2)
+
 		local emojiLabel = Instance.new("TextLabel")
-		emojiLabel.Size = UDim2.new(0, EMOJI_SZ + 8, 0, EMOJI_SZ + 8)
-		emojiLabel.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 0, IS_TINY_PHONE and 8 or 10)
+		emojiLabel.Size = UDim2.fromScale(1, 1)
 		emojiLabel.BackgroundTransparency = 1
 		emojiLabel.Font = F.Body
-		emojiLabel.TextSize = EMOJI_SZ
+		emojiLabel.TextSize = IS_TINY_PHONE and 16 or 20
 		emojiLabel.Text = tileData.emoji
 		emojiLabel.ZIndex = 85
-		emojiLabel.Parent = tile
+		emojiLabel.Parent = iconBg
+
+		-- Text area start
+		local textX = PAD_LEFT + ICON_SZ + 12
 
 		-- Category name
 		local nameLabel = Instance.new("TextLabel")
-		nameLabel.Size = UDim2.new(1, -20, 0, NAME_SZ + 4)
-		nameLabel.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 1, -(IS_TINY_PHONE and 32 or 38))
+		nameLabel.Size = UDim2.new(1, -textX - 60, 0, IS_TINY_PHONE and 16 or 20)
+		nameLabel.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 8 or 10)
 		nameLabel.BackgroundTransparency = 1
 		nameLabel.Font = F.Bold
 		nameLabel.TextSize = NAME_SZ
-		nameLabel.TextColor3 = C.White
+		nameLabel.TextColor3 = C.Gray900
 		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 		nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		nameLabel.Text = tileData.name
-		nameLabel.ZIndex = 85
-		nameLabel.Parent = tile
+		nameLabel.ZIndex = 84
+		nameLabel.Parent = row
 
 		-- Description
 		local descLabel = Instance.new("TextLabel")
-		descLabel.Size = UDim2.new(1, -20, 0, DESC_SZ + 4)
-		descLabel.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 1, -(IS_TINY_PHONE and 16 or 18))
+		descLabel.Size = UDim2.new(1, -textX - 60, 0, IS_TINY_PHONE and 14 or 16)
+		descLabel.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 26 or 32)
 		descLabel.BackgroundTransparency = 1
 		descLabel.Font = F.Body
 		descLabel.TextSize = DESC_SZ
-		descLabel.TextColor3 = C.White
-		descLabel.TextTransparency = 0.3
+		descLabel.TextColor3 = C.Gray500
 		descLabel.TextXAlignment = Enum.TextXAlignment.Left
 		descLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		descLabel.Text = tileData.description
-		descLabel.ZIndex = 85
-		descLabel.Parent = tile
+		descLabel.ZIndex = 84
+		descLabel.Parent = row
 
-		-- Job count badge
-		local countBadge = Instance.new("Frame")
-		countBadge.Size = UDim2.new(0, IS_TINY_PHONE and 28 or 34, 0, IS_TINY_PHONE and 18 or 22)
-		countBadge.AnchorPoint = Vector2.new(1, 0)
-		countBadge.Position = UDim2.new(1, -(IS_TINY_PHONE and 6 or 10), 0, IS_TINY_PHONE and 8 or 10)
-		countBadge.BackgroundColor3 = C.Black
-		countBadge.BackgroundTransparency = 0.5
-		countBadge.ZIndex = 85
-		countBadge.Parent = tile
-		UI.pill(countBadge)
-
-		local countLabel = Instance.new("TextLabel")
-		countLabel.Size = UDim2.fromScale(1, 1)
-		countLabel.BackgroundTransparency = 1
-		countLabel.Font = F.Bold
-		countLabel.TextSize = COUNT_SZ
-		countLabel.TextColor3 = C.White
-		countLabel.Text = tostring(count)
-		countLabel.ZIndex = 86
-		countLabel.Parent = countBadge
+		-- Right side: count + arrow
+		local rightLabel = Instance.new("TextLabel")
+		rightLabel.Size = UDim2.new(0, 50, 1, 0)
+		rightLabel.AnchorPoint = Vector2.new(1, 0)
+		rightLabel.Position = UDim2.new(1, -8, 0, 0)
+		rightLabel.BackgroundTransparency = 1
+		rightLabel.Font = F.Medium
+		rightLabel.TextSize = COUNT_SZ
+		rightLabel.TextColor3 = C.Gray400
+		rightLabel.Text = tostring(count) .. "  ›"
+		rightLabel.ZIndex = 84
+		rightLabel.Parent = row
 
 		-- Hover
-		tile.MouseEnter:Connect(function()
-			UI.tween(tile, TweenInfo.new(0.12), { BackgroundColor3 = tileData.colorDark })
+		row.MouseEnter:Connect(function()
+			UI.tween(row, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray50 })
 		end)
-		tile.MouseLeave:Connect(function()
-			UI.tween(tile, TweenInfo.new(0.12), { BackgroundColor3 = tileData.color })
+		row.MouseLeave:Connect(function()
+			UI.tween(row, TweenInfo.new(0.1), { BackgroundColor3 = C.White })
 		end)
 
 		-- Tap → drill down
-		tile.MouseButton1Click:Connect(function()
+		row.MouseButton1Click:Connect(function()
 			self:openCategory(tileData.id)
 		end)
 	end
@@ -6439,9 +6427,9 @@ function OccupationScreen:populateJobs()
 	-- CRITICAL FIX #346: Fetch job eligibility (experience/skill requirements)
 	self:fetchJobEligibility()
 
-	-- Clear content
+	-- Clear ALL visible content (GuiObjects but not layout constraints)
 	for _, child in ipairs(self.contentScroll:GetChildren()) do
-		if child:IsA("Frame") then child:Destroy() end
+		if child:IsA("GuiObject") then child:Destroy() end
 	end
 	
 	-- Reset pagination state for fresh render
@@ -6462,7 +6450,9 @@ function OccupationScreen:populateJobs()
 
 	log("Populating jobs - Age:", age, "CurrentJob:", currentJob, "EduLevel:", eduLevel, "InJail:", inJail, "Retired:", isRetired, "Category:", selectedCategory, "ActivePath:", activePath or "None")
 
-	-- Prison warning (if in jail)
+	-- Status cards only show on grid view, not when drilling into a category
+	if not self._browsing_category then
+
 	if inJail then
 		local jailYears = self:getJailYearsLeft()
 		log("Player in jail! Years left:", jailYears)
@@ -7091,15 +7081,11 @@ function OccupationScreen:populateJobs()
 		end
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CATEGORY GRID OR DETAIL VIEW
-	-- If no category is browsed, show the category tile grid and return.
-	-- If a category IS browsed, continue to render jobs from that category.
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	if not self._browsing_category then
-		self:createCategoryGrid(self.contentScroll)
-		return
-	end
+	-- Show category grid and return (grid view only)
+	self:createCategoryGrid(self.contentScroll)
+	return
+
+	end -- end of: if not self._browsing_category then
 
 	-- Show back header for the browsed category
 	self:createCategoryBackHeader(self.contentScroll)
