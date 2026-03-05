@@ -18094,6 +18094,10 @@ function LifeBackend:updateEducationProgress(state)
 				state.Flags.medical_student = nil
 				state.Flags.bootcamp_student = nil
 				state.Flags.trade_school_student = nil
+				state.Flags.in_grad_school = nil
+				state.Flags.enrolled_grad_school = nil
+				state.Flags.in_phd_program = nil
+				state.Flags.grad_school_type = nil
 
 				-- Clear graduation-readiness flags (used by deferred graduation events)
 				state.Flags.ready_to_graduate = nil

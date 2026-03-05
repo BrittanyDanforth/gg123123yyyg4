@@ -3072,7 +3072,7 @@ local AgeMilestoneEvents = {
 	},
 	[22] = { 
 		-- Age 22: Post-graduation - 30+ options!
-		"young_adult_career_crossroads", "college_graduation", "job_hunting", "degree_celebration", 
+		"young_adult_career_crossroads", "job_hunting", "degree_celebration", 
 		"real_job_search", "career_start", "nba_draft_declaration", "nfl_draft_declaration",
 		"adult_career_setback", "adult_career_peak", "adult_career_fork_decision", "adult_health_checkup_result",
 		"adult_social_event_invite", "adult_career_opportunity", "adult_life_milestone_reflection",
@@ -4806,8 +4806,8 @@ function LifeEvents.buildYearQueue(state, options)
 		[17] = { "high_school_graduation", "royal_graduation" },
 		[18] = { "high_school_graduation", "royal_graduation", "turning_18" },
 		[19] = { "high_school_graduation", "royal_graduation" },
-		[21] = { "turning_21", "college_graduation" },
-		[22] = { "college_graduation", "degree_celebration" },
+		[21] = { "turning_21", "degree_celebration" },
+		[22] = { "degree_celebration", "young_adult_career_crossroads" },
 	}
 
 	local softMilestones = {
