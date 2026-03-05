@@ -4163,11 +4163,12 @@ tutorialOverlay.ZIndex = 40
 tutorialOverlay.Parent = screenGui
 
 local tutTextCont = Instance.new("Frame")
-tutTextCont.Size = UDim2.new(0.85, 0, 0, 0)
+local tutSmallVP = screenGui.AbsoluteSize.Y < 500
+tutTextCont.Size = UDim2.new(tutSmallVP and 0.70 or 0.85, 0, 0, 0)
 tutTextCont.AutomaticSize = Enum.AutomaticSize.Y
 tutTextCont.AnchorPoint = Vector2.new(0.5, 1)
 -- Position above the age button (which is near bottom of screen)
-tutTextCont.Position = UDim2.new(0.5, 0, 1, Device.IS_TINY_PHONE and -140 or -180)
+tutTextCont.Position = UDim2.new(0.5, 0, 1, tutSmallVP and -100 or (Device.IS_TINY_PHONE and -140 or -180))
 tutTextCont.BackgroundTransparency = 1
 tutTextCont.Parent = tutorialOverlay
 
@@ -4185,10 +4186,10 @@ local tutLines = {
 }
 for i, lineData in ipairs(tutLines) do
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, 0, 0, lineData.isEmoji and 40 or (Device.IS_TINY_PHONE and 22 or 28))
+	lbl.Size = UDim2.new(1, 0, 0, lineData.isEmoji and (tutSmallVP and 28 or 40) or (tutSmallVP and 18 or (Device.IS_TINY_PHONE and 22 or 28)))
 	lbl.BackgroundTransparency = 1
 	lbl.Font = lineData.isEmoji and F.Body or F.Title
-	lbl.TextSize = lineData.isEmoji and 36 or (Device.IS_TINY_PHONE and 16 or 20)
+	lbl.TextSize = lineData.isEmoji and (tutSmallVP and 24 or 36) or (tutSmallVP and 13 or (Device.IS_TINY_PHONE and 16 or 20))
 	lbl.TextColor3 = C.Gray900  -- DARK text for visibility
 	lbl.TextStrokeColor3 = C.White
 	lbl.TextStrokeTransparency = 0.5  -- White outline for contrast
