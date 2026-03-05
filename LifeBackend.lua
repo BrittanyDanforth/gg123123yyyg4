@@ -15877,8 +15877,7 @@ function LifeBackend:createInitialState(player)
 	state.Flags.data_restored = nil
 	state.Flags.intro_complete = nil
 
-	-- Bitizenship benefits are now free for all players
-	state.Money = (state.Money or 0) + 10000
+	-- Bitizenship benefits (flags only, no starting cash)
 	state.Flags = state.Flags or {}
 	state.Flags.bitizen = true
 	state.Flags.premium_player = true

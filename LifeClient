@@ -3801,9 +3801,9 @@ pad(navLeft, navPadSide, Device.IS_TINY_PHONE and 4 or padSize(8), navPadTop, na
 
 local navLeftLayout = Instance.new("UIListLayout")
 navLeftLayout.FillDirection = Enum.FillDirection.Horizontal
-navLeftLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+navLeftLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 navLeftLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-navLeftLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 2 or padSize(6))
+navLeftLayout.Padding = UDim.new(0, 0)
 navLeftLayout.Parent = navLeft
 
 local navRight = Instance.new("Frame")
@@ -3817,9 +3817,9 @@ pad(navRight, Device.IS_TINY_PHONE and 4 or padSize(8), navPadSide, navPadTop, n
 
 local navRightLayout = Instance.new("UIListLayout")
 navRightLayout.FillDirection = Enum.FillDirection.Horizontal
-navRightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+navRightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 navRightLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-navRightLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 2 or padSize(6))
+navRightLayout.Padding = UDim.new(0, 0)
 navRightLayout.Parent = navRight
 
 navBtnRefs = {}
@@ -3828,12 +3828,11 @@ navBtnRefs = {}
 -- CRITICAL FIX: Larger nav buttons for better touch targets
 -- User feedback: "THE JOBS BAR AT BOTTOM IS TINY ASF"
 -- ═══════════════════════════════════════════════════════════════════════════════
-local navBtnWidth = Device.IS_TINY_PHONE and 44 or (Device.IS_SMALL_PHONE and 52 or px(64))
 local navBtnHeight = Device.IS_TINY_PHONE and 40 or (Device.IS_SMALL_PHONE and 48 or btnHeight(56))
 
 local function createNavButton(info, parent, order)
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(0, navBtnWidth, 0, navBtnHeight)
+	btn.Size = UDim2.new(1/3, -4, 0, navBtnHeight)
 	btn.BackgroundTransparency = 1
 	btn.AutoButtonColor = false
 	btn.LayoutOrder = order
@@ -4282,33 +4281,9 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 		end
 		
 		if navBtnRefs and navLeft then
-			local sideWidth = math.max(10, (newViewport.X / 2) - newAgeBtnGap - 20)
-			local numBtns = 3
-			local btnGap = math.max(2, math.floor(sideWidth * 0.04))
-			local totalGaps = btnGap * (numBtns - 1)
-			local sidePad = math.max(4, math.floor(sideWidth * 0.05))
-			local flexBtnWidth = math.floor((sideWidth - totalGaps - sidePad * 2) / numBtns)
-			flexBtnWidth = math.max(36, math.min(80, flexBtnWidth))
-
-			local navLeftLayout2 = navLeft:FindFirstChildOfClass("UIListLayout")
-			if navLeftLayout2 then navLeftLayout2.Padding = UDim.new(0, btnGap) end
-			local navRightLayout2 = navRight:FindFirstChildOfClass("UIListLayout")
-			if navRightLayout2 then navRightLayout2.Padding = UDim.new(0, btnGap) end
-
-			local labelFontSize = math.max(8, math.min(13, math.floor(flexBtnWidth * 0.20)))
-			local iconFontSize = math.max(16, math.min(26, math.floor(flexBtnWidth * 0.38)))
 			for _, ref in pairs(navBtnRefs) do
 				if ref and ref.btn then
-					ref.btn.Size = UDim2.new(0, flexBtnWidth, 0, newNavBtnHeight)
-					for _, child in ipairs(ref.btn:GetChildren()) do
-						if child:IsA("TextLabel") then
-							if child.TextSize > 14 or child.LayoutOrder == 0 then
-								child.TextSize = iconFontSize
-							else
-								child.TextSize = labelFontSize
-							end
-						end
-					end
+					ref.btn.Size = UDim2.new(1/3, -4, 0, newNavBtnHeight)
 				end
 			end
 		end
