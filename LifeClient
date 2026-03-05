@@ -1997,6 +1997,31 @@ end
 local function showResultPopup(data, callback)
 	if not ResultUI.overlay then createResultPopup() end
 
+	-- Adapt result popup sizing to current viewport (handles rotation)
+	local rpW = screenGui.AbsoluteSize.X
+	local rpH = screenGui.AbsoluteSize.Y
+	local rpLandscape = rpH < 500 and rpW > rpH
+	local rpSmall = rpH < 500 or math.min(rpW, rpH) < 400
+	if ResultUI.shadow then
+		local liveW
+		if rpLandscape then
+			liveW = math.min(rpW * 0.40, 280)
+		elseif rpSmall then
+			liveW = math.min(rpW - 20, 280)
+		else
+			liveW = modalWidth(320)
+		end
+		local liveMaxH = rpLandscape and math.min(rpH - 10, 380) or (rpSmall and math.min(rpH - 60, 400) or (rpH - 80))
+		ResultUI.shadow.Size = UDim2.new(0, liveW, 0, 0)
+		local sc = ResultUI.shadow:FindFirstChildOfClass("UISizeConstraint")
+		if sc then sc.MaxSize = Vector2.new(liveW, liveMaxH) end
+	end
+	if ResultUI.okButton then
+		local okH = rpLandscape and 30 or (rpSmall and 32 or btnHeight(40))
+		ResultUI.okButton.Size = UDim2.new(1, 0, 0, okH)
+		ResultUI.okButton.TextSize = (rpLandscape or rpSmall) and 11 or textSize(14)
+	end
+
 	resultCallback = callback
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3842,6 +3867,7 @@ local function createNavButton(info, parent, order)
 	textLbl.TextSize = Device.IS_TINY_PHONE and 9 or (Device.IS_SMALL_PHONE and 10 or textSize(12))
 	textLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
 	textLbl.Text = info.text
+	textLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	textLbl.ZIndex = 9
 	textLbl.Parent = btn
 
@@ -4138,11 +4164,12 @@ tutorialOverlay.ZIndex = 40
 tutorialOverlay.Parent = screenGui
 
 local tutTextCont = Instance.new("Frame")
-tutTextCont.Size = UDim2.new(0.85, 0, 0, 0)
+local tutSmallVP = screenGui.AbsoluteSize.Y < 500
+tutTextCont.Size = UDim2.new(tutSmallVP and 0.70 or 0.85, 0, 0, 0)
 tutTextCont.AutomaticSize = Enum.AutomaticSize.Y
 tutTextCont.AnchorPoint = Vector2.new(0.5, 1)
 -- Position above the age button (which is near bottom of screen)
-tutTextCont.Position = UDim2.new(0.5, 0, 1, Device.IS_TINY_PHONE and -140 or -180)
+tutTextCont.Position = UDim2.new(0.5, 0, 1, tutSmallVP and -100 or (Device.IS_TINY_PHONE and -140 or -180))
 tutTextCont.BackgroundTransparency = 1
 tutTextCont.Parent = tutorialOverlay
 
@@ -4160,10 +4187,10 @@ local tutLines = {
 }
 for i, lineData in ipairs(tutLines) do
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, 0, 0, lineData.isEmoji and 40 or (Device.IS_TINY_PHONE and 22 or 28))
+	lbl.Size = UDim2.new(1, 0, 0, lineData.isEmoji and (tutSmallVP and 28 or 40) or (tutSmallVP and 18 or (Device.IS_TINY_PHONE and 22 or 28)))
 	lbl.BackgroundTransparency = 1
 	lbl.Font = lineData.isEmoji and F.Body or F.Title
-	lbl.TextSize = lineData.isEmoji and 36 or (Device.IS_TINY_PHONE and 16 or 20)
+	lbl.TextSize = lineData.isEmoji and (tutSmallVP and 24 or 36) or (tutSmallVP and 13 or (Device.IS_TINY_PHONE and 16 or 20))
 	lbl.TextColor3 = C.Gray900  -- DARK text for visibility
 	lbl.TextStrokeColor3 = C.White
 	lbl.TextStrokeTransparency = 0.5  -- White outline for contrast
@@ -4258,33 +4285,35 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 			navRight.Position = UDim2.new(0.5, newAgeBtnGap, 0, 0)
 		end
 		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Flexible nav button width to prevent overlap!
-		-- Instead of fixed 38/46/56, compute from available space
-		-- Each side has 3 buttons, need to fit without colliding
-		-- ═══════════════════════════════════════════════════════════════════════════════
 		if navBtnRefs and navLeft then
-			-- Calculate available width for buttons (account for padding)
-			local availableWidth = navLeft.AbsoluteSize.X
-			if availableWidth < 10 then
-				-- Fallback if AbsoluteSize not ready
-				availableWidth = (newViewport.X / 2) - newAgeBtnGap - 30
-			end
-			
-			local paddingPerBtn = isTinyNow and 4 or (isSmallNow and 8 or 12)
-			local numButtons = 3 -- 3 buttons per side
-			local totalPadding = paddingPerBtn * (numButtons + 1)
-			local flexBtnWidth = math.floor((availableWidth - totalPadding) / numButtons)
-			
-			-- Clamp to reasonable range (never too small or too big)
-			local minBtnW = isTinyNow and 32 or (isSmallNow and 38 or 44)
-			local maxBtnW = isTinyNow and 50 or (isSmallNow and 60 or 70)
-			flexBtnWidth = math.max(minBtnW, math.min(maxBtnW, flexBtnWidth))
-			
-			-- Update all nav buttons with flexible width
+			local sideWidth = math.max(10, (newViewport.X / 2) - newAgeBtnGap - 20)
+			local numBtns = 3
+			local btnGap = math.max(2, math.floor(sideWidth * 0.04))
+			local totalGaps = btnGap * (numBtns - 1)
+			local sidePad = math.max(4, math.floor(sideWidth * 0.05))
+			local flexBtnWidth = math.floor((sideWidth - totalGaps - sidePad * 2) / numBtns)
+			flexBtnWidth = math.max(30, math.min(70, flexBtnWidth))
+
+			local navLeftLayout2 = navLeft:FindFirstChildOfClass("UIListLayout")
+			if navLeftLayout2 then navLeftLayout2.Padding = UDim.new(0, btnGap) end
+			local navRightLayout2 = navRight:FindFirstChildOfClass("UIListLayout")
+			if navRightLayout2 then navRightLayout2.Padding = UDim.new(0, btnGap) end
+
+			local labelFontSize = math.max(7, math.min(11, math.floor(flexBtnWidth * 0.18)))
+			local iconFontSize = math.max(14, math.min(22, math.floor(flexBtnWidth * 0.36)))
 			for _, ref in pairs(navBtnRefs) do
 				if ref and ref.btn then
 					ref.btn.Size = UDim2.new(0, flexBtnWidth, 0, newNavBtnHeight)
+					for _, child in ipairs(ref.btn:GetChildren()) do
+						if child:IsA("TextLabel") then
+							if child.TextSize > 14 or child.LayoutOrder == 0 then
+								child.TextSize = iconFontSize
+							else
+								child.TextSize = labelFontSize
+								child.TextTruncate = Enum.TextTruncate.AtEnd
+							end
+						end
+					end
 				end
 			end
 		end
@@ -6273,14 +6302,12 @@ showEvent = function(payload)
 		bodyText = bodyText:match("^%s*(.-)%s*$") or bodyText
 		
 		local textLen = #bodyText
-		local baseBodyTextSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or textSize(18))
+		local isLandscapeCompactBody = screenGui.AbsoluteSize.Y < 500 and screenGui.AbsoluteSize.X > screenGui.AbsoluteSize.Y
+		local baseBodyTextSize = isLandscapeCompactBody and 11 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 16 or textSize(18)))
 		local adjustedBodyTextSize = baseBodyTextSize
-		local adjustedLineHeight = Device.IS_TINY_PHONE and 1.2 or (Device.IS_SMALL_PHONE and 1.25 or 1.35)
+		local adjustedLineHeight = isLandscapeCompactBody and 1.05 or (Device.IS_TINY_PHONE and 1.2 or (Device.IS_SMALL_PHONE and 1.25 or 1.35))
 		
-		-- CRITICAL FIX: Progressive text shrinking AND truncation for long content
-		-- BUG: "card was completely off screen on top and bottom" for very long event text
-		-- The card uses AutomaticSize which expands infinitely - need to cap text length
-		local maxChars = Device.IS_TINY_PHONE and 250 or (Device.IS_SMALL_PHONE and 300 or 400)
+		local maxChars = isLandscapeCompactBody and 200 or (Device.IS_TINY_PHONE and 250 or (Device.IS_SMALL_PHONE and 300 or 400))
 		
 		if textLen > 500 then
 			-- VERY long text - aggressive shrink + truncate
@@ -6323,35 +6350,71 @@ showEvent = function(payload)
 		-- Get screen dimensions for smart scaling
 		local screenHeight = screenGui.AbsoluteSize.Y
 		local screenWidth = screenGui.AbsoluteSize.X
-		local safeHeight = screenHeight - 80  -- Account for header/notch
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: PC vs MOBILE scaling!
-		-- User bug: "PC THE BUTTONS GET TINY EVEN THO THERES MORE SCREEN SIZE"
-		-- On PC with large screens, buttons should be BIGGER, not smaller!
-		-- Only apply aggressive scaling on mobile devices where space is limited.
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		local isPC = not Device.IS_MOBILE
+		local safeHeight = screenHeight - 80
+
 		local isLargeScreen = screenHeight >= 800 and screenWidth >= 1000
-		
-		-- PC gets larger card and no aggressive scaling
+		local isLandscapeCompact = screenHeight < 500 and screenWidth > screenHeight
+		local isSmallViewport = not isLargeScreen and (screenHeight < 500 or math.min(screenWidth, screenHeight) < 400)
+		local isPC = not Device.IS_MOBILE and not isSmallViewport
+
+		-- Refresh frame width and max-height for the CURRENT viewport so
+		-- rotation from portrait to landscape (or vice-versa) is handled.
+		if EventUI.sizeConstraint then
+			local liveWidth
+			if isLandscapeCompact then
+				liveWidth = math.min(screenWidth * 0.44, 300)
+			elseif isSmallViewport then
+				liveWidth = math.min(screenWidth - 20, 280)
+			elseif isPC or isLargeScreen then
+				liveWidth = modalWidth(360)
+			elseif Device.IS_TINY_PHONE then
+				liveWidth = math.min(screenWidth - 16, 260)
+			elseif Device.IS_SMALL_PHONE then
+				liveWidth = math.min(screenWidth - 20, 290)
+			elseif Device.IS_MOBILE then
+				liveWidth = modalWidth(310)
+			else
+				liveWidth = modalWidth(360)
+			end
+			local liveMaxH
+			if isLandscapeCompact then
+				liveMaxH = math.min(screenHeight - 10, 400)
+			elseif isSmallViewport then
+				liveMaxH = math.min(safeHeight, 420)
+			elseif isPC or isLargeScreen then
+				liveMaxH = math.min(750, safeHeight)
+			else
+				local cap = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
+				liveMaxH = math.min(cap, safeHeight)
+			end
+			EventUI.sizeConstraint.MaxSize = Vector2.new(liveWidth, liveMaxH)
+			EventUI.shadowFrame.Size = UDim2.new(0, liveWidth, 0, 0)
+		end
+
 		local maxCardHeight
-		if isPC or isLargeScreen then
+		if isLandscapeCompact then
+			maxCardHeight = math.min(screenHeight - 10, 400)
+		elseif isSmallViewport then
+			maxCardHeight = math.min(safeHeight, 420)
+		elseif isPC or isLargeScreen then
 			maxCardHeight = math.min(750, safeHeight)
 		else
 			maxCardHeight = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
 			maxCardHeight = math.min(maxCardHeight, safeHeight)
 		end
-		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: SMALLER base button sizes on mobile to prevent card cutoff!
-		-- User feedback: "make buttons smaller on mobile"
-		-- Reduced button heights: tiny 36->30, small 42->34, regular 52->42
-		-- This prevents long cards from being cut off
-		-- ═══════════════════════════════════════════════════════════════════════════════
+
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
-		if isPC or isLargeScreen then
-			-- PC/Tablet unchanged - user said they work fine
+		if isLandscapeCompact then
+			baseButtonHeight = 28
+			baseSpacing = 4
+			baseTextSize = 10
+			baseCorner = 6
+		elseif isSmallViewport then
+			baseButtonHeight = 28
+			baseSpacing = 3
+			baseTextSize = 10
+			baseCorner = 5
+		elseif isPC or isLargeScreen then
 			baseButtonHeight = 48
 			baseSpacing = 8
 			baseTextSize = 15
@@ -6372,7 +6435,6 @@ showEvent = function(payload)
 			baseTextSize = 14
 			baseCorner = 7
 		else
-			-- Tablets and larger phones - unchanged
 			baseButtonHeight = 52
 			baseSpacing = 8
 			baseTextSize = 20
@@ -6384,15 +6446,15 @@ showEvent = function(payload)
 		-- User feedback: "long cards with lots of text and buttons get cut off"
 		-- Now accounts for ALL card elements, not just body + buttons
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local emojiHeight = Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 28 or (Device.IS_MOBILE and 44 or 60))
-		local titleHeight = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or (Device.IS_MOBILE and 28 or 36))
-		local questionHeight = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or (Device.IS_MOBILE and 24 or 30))
-		local paddingAndMargins = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80))
+		local emojiHeight = isLandscapeCompact and 14 or (Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 28 or (Device.IS_MOBILE and 44 or 60)))
+		local titleHeight = isLandscapeCompact and 12 or (Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or (Device.IS_MOBILE and 28 or 36)))
+		local questionHeight = isLandscapeCompact and 10 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or (Device.IS_MOBILE and 24 or 30)))
+		local paddingAndMargins = isLandscapeCompact and 30 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80)))
 		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
 		
 		-- Better body height estimation based on text length, newlines, and line height
-		local charsPerLine = Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 35 or 45)
-		local lineHeightPx = Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or 26)
+		local charsPerLine = isLandscapeCompact and 40 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 35 or 45))
+		local lineHeightPx = isLandscapeCompact and 13 or (Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or 26))
 		-- Count forced line breaks from \n (each creates a new line)
 		local newlineCount = 0
 		for _ in bodyText:gmatch("\n") do newlineCount = newlineCount + 1 end
@@ -6401,7 +6463,7 @@ showEvent = function(payload)
 		for segment in (bodyText .. "\n"):gmatch("(.-)\n") do
 			estimatedLines = estimatedLines + math.max(1, math.ceil(#segment / charsPerLine))
 		end
-		local maxBodyHeight = Device.IS_TINY_PHONE and 120 or (Device.IS_SMALL_PHONE and 140 or 160)
+		local maxBodyHeight = isLandscapeCompact and 80 or (Device.IS_TINY_PHONE and 120 or (Device.IS_SMALL_PHONE and 140 or 160))
 		local estimatedBodyHeight = math.min(maxBodyHeight, estimatedLines * lineHeightPx)
 		
 		local estimatedButtonsHeight = (baseButtonHeight + baseSpacing) * totalButtons
@@ -6496,15 +6558,15 @@ showEvent = function(payload)
 			scaleFactor = math.min(scaleFactor, buttonScale)
 		end
 		
-		local minHeight = (isPC or isLargeScreen) and 44 or 24
+		local minHeight = (isPC or isLargeScreen) and 44 or (isLandscapeCompact and 20 or 24)
 		local minTextSize = (isPC or isLargeScreen) and 14 or 9
 		local minCorner = (isPC or isLargeScreen) and 8 or 3
 		
 		local baseMinHeight = math.max(minHeight, math.floor(baseButtonHeight * scaleFactor))
 		local choiceBtnTextSize = math.max(minTextSize, math.floor(baseTextSize * scaleFactor))
 		local choiceBtnCorner = math.max(minCorner, math.floor(baseCorner * scaleFactor))
-		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or 6))
-		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3))
+		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (isLandscapeCompact and 6 or (Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or 6)))
+		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (isLandscapeCompact and 2 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3)))
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Scale EVERYTHING on mobile for long cards!
@@ -6513,9 +6575,9 @@ showEvent = function(payload)
 		-- Now triggers for EITHER many choices OR long text (or both)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		local needsScaling = not isPC and (isManyChoices or hasLongText or scaleFactor < 0.90)
+		local needsHeavyScaling = isManyChoices or hasVeryLongText or totalButtons >= 5
 		
 		if needsScaling then
-			-- Scale body text based on scale factor
 			local bodyScaleFactor = scaleFactor
 			if isExtremeChoices or hasVeryLongText then
 				bodyScaleFactor = math.min(bodyScaleFactor, 0.50)
@@ -6525,38 +6587,29 @@ showEvent = function(payload)
 				bodyScaleFactor = math.min(bodyScaleFactor, 0.75)
 			end
 			adjustedBodyTextSize = math.max(8, math.floor(adjustedBodyTextSize * bodyScaleFactor))
-			adjustedLineHeight = math.max(0.95, 1.0)  -- Tighter line height
+			adjustedLineHeight = math.max(0.95, 1.0)
 			safeSetTextSize(EventUI.body, adjustedBodyTextSize)
 			EventUI.body.LineHeight = adjustedLineHeight
-			
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Scale emoji size for long cards!
-			-- User feedback: "make emoji on top smaller a tiny bit"
-			-- Smaller emoji leaves more room for text and buttons
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			if EventUI.emoji then
-				local emojiScale = 1.0
+		end
+
+		if EventUI.emoji then
+			local baseEmojiSize = (isLandscapeCompact or isSmallViewport) and 20 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34))
+			local emojiScale = 1.0
+			if needsHeavyScaling then
 				if isExtremeChoices or hasVeryLongText then
-					emojiScale = 0.45  -- Much smaller for extreme cases
-				elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
 					emojiScale = 0.55
-				elseif isManyChoices or hasLongText then
-					emojiScale = 0.70
-				elseif scaleFactor < 0.85 then
+				elseif isVeryManyChoices then
+					emojiScale = 0.65
+				else
 					emojiScale = 0.80
 				end
-				-- Use device-appropriate base size
-				local baseEmojiSize = Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34)
-				EventUI.emoji.TextSize = math.max(10, math.floor(baseEmojiSize * emojiScale))
-				-- Also scale the emoji frame size
-				local frameSize = math.max(12, math.floor((Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 26 or 40)) * emojiScale))
-				EventUI.emoji.Size = UDim2.new(0, frameSize, 0, frameSize)
 			end
-			
-			-- ═══════════════════════════════════════════════════════════════════════════════
-			-- CRITICAL FIX: Scale title for long cards!
-			-- Smaller title leaves more room for content
-			-- ═══════════════════════════════════════════════════════════════════════════════
+			EventUI.emoji.TextSize = math.max(14, math.floor(baseEmojiSize * emojiScale))
+			local frameSize = math.max(18, math.floor(baseEmojiSize * 1.2 * emojiScale))
+			EventUI.emoji.Size = UDim2.new(0, frameSize, 0, frameSize)
+		end
+
+		if needsScaling then
 			if EventUI.title then
 				local titleScale = 1.0
 				if isExtremeChoices or hasVeryLongText then
@@ -6568,11 +6621,10 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					titleScale = 0.90
 				end
-				local baseTitleSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18)
+				local baseTitleSize = (isLandscapeCompact or isSmallViewport) and 13 or (Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18))
 				safeSetTextSize(EventUI.title, math.max(9, math.floor(baseTitleSize * titleScale)))
 			end
 			
-			-- Scale question text for long cards
 			if EventUI.question then
 				local questionScale = 1.0
 				if isExtremeChoices or hasVeryLongText then
@@ -6582,7 +6634,7 @@ showEvent = function(payload)
 				elseif isManyChoices or hasLongText then
 					questionScale = 0.85
 				end
-				local baseQuestionSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16)
+				local baseQuestionSize = (isLandscapeCompact or isSmallViewport) and 11 or (Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16))
 				safeSetTextSize(EventUI.question, math.max(8, math.floor(baseQuestionSize * questionScale)))
 			end
 		end
@@ -6729,9 +6781,9 @@ showEvent = function(payload)
 			-- Add padding so text doesn't touch edges
 			pad(btn, choiceBtnPadH, choiceBtnPadH, choiceBtnPadV, choiceBtnPadV)
 
-			-- Enforce minimum tap height
 			local sizeConstraint = Instance.new("UISizeConstraint")
-			sizeConstraint.MinSize = Vector2.new(0, btnHeight(baseMinHeight))
+			local effectiveMinH = (isLandscapeCompact or isSmallViewport) and baseMinHeight or btnHeight(baseMinHeight)
+			sizeConstraint.MinSize = Vector2.new(0, effectiveMinH)
 			sizeConstraint.Parent = btn
 
 			if choice.minigame then
@@ -10499,26 +10551,60 @@ task.defer(function()
 	if not _mpRemote then return end
 	_mpRemote.OnClientEvent:Connect(function(data)
 		if not data or not data.showMajorPicker or not data.majors then return end
+
+		-- Brief wait for result popup to close so transition feels smooth
+		local waitStart = tick()
+		while resultVisible and (tick() - waitStart) < 8 do
+			task.wait(0.05)
+		end
+
 		local overlay = Instance.new("Frame")
 		overlay.Name = "MajorPickerOverlay"
 		overlay.Size = UDim2.new(1, 0, 1, 0)
 		overlay.BackgroundColor3 = C.Black
-		overlay.BackgroundTransparency = 0.4
+		overlay.BackgroundTransparency = 1
 		overlay.ZIndex = 90
+		overlay.Active = true
 		overlay.Parent = screenGui
 
-		local cw = math.min(380, screenGui.AbsoluteSize.X - 40)
+		local vpH = screenGui.AbsoluteSize.Y
+		local cw = math.min(360, screenGui.AbsoluteSize.X - 40)
+		local maxCardH = vpH - 60
+
 		local card = Instance.new("Frame")
 		card.Size = UDim2.new(0, cw, 0, 0)
 		card.AutomaticSize = Enum.AutomaticSize.Y
-		card.Position = UDim2.new(0.5, 0, 0.5, 0)
+		card.Position = UDim2.new(0.5, 0, 0.5, 30)
 		card.AnchorPoint = Vector2.new(0.5, 0.5)
 		card.BackgroundColor3 = C.White
+		card.BackgroundTransparency = 1
 		card.ZIndex = 91
+		card.ClipsDescendants = true
 		card.Parent = overlay
-		corner(card, 16)
+		corner(card, 14)
 		stroke(card, 1, 0.3, C.Gray300)
-		pad(card, 16, 16, 16, 16)
+		pad(card, 14, 14, 14, 14)
+
+		local cardSC = Instance.new("UISizeConstraint")
+		cardSC.MaxSize = Vector2.new(cw, maxCardH)
+		cardSC.Parent = card
+
+		tween(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.4 })
+		tween(card, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			BackgroundTransparency = 0,
+		})
+
+		local function dismissPicker()
+			tween(card, TweenInfo.new(0.2), {
+				Position = UDim2.new(0.5, 0, 0.5, 30),
+				BackgroundTransparency = 1,
+			})
+			tween(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 1 })
+			task.delay(0.25, function()
+				if overlay and overlay.Parent then overlay:Destroy() end
+			end)
+		end
 
 		local cl = Instance.new("UIListLayout")
 		cl.SortOrder = Enum.SortOrder.LayoutOrder
@@ -10526,7 +10612,7 @@ task.defer(function()
 
 		local function lbl(txt, sz, font, col, order, h)
 			local l = Instance.new("TextLabel")
-			l.Size = UDim2.new(1, 0, 0, h or 24)
+			l.Size = UDim2.new(1, 0, 0, h or 22)
 			l.BackgroundTransparency = 1
 			l.Text = txt
 			l.TextSize = sz
@@ -10537,21 +10623,26 @@ task.defer(function()
 			l.Parent = card
 			return l
 		end
-		lbl("🎓", 32, F.Body, nil, 1, 36)
-		lbl("Choose Your Major", 18, F.Title, C.Gray900, 2)
-		lbl("at " .. (data.institution or "University"), 13, F.Body, C.Gray500, 3, 18)
+		lbl("🎓", 26, F.Body, nil, 1, 30)
+		lbl("Choose Your Major", 16, F.Title, C.Gray900, 2, 22)
+		lbl("at " .. (data.institution or "University"), 12, F.Body, C.Gray500, 3, 16)
 
 		local sp = Instance.new("Frame")
-		sp.Size = UDim2.new(1, 0, 0, 8)
+		sp.Size = UDim2.new(1, 0, 0, 6)
 		sp.BackgroundTransparency = 1
 		sp.LayoutOrder = 4
 		sp.Parent = card
 
-		local itemH = 44
+		local itemH = 36
+		local fixedH = 30 + 22 + 16 + 6 + 8 + 34 + 28 + 28
+		local maxScrollH = math.max(maxCardH - fixedH, itemH * 2)
+		local naturalScrollH = math.min(#data.majors, 6) * itemH
+		local scrollH = math.min(naturalScrollH, maxScrollH)
+
 		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, 0, 0, math.min(#data.majors, 5) * itemH)
+		scroll.Size = UDim2.new(1, 0, 0, scrollH)
 		scroll.CanvasSize = UDim2.new(0, 0, 0, #data.majors * itemH)
-		scroll.ScrollBarThickness = 5
+		scroll.ScrollBarThickness = 4
 		scroll.ScrollBarImageColor3 = C.Gray400
 		scroll.BackgroundColor3 = C.Gray50
 		scroll.BorderSizePixel = 0
@@ -10582,25 +10673,26 @@ task.defer(function()
 			local rl = Instance.new("UIListLayout")
 			rl.FillDirection = Enum.FillDirection.Horizontal
 			rl.VerticalAlignment = Enum.VerticalAlignment.Center
-			rl.Padding = UDim.new(0, 8)
+			rl.Padding = UDim.new(0, 6)
 			rl.Parent = btn
-			pad(btn, 10, 10, 0, 0)
+			pad(btn, 8, 8, 0, 0)
 
 			local e = Instance.new("TextLabel")
-			e.Size = UDim2.new(0, 28, 1, 0)
+			e.Size = UDim2.new(0, 24, 1, 0)
 			e.BackgroundTransparency = 1
 			e.Text = major.emoji or "📚"
-			e.TextSize = 20
+			e.TextSize = 17
 			e.Font = F.Body
 			e.LayoutOrder = 1
 			e.ZIndex = 94
 			e.Parent = btn
 
 			local n = Instance.new("TextLabel")
-			n.Size = UDim2.new(0, 120, 1, 0)
+			n.Size = UDim2.new(0, 0, 1, 0)
+			n.AutomaticSize = Enum.AutomaticSize.X
 			n.BackgroundTransparency = 1
 			n.Text = major.name or "Major"
-			n.TextSize = 14
+			n.TextSize = 13
 			n.Font = F.Title
 			n.TextColor3 = C.Gray800
 			n.TextXAlignment = Enum.TextXAlignment.Left
@@ -10608,11 +10700,15 @@ task.defer(function()
 			n.ZIndex = 94
 			n.Parent = btn
 
+			local nsc = Instance.new("UISizeConstraint")
+			nsc.MaxSize = Vector2.new(140, 36)
+			nsc.Parent = n
+
 			local d = Instance.new("TextLabel")
-			d.Size = UDim2.new(1, -166, 1, 0)
+			d.Size = UDim2.new(0, 100, 1, 0)
 			d.BackgroundTransparency = 1
 			d.Text = major.description or ""
-			d.TextSize = 11
+			d.TextSize = 10
 			d.Font = F.Body
 			d.TextColor3 = C.Gray500
 			d.TextXAlignment = Enum.TextXAlignment.Left
@@ -10630,47 +10726,61 @@ task.defer(function()
 		end
 
 		local sp2 = Instance.new("Frame")
-		sp2.Size = UDim2.new(1, 0, 0, 10)
+		sp2.Size = UDim2.new(1, 0, 0, 8)
 		sp2.BackgroundTransparency = 1
 		sp2.LayoutOrder = 6
 		sp2.Parent = card
 
 		local conf = Instance.new("TextButton")
-		conf.Size = UDim2.new(1, 0, 0, 40)
+		conf.Size = UDim2.new(1, 0, 0, 34)
 		conf.BackgroundColor3 = C.Blue
 		conf.Text = "Confirm Major"
-		conf.TextSize = 15
+		conf.TextSize = 14
 		conf.Font = F.Button
 		conf.TextColor3 = C.White
 		conf.LayoutOrder = 7
 		conf.ZIndex = 92
 		conf.Parent = card
-		corner(conf, 10)
+		corner(conf, 8)
 
 		conf.MouseButton1Click:Connect(function()
+			local enrollResult
 			if selId and _ewRemote then
-				pcall(function()
-					_ewRemote:InvokeServer({
+				local ok, res = pcall(function()
+					return _ewRemote:InvokeServer({
 						programId = data.programId or "bachelor",
 						majorId = selId,
 						paymentMethod = "student_loan",
 					})
 				end)
+				if ok and type(res) == "table" then
+					enrollResult = res
+				end
 			end
-			overlay:Destroy()
+			dismissPicker()
+			if enrollResult and enrollResult.success then
+				task.delay(0.3, function()
+					showResultPopup({
+						emoji = "🎓",
+						title = "Enrolled!",
+						body = enrollResult.message or string.format("You're now studying %s at %s!", enrollResult.major or "your major", enrollResult.institution or "university"),
+						wasSuccess = true,
+					})
+				end)
+			end
 		end)
 
 		local skip = Instance.new("TextButton")
-		skip.Size = UDim2.new(1, 0, 0, 34)
+		skip.Size = UDim2.new(1, 0, 0, 28)
 		skip.BackgroundTransparency = 1
 		skip.Text = "Skip - Undeclared"
-		skip.TextSize = 13
+		skip.TextSize = 12
 		skip.Font = F.Body
 		skip.TextColor3 = C.Gray500
 		skip.LayoutOrder = 8
 		skip.ZIndex = 92
 		skip.Parent = card
-		skip.MouseButton1Click:Connect(function() overlay:Destroy() end)
+		skip.MouseButton1Click:Connect(function() dismissPicker() end)
 	end)
 end)
 

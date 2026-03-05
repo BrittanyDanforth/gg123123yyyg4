@@ -141,6 +141,17 @@ local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.Keyboar
 local IS_TABLET = IS_MOBILE and (Camera.ViewportSize.X >= 768 or Camera.ViewportSize.Y >= 768)
 local IS_SMALL_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X < 400 or Camera.ViewportSize.Y < 700)
 local IS_TINY_PHONE = IS_MOBILE and not IS_TABLET and (Camera.ViewportSize.X <= 380 or Camera.ViewportSize.Y <= 680)
+local VP_WIDTH = Camera.ViewportSize.X
+local VP_HEIGHT = Camera.ViewportSize.Y
+local IS_LANDSCAPE_COMPACT = VP_HEIGHT < 500 and VP_WIDTH > VP_HEIGHT
+local IS_SMALL_VIEWPORT = not (VP_HEIGHT >= 800 and VP_WIDTH >= 1000) and (VP_HEIGHT < 500 or math.min(VP_WIDTH, VP_HEIGHT) < 400)
+if IS_SMALL_VIEWPORT then
+	IS_SMALL_PHONE = true
+end
+if IS_LANDSCAPE_COMPACT then
+	IS_TINY_PHONE = true
+	IS_SMALL_PHONE = true
+end
 
 -- CRITICAL FIX #4: Read viewport live instead of caching stale value
 -- On rotate/resize, cached ViewportSize would be wrong
@@ -5900,10 +5911,9 @@ function OccupationScreen:switchTab(tabId)
 		log("Animating to Jobs tab")
 		UI.tween(self.jobsTab, TweenInfo.new(0.15), { BackgroundColor3 = C.Blue, TextColor3 = C.White })
 		UI.tween(self.eduTab, TweenInfo.new(0.15), { BackgroundColor3 = C.White, TextColor3 = C.Gray600 })
-		-- Show category bar and adjust content (relative to contentRoot!)
-		self.categoryBar.Visible = true
-		self.contentScroll.Size = UDim2.new(1, 0, 1, -scrollY_withCategory)
-		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY_withCategory)
+		self.categoryBar.Visible = false
+		self.contentScroll.Size = UDim2.new(1, 0, 1, -scrollY_noCategory)
+		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY_noCategory)
 		self:populateJobs()
 	else
 		log("Animating to Education tab")
@@ -6662,60 +6672,61 @@ function OccupationScreen:populateJobs()
 			log("No job data found for currentJob:", currentJob)
 		end
 	elseif not currentJob and not inJail and not isRetired then
-		-- CRITICAL UI FIX: Show "Unemployed" status card when player has no job
+		local ucH = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 60 or 75)
+		local ucIconSz = IS_TINY_PHONE and 30 or (IS_SMALL_PHONE and 36 or 44)
+		local ucLeftPad = IS_TINY_PHONE and 8 or 12
+
 		local unemployedCard = Instance.new("Frame")
 		unemployedCard.Name = "UnemployedCard"
-		unemployedCard.Size = UDim2.new(1, 0, 0, 95)
+		unemployedCard.Size = UDim2.new(1, 0, 0, ucH)
 		unemployedCard.BackgroundColor3 = C.AmberPale or Color3.fromRGB(254, 243, 199)
 		unemployedCard.LayoutOrder = 0
 		unemployedCard.ZIndex = 82
 		unemployedCard.Parent = self.contentScroll
-		UI.corner(unemployedCard, 18)
-		UI.stroke(unemployedCard, 2, 0.5, C.Amber or Color3.fromRGB(245, 158, 11))
+		UI.corner(unemployedCard, IS_TINY_PHONE and 10 or 14)
+		UI.stroke(unemployedCard, 1, 0.6, C.Amber or Color3.fromRGB(245, 158, 11))
 
-		-- Icon
 		local iconFrame = Instance.new("Frame")
-		iconFrame.Size = UDim2.new(0, 55, 0, 55)
-		iconFrame.Position = UDim2.new(0, 16, 0.5, -27.5)
+		iconFrame.Size = UDim2.new(0, ucIconSz, 0, ucIconSz)
+		iconFrame.Position = UDim2.new(0, ucLeftPad, 0.5, -ucIconSz/2)
 		iconFrame.BackgroundColor3 = C.Amber or Color3.fromRGB(245, 158, 11)
 		iconFrame.ZIndex = 83
 		iconFrame.Parent = unemployedCard
-		UI.corner(iconFrame, 12)
+		UI.corner(iconFrame, IS_TINY_PHONE and 8 or 10)
 
 		local iconLabel = Instance.new("TextLabel")
 		iconLabel.Size = UDim2.fromScale(1, 1)
 		iconLabel.BackgroundTransparency = 1
 		iconLabel.Font = F.Body
-		iconLabel.TextSize = 28
+		iconLabel.TextSize = IS_TINY_PHONE and 16 or 22
 		iconLabel.Text = "🔍"
 		iconLabel.TextColor3 = C.White
 		iconLabel.ZIndex = 84
 		iconLabel.Parent = iconFrame
 
-		-- Header text
+		local textX = ucLeftPad + ucIconSz + 8
 		local headerText = Instance.new("TextLabel")
-		headerText.Size = UDim2.new(1, -85, 0, 24)
-		headerText.Position = UDim2.new(0, 80, 0, 16)
+		headerText.Size = UDim2.new(1, -(textX + 8), 0, IS_TINY_PHONE and 16 or 20)
+		headerText.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 8 or 10)
 		headerText.BackgroundTransparency = 1
 		headerText.Font = F.Title
-		headerText.TextSize = 18
+		headerText.TextSize = IS_TINY_PHONE and 12 or 14
 		headerText.TextColor3 = C.AmberDark or Color3.fromRGB(217, 119, 6)
 		headerText.TextXAlignment = Enum.TextXAlignment.Left
-		headerText.Text = "Currently Unemployed"
+		headerText.Text = "Unemployed"
 		headerText.ZIndex = 83
 		headerText.Parent = unemployedCard
 
-		-- Sub text
 		local subText = Instance.new("TextLabel")
-		subText.Size = UDim2.new(1, -85, 0, 35)
-		subText.Position = UDim2.new(0, 80, 0, 42)
+		subText.Size = UDim2.new(1, -(textX + 8), 0, IS_TINY_PHONE and 20 or 28)
+		subText.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 24 or 30)
 		subText.BackgroundTransparency = 1
 		subText.Font = F.Body
-		subText.TextSize = 13
+		subText.TextSize = IS_TINY_PHONE and 10 or 12
 		subText.TextColor3 = C.Gray600 or Color3.fromRGB(75, 85, 99)
 		subText.TextXAlignment = Enum.TextXAlignment.Left
 		subText.TextWrapped = true
-		subText.Text = "Browse available jobs below and apply for positions that match your qualifications!"
+		subText.Text = "Browse jobs below and apply!"
 		subText.ZIndex = 83
 		subText.Parent = unemployedCard
 	end
@@ -6887,49 +6898,19 @@ function OccupationScreen:populateJobs()
 		end
 	end
 
-	-- Available jobs section
 	local section = Instance.new("Frame")
 	section.Name = "AvailableJobsSection"
 	section.Size = UDim2.new(1, 0, 0, 0)
 	section.AutomaticSize = Enum.AutomaticSize.Y
-	section.BackgroundColor3 = C.White
-	section.LayoutOrder = 1
+	section.BackgroundTransparency = 1
+	section.LayoutOrder = 99
 	section.ZIndex = 82
 	section.Parent = self.contentScroll
-	UI.corner(section, 18)
-	UI.stroke(section, 1, 0.88, C.Gray200)
-	UI.pad(section, 14, 14, 14, 16)
 
 	local sectionLayout = Instance.new("UIListLayout")
-	sectionLayout.Padding = UDim.new(0, 10)
+	sectionLayout.Padding = UDim.new(0, 8)
 	sectionLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	sectionLayout.Parent = section
-
-	-- Section header
-	local headerFrame = Instance.new("Frame")
-	headerFrame.Name = "Header"
-	headerFrame.Size = UDim2.new(1, 0, 0, 36)
-	headerFrame.BackgroundTransparency = 1
-	headerFrame.LayoutOrder = 0
-	headerFrame.ZIndex = 83
-	headerFrame.Parent = section
-
-	local badge = Instance.new("Frame")
-	badge.Size = UDim2.new(0, 120, 0, 32)
-	badge.BackgroundColor3 = C.Blue
-	badge.ZIndex = 84
-	badge.Parent = headerFrame
-	UI.pill(badge)
-
-	local badgeLabel = Instance.new("TextLabel")
-	badgeLabel.Size = UDim2.fromScale(1, 1)
-	badgeLabel.BackgroundTransparency = 1
-	badgeLabel.Font = F.Button
-	badgeLabel.TextSize = 14
-	badgeLabel.TextColor3 = C.White
-	badgeLabel.Text = "Available Jobs"
-	badgeLabel.ZIndex = 85
-	badgeLabel.Parent = badge
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #732: SMART JOB FILTERING
@@ -7040,7 +7021,7 @@ function OccupationScreen:populateJobs()
 				-- must STILL show as locked purchase cards! Previously ALL promotion-only jobs were
 				-- skipped, so celebrity/mafia career purchase cards never appeared in the job list.
 				-- BUG: "I don't see the purchasable/unlockable jobs like celebrity etc"
-				local showJob = (selectedCategory == "all") or (job.category == selectedCategory)
+				local showJob = true
 				local isLocked = false
 				local lockReason = nil
 
@@ -7264,11 +7245,12 @@ function OccupationScreen:populateJobs()
 			id = "_promo_celebrity",
 			name = "⭐ Celebrity Careers",
 			emoji = "🌟",
-			salary = 75000,  -- Positioned among mid-range jobs
+			salary = 75000,
 			company = "Fame & Fortune",
+			category = "celebrity",
 			_isLocked = true,
 			_lockReason = "celebrity",
-			_isPromoCard = true,  -- Flag for special ordering
+			_isPromoCard = true,
 			description = "Rapper, Streamer, Actor paths & exclusive fame events!",
 		})
 	end
@@ -7277,11 +7259,12 @@ function OccupationScreen:populateJobs()
 			id = "_promo_mafia",
 			name = "🔫 Mafia Career Path",
 			emoji = "🔫",
-			salary = 100000,  -- Positioned among mid-range jobs
+			salary = 100000,
 			company = "The Family",
+			category = "criminal",
 			_isLocked = true,
 			_lockReason = "mafia",
-			_isPromoCard = true,  -- Flag for special ordering
+			_isPromoCard = true,
 			description = "Join a crime family, run operations, rise to Don!",
 		})
 	end
@@ -7340,65 +7323,96 @@ function OccupationScreen:populateJobs()
 		end
 	end
 	
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- SMOOTH BATCHED RENDERING - Show all jobs without lag or Load More button
-	-- Renders jobs in small batches with micro-delays to keep UI responsive
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	self._allFilteredJobs = allJobs
-	self._jobsDisplayed = 0
-	self._currentJobOrder = order
-	self._jobSection = section
-	self._jobAge = age
-	self._jobEduLevel = eduLevel
-	
-	-- Cancel any previous rendering task
+	-- Group jobs by category for sectioned display
+	local categoryJobs = {}
+	local categoryOrder = {}
+	for _, cat in ipairs(JobCategories) do
+		if cat.id ~= "all" then
+			categoryJobs[cat.id] = { regular = {}, locked = {} }
+			table.insert(categoryOrder, cat)
+		end
+	end
+
+	for _, job in ipairs(allJobs) do
+		local catId = job.category or "entry"
+		if not categoryJobs[catId] then
+			categoryJobs[catId] = { regular = {}, locked = {} }
+		end
+		if job._isLocked then
+			table.insert(categoryJobs[catId].locked, job)
+		else
+			table.insert(categoryJobs[catId].regular, job)
+		end
+	end
+
 	if self._jobRenderTask then
 		task.cancel(self._jobRenderTask)
 		self._jobRenderTask = nil
 	end
-	
-	-- Render ALL jobs in smooth batches (no Load More button!)
-	local totalJobs = #allJobs
-	local currentIndex = 1
-	
+
 	self._jobRenderTask = task.spawn(function()
-		while currentIndex <= totalJobs do
-			-- Check if we're still on jobs tab (user might have switched)
-			if self.currentTab ~= "jobs" then
-				break
-			end
-			
-			-- Render a batch of jobs
-			local batchEnd = math.min(currentIndex + JOBS_BATCH_SIZE - 1, totalJobs)
-			for i = currentIndex, batchEnd do
-				local job = allJobs[i]
-				if job._isLocked then
-					self:createLockedJobCard(section, job, order, job._lockReason)
-				else
-					self:createJobCard(section, job, order, age, eduLevel)
-				end
-				order = order + 1
+		local catSectionOrder = 100
+		for _, cat in ipairs(categoryOrder) do
+			if self.currentTab ~= "jobs" then break end
+			local jobs = categoryJobs[cat.id]
+			if not jobs then continue end
+			local totalInCat = #jobs.regular + #jobs.locked
+			if totalInCat == 0 then continue end
+
+			local catSection = Instance.new("Frame")
+			catSection.Name = "CatSection_" .. cat.id
+			catSection.Size = UDim2.new(1, 0, 0, 0)
+			catSection.AutomaticSize = Enum.AutomaticSize.Y
+			catSection.BackgroundColor3 = C.White
+			catSection.LayoutOrder = catSectionOrder
+			catSection.ZIndex = 82
+			catSection.Parent = self.contentScroll
+			UI.corner(catSection, 14)
+			UI.stroke(catSection, 1, 0.9, C.Gray200)
+			UI.pad(catSection, 10, 10, 10, 12)
+
+			local catLayout = Instance.new("UIListLayout")
+			catLayout.Padding = UDim.new(0, 8)
+			catLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			catLayout.Parent = catSection
+
+			local catHeader = Instance.new("TextLabel")
+			catHeader.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 24 or 30)
+			catHeader.BackgroundTransparency = 1
+			catHeader.Font = F.Title
+			catHeader.TextSize = IS_TINY_PHONE and 13 or 15
+			catHeader.TextColor3 = C.Gray700
+			catHeader.TextXAlignment = Enum.TextXAlignment.Left
+			catHeader.Text = cat.emoji .. "  " .. cat.name .. "  (" .. totalInCat .. ")"
+			catHeader.LayoutOrder = 0
+			catHeader.ZIndex = 83
+			catHeader.Parent = catSection
+
+			local cardOrder = 1
+			for _, job in ipairs(jobs.regular) do
+				if self.currentTab ~= "jobs" then break end
+				self:createJobCard(catSection, job, cardOrder, age, eduLevel)
+				cardOrder = cardOrder + 1
 				jobsShown = jobsShown + 1
-				self._jobsDisplayed = i
 			end
-			self._currentJobOrder = order
-			
-			currentIndex = batchEnd + 1
-			
-			-- Small delay between batches to prevent lag
-			if currentIndex <= totalJobs then
-				task.wait(JOBS_BATCH_DELAY)
+			for _, job in ipairs(jobs.locked) do
+				if self.currentTab ~= "jobs" then break end
+				self:createLockedJobCard(catSection, job, cardOrder, job._lockReason)
+				cardOrder = cardOrder + 1
+				jobsShown = jobsShown + 1
 			end
+
+			catSectionOrder = catSectionOrder + 1
+			task.wait(0.01)
 		end
 		self._jobRenderTask = nil
 	end)
 
-	-- CRITICAL FIX: Premium empty state card
-	if jobsShown == 0 then
+	if #allJobs == 0 then
 		createPremiumEmptyCard(section, {
 			emoji = "📭",
 			title = "No Jobs Available",
-			message = "No jobs in this category match your current age, education, or stats.",
+			message = "No jobs match your current age, education, or stats.",
 			accentColor = C.Blue,
 			layoutOrder = 1,
 			actionText = "📚 Try Education Tab",
