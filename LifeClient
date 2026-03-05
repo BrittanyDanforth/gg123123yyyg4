@@ -1996,21 +1996,33 @@ end
 local function showResultPopup(data, callback)
 	if not ResultUI.overlay then createResultPopup() end
 
-	-- Adapt result popup sizing to current viewport (handles rotation)
 	local rpW = screenGui.AbsoluteSize.X
 	local rpH = screenGui.AbsoluteSize.Y
 	local rpLandscape = rpH < 500 and rpW > rpH
-	local rpSmall = rpH < 500 or math.min(rpW, rpH) < 400
+	local rpPortraitNarrow = rpW < 400 and rpH >= 500
+	local rpSmall = not rpPortraitNarrow and (rpH < 500 or math.min(rpW, rpH) < 400)
 	if ResultUI.shadow then
 		local liveW
 		if rpLandscape then
 			liveW = math.min(rpW * 0.40, 280)
+		elseif rpPortraitNarrow then
+			liveW = math.min(rpW - 20, 310)
 		elseif rpSmall then
 			liveW = math.min(rpW - 20, 280)
 		else
 			liveW = modalWidth(320)
 		end
-		local liveMaxH = rpLandscape and math.min(rpH - 10, 380) or (rpSmall and math.min(rpH - 60, 400) or (rpH - 80))
+		local liveMaxH
+		if rpLandscape then
+			liveMaxH = math.min(rpH - 10, 380)
+		elseif rpPortraitNarrow then
+			local rpSafe = rpH - 80
+			liveMaxH = math.max(math.min(rpSafe, 420), math.floor(rpSafe * 0.92))
+		elseif rpSmall then
+			liveMaxH = math.min(rpH - 60, 400)
+		else
+			liveMaxH = rpH - 80
+		end
 		ResultUI.shadow.Size = UDim2.new(0, liveW, 0, 0)
 		local sc = ResultUI.shadow:FindFirstChildOfClass("UISizeConstraint")
 		if sc then sc.MaxSize = Vector2.new(liveW, liveMaxH) end
@@ -4393,6 +4405,7 @@ local function buildEventModal()
 	
 	local eventWidth
 	local maxEventHeight
+	local isInitPortraitNarrow = screenWidth < 400 and screenHeight >= 500
 	
 	if Device.IS_TINY_PHONE then
 		eventWidth = math.min(screenWidth - 16, 260)
@@ -4400,6 +4413,9 @@ local function buildEventModal()
 	elseif Device.IS_SMALL_PHONE then
 		eventWidth = math.min(screenWidth - 20, 290)
 		maxEventHeight = math.min(safeHeight * 0.85, 480)
+	elseif isInitPortraitNarrow then
+		eventWidth = math.min(screenWidth - 20, 310)
+		maxEventHeight = math.max(math.min(safeHeight, 420), math.floor(safeHeight * 0.92))
 	elseif Device.IS_MOBILE then
 		eventWidth = modalWidth(310)
 		maxEventHeight = math.min(safeHeight * 0.84, 560)
@@ -6323,8 +6339,9 @@ showEvent = function(payload)
 
 		local isLargeScreen = screenHeight >= 800 and screenWidth >= 1000
 		local isLandscapeCompact = screenHeight < 500 and screenWidth > screenHeight
-		local isSmallViewport = not isLargeScreen and (screenHeight < 500 or math.min(screenWidth, screenHeight) < 400)
-		local isPC = not Device.IS_MOBILE and not isSmallViewport
+		local isPortraitNarrow = screenWidth < 400 and screenHeight >= 500
+		local isSmallViewport = not isLargeScreen and not isPortraitNarrow and (screenHeight < 500 or math.min(screenWidth, screenHeight) < 400)
+		local isPC = not Device.IS_MOBILE and not isSmallViewport and not isPortraitNarrow
 
 		-- Refresh frame width and max-height for the CURRENT viewport so
 		-- rotation from portrait to landscape (or vice-versa) is handled.
@@ -6332,6 +6349,8 @@ showEvent = function(payload)
 			local liveWidth
 			if isLandscapeCompact then
 				liveWidth = math.min(screenWidth * 0.44, 300)
+			elseif isPortraitNarrow then
+				liveWidth = math.min(screenWidth - 20, 310)
 			elseif isSmallViewport then
 				liveWidth = math.min(screenWidth - 20, 280)
 			elseif isPC or isLargeScreen then
@@ -6348,6 +6367,8 @@ showEvent = function(payload)
 			local liveMaxH
 			if isLandscapeCompact then
 				liveMaxH = math.min(screenHeight - 10, 400)
+			elseif isPortraitNarrow then
+				liveMaxH = math.max(math.min(safeHeight, 420), math.floor(safeHeight * 0.92))
 			elseif isSmallViewport then
 				liveMaxH = math.min(safeHeight, 420)
 			elseif isPC or isLargeScreen then
@@ -6363,6 +6384,8 @@ showEvent = function(payload)
 		local maxCardHeight
 		if isLandscapeCompact then
 			maxCardHeight = math.min(screenHeight - 10, 400)
+		elseif isPortraitNarrow then
+			maxCardHeight = math.max(math.min(safeHeight, 420), math.floor(safeHeight * 0.92))
 		elseif isSmallViewport then
 			maxCardHeight = math.min(safeHeight, 420)
 		elseif isPC or isLargeScreen then
@@ -6378,6 +6401,11 @@ showEvent = function(payload)
 			baseSpacing = 5
 			baseTextSize = 10
 			baseCorner = 6
+		elseif isPortraitNarrow then
+			baseButtonHeight = 36
+			baseSpacing = 6
+			baseTextSize = 13
+			baseCorner = 7
 		elseif isSmallViewport then
 			baseButtonHeight = 28
 			baseSpacing = 5
