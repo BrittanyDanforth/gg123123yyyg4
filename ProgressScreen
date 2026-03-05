@@ -356,7 +356,7 @@ function ProgressScreen:createUI()
 end
 
 function ProgressScreen:createHeader()
-	local headerHeight = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 56 or px(65))
+	local headerHeight = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 44 or px(50))
 	
 	self.header = Instance.new("Frame")
 	self.header.Name = "Header"
@@ -378,7 +378,7 @@ function ProgressScreen:createHeader()
 	title.Position = UDim2.new(0, 16, 0, 0)
 	title.BackgroundTransparency = 1
 	title.Font = F.Bold
-	title.TextSize = IS_TINY_PHONE and 18 or 22
+	title.TextSize = IS_TINY_PHONE and 14 or 16
 	title.TextColor3 = C.White
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Text = "🏆 Progress"
@@ -386,15 +386,15 @@ function ProgressScreen:createHeader()
 	title.Parent = self.header
 	
 	local closeBtn = Instance.new("TextButton")
-	closeBtn.Size = UDim2.new(0, IS_TINY_PHONE and 36 or 44, 0, IS_TINY_PHONE and 36 or 44)
-	closeBtn.Position = UDim2.new(1, IS_TINY_PHONE and -42 or -52, 0.5, 0)
-	closeBtn.AnchorPoint = Vector2.new(0, 0.5)
+	closeBtn.Size = UDim2.new(0, IS_TINY_PHONE and 28 or 32, 0, IS_TINY_PHONE and 28 or 32)
+	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
+	closeBtn.Position = UDim2.new(1, -10, 0.5, 0)
 	closeBtn.BackgroundColor3 = C.White
 	closeBtn.BackgroundTransparency = 0.15
 	closeBtn.Font = F.Bold
-	closeBtn.TextSize = IS_TINY_PHONE and 18 or 22
+	closeBtn.TextSize = 14
 	closeBtn.TextColor3 = C.Amber
-	closeBtn.Text = "X"
+	closeBtn.Text = "✕"
 	closeBtn.AutoButtonColor = false
 	closeBtn.ZIndex = 82
 	closeBtn.Parent = self.header

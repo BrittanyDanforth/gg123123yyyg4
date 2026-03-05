@@ -758,105 +758,84 @@ function AssetsScreen:createUI()
 	self.overlay.ZIndex = 80
 	self.overlay.Parent = self.screenGui
 
-	-- Premium header
-	local headerData = UI.createScreenHeader(self.overlay, {
-		title = "🏠 Assets & Shop",
-		color = C.Teal,
-		colorDark = C.TealDark,
-		zIndex = 85
-	})
-	headerData.closeButton.MouseButton1Click:Connect(function() self:hide() end)
-	headerData.closeButton.MouseEnter:Connect(function()
-		UI.tween(headerData.closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+	-- Compact header (consistent with all other screens)
+	local HEADER_H = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 44 or 50)
+
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, HEADER_H)
+	header.BackgroundColor3 = C.Gray100 or Color3.fromRGB(243, 244, 246)
+	header.BorderSizePixel = 0
+	header.ZIndex = 84
+	header.Parent = self.overlay
+
+	local headerBorder = Instance.new("Frame")
+	headerBorder.Size = UDim2.new(1, 0, 0, 1)
+	headerBorder.Position = UDim2.new(0, 0, 1, -1)
+	headerBorder.BackgroundColor3 = C.Gray200 or Color3.fromRGB(229, 231, 235)
+	headerBorder.BorderSizePixel = 0
+	headerBorder.ZIndex = 85
+	headerBorder.Parent = header
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.Name = "Title"
+	titleLbl.Size = UDim2.new(1, -60, 1, 0)
+	titleLbl.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 0, 0)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Font = F.Title
+	titleLbl.TextSize = IS_TINY_PHONE and 14 or 16
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	titleLbl.TextColor3 = C.Gray900 or Color3.fromRGB(17, 24, 39)
+	titleLbl.Text = "🏠 Assets & Shop"
+	titleLbl.ZIndex = 85
+	titleLbl.Parent = header
+
+	local closeBtnSz = IS_TINY_PHONE and 28 or 32
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Name = "CloseButton"
+	closeBtn.Size = UDim2.new(0, closeBtnSz, 0, closeBtnSz)
+	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
+	closeBtn.Position = UDim2.new(1, -10, 0.5, 0)
+	closeBtn.BackgroundColor3 = C.White or Color3.fromRGB(255, 255, 255)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 14
+	closeBtn.TextColor3 = C.Gray700 or Color3.fromRGB(55, 65, 81)
+	closeBtn.Text = "✕"
+	closeBtn.AutoButtonColor = false
+	closeBtn.ZIndex = 86
+	closeBtn.Parent = header
+	UI.corner(closeBtn, 8)
+
+	closeBtn.MouseButton1Click:Connect(function() self:hide() end)
+	closeBtn.MouseEnter:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
 	end)
-	headerData.closeButton.MouseLeave:Connect(function()
-		UI.tween(headerData.closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+	closeBtn.MouseLeave:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
 	end)
 
-	-- CRITICAL FIX: Balance bar - clean card design that fits naturally below header
-	-- Uses a white card with teal accent, positioned to look integrated
-	-- CRITICAL FIX: IS_TINY_PHONE responsive sizing
-	-- CRITICAL FIX #700: Increased Y positions to prevent overlap with header
-	local balanceBarHeight = IS_TINY_PHONE and 42 or 54
-	local balanceBarY = IS_TINY_PHONE and 110 or 145  -- INCREASED from 100/130 to prevent text cutoff
-	local balanceBarMargin = IS_TINY_PHONE and 8 or 12
-	
-	self.balanceBar = Instance.new("Frame")
-	self.balanceBar.Name = "BalanceBar"
-	self.balanceBar.Size = UDim2.new(1, -balanceBarMargin * 2, 0, balanceBarHeight) -- Full width minus margins
-	self.balanceBar.Position = UDim2.new(0, balanceBarMargin, 0, balanceBarY) -- Below header curve (header extends to ~120px)
-	self.balanceBar.BackgroundColor3 = C.White
-	self.balanceBar.BorderSizePixel = 0
-	self.balanceBar.ZIndex = 84
-	self.balanceBar.Parent = self.overlay
-	UI.corner(self.balanceBar, 12)
-	UI.stroke(self.balanceBar, 1, 0.85, C.TealPale)
-	
-	-- Teal accent bar on left edge
-	local accentBar = Instance.new("Frame")
-	accentBar.Name = "AccentBar"
-	accentBar.Size = UDim2.new(0, 4, 1, -12)
-	accentBar.Position = UDim2.new(0, 6, 0, 6)
-	accentBar.BackgroundColor3 = C.Teal
-	accentBar.ZIndex = 85
-	accentBar.Parent = self.balanceBar
-	UI.corner(accentBar, 2)
-	
-	-- Money icon in a circular badge
-	local iconBadge = Instance.new("Frame")
-	iconBadge.Name = "IconBadge"
-	iconBadge.Size = UDim2.new(0, 36, 0, 36)
-	iconBadge.Position = UDim2.new(0, 18, 0.5, -18)
-	iconBadge.BackgroundColor3 = C.TealPale or Color3.fromRGB(209, 250, 229)
-	iconBadge.ZIndex = 85
-	iconBadge.Parent = self.balanceBar
-	UI.corner(iconBadge, 18)
-	
-	local balanceIcon = Instance.new("TextLabel")
-	balanceIcon.Name = "Icon"
-	balanceIcon.Size = UDim2.fromScale(1, 1)
-	balanceIcon.BackgroundTransparency = 1
-	balanceIcon.Font = F.Body
-	balanceIcon.TextSize = 20
-	balanceIcon.Text = "💰"
-	balanceIcon.ZIndex = 86
-	balanceIcon.Parent = iconBadge
-	
-	-- Balance label and value stacked
-	local balanceLabel = Instance.new("TextLabel")
-	balanceLabel.Name = "Label"
-	balanceLabel.Size = UDim2.new(0.5, 0, 0, 14)
-	balanceLabel.Position = UDim2.new(0, 62, 0, 10)
-	balanceLabel.BackgroundTransparency = 1
-	balanceLabel.Font = F.Medium
-	balanceLabel.TextSize = 10
-	balanceLabel.TextColor3 = C.Gray500 or Color3.fromRGB(107, 114, 128)
-	balanceLabel.TextXAlignment = Enum.TextXAlignment.Left
-	balanceLabel.Text = "YOUR BALANCE"
-	balanceLabel.ZIndex = 86
-	balanceLabel.Parent = self.balanceBar
+	self.header = header
 
+	-- Compact balance in header (right side, before close button)
 	self.balanceValue = Instance.new("TextLabel")
-	self.balanceValue.Name = "Value"
-	self.balanceValue.Size = UDim2.new(0.6, 0, 0, 22)
-	self.balanceValue.Position = UDim2.new(0, 62, 0, 24)
-	self.balanceValue.BackgroundTransparency = 1
-	self.balanceValue.Font = F.Title
-	self.balanceValue.TextSize = 19
+	self.balanceValue.Name = "BalanceValue"
+	self.balanceValue.Size = UDim2.new(0, IS_TINY_PHONE and 60 or 80, 0, IS_TINY_PHONE and 22 or 26)
+	self.balanceValue.AnchorPoint = Vector2.new(1, 0.5)
+	self.balanceValue.Position = UDim2.new(1, -(closeBtnSz + 18), 0.5, 0)
+	self.balanceValue.BackgroundColor3 = C.TealPale or Color3.fromRGB(209, 250, 229)
+	self.balanceValue.Font = F.Bold
+	self.balanceValue.TextSize = IS_TINY_PHONE and 11 or 13
 	self.balanceValue.TextColor3 = C.TealDark or Color3.fromRGB(17, 94, 89)
-	self.balanceValue.TextXAlignment = Enum.TextXAlignment.Left
 	self.balanceValue.Text = "$0"
 	self.balanceValue.ZIndex = 86
-	self.balanceValue.Parent = self.balanceBar
+	self.balanceValue.Parent = header
+	UI.corner(self.balanceValue, 6)
 
-	-- REMOVED: Casino button (per user request)
-	-- Casino/gambling feature removed from AssetsScreen
+	local contentTopY = HEADER_H
+	local GAP = IS_TINY_PHONE and 3 or 6
 
-	-- Tab bar - CRITICAL FIX: Positioned below balance bar with proper spacing
-	-- Balance bar is at Y=145 with height 54, ends at Y=199. Tab bar starts at 211.
-	-- CRITICAL FIX: IS_TINY_PHONE responsive positioning
-	-- CRITICAL FIX #700: Increased Y positions to prevent bunching on mobile
-	local tabBarY = IS_TINY_PHONE and 165 or 211  -- INCREASED from 150/196
+	-- Tab bar positioned right below header
+	local tabBarY = contentTopY + GAP
 	self.tabBar = UI.createTabBar(self.overlay, { topOffset = tabBarY, zIndex = 84 })
 	self.tabBtns = {}
 
@@ -875,11 +854,7 @@ function AssetsScreen:createUI()
 		btn.MouseButton1Click:Connect(function() self:switchTab(tab.id) end)
 	end
 
-	-- Scroll area - CRITICAL FIX: Positioned below tab bar
-	-- Tab bar is at Y=211 with ~50px height, so content starts at ~281
-	-- CRITICAL FIX: IS_TINY_PHONE responsive positioning
-	-- CRITICAL FIX #700: Increased Y positions so Living Situation card is visible
-	local contentScrollY = IS_TINY_PHONE and 215 or 281  -- INCREASED from 200/266
+	local contentScrollY = IS_TINY_PHONE and 100 or 120
 	self.contentScroll = UI.createScrollArea(self.overlay, { topOffset = contentScrollY, zIndex = 81 })
 	
 	-- CRITICAL FIX #LIVING-1: Ensure UIListLayout exists in contentScroll for proper positioning
