@@ -4594,7 +4594,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local isRoyalty = isRoyal(state)
 	local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
-	local isFamous = flags.fame_career or flags.is_famous or (state.FameState and state.FameState.careerPath)
+	local isFamous = flags.fame_career or flags.is_famous or (state.FameState and (state.FameState.careerPath or state.FameState.isFamous))
 	
 	-- Count active premium paths
 	local activePaths = 0
@@ -4620,20 +4620,23 @@ function LifeEvents.buildYearQueue(state, options)
 			if not flags._corrupt_state_logged then
 				flags._corrupt_state_logged = true
 				warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
-				warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
+				warn("[LifeEvents] isRoyalty:", tostring(isRoyalty), "isDatingRoyalty:", tostring(isDatingRoyalty), "isInMob:", tostring(isInMob), "isFamous:", tostring(isFamous))
 			end
 			-- ROOT CAUSE FIX: Actually CLEAR the conflicting state flags permanently!
 			-- Previously this only set local variables which reset every buildYearQueue call,
 			-- meaning the CORRUPT STATE warning fired every single time = 45+ errors.
 			-- Now we permanently fix the state so it never conflicts again.
 			if primaryWish == "royalty" then
-				-- Clear conflicting flags PERMANENTLY on state
 				flags.in_mob = nil
 				flags.mafia_member = nil
 				flags.mafia_path_active = nil
 				if state.MobState then state.MobState = nil end
 				flags.fame_career = nil
 				flags.is_famous = nil
+				if state.FameState then
+					state.FameState.isFamous = false
+					state.FameState.careerPath = nil
+				end
 				isInMob = false
 				isFamous = false
 			elseif primaryWish == "mafia" then
@@ -4644,6 +4647,10 @@ function LifeEvents.buildYearQueue(state, options)
 				if state.RoyalState then state.RoyalState = nil end
 				flags.fame_career = nil
 				flags.is_famous = nil
+				if state.FameState then
+					state.FameState.isFamous = false
+					state.FameState.careerPath = nil
+				end
 				isRoyalty = false
 				isDatingRoyalty = false
 				isFamous = false
@@ -4660,19 +4667,26 @@ function LifeEvents.buildYearQueue(state, options)
 				isDatingRoyalty = false
 				isInMob = false
 			else
-				-- No primary wish set - use royalty as default if royal, otherwise first available
 				if isRoyalty then
 					flags.in_mob = nil
 					flags.mafia_member = nil
 					if state.MobState then state.MobState = nil end
 					flags.fame_career = nil
 					flags.is_famous = nil
+					if state.FameState then
+						state.FameState.isFamous = false
+						state.FameState.careerPath = nil
+					end
 					isInMob = false
 					isFamous = false
 					flags.primary_wish_type = "royalty"
 				elseif isInMob then
 					flags.fame_career = nil
 					flags.is_famous = nil
+					if state.FameState then
+						state.FameState.isFamous = false
+						state.FameState.careerPath = nil
+					end
 					isFamous = false
 					flags.primary_wish_type = "mafia"
 				elseif isFamous then

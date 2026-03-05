@@ -392,7 +392,8 @@ function ProgressScreen:createHeader()
 	closeBtn.BackgroundColor3 = C.White
 	closeBtn.BackgroundTransparency = 0
 	closeBtn.Font = Enum.Font.GothamBold
-	closeBtn.TextSize = 14
+	closeBtn.TextScaled = false
+	closeBtn.TextSize = 16
 	closeBtn.TextColor3 = C.Gray700 or Color3.fromRGB(55, 65, 81)
 	closeBtn.Text = "X"
 	closeBtn.AutoButtonColor = false
@@ -402,6 +403,12 @@ function ProgressScreen:createHeader()
 	
 	closeBtn.MouseButton1Click:Connect(function()
 		self:hide()
+	end)
+	closeBtn.MouseEnter:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+	end)
+	closeBtn.MouseLeave:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
 	end)
 end
 

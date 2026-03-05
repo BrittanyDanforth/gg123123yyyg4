@@ -1145,14 +1145,14 @@ function ActivitiesScreen:createUI()
 	closeButton.BackgroundColor3 = C.White
 	closeButton.BackgroundTransparency = 0
 	closeButton.Font = Enum.Font.GothamBold
-	closeButton.TextSize = 14
+	closeButton.TextScaled = false
+	closeButton.TextSize = 16
 	closeButton.TextColor3 = C.Gray700
 	closeButton.Text = "X"
 	closeButton.AutoButtonColor = false
 	closeButton.ZIndex = 86
 	closeButton.Parent = header
 	UI.corner(closeButton, px(10))
-	UI.stroke(closeButton, 1, 0.5, C.Gray300)
 
 	closeButton.MouseButton1Click:Connect(function() self:hide() end)
 	closeButton.MouseEnter:Connect(function()

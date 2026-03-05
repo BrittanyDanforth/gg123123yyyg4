@@ -16,7 +16,7 @@ local player = Players.LocalPlayer
 -- SCREEN MODULES (with error handling) - PARALLEL LOADING
 ----------------------------------------------------------------
 
-local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 3) -- Reduced timeout
+local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 10)
 
 local OccupationScreen, AssetsScreen, RelationshipsScreen, ActivitiesScreen, StoryPathsScreen, MafiaScreen, ProgressScreen
 local MinigamesModule
@@ -24,10 +24,9 @@ local MinigamesModule
 if ScreensFolder then
 	print("[LifeClient] 📂 Found ScreensFolder, loading screen modules...")
 	
-	-- Load modules with detailed error logging
 	local function safeRequire(name)
 		print("[LifeClient] 🔄 Loading screen module:", name)
-		local child = ScreensFolder:FindFirstChild(name)
+		local child = ScreensFolder:FindFirstChild(name) or ScreensFolder:WaitForChild(name, 5)
 		if child then
 			print("[LifeClient] ✓ Found module:", name)
 			local s, r = pcall(require, child)
@@ -209,7 +208,7 @@ local ScreenRetryCount = {
 	mafia = 0,
 	progress = 0,
 }
-local MAX_SCREEN_RETRIES = 3
+local MAX_SCREEN_RETRIES = 5
 local minigamesInstance, pendingMinigameEventId, pendingMinigameChoiceIndex
 -- CRITICAL FIX #421: Cache ALL gamepass statuses to prevent reset on purchase
 -- CRITICAL FIX: Consolidated into table to reduce local register usage
@@ -1997,29 +1996,40 @@ end
 local function showResultPopup(data, callback)
 	if not ResultUI.overlay then createResultPopup() end
 
-	-- Adapt result popup sizing to current viewport (handles rotation)
 	local rpW = screenGui.AbsoluteSize.X
 	local rpH = screenGui.AbsoluteSize.Y
 	local rpLandscape = rpH < 500 and rpW > rpH
-	local rpSmall = rpH < 500 or math.min(rpW, rpH) < 400
+	local rpPortrait = rpH > rpW
+	local rpLargeScreen = rpH >= 800 and rpW >= 1000
+	local rpPC = rpLargeScreen or (math.min(rpW, rpH) >= 500 and rpW >= 1000)
 	if ResultUI.shadow then
 		local liveW
 		if rpLandscape then
-			liveW = math.min(rpW * 0.40, 280)
-		elseif rpSmall then
-			liveW = math.min(rpW - 20, 280)
-		else
+			liveW = math.min(rpW * 0.50, 340)
+		elseif rpPC or rpLargeScreen then
 			liveW = modalWidth(320)
+		else
+			liveW = math.min(rpW - 20, rpPortrait and 340 or 300)
 		end
-		local liveMaxH = rpLandscape and math.min(rpH - 10, 380) or (rpSmall and math.min(rpH - 60, 400) or (rpH - 80))
+		local liveMaxH
+		if rpLandscape then
+			liveMaxH = math.floor(rpH * 0.92)
+		elseif rpPC or rpLargeScreen then
+			liveMaxH = rpH - 80
+		elseif rpPortrait then
+			liveMaxH = math.floor((rpH - 80) * 0.93)
+		else
+			liveMaxH = math.min(rpH - 60, 480)
+		end
 		ResultUI.shadow.Size = UDim2.new(0, liveW, 0, 0)
 		local sc = ResultUI.shadow:FindFirstChildOfClass("UISizeConstraint")
 		if sc then sc.MaxSize = Vector2.new(liveW, liveMaxH) end
 	end
 	if ResultUI.okButton then
-		local okH = rpLandscape and 30 or (rpSmall and 32 or btnHeight(40))
+		local okH = (rpPC or rpLargeScreen) and btnHeight(40) or math.min(48, math.max(28, math.floor(rpH * 0.08)))
 		ResultUI.okButton.Size = UDim2.new(1, 0, 0, okH)
-		ResultUI.okButton.TextSize = (rpLandscape or rpSmall) and 11 or textSize(14)
+		local okText = (rpPC or rpLargeScreen) and textSize(14) or math.min(16, math.max(10, math.floor(rpH * 0.03)))
+		ResultUI.okButton.TextSize = okText
 	end
 
 	resultCallback = callback
@@ -4394,19 +4404,21 @@ local function buildEventModal()
 	
 	local eventWidth
 	local maxEventHeight
+	local isInitPortrait = screenHeight > screenWidth
+	local isInitLargeScreen = screenHeight >= 800 and screenWidth >= 1000
 	
-	if Device.IS_TINY_PHONE then
-		eventWidth = math.min(screenWidth - 16, 260)
-		maxEventHeight = math.min(safeHeight * 0.85, 440)
-	elseif Device.IS_SMALL_PHONE then
-		eventWidth = math.min(screenWidth - 20, 290)
-		maxEventHeight = math.min(safeHeight * 0.85, 480)
-	elseif Device.IS_MOBILE then
-		eventWidth = modalWidth(310)
-		maxEventHeight = math.min(safeHeight * 0.84, 560)
-	else
+	if isInitLargeScreen then
 		eventWidth = modalWidth(360)
 		maxEventHeight = math.min(safeHeight - 10, 900)
+	elseif screenHeight < 500 and screenWidth > screenHeight then
+		eventWidth = math.min(screenWidth * 0.50, 340)
+		maxEventHeight = math.floor(screenHeight * 0.92)
+	elseif isInitPortrait then
+		eventWidth = math.min(screenWidth - 20, 340)
+		maxEventHeight = math.floor(safeHeight * 0.93)
+	else
+		eventWidth = modalWidth(360)
+		maxEventHeight = math.min(safeHeight, 560)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6324,38 +6336,29 @@ showEvent = function(payload)
 
 		local isLargeScreen = screenHeight >= 800 and screenWidth >= 1000
 		local isLandscapeCompact = screenHeight < 500 and screenWidth > screenHeight
-		local isSmallViewport = not isLargeScreen and (screenHeight < 500 or math.min(screenWidth, screenHeight) < 400)
-		local isPC = not Device.IS_MOBILE and not isSmallViewport
+		local isPortrait = screenHeight > screenWidth
+		local shortDim = math.min(screenWidth, screenHeight)
+		local isPhoneSized = shortDim < 500
+		local isPC = isLargeScreen or (not isPhoneSized and not isLandscapeCompact and screenWidth >= 1000)
 
-		-- Refresh frame width and max-height for the CURRENT viewport so
-		-- rotation from portrait to landscape (or vice-versa) is handled.
 		if EventUI.sizeConstraint then
 			local liveWidth
 			if isLandscapeCompact then
-				liveWidth = math.min(screenWidth * 0.44, 300)
-			elseif isSmallViewport then
-				liveWidth = math.min(screenWidth - 20, 280)
+				liveWidth = math.min(screenWidth * 0.50, 340)
 			elseif isPC or isLargeScreen then
 				liveWidth = modalWidth(360)
-			elseif Device.IS_TINY_PHONE then
-				liveWidth = math.min(screenWidth - 16, 260)
-			elseif Device.IS_SMALL_PHONE then
-				liveWidth = math.min(screenWidth - 20, 290)
-			elseif Device.IS_MOBILE then
-				liveWidth = modalWidth(310)
 			else
-				liveWidth = modalWidth(360)
+				liveWidth = math.min(screenWidth - 20, isPortrait and 340 or 300)
 			end
 			local liveMaxH
 			if isLandscapeCompact then
-				liveMaxH = math.min(screenHeight - 10, 400)
-			elseif isSmallViewport then
-				liveMaxH = math.min(safeHeight, 420)
+				liveMaxH = math.floor(screenHeight * 0.92)
 			elseif isPC or isLargeScreen then
 				liveMaxH = math.min(750, safeHeight)
+			elseif isPortrait then
+				liveMaxH = math.floor(safeHeight * 0.93)
 			else
-				local cap = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
-				liveMaxH = math.min(cap, safeHeight)
+				liveMaxH = math.min(safeHeight, 480)
 			end
 			EventUI.sizeConstraint.MaxSize = Vector2.new(liveWidth, liveMaxH)
 			EventUI.shadowFrame.Size = UDim2.new(0, liveWidth, 0, 0)
@@ -6363,52 +6366,31 @@ showEvent = function(payload)
 
 		local maxCardHeight
 		if isLandscapeCompact then
-			maxCardHeight = math.min(screenHeight - 10, 400)
-		elseif isSmallViewport then
-			maxCardHeight = math.min(safeHeight, 420)
+			maxCardHeight = math.floor(screenHeight * 0.92)
 		elseif isPC or isLargeScreen then
 			maxCardHeight = math.min(750, safeHeight)
+		elseif isPortrait then
+			maxCardHeight = math.floor(safeHeight * 0.93)
 		else
-			maxCardHeight = Device.IS_TINY_PHONE and 440 or (Device.IS_SMALL_PHONE and 480 or 560)
-			maxCardHeight = math.min(maxCardHeight, safeHeight)
+			maxCardHeight = math.min(safeHeight, 480)
 		end
 
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
 		if isLandscapeCompact then
-			baseButtonHeight = 28
-			baseSpacing = 5
-			baseTextSize = 10
-			baseCorner = 6
-		elseif isSmallViewport then
-			baseButtonHeight = 28
-			baseSpacing = 5
-			baseTextSize = 10
-			baseCorner = 5
+			baseButtonHeight = math.min(38, math.max(28, math.floor(screenHeight * 0.10)))
+			baseSpacing = math.max(4, math.floor(screenHeight * 0.014))
+			baseTextSize = math.min(14, math.max(10, math.floor(screenHeight * 0.035)))
+			baseCorner = math.min(8, math.max(4, math.floor(screenHeight * 0.018)))
 		elseif isPC or isLargeScreen then
 			baseButtonHeight = 48
 			baseSpacing = 10
 			baseTextSize = 15
 			baseCorner = 10
-		elseif Device.IS_TINY_PHONE then
-			baseButtonHeight = 28
-			baseSpacing = 4
-			baseTextSize = 10
-			baseCorner = 4
-		elseif Device.IS_SMALL_PHONE then
-			baseButtonHeight = 32
-			baseSpacing = 5
-			baseTextSize = 12
-			baseCorner = 5
-		elseif Device.IS_MOBILE then
-			baseButtonHeight = 38
-			baseSpacing = 6
-			baseTextSize = 14
-			baseCorner = 7
 		else
-			baseButtonHeight = 52
-			baseSpacing = 10
-			baseTextSize = 20
-			baseCorner = 10
+			baseButtonHeight = math.min(48, math.max(36, math.floor(screenHeight * 0.076)))
+			baseSpacing = math.min(10, math.max(5, math.floor(screenHeight * 0.012)))
+			baseTextSize = math.min(16, math.max(12, math.floor(screenHeight * 0.026)))
+			baseCorner = math.min(12, math.max(6, math.floor(screenHeight * 0.016)))
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6416,10 +6398,10 @@ showEvent = function(payload)
 		-- User feedback: "long cards with lots of text and buttons get cut off"
 		-- Now accounts for ALL card elements, not just body + buttons
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		local emojiHeight = isLandscapeCompact and 14 or (Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 28 or (Device.IS_MOBILE and 44 or 60)))
-		local titleHeight = isLandscapeCompact and 12 or (Device.IS_TINY_PHONE and 16 or (Device.IS_SMALL_PHONE and 20 or (Device.IS_MOBILE and 28 or 36)))
-		local questionHeight = isLandscapeCompact and 10 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or (Device.IS_MOBILE and 24 or 30)))
-		local paddingAndMargins = isLandscapeCompact and 30 or (Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 40 or (Device.IS_MOBILE and 50 or 80)))
+		local emojiHeight = math.min(60, math.max(14, math.floor(screenHeight * 0.05)))
+		local titleHeight = math.min(36, math.max(12, math.floor(screenHeight * 0.035)))
+		local questionHeight = math.min(30, math.max(10, math.floor(screenHeight * 0.025)))
+		local paddingAndMargins = math.min(80, math.max(20, math.floor(screenHeight * 0.06)))
 		local fixedContentHeight = emojiHeight + titleHeight + questionHeight + paddingAndMargins
 		
 		-- Better body height estimation based on text length, newlines, and line height
@@ -6528,15 +6510,15 @@ showEvent = function(payload)
 			scaleFactor = math.min(scaleFactor, buttonScale)
 		end
 		
-		local minHeight = (isPC or isLargeScreen) and 44 or (isLandscapeCompact and 20 or 24)
-		local minTextSize = (isPC or isLargeScreen) and 14 or 9
-		local minCorner = (isPC or isLargeScreen) and 8 or 3
+		local minHeight = (isPC or isLargeScreen) and 44 or math.max(20, math.floor(screenHeight * 0.06))
+		local minTextSize = (isPC or isLargeScreen) and 14 or math.max(8, math.floor(screenHeight * 0.025))
+		local minCorner = (isPC or isLargeScreen) and 8 or math.max(3, math.floor(screenHeight * 0.01))
 		
 		local baseMinHeight = math.max(minHeight, math.floor(baseButtonHeight * scaleFactor))
 		local choiceBtnTextSize = math.max(minTextSize, math.floor(baseTextSize * scaleFactor))
 		local choiceBtnCorner = math.max(minCorner, math.floor(baseCorner * scaleFactor))
-		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or (isLandscapeCompact and 6 or (Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or 6)))
-		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or (isLandscapeCompact and 2 or (Device.IS_TINY_PHONE and 1 or (Device.IS_SMALL_PHONE and 1 or 3)))
+		local choiceBtnPadH = (isPC or isLargeScreen) and 12 or math.max(4, math.floor(screenHeight * 0.012))
+		local choiceBtnPadV = (isPC or isLargeScreen) and 6 or math.max(2, math.floor(screenHeight * 0.006))
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: Scale EVERYTHING on mobile for long cards!
@@ -6563,7 +6545,7 @@ showEvent = function(payload)
 		end
 
 		if EventUI.emoji then
-			local baseEmojiSize = (isLandscapeCompact or isSmallViewport) and 20 or (Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 22 or 34))
+			local baseEmojiSize = math.min(40, math.max(16, math.floor(screenHeight * 0.05)))
 			local emojiScale = 1.0
 			if needsHeavyScaling then
 				if isExtremeChoices or hasVeryLongText then
@@ -6591,7 +6573,7 @@ showEvent = function(payload)
 				elseif scaleFactor < 0.85 then
 					titleScale = 0.90
 				end
-				local baseTitleSize = (isLandscapeCompact or isSmallViewport) and 13 or (Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 18))
+				local baseTitleSize = math.min(20, math.max(11, math.floor(screenHeight * 0.032)))
 				safeSetTextSize(EventUI.title, math.max(9, math.floor(baseTitleSize * titleScale)))
 			end
 			
@@ -6604,7 +6586,7 @@ showEvent = function(payload)
 				elseif isManyChoices or hasLongText then
 					questionScale = 0.85
 				end
-				local baseQuestionSize = (isLandscapeCompact or isSmallViewport) and 11 or (Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 16))
+				local baseQuestionSize = math.min(18, math.max(9, math.floor(screenHeight * 0.028)))
 				safeSetTextSize(EventUI.question, math.max(8, math.floor(baseQuestionSize * questionScale)))
 			end
 		end
@@ -6962,8 +6944,10 @@ showEvent = function(payload)
 		
 		-- CRITICAL FIX: Scale surprise button to match choice buttons!
 		-- User bug: "Surprise me cuts off at bottom"
-		local surpriseBtnHeight = math.floor((Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 32 or 36)) * scaleFactor)
-		local surpriseBtnTextSize = math.floor((Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 12 or 14)) * scaleFactor)
+		local surpriseBaseH = (isPC or isLargeScreen) and 36 or math.min(36, math.max(22, math.floor(screenHeight * 0.055)))
+		local surpriseBtnHeight = math.floor(surpriseBaseH * scaleFactor)
+		local surpriseBaseText = (isPC or isLargeScreen) and 14 or math.min(14, math.max(9, math.floor(screenHeight * 0.022)))
+		local surpriseBtnTextSize = math.floor(surpriseBaseText * scaleFactor)
 		surpriseBtn.Size = UDim2.new(1, 0, 0, surpriseBtnHeight)
 		surpriseBtn.TextSize = math.max(8, surpriseBtnTextSize)
 
@@ -10929,9 +10913,14 @@ end
 -- CRITICAL FIX: Screen retry function for lazy initialization
 -- If a screen was nil on startup, we can retry when user clicks it
 -- ═══════════════════════════════════════════════════════════════════════════════
+local _screenRetryInProgress = {}
 local function tryRetryScreen(screenKey)
 	if ScreenInstances[screenKey] then
-		return true -- Already initialized
+		return true
+	end
+	
+	if _screenRetryInProgress[screenKey] then
+		return false
 	end
 	
 	if ScreenRetryCount[screenKey] >= MAX_SCREEN_RETRIES then
@@ -10939,69 +10928,75 @@ local function tryRetryScreen(screenKey)
 		return false
 	end
 	
+	_screenRetryInProgress[screenKey] = true
 	ScreenRetryCount[screenKey] = ScreenRetryCount[screenKey] + 1
 	print("[LifeClient] 🔄 Retrying screen init for " .. screenKey .. " (attempt " .. ScreenRetryCount[screenKey] .. "/" .. MAX_SCREEN_RETRIES .. ")")
 	
-	-- Try to re-require the module
-	local ScreensFolder = ReplicatedStorage:FindFirstChild("Screens")
-	if not ScreensFolder then
-		warn("[LifeClient] ❌ ScreensFolder not found during retry")
-		return false
-	end
+	task.wait(1)
 	
-	local screenNameMap = {
-		occupation = "OccupationScreen",
-		assets = "AssetsScreen",
-		relationships = "RelationshipsScreen",
-		activities = "ActivitiesScreen",
-		storypaths = "StoryPathsScreen",
-		progress = "ProgressScreen",
-		mafia = "MafiaScreen",
-	}
+	local success = false
 	
-	local moduleName = screenNameMap[screenKey]
-	if not moduleName then
-		warn("[LifeClient] ❌ Unknown screen key: " .. tostring(screenKey))
-		return false
-	end
+	repeat
+		local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 8)
+		if not ScreensFolder then
+			warn("[LifeClient] ❌ ScreensFolder not found during retry")
+			break
+		end
+		
+		local screenNameMap = {
+			occupation = "OccupationScreen",
+			assets = "AssetsScreen",
+			relationships = "RelationshipsScreen",
+			activities = "ActivitiesScreen",
+			storypaths = "StoryPathsScreen",
+			progress = "ProgressScreen",
+			mafia = "MafiaScreen",
+		}
+		
+		local moduleName = screenNameMap[screenKey]
+		if not moduleName then
+			warn("[LifeClient] ❌ Unknown screen key: " .. tostring(screenKey))
+			break
+		end
+		
+		local child = ScreensFolder:WaitForChild(moduleName, 5)
+		if not child then
+			warn("[LifeClient] ❌ Module not found during retry: " .. moduleName)
+			break
+		end
+		
+		local s, mod = pcall(require, child)
+		if not s or not mod then
+			warn("[LifeClient] ❌ Failed to require during retry: " .. moduleName)
+			break
+		end
+		
+		local instance = nil
+		if screenKey == "occupation" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "assets" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "relationships" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onRelationshipShowEventCard)
+		elseif screenKey == "activities" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityShowEventCard, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityStatsChanged)
+		elseif screenKey == "storypaths" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "progress" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "mafia" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onMafiaShowEventCard)
+		end
+		
+		if instance then
+			ScreenInstances[screenKey] = instance
+			print("[LifeClient] ✅ Successfully retry-initialized " .. screenKey)
+			success = true
+		end
+	until true
 	
-	local child = ScreensFolder:FindFirstChild(moduleName)
-	if not child then
-		warn("[LifeClient] ❌ Module not found during retry: " .. moduleName)
-		return false
-	end
-	
-	local s, mod = pcall(require, child)
-	if not s or not mod then
-		warn("[LifeClient] ❌ Failed to require during retry: " .. moduleName)
-		return false
-	end
-	
-	-- Try to create the screen instance
-	local instance = nil
-	if screenKey == "occupation" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
-	elseif screenKey == "assets" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
-	elseif screenKey == "relationships" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onRelationshipShowEventCard)
-	elseif screenKey == "activities" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityShowEventCard, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityStatsChanged)
-	elseif screenKey == "storypaths" then
-		instance = safeNew(mod, moduleName, screenGui, currentState)
-	elseif screenKey == "progress" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
-	elseif screenKey == "mafia" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onMafiaShowEventCard)
-	end
-	
-	if instance then
-		ScreenInstances[screenKey] = instance
-		print("[LifeClient] ✅ Successfully retry-initialized " .. screenKey)
-		return true
-	end
-	
-	return false
+	_screenRetryInProgress[screenKey] = nil
+	return success
 end
 
 ScreenInstances.occupation   = safeNew(OccupationScreen,    "OccupationScreen",    screenGui, blurOverlay, showBlur, hideBlur, currentState)

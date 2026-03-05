@@ -1355,6 +1355,11 @@ function Minigames:startDebate(callback, options)
 		-- CONFRONTATIONS (non-relationship)
 		confrontation = "confrontation", intimidation = "confrontation", extortion = "confrontation",
 		mafia_intimidation = "confrontation", gang_confrontation = "confrontation",
+		office_confrontation = "confrontation", office = "confrontation",
+		vigilante_fight = "confrontation", vigilante = "confrontation",
+		street_dispute = "confrontation", street_showdown = "confrontation",
+		gang_war = "confrontation", turf_war = "confrontation",
+		betrayal_confrontation = "confrontation", rat_hunt = "confrontation",
 		-- FAMILY
 		family = "family", relatives = "family", parent_argument = "family", sibling_argument = "family",
 		-- FRIENDS
@@ -1385,6 +1390,8 @@ function Minigames:startDebate(callback, options)
 		-- STREET HUSTLER
 		street = "street", street_hustler = "street", hustler = "street",
 		street_smarts = "street", hustle = "street", dealing = "street",
+		-- INTERNET / ONLINE (Teen events)
+		internet = "general", online = "general", online_argument = "general",
 		-- KARAOKE / SINGING (common Activities context)
 		karaoke = "general", singing = "general", song = "general",
 		karaoke_battle = "general", sing_off = "general",
