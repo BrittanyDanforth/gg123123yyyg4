@@ -419,6 +419,36 @@ local JobCategories = {
 	-- in the filter bar, confusing players.
 }
 
+-- Category tiles for the grid-based category browser (replaces old horizontal chip bar)
+local CategoryTiles = {
+	{ id = "starter", name = "Starter", emoji = "🎒", color = Color3.fromRGB(52, 211, 153), colorDark = Color3.fromRGB(16, 185, 129), subCategories = {"entry", "service"}, description = "Part-time & entry level" },
+	{ id = "trades", name = "Trades", emoji = "🔧", color = Color3.fromRGB(251, 146, 60), colorDark = Color3.fromRGB(234, 88, 12), subCategories = {"trades"}, description = "Skilled labor & hands-on" },
+	{ id = "business", name = "Business", emoji = "💼", color = Color3.fromRGB(96, 165, 250), colorDark = Color3.fromRGB(37, 99, 235), subCategories = {"office", "finance"}, description = "Office & finance careers" },
+	{ id = "tech", name = "Tech", emoji = "💻", color = Color3.fromRGB(167, 139, 250), colorDark = Color3.fromRGB(124, 58, 237), subCategories = {"tech", "science", "hacker", "esports"}, description = "Tech, science & gaming" },
+	{ id = "medical", name = "Medical", emoji = "🏥", color = Color3.fromRGB(248, 113, 113), colorDark = Color3.fromRGB(220, 38, 38), subCategories = {"medical"}, description = "Healthcare careers" },
+	{ id = "law_gov", name = "Gov & Law", emoji = "🏛️", color = Color3.fromRGB(148, 163, 184), colorDark = Color3.fromRGB(71, 85, 105), subCategories = {"government", "law", "education", "military"}, description = "Public service & defense" },
+	{ id = "creative", name = "Creative", emoji = "🎨", color = Color3.fromRGB(244, 114, 182), colorDark = Color3.fromRGB(219, 39, 119), subCategories = {"creative"}, description = "Art, design & music" },
+	{ id = "fame", name = "Fame", emoji = "⭐", color = Color3.fromRGB(250, 204, 21), colorDark = Color3.fromRGB(202, 138, 4), subCategories = {"celebrity", "entertainment"}, description = "Celebrity & showbiz" },
+	{ id = "sports", name = "Sports", emoji = "🏆", color = Color3.fromRGB(74, 222, 128), colorDark = Color3.fromRGB(22, 163, 74), subCategories = {"sports", "racing"}, description = "Athletics & racing" },
+	{ id = "crime", name = "Crime", emoji = "💀", color = Color3.fromRGB(163, 163, 163), colorDark = Color3.fromRGB(82, 82, 82), subCategories = {"criminal"}, description = "Life on the edge" },
+}
+
+-- Helper: get sub-categories for a given tile ID
+local function getTileSubCategories(tileId)
+	for _, tile in ipairs(CategoryTiles) do
+		if tile.id == tileId then return tile.subCategories end
+	end
+	return nil
+end
+
+-- Helper: find tile data by ID
+local function getTileById(tileId)
+	for _, tile in ipairs(CategoryTiles) do
+		if tile.id == tileId then return tile end
+	end
+	return nil
+end
+
 -- Job Data - Must match server's JobListings IDs exactly!
 -- MASSIVE EXPANDED LIST (75+ careers)
 -- CRITICAL FIX: Added difficulty field (1-10 scale) for proper job application system
@@ -4460,6 +4490,7 @@ function OccupationScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc
 	self.isVisible = false
 	self.currentTab = "jobs"
 	self.selectedCategory = "all" -- For job category filtering
+	self._browsing_category = nil -- Currently browsed category tile (nil = show grid)
 	self.careerInfo = nil -- Cached career info from server
 	self.educationInfo = nil -- Cached education info (GPA, progress, transcript)
 	self.isDarkMode = false -- Dark mode state for theme persistence
@@ -5520,11 +5551,9 @@ function OccupationScreen:createUI()
 	self.overlay.Parent = self.screenGui
 
 	-- MOBILE FIX: Responsive layout constants (CRITICAL: IS_TINY_PHONE support)
-	-- CRITICAL FIX #316: Increased header height for better visibility (matching ActivitiesScreen)
 	local HEADER_HEIGHT = IS_TINY_PHONE and 56 or (IS_SMALL_PHONE and 64 or px(80))
 	local INFO_HEIGHT = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 48 or px(56))
 	local TAB_HEIGHT = IS_TINY_PHONE and 44 or btnHeight(56)
-	local CATEGORY_HEIGHT = IS_TINY_PHONE and 36 or btnHeight(44)
 	local GAP = IS_TINY_PHONE and 4 or padSize(8)
 
 	-- Custom header (consistent with RelationshipsScreen)
@@ -5608,8 +5637,7 @@ function OccupationScreen:createUI()
 	-- Layout constants (inside contentRoot)
 	local infoY = 0
 	local tabY = infoY + INFO_HEIGHT + GAP
-	local categoryY = tabY + TAB_HEIGHT + GAP
-	local scrollY = categoryY + CATEGORY_HEIGHT + GAP
+	local scrollY = tabY + TAB_HEIGHT + GAP
 
 	-- Info bar (positioned relative to contentRoot)
 	self.infoBar = Instance.new("Frame")
@@ -5746,71 +5774,8 @@ function OccupationScreen:createUI()
 	self.jobsTab.MouseButton1Click:Connect(function() self:switchTab("jobs") end)
 	self.eduTab.MouseButton1Click:Connect(function() self:switchTab("education") end)
 
-	-- Category filter bar (positioned relative to contentRoot)
-	self.categoryBar = Instance.new("ScrollingFrame")
-	self.categoryBar.Name = "CategoryBar"
-	self.categoryBar.Size = UDim2.new(1, 0, 0, CATEGORY_HEIGHT)
-	self.categoryBar.Position = UDim2.new(0, 0, 0, categoryY)
-	self.categoryBar.BackgroundTransparency = 1
-	self.categoryBar.CanvasSize = UDim2.new(0, 0, 0, 0)
-	self.categoryBar.AutomaticCanvasSize = Enum.AutomaticSize.X
-	self.categoryBar.ScrollBarThickness = 0
-	self.categoryBar.ScrollingDirection = Enum.ScrollingDirection.X
-	self.categoryBar.ZIndex = 84
-	self.categoryBar.Parent = self.contentRoot
-
-	local categoryLayout = Instance.new("UIListLayout")
-	categoryLayout.FillDirection = Enum.FillDirection.Horizontal
-	categoryLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-	categoryLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	categoryLayout.Padding = UDim.new(0, IS_TINY_PHONE and 4 or 8)
-	categoryLayout.Parent = self.categoryBar
-
-	-- CRITICAL UI FIX #5: Scaled category chips for mobile
-	local CHIP_HEIGHT = IS_TINY_PHONE and 26 or (IS_SMALL_PHONE and 30 or 34)
-	local CHIP_TEXT_SIZE = IS_TINY_PHONE and 10 or 12
-
-	-- Create category chips
+	-- Category chips table kept for dark mode compat (now empty)
 	self.categoryChips = {}
-	for i, category in ipairs(JobCategories) do
-		local chip = Instance.new("TextButton")
-		chip.Name = category.id
-		chip.Size = UDim2.new(0, 0, 0, CHIP_HEIGHT)
-		chip.AutomaticSize = Enum.AutomaticSize.X
-		chip.BackgroundColor3 = i == 1 and C.Blue or C.Gray100
-		chip.Font = F.Medium
-		chip.TextSize = CHIP_TEXT_SIZE
-		chip.TextColor3 = i == 1 and C.White or C.Gray600
-		-- Shorter text on tiny phones
-		local chipText = IS_TINY_PHONE and (category.emoji .. " " .. (category.name:sub(1, 8) .. (category.name:len() > 8 and ".." or ""))) or ("  " .. category.emoji .. " " .. category.name .. "  ")
-		chip.Text = chipText
-		chip.AutoButtonColor = false
-		chip.LayoutOrder = i
-		chip.ZIndex = 85
-		chip.Parent = self.categoryBar
-		UI.pill(chip)
-
-		self.categoryChips[category.id] = chip
-
-		chip.MouseButton1Click:Connect(function()
-			self:selectCategory(category.id)
-		end)
-
-		chip.MouseEnter:Connect(function()
-			if self.selectedCategory ~= category.id then
-				-- CRITICAL FIX: Use dark mode colors when isDarkMode is active
-				local hoverBg = self.isDarkMode and DarkColors.CardAlt or C.Gray200
-				UI.tween(chip, TweenInfo.new(0.1), { BackgroundColor3 = hoverBg })
-			end
-		end)
-		chip.MouseLeave:Connect(function()
-			if self.selectedCategory ~= category.id then
-				-- CRITICAL FIX: Use dark mode colors when isDarkMode is active
-				local normalBg = self.isDarkMode and DarkColors.Card or C.Gray100
-				UI.tween(chip, TweenInfo.new(0.1), { BackgroundColor3 = normalBg })
-			end
-		end)
-	end
 
 	-- Scroll area (positioned relative to contentRoot)
 	self.contentScroll = Instance.new("ScrollingFrame")
@@ -5895,38 +5860,29 @@ function OccupationScreen:switchTab(tabId)
 	log("Switching tab to:", tabId)
 	self.currentTab = tabId
 
-	-- CRITICAL UI FIX #4: Responsive layout values matching createUI() for mobile
-	-- Layout constants (must match createUI):
 	local INFO_HEIGHT = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 44 or 52)
 	local TAB_HEIGHT = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 48 or 52)
-	local CATEGORY_HEIGHT = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 40 or 44)
 	local GAP = IS_TINY_PHONE and 4 or 8
 
-	local tabY = INFO_HEIGHT + GAP
-	local categoryY = tabY + TAB_HEIGHT + GAP
-	local scrollY_withCategory = categoryY + CATEGORY_HEIGHT + GAP
-	local scrollY_noCategory = tabY + TAB_HEIGHT + GAP
+	local scrollY = INFO_HEIGHT + GAP + TAB_HEIGHT + GAP
 
 	if tabId == "jobs" then
 		log("Animating to Jobs tab")
 		UI.tween(self.jobsTab, TweenInfo.new(0.15), { BackgroundColor3 = C.Blue, TextColor3 = C.White })
 		UI.tween(self.eduTab, TweenInfo.new(0.15), { BackgroundColor3 = C.White, TextColor3 = C.Gray600 })
-		self.categoryBar.Visible = false
-		self.contentScroll.Size = UDim2.new(1, 0, 1, -scrollY_noCategory)
-		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY_noCategory)
+		self.contentScroll.Size = UDim2.new(1, 0, 1, -scrollY)
+		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY)
+		self._browsing_category = nil
 		self:populateJobs()
 	else
 		log("Animating to Education tab")
 		UI.tween(self.jobsTab, TweenInfo.new(0.15), { BackgroundColor3 = C.White, TextColor3 = C.Gray600 })
 		UI.tween(self.eduTab, TweenInfo.new(0.15), { BackgroundColor3 = C.Purple, TextColor3 = C.White })
-		-- Hide category bar and expand content (relative to contentRoot!)
-		self.categoryBar.Visible = false
-		self.contentScroll.Size = UDim2.new(1, 0, 1, -scrollY_noCategory)
-		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY_noCategory)
+		self.contentScroll.Size = UDim2.new(1, 0, 1, -scrollY)
+		self.contentScroll.Position = UDim2.new(0, 0, 0, scrollY)
 		self:populateEducation()
 	end
 	
-	-- Apply dark mode theme to newly created elements
 	self:applyTheme()
 end
 
@@ -5957,6 +5913,230 @@ function OccupationScreen:selectCategory(categoryId)
 	if previousCategory ~= categoryId then
 		self:populateJobs()
 	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- CATEGORY TILE NAVIGATION (Grid → Drill-down)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+function OccupationScreen:openCategory(tileId)
+	log("Opening category tile:", tileId)
+	self._browsing_category = tileId
+	self:populateJobs()
+	self:applyTheme()
+end
+
+function OccupationScreen:goBackToCategories()
+	log("Going back to category grid")
+	self._browsing_category = nil
+	self:populateJobs()
+	self:applyTheme()
+end
+
+function OccupationScreen:createCategoryGrid(parent)
+	local age = self:getAge()
+	local TILE_HEIGHT = IS_TINY_PHONE and 72 or (IS_SMALL_PHONE and 80 or 90)
+	local TILE_GAP = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 10)
+	local EMOJI_SZ = IS_TINY_PHONE and 22 or (IS_SMALL_PHONE and 26 or 30)
+	local NAME_SZ = IS_TINY_PHONE and 13 or (IS_SMALL_PHONE and 14 or 16)
+	local DESC_SZ = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 11)
+	local COUNT_SZ = IS_TINY_PHONE and 9 or 10
+	local CORNER = IS_TINY_PHONE and 12 or 16
+
+	-- Section header
+	local headerLabel = Instance.new("TextLabel")
+	headerLabel.Name = "CategoryGridHeader"
+	headerLabel.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 22 or 28)
+	headerLabel.BackgroundTransparency = 1
+	headerLabel.Font = F.Title
+	headerLabel.TextSize = IS_TINY_PHONE and 13 or 15
+	headerLabel.TextColor3 = C.Gray700
+	headerLabel.TextXAlignment = Enum.TextXAlignment.Left
+	headerLabel.Text = "Browse by Category"
+	headerLabel.LayoutOrder = 50
+	headerLabel.ZIndex = 83
+	headerLabel.Parent = parent
+
+	-- Grid container
+	local gridContainer = Instance.new("Frame")
+	gridContainer.Name = "CategoryGrid"
+	gridContainer.Size = UDim2.new(1, 0, 0, 0)
+	gridContainer.AutomaticSize = Enum.AutomaticSize.Y
+	gridContainer.BackgroundTransparency = 1
+	gridContainer.LayoutOrder = 51
+	gridContainer.ZIndex = 82
+	gridContainer.Parent = parent
+
+	local gridLayout = Instance.new("UIGridLayout")
+	gridLayout.CellSize = UDim2.new(0.5, -TILE_GAP / 2, 0, TILE_HEIGHT)
+	gridLayout.CellPadding = UDim2.new(0, TILE_GAP, 0, TILE_GAP)
+	gridLayout.FillDirection = Enum.FillDirection.Horizontal
+	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	gridLayout.Parent = gridContainer
+
+	for tileIdx, tileData in ipairs(CategoryTiles) do
+		-- Count available jobs (basic age filter)
+		local count = 0
+		for _, job in ipairs(Jobs) do
+			for _, subCat in ipairs(tileData.subCategories) do
+				if job.category == subCat and (job.minAge or 0) <= age then
+					count = count + 1
+					break
+				end
+			end
+		end
+
+		local tile = Instance.new("TextButton")
+		tile.Name = "Tile_" .. tileData.id
+		tile.Size = UDim2.new(1, 0, 1, 0)
+		tile.BackgroundColor3 = tileData.color
+		tile.AutoButtonColor = false
+		tile.Text = ""
+		tile.LayoutOrder = tileIdx
+		tile.ZIndex = 83
+		tile.Parent = gridContainer
+		UI.corner(tile, CORNER)
+
+		-- Gradient overlay for depth
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 220, 220)),
+		})
+		gradient.Rotation = 145
+		gradient.Parent = tile
+
+		-- Emoji
+		local emojiLabel = Instance.new("TextLabel")
+		emojiLabel.Size = UDim2.new(0, EMOJI_SZ + 8, 0, EMOJI_SZ + 8)
+		emojiLabel.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 0, IS_TINY_PHONE and 8 or 10)
+		emojiLabel.BackgroundTransparency = 1
+		emojiLabel.Font = F.Body
+		emojiLabel.TextSize = EMOJI_SZ
+		emojiLabel.Text = tileData.emoji
+		emojiLabel.ZIndex = 85
+		emojiLabel.Parent = tile
+
+		-- Category name
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.Size = UDim2.new(1, -20, 0, NAME_SZ + 4)
+		nameLabel.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 1, -(IS_TINY_PHONE and 32 or 38))
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.Font = F.Bold
+		nameLabel.TextSize = NAME_SZ
+		nameLabel.TextColor3 = C.White
+		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+		nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		nameLabel.Text = tileData.name
+		nameLabel.ZIndex = 85
+		nameLabel.Parent = tile
+
+		-- Description
+		local descLabel = Instance.new("TextLabel")
+		descLabel.Size = UDim2.new(1, -20, 0, DESC_SZ + 4)
+		descLabel.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 1, -(IS_TINY_PHONE and 16 or 18))
+		descLabel.BackgroundTransparency = 1
+		descLabel.Font = F.Body
+		descLabel.TextSize = DESC_SZ
+		descLabel.TextColor3 = C.White
+		descLabel.TextTransparency = 0.3
+		descLabel.TextXAlignment = Enum.TextXAlignment.Left
+		descLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		descLabel.Text = tileData.description
+		descLabel.ZIndex = 85
+		descLabel.Parent = tile
+
+		-- Job count badge
+		local countBadge = Instance.new("Frame")
+		countBadge.Size = UDim2.new(0, IS_TINY_PHONE and 28 or 34, 0, IS_TINY_PHONE and 18 or 22)
+		countBadge.AnchorPoint = Vector2.new(1, 0)
+		countBadge.Position = UDim2.new(1, -(IS_TINY_PHONE and 6 or 10), 0, IS_TINY_PHONE and 8 or 10)
+		countBadge.BackgroundColor3 = C.Black
+		countBadge.BackgroundTransparency = 0.5
+		countBadge.ZIndex = 85
+		countBadge.Parent = tile
+		UI.pill(countBadge)
+
+		local countLabel = Instance.new("TextLabel")
+		countLabel.Size = UDim2.fromScale(1, 1)
+		countLabel.BackgroundTransparency = 1
+		countLabel.Font = F.Bold
+		countLabel.TextSize = COUNT_SZ
+		countLabel.TextColor3 = C.White
+		countLabel.Text = tostring(count)
+		countLabel.ZIndex = 86
+		countLabel.Parent = countBadge
+
+		-- Hover
+		tile.MouseEnter:Connect(function()
+			UI.tween(tile, TweenInfo.new(0.12), { BackgroundColor3 = tileData.colorDark })
+		end)
+		tile.MouseLeave:Connect(function()
+			UI.tween(tile, TweenInfo.new(0.12), { BackgroundColor3 = tileData.color })
+		end)
+
+		-- Tap → drill down
+		tile.MouseButton1Click:Connect(function()
+			self:openCategory(tileData.id)
+		end)
+	end
+end
+
+function OccupationScreen:createCategoryBackHeader(parent)
+	local tileData = getTileById(self._browsing_category)
+	if not tileData then return end
+
+	local HEADER_H = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 46 or 52)
+	local BACK_SZ = IS_TINY_PHONE and 28 or 34
+
+	local backHeader = Instance.new("Frame")
+	backHeader.Name = "CategoryBackHeader"
+	backHeader.Size = UDim2.new(1, 0, 0, HEADER_H)
+	backHeader.BackgroundColor3 = tileData.color
+	backHeader.LayoutOrder = -10
+	backHeader.ZIndex = 82
+	backHeader.Parent = parent
+	UI.corner(backHeader, IS_TINY_PHONE and 10 or 14)
+
+	-- Back button
+	local backBtn = Instance.new("TextButton")
+	backBtn.Name = "BackBtn"
+	backBtn.Size = UDim2.new(0, BACK_SZ, 0, BACK_SZ)
+	backBtn.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 0.5, -BACK_SZ / 2)
+	backBtn.BackgroundColor3 = C.White
+	backBtn.BackgroundTransparency = 0.2
+	backBtn.Font = F.Bold
+	backBtn.TextSize = IS_TINY_PHONE and 14 or 18
+	backBtn.TextColor3 = tileData.colorDark
+	backBtn.Text = "←"
+	backBtn.AutoButtonColor = false
+	backBtn.ZIndex = 84
+	backBtn.Parent = backHeader
+	UI.corner(backBtn, IS_TINY_PHONE and 6 or 8)
+
+	backBtn.MouseButton1Click:Connect(function()
+		self:goBackToCategories()
+	end)
+	backBtn.MouseEnter:Connect(function()
+		UI.tween(backBtn, TweenInfo.new(0.1), { BackgroundTransparency = 0 })
+	end)
+	backBtn.MouseLeave:Connect(function()
+		UI.tween(backBtn, TweenInfo.new(0.1), { BackgroundTransparency = 0.2 })
+	end)
+
+	-- Category title
+	local catTitle = Instance.new("TextLabel")
+	catTitle.Size = UDim2.new(1, -(BACK_SZ + 30), 0, HEADER_H)
+	catTitle.Position = UDim2.new(0, BACK_SZ + (IS_TINY_PHONE and 18 or 24), 0, 0)
+	catTitle.BackgroundTransparency = 1
+	catTitle.Font = F.Bold
+	catTitle.TextSize = IS_TINY_PHONE and 14 or (IS_SMALL_PHONE and 16 or 18)
+	catTitle.TextColor3 = C.White
+	catTitle.TextXAlignment = Enum.TextXAlignment.Left
+	catTitle.TextTruncate = Enum.TextTruncate.AtEnd
+	catTitle.Text = tileData.emoji .. "  " .. tileData.name
+	catTitle.ZIndex = 83
+	catTitle.Parent = backHeader
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -6240,7 +6420,8 @@ end
 -- SMOOTH JOB RENDERING - Show all jobs without lag (no Load More button)
 -- Renders jobs in small batches with micro-delays to prevent UI freezing
 -- ═══════════════════════════════════════════════════════════════════════════════
-local JOBS_BATCH_SIZE = 8 -- Render this many jobs per frame
+local JOBS_BATCH_SIZE = 8
+local JOBS_LOAD_MORE = 20
 local JOBS_BATCH_DELAY = 0.03 -- Small delay between batches (30ms) for smooth rendering
 
 function OccupationScreen:populateJobs()
@@ -6672,9 +6853,7 @@ function OccupationScreen:populateJobs()
 			log("No job data found for currentJob:", currentJob)
 		end
 	elseif not currentJob and not inJail and not isRetired then
-		local ucH = IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 60 or 75)
-		local ucIconSz = IS_TINY_PHONE and 30 or (IS_SMALL_PHONE and 36 or 44)
-		local ucLeftPad = IS_TINY_PHONE and 8 or 12
+		local ucH = IS_TINY_PHONE and 56 or (IS_SMALL_PHONE and 64 or 72)
 
 		local unemployedCard = Instance.new("Frame")
 		unemployedCard.Name = "UnemployedCard"
@@ -6683,52 +6862,66 @@ function OccupationScreen:populateJobs()
 		unemployedCard.LayoutOrder = 0
 		unemployedCard.ZIndex = 82
 		unemployedCard.Parent = self.contentScroll
-		UI.corner(unemployedCard, IS_TINY_PHONE and 10 or 14)
-		UI.stroke(unemployedCard, 1, 0.6, C.Amber or Color3.fromRGB(245, 158, 11))
+		UI.corner(unemployedCard, IS_TINY_PHONE and 12 or 16)
+		UI.stroke(unemployedCard, 1, 0.5, C.Amber or Color3.fromRGB(245, 158, 11))
 
-		local iconFrame = Instance.new("Frame")
-		iconFrame.Size = UDim2.new(0, ucIconSz, 0, ucIconSz)
-		iconFrame.Position = UDim2.new(0, ucLeftPad, 0.5, -ucIconSz/2)
-		iconFrame.BackgroundColor3 = C.Amber or Color3.fromRGB(245, 158, 11)
-		iconFrame.ZIndex = 83
-		iconFrame.Parent = unemployedCard
-		UI.corner(iconFrame, IS_TINY_PHONE and 8 or 10)
+		-- Centered layout
+		local ucLayout = Instance.new("UIListLayout")
+		ucLayout.FillDirection = Enum.FillDirection.Horizontal
+		ucLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		ucLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		ucLayout.Padding = UDim.new(0, IS_TINY_PHONE and 8 or 12)
+		ucLayout.Parent = unemployedCard
 
-		local iconLabel = Instance.new("TextLabel")
-		iconLabel.Size = UDim2.fromScale(1, 1)
-		iconLabel.BackgroundTransparency = 1
-		iconLabel.Font = F.Body
-		iconLabel.TextSize = IS_TINY_PHONE and 16 or 22
-		iconLabel.Text = "🔍"
-		iconLabel.TextColor3 = C.White
-		iconLabel.ZIndex = 84
-		iconLabel.Parent = iconFrame
+		local emojiFrame = Instance.new("Frame")
+		emojiFrame.Size = UDim2.new(0, IS_TINY_PHONE and 32 or 40, 0, IS_TINY_PHONE and 32 or 40)
+		emojiFrame.BackgroundColor3 = C.Amber or Color3.fromRGB(245, 158, 11)
+		emojiFrame.ZIndex = 83
+		emojiFrame.LayoutOrder = 1
+		emojiFrame.Parent = unemployedCard
+		UI.corner(emojiFrame, IS_TINY_PHONE and 8 or 10)
 
-		local textX = ucLeftPad + ucIconSz + 8
+		local emojiLabel = Instance.new("TextLabel")
+		emojiLabel.Size = UDim2.fromScale(1, 1)
+		emojiLabel.BackgroundTransparency = 1
+		emojiLabel.Font = F.Body
+		emojiLabel.TextSize = IS_TINY_PHONE and 16 or 20
+		emojiLabel.Text = "🔍"
+		emojiLabel.ZIndex = 84
+		emojiLabel.Parent = emojiFrame
+
+		local textFrame = Instance.new("Frame")
+		textFrame.Size = UDim2.new(0, 0, 0, IS_TINY_PHONE and 36 or 44)
+		textFrame.AutomaticSize = Enum.AutomaticSize.X
+		textFrame.BackgroundTransparency = 1
+		textFrame.LayoutOrder = 2
+		textFrame.ZIndex = 83
+		textFrame.Parent = unemployedCard
+
 		local headerText = Instance.new("TextLabel")
-		headerText.Size = UDim2.new(1, -(textX + 8), 0, IS_TINY_PHONE and 16 or 20)
-		headerText.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 8 or 10)
+		headerText.Size = UDim2.new(0, 0, 0, IS_TINY_PHONE and 18 or 22)
+		headerText.AutomaticSize = Enum.AutomaticSize.X
 		headerText.BackgroundTransparency = 1
-		headerText.Font = F.Title
-		headerText.TextSize = IS_TINY_PHONE and 12 or 14
+		headerText.Font = F.Bold
+		headerText.TextSize = IS_TINY_PHONE and 13 or 15
 		headerText.TextColor3 = C.AmberDark or Color3.fromRGB(217, 119, 6)
 		headerText.TextXAlignment = Enum.TextXAlignment.Left
-		headerText.Text = "Unemployed"
-		headerText.ZIndex = 83
-		headerText.Parent = unemployedCard
+		headerText.Text = "Currently Unemployed"
+		headerText.ZIndex = 84
+		headerText.Parent = textFrame
 
 		local subText = Instance.new("TextLabel")
-		subText.Size = UDim2.new(1, -(textX + 8), 0, IS_TINY_PHONE and 20 or 28)
-		subText.Position = UDim2.new(0, textX, 0, IS_TINY_PHONE and 24 or 30)
+		subText.Size = UDim2.new(0, 0, 0, IS_TINY_PHONE and 14 or 18)
+		subText.AutomaticSize = Enum.AutomaticSize.X
+		subText.Position = UDim2.new(0, 0, 0, IS_TINY_PHONE and 18 or 22)
 		subText.BackgroundTransparency = 1
 		subText.Font = F.Body
 		subText.TextSize = IS_TINY_PHONE and 10 or 12
-		subText.TextColor3 = C.Gray600 or Color3.fromRGB(75, 85, 99)
+		subText.TextColor3 = C.Gray500
 		subText.TextXAlignment = Enum.TextXAlignment.Left
-		subText.TextWrapped = true
-		subText.Text = "Browse jobs below and apply!"
-		subText.ZIndex = 83
-		subText.Parent = unemployedCard
+		subText.Text = "Pick a category below to find work!"
+		subText.ZIndex = 84
+		subText.Parent = textFrame
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -6898,6 +7091,22 @@ function OccupationScreen:populateJobs()
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CATEGORY GRID OR DETAIL VIEW
+	-- If no category is browsed, show the category tile grid and return.
+	-- If a category IS browsed, continue to render jobs from that category.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not self._browsing_category then
+		self:createCategoryGrid(self.contentScroll)
+		return
+	end
+
+	-- Show back header for the browsed category
+	self:createCategoryBackHeader(self.contentScroll)
+
+	-- Get sub-categories for the browsed tile
+	local browsedSubCategories = getTileSubCategories(self._browsing_category) or {}
+
 	local section = Instance.new("Frame")
 	section.Name = "AvailableJobsSection"
 	section.Size = UDim2.new(1, 0, 0, 0)
@@ -6995,6 +7204,20 @@ function OccupationScreen:populateJobs()
 
 	for _, job in ipairs(self:getJobCatalog()) do
 		if job.id ~= currentJob then
+			-- Filter by browsed category tile's sub-categories
+			local jobInBrowsedCategory = false
+			if #browsedSubCategories == 0 then
+				jobInBrowsedCategory = true
+			else
+				for _, subCat in ipairs(browsedSubCategories) do
+					if job.category == subCat then
+						jobInBrowsedCategory = true
+						break
+					end
+				end
+			end
+			if not jobInBrowsedCategory then continue end
+
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #33: Check if job is unlocked via story path
 			-- Story path progression can bypass normal promotion requirements
@@ -9924,165 +10147,58 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	local isLockedByExperience = not meetsExperience and meetsAge and meetsEdu and not inJail and not isRetired and not tooOld
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL REVAMP: Premium Card with Shell Structure (like LifeClient popup)
-	-- Outer shell with colored accent + inner white card + layered shadow
+	-- CLEAN JOB CARD LAYOUT
+	-- Simple: card with left icon, title/salary/info, right-side apply pill
 	-- ═══════════════════════════════════════════════════════════════════════════════
 
-	-- CRITICAL UI FIX: Proper job card height (don't over-shrink!)
-	local JOB_CARD_HEIGHT = IS_TINY_PHONE and 95 or (IS_SMALL_PHONE and 98 or 100)
-	local JOB_ICON_SIZE = iconSize(58)
-	local JOB_ICON_MARGIN = IS_TINY_PHONE and 8 or (IS_SMALL_PHONE and 10 or 12)
+	local JOB_CARD_HEIGHT = IS_TINY_PHONE and 80 or (IS_SMALL_PHONE and 86 or 92)
+	local JOB_ICON_SIZE = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 46 or 52)
+	local JOB_ICON_MARGIN = IS_TINY_PHONE and 10 or 14
+	local CORNER_R = IS_TINY_PHONE and 12 or 14
 
-	-- Container (holds shadow + shell + card)
+	-- Card container
 	local container = Instance.new("Frame")
 	container.Name = job.id .. "_Container"
 	container.Size = UDim2.new(1, 0, 0, JOB_CARD_HEIGHT)
-	container.BackgroundTransparency = 1
+	container.BackgroundColor3 = C.White
 	container.LayoutOrder = order
-	container.ZIndex = 82
+	container.ZIndex = 83
 	container.Parent = parent
+	UI.corner(container, CORNER_R)
 
-	-- Shadow layer (premium depth effect) - SCALED
-	local shadowOffset = IS_TINY_PHONE and 1 or 2
-	local shadow = Instance.new("Frame")
-	shadow.Name = "Shadow"
-	shadow.Size = UDim2.new(1, shadowOffset * 2, 1, shadowOffset * 2)
-	shadow.Position = UDim2.new(0, shadowOffset, 0, shadowOffset)
-	shadow.BackgroundColor3 = C.Black
-	shadow.BackgroundTransparency = canApply and 0.92 or 0.96
-	shadow.ZIndex = 82
-	shadow.Parent = container
-	UI.corner(shadow, IS_TINY_PHONE and 12 or 18)
-
-	-- Colored shell (accent border - blue for available, amber for exp-locked, gray for other locked)
-	-- CRITICAL FIX #349: Orange/amber color for experience-locked jobs to show they're unlockable
-	local shellColor = C.Gray300
+	-- Left accent stripe
+	local accentColor = C.Gray300
 	if canApply then
-		shellColor = C.Blue
+		accentColor = C.Green
 	elseif isLockedByExperience then
-		shellColor = C.Amber -- Orange for "need experience" - shows it's unlockable!
+		accentColor = C.Amber
 	end
+	local accent = Instance.new("Frame")
+	accent.Name = "Accent"
+	accent.Size = UDim2.new(0, 4, 1, -8)
+	accent.Position = UDim2.new(0, 0, 0, 4)
+	accent.BackgroundColor3 = accentColor
+	accent.ZIndex = 85
+	accent.Parent = container
+	UI.corner(accent, 2)
 
-	local shell = Instance.new("Frame")
-	shell.Name = "Shell"
-	shell.Size = UDim2.new(1, 0, 1, 0)
-	shell.BackgroundColor3 = shellColor
-	shell.ZIndex = 83
-	shell.Parent = container
-	UI.corner(shell, IS_TINY_PHONE and 10 or 16)
+	-- Subtle border
+	UI.stroke(container, 1, 0.85, canApply and C.Gray200 or C.Gray100)
 
-	-- Inner white card - SCALED padding
-	local cardPad = IS_TINY_PHONE and 2 or 3
-	local card = Instance.new("Frame")
-	card.Name = "Card"
-	card.Size = UDim2.new(1, -cardPad * 2, 1, -cardPad * 2)
-	card.Position = UDim2.new(0, cardPad, 0, cardPad)
-	card.BackgroundColor3 = C.White
-	card.ZIndex = 84
-	card.Parent = shell
-	UI.corner(card, IS_TINY_PHONE and 8 or 14)
-
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL REVAMP: Premium Hover & Press Effects
-	-- ═══════════════════════════════════════════════════════════════════════════════
-
-	if canApply then
-		-- Create invisible button overlay for press detection
-		-- CRITICAL FIX: Reduced width to not cover the Apply button on the right (SCALED)
-		local pressArea = Instance.new("TextButton")
-		pressArea.Name = "PressArea"
-		pressArea.Size = UDim2.new(1, IS_TINY_PHONE and -50 or -100, 1, 0)  -- Leave space for button
-		pressArea.BackgroundTransparency = 1
-		pressArea.Text = ""
-		pressArea.ZIndex = 90
-		pressArea.Parent = container
-
-		local isHovering = false
-		local isPressed = false
-
-		-- CRITICAL FIX: Use scaled heights for hover/press effects
-		local hoverHeight = JOB_CARD_HEIGHT + 4
-		local pressHeight = JOB_CARD_HEIGHT - 4
-
-		pressArea.MouseEnter:Connect(function()
-			if isPressed then return end
-			isHovering = true
-			-- Premium hover: scale up slightly, brighten shell, lift shadow - dark mode aware
-			local hoverColor = self.isDarkMode and C.BluePale:Lerp(Color3.fromRGB(55, 65, 81), 0.7) or C.BluePale:Lerp(C.White, 0.85)
-			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
-				Size = UDim2.new(1, 0, 0, hoverHeight)
-			})
-			UI.tween(shell, TweenInfo.new(0.12), { BackgroundColor3 = C.BlueDark })
-			UI.tween(shadow, TweenInfo.new(0.12), {
-				BackgroundTransparency = 0.85,
-				Position = UDim2.new(0, shadowOffset + 1, 0, shadowOffset + 2)
-			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
-		end)
-
-		pressArea.MouseLeave:Connect(function()
-			isHovering = false
-			isPressed = false
-			-- Return to normal - dark mode aware
-			local cardBgColor = self.isDarkMode and Color3.fromRGB(45, 55, 72) or C.White
-			UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
-				Size = UDim2.new(1, 0, 0, JOB_CARD_HEIGHT)
-			})
-			UI.tween(shell, TweenInfo.new(0.12), { BackgroundColor3 = C.Blue })
-			UI.tween(shadow, TweenInfo.new(0.12), {
-				BackgroundTransparency = 0.92,
-				Position = UDim2.new(0, shadowOffset, 0, shadowOffset)
-			})
-			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
-		end)
-
-		pressArea.MouseButton1Down:Connect(function()
-			isPressed = true
-			-- Press down effect: scale down slightly, darken
-			UI.tween(container, TweenInfo.new(0.08), {
-				Size = UDim2.new(1, 0, 0, pressHeight)
-			})
-			UI.tween(shell, TweenInfo.new(0.08), { BackgroundColor3 = C.BlueDark:Lerp(C.Black, 0.1) })
-		end)
-
-		pressArea.MouseButton1Up:Connect(function()
-			isPressed = false
-			if isHovering then
-				-- Return to hover state
-				UI.tween(container, TweenInfo.new(0.1), {
-					Size = UDim2.new(1, 0, 0, hoverHeight)
-				})
-				UI.tween(shell, TweenInfo.new(0.1), { BackgroundColor3 = C.BlueDark })
-			end
-		end)
-	end
-
-	-- CRITICAL UI FIX: Scaled text sizes for small phones
 	local TITLE_SIZE = IS_TINY_PHONE and 12 or (IS_SMALL_PHONE and 13 or 15)
 	local SALARY_SIZE = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 12)
 	local REQ_SIZE = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 11)
-	local EMOJI_SIZE = IS_TINY_PHONE and 20 or (IS_SMALL_PHONE and 24 or 30)
-	local TEXT_START = JOB_ICON_MARGIN + JOB_ICON_SIZE + (IS_TINY_PHONE and 6 or 12)
+	local EMOJI_SIZE = IS_TINY_PHONE and 18 or (IS_SMALL_PHONE and 22 or 26)
+	local TEXT_START = JOB_ICON_MARGIN + JOB_ICON_SIZE + (IS_TINY_PHONE and 8 or 12)
 
-	-- Icon (inside inner card) - SCALED
+	-- Icon
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(0, JOB_ICON_SIZE, 0, JOB_ICON_SIZE)
 	iconFrame.Position = UDim2.new(0, JOB_ICON_MARGIN, 0.5, -JOB_ICON_SIZE / 2)
 	iconFrame.BackgroundColor3 = canApply and C.BluePale or C.Gray100
 	iconFrame.ZIndex = 85
-	iconFrame.Parent = card
-	UI.corner(iconFrame, IS_TINY_PHONE and 8 or 14)
-
-	-- Subtle gradient on icon for depth
-	if canApply then
-		local iconGrad = Instance.new("UIGradient")
-		iconGrad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 240, 255)),
-		})
-		iconGrad.Rotation = 135
-		iconGrad.Parent = iconFrame
-	end
+	iconFrame.Parent = container
+	UI.corner(iconFrame, IS_TINY_PHONE and 10 or 12)
 
 	local iconLabel = Instance.new("TextLabel")
 	iconLabel.Size = UDim2.fromScale(1, 1)
@@ -10094,255 +10210,163 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	iconLabel.ZIndex = 86
 	iconLabel.Parent = iconFrame
 
-	-- Title (CRITICAL FIX: Added truncation + scaled for small phones)
+	-- Apply button area width (for text layout)
+	local applyBtnWidth = IS_TINY_PHONE and 58 or (IS_SMALL_PHONE and 66 or 76)
+	local applyBtnHeight = IS_TINY_PHONE and 30 or (IS_SMALL_PHONE and 32 or 36)
+	local btnMargin = IS_TINY_PHONE and 8 or 12
+	local textRightPad = applyBtnWidth + btnMargin + 8
+
+	-- Title
 	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Size = UDim2.new(1, -TEXT_START - (IS_TINY_PHONE and 55 or 95), 0, IS_TINY_PHONE and 18 or 24)
-	titleLabel.Position = UDim2.new(0, TEXT_START, 0, IS_TINY_PHONE and 6 or 10)
+	titleLabel.Size = UDim2.new(1, -TEXT_START - textRightPad, 0, IS_TINY_PHONE and 16 or 20)
+	titleLabel.Position = UDim2.new(0, TEXT_START, 0, IS_TINY_PHONE and 10 or 12)
 	titleLabel.BackgroundTransparency = 1
-	titleLabel.Font = F.Title
+	titleLabel.Font = F.Bold
 	titleLabel.TextSize = TITLE_SIZE
 	titleLabel.TextColor3 = canApply and C.Gray900 or C.Gray500
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	titleLabel.Text = job.name
 	titleLabel.ZIndex = 85
-	titleLabel.Parent = card
+	titleLabel.Parent = container
 
-	-- Salary badge (SCALED for small phones)
-	local salaryBadgeWidth = IS_TINY_PHONE and 70 or (IS_SMALL_PHONE and 80 or 90)
-	local salaryBadgeHeight = IS_TINY_PHONE and 20 or (IS_SMALL_PHONE and 22 or 26)
-	local salaryBadge = Instance.new("Frame")
-	salaryBadge.Size = UDim2.new(0, salaryBadgeWidth, 0, salaryBadgeHeight)
-	salaryBadge.Position = UDim2.new(0, TEXT_START, 0, IS_TINY_PHONE and 26 or 36)
-	salaryBadge.BackgroundColor3 = canApply and C.GreenPale or C.Gray100
-	salaryBadge.ZIndex = 85
-	salaryBadge.Parent = card
-	UI.pill(salaryBadge)
+	-- Salary + difficulty row
+	local salaryText = UI.formatMoney(job.salary or 0)
 
-	local salaryLabel = Instance.new("TextLabel")
-	salaryLabel.Size = UDim2.fromScale(1, 1)
-	salaryLabel.BackgroundTransparency = 1
-	salaryLabel.Font = F.Button
-	salaryLabel.TextSize = SALARY_SIZE
-	salaryLabel.TextColor3 = canApply and C.GreenDark or C.Gray500
-	salaryLabel.Text = "💵 " .. UI.formatMoney(job.salary or 0)
-	salaryLabel.ZIndex = 86
-	salaryLabel.Parent = salaryBadge
-
-	-- Requirements - CRITICAL FIX #350: Show experience requirements prominently
-	-- CRITICAL FIX #AGE-MAX-CLIENT-3: Show "Too Old" and "Retired" status
-	local reqText = ""
-	if isRetired then
-		reqText = "🛋️ You're retired"
-	elseif tooOld then
-		reqText = "⏰ Max age " .. maxAge .. " (you're " .. age .. ")"
-	elseif not meetsAge then
-		reqText = "Age " .. minAge .. "+"
-	elseif not meetsEdu then
-		reqText = "Need " .. eduNeeded
-	elseif not meetsExperience and experienceNeeded then
-		-- CRITICAL FIX: Show experience requirement with helpful icon instead of lock
-		-- "🔒 Specialized experience" was confusing - now shows what's actually needed
-		local shortExp = experienceNeeded
-		if #shortExp > 40 then
-			shortExp = shortExp:sub(1, 37) .. "..."
-		end
-		reqText = "📋 " .. shortExp
-	else
-		reqText = "Age " .. minAge .. "+"
-	end
-
-	-- CRITICAL FIX: Use actual job.difficulty from catalog, fallback to estimation only if missing
 	local difficulty = job.difficulty or 1
-
-	-- Only estimate if difficulty wasn't provided in job data
 	if not job.difficulty then
-		-- Fallback estimation based on requirements
 		if (job.salary or 0) >= 100000 then difficulty = math.min(10, math.floor((job.salary or 0) / 50000)) end
 		if job.requirement == "master" or job.requirement == "phd" then difficulty = math.max(difficulty, 6) end
 		if job.requirement == "medical" or job.requirement == "law" then difficulty = math.max(difficulty, 7) end
 	end
-
-	-- Difficulty display with colored badge
 	local diffColor = C.Gray400
 	local diffText = "Easy"
-	if difficulty >= 8 then
-		diffColor = C.Red
-		diffText = "Expert"
-	elseif difficulty >= 6 then
-		diffColor = C.Amber
-		diffText = "Hard"
-	elseif difficulty >= 4 then
-		diffColor = C.Blue
-		diffText = "Medium"
-	elseif difficulty >= 2 then
-		diffColor = C.Green
-		diffText = "Easy"
+	if difficulty >= 8 then diffColor = C.Red; diffText = "Hard"
+	elseif difficulty >= 6 then diffColor = C.Amber; diffText = "Med+"
+	elseif difficulty >= 4 then diffColor = C.Blue; diffText = "Med"
+	elseif difficulty >= 2 then diffColor = C.Green; diffText = "Easy"
 	end
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Requirements row - difficulty badge was overlapping text
-	-- User feedback: "THE TEXT UNDER THE JOBS LIKE THAT SAYS NEED BACHELOR DEGREE 
-	-- THE LIKE EASY OR MEDIUM OR HARD IS OVER THE TEXT"
-	-- Solution: Put difficulty badge on RIGHT side of card, not next to requirement text
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	local salaryLabel = Instance.new("TextLabel")
+	salaryLabel.Size = UDim2.new(1, -TEXT_START - textRightPad, 0, IS_TINY_PHONE and 14 or 18)
+	salaryLabel.Position = UDim2.new(0, TEXT_START, 0, IS_TINY_PHONE and 28 or 34)
+	salaryLabel.BackgroundTransparency = 1
+	salaryLabel.Font = F.Medium
+	salaryLabel.TextSize = SALARY_SIZE
+	salaryLabel.TextColor3 = canApply and C.GreenDark or C.Gray400
+	salaryLabel.TextXAlignment = Enum.TextXAlignment.Left
+	salaryLabel.Text = "💵 " .. salaryText
+	salaryLabel.ZIndex = 85
+	salaryLabel.Parent = container
 
-	local reqY = IS_TINY_PHONE and 48 or (IS_SMALL_PHONE and 58 or 66)
-
-	-- Difficulty badge on RIGHT side (no overlap with text)
-	local diffBadgeWidth = IS_TINY_PHONE and 38 or (IS_SMALL_PHONE and 45 or 55)
-	local diffBadgeHeight = IS_TINY_PHONE and 14 or (IS_SMALL_PHONE and 16 or 18)
+	-- Difficulty badge (inline after salary)
 	local diffBadge = Instance.new("Frame")
-	diffBadge.Size = UDim2.new(0, diffBadgeWidth, 0, diffBadgeHeight)
-	diffBadge.AnchorPoint = Vector2.new(1, 0)  -- Anchor to RIGHT
-	diffBadge.Position = UDim2.new(1, -(IS_TINY_PHONE and 50 or (IS_SMALL_PHONE and 60 or 90)), 0, reqY)
-	diffBadge.BackgroundColor3 = canApply and diffColor:Lerp(C.White, 0.7) or C.Gray100
+	diffBadge.Size = UDim2.new(0, IS_TINY_PHONE and 32 or 40, 0, IS_TINY_PHONE and 14 or 16)
+	diffBadge.Position = UDim2.new(0, TEXT_START + (IS_TINY_PHONE and 68 or 90), 0, IS_TINY_PHONE and 28 or 35)
+	diffBadge.BackgroundColor3 = canApply and diffColor:Lerp(C.White, 0.75) or C.Gray100
 	diffBadge.ZIndex = 85
-	diffBadge.Parent = card
+	diffBadge.Parent = container
 	UI.pill(diffBadge)
 
 	local diffLabel = Instance.new("TextLabel")
 	diffLabel.Size = UDim2.fromScale(1, 1)
 	diffLabel.BackgroundTransparency = 1
 	diffLabel.Font = F.Medium
-	diffLabel.TextSize = IS_TINY_PHONE and 7 or (IS_SMALL_PHONE and 8 or 9)
-	diffLabel.TextColor3 = canApply and diffColor:Lerp(C.Black, 0.3) or C.Gray500
+	diffLabel.TextSize = IS_TINY_PHONE and 8 or 9
+	diffLabel.TextColor3 = canApply and diffColor or C.Gray400
 	diffLabel.Text = diffText
 	diffLabel.ZIndex = 86
 	diffLabel.Parent = diffBadge
 
-	-- Requirement text (now has more space - doesn't overlap with difficulty badge)
+	-- Requirement / status line
+	local reqText = "Age " .. minAge .. "+"
+	if isRetired then reqText = "Retired"
+	elseif tooOld then reqText = "Max age " .. maxAge
+	elseif not meetsAge then reqText = "Requires age " .. minAge
+	elseif not meetsEdu then reqText = "Need " .. (eduNeeded or "education")
+	elseif not meetsExperience and experienceNeeded then
+		local shortExp = experienceNeeded
+		if #shortExp > 35 then shortExp = shortExp:sub(1, 32) .. "..." end
+		reqText = shortExp
+	end
+
+	local reqColor = C.Gray400
+	if not canApply then
+		reqColor = isLockedByExperience and C.AmberDark or C.Red
+	end
+
 	local reqLabel = Instance.new("TextLabel")
-	reqLabel.Size = UDim2.new(0.55, 0, 0, IS_TINY_PHONE and 14 or 18)  -- Wider to use space
-	reqLabel.Position = UDim2.new(0, TEXT_START, 0, reqY)
+	reqLabel.Size = UDim2.new(1, -TEXT_START - textRightPad, 0, IS_TINY_PHONE and 14 or 16)
+	reqLabel.Position = UDim2.new(0, TEXT_START, 0, IS_TINY_PHONE and 44 or 54)
 	reqLabel.BackgroundTransparency = 1
 	reqLabel.Font = F.Body
 	reqLabel.TextSize = REQ_SIZE
-	reqLabel.TextTruncate = Enum.TextTruncate.AtEnd  -- Truncate if too long
-	-- CRITICAL FIX #351: Amber color for experience requirements to show they're unlockable
-	local reqColor = C.Gray400
-	if not canApply then
-		if isLockedByExperience then
-			reqColor = C.AmberDark -- Orange for experience lock - shows progression needed
-		else
-			reqColor = C.Red -- Red for age/education locks
-		end
-	end
 	reqLabel.TextColor3 = reqColor
 	reqLabel.TextXAlignment = Enum.TextXAlignment.Left
+	reqLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	reqLabel.Text = reqText
 	reqLabel.ZIndex = 85
-	reqLabel.Parent = card
+	reqLabel.Parent = container
 
-	-- Button shadow (CRITICAL FIX: Must be SIBLING of button so emoji/text shows properly) - SCALED
-	local btnShadow
-	local applyBtnWidth = IS_TINY_PHONE and 44 or (IS_SMALL_PHONE and 52 or 80)
-	local applyBtnHeight = IS_TINY_PHONE and 30 or (IS_SMALL_PHONE and 34 or 50)
-	local btnMargin = IS_TINY_PHONE and 4 or (IS_SMALL_PHONE and 6 or 10)
-
-	if canApply then
-		btnShadow = Instance.new("Frame")
-		btnShadow.Name = "ApplyBtnShadow"
-		btnShadow.Size = UDim2.new(0, applyBtnWidth + 4, 0, applyBtnHeight + 4)
-		btnShadow.AnchorPoint = Vector2.new(1, 0.5)
-		btnShadow.Position = UDim2.new(1, -btnMargin + 2, 0.5, 2)
-		btnShadow.BackgroundColor3 = C.BlueDark
-		btnShadow.BackgroundTransparency = 0.6
-		btnShadow.ZIndex = 94
-		btnShadow.Parent = card
-		UI.corner(btnShadow, IS_TINY_PHONE and 8 or 14)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- APPLY BUTTON - Clean pill-shaped button on the right
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local btnText = "Apply"
+	if not canApply then
+		if inJail then btnText = "Jailed"
+		elseif isRetired then btnText = "Retired"
+		elseif tooOld then btnText = "Too Old"
+		elseif not meetsExperience then btnText = "Exp"
+		else btnText = "🔒" end
 	end
 
-	-- Apply button (MUCH more prominent, with loading state support) - MOBILE FIX SCALED
+	local applyBtnColor = C.Gray200
+	local applyTextColor = C.Gray500
+	if canApply then
+		applyBtnColor = C.Green
+		applyTextColor = C.White
+	end
+
 	local applyBtn = Instance.new("TextButton")
 	applyBtn.Name = "ApplyBtn"
 	applyBtn.Size = UDim2.new(0, applyBtnWidth, 0, applyBtnHeight)
 	applyBtn.AnchorPoint = Vector2.new(1, 0.5)
 	applyBtn.Position = UDim2.new(1, -btnMargin, 0.5, 0)
-	applyBtn.BackgroundColor3 = canApply and C.Blue or C.Gray300
-	applyBtn.Font = F.Button
-	applyBtn.TextSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 15)
-	applyBtn.TextColor3 = canApply and C.White or C.Gray500
-	-- Button text based on why they can't apply
-	-- CRITICAL FIX #AGE-MAX-CLIENT-4: Show "Retired" and "Too Old" button text
-	local btnText = "Apply"
-	local btnEmoji = "→"
-	if not canApply then
-		if inJail then
-			btnText = "Jailed"
-			btnEmoji = "⛓️"
-		elseif isRetired then
-			btnText = "Retired"
-			btnEmoji = "🛋️"
-		elseif tooOld then
-			btnText = "Too Old"
-			btnEmoji = "👴"
-		elseif not meetsAge then
-			btnText = "Age " .. minAge
-			btnEmoji = "🔒"
-		elseif not meetsExperience then
-			-- CRITICAL FIX: Say "Need Exp" instead of generic "Locked" 
-			-- "Locked" gave no info about what was needed
-			btnText = "Need Exp"
-			btnEmoji = "📋"
-		else
-			btnText = "Locked"
-			btnEmoji = "🔒"
-		end
-	end
-	applyBtn.Text = btnEmoji .. " " .. btnText
+	applyBtn.BackgroundColor3 = applyBtnColor
+	applyBtn.Font = F.Bold
+	applyBtn.TextSize = IS_TINY_PHONE and 11 or (IS_SMALL_PHONE and 12 or 13)
+	applyBtn.TextColor3 = applyTextColor
+	applyBtn.Text = btnText
 	applyBtn.AutoButtonColor = false
-	applyBtn.ZIndex = 95  -- Higher than shadow and pressArea
-	applyBtn.Parent = card
-	UI.corner(applyBtn, 14)
+	applyBtn.ZIndex = 90
+	applyBtn.Parent = container
+	UI.pill(applyBtn)
 
 	if canApply then
 		local isLoading = false
-		-- MOBILE FIX: Responsive hover sizes
-		local hoverWidth = applyBtnWidth + 6
-		local hoverHeight = applyBtnHeight + 4
-		local shadowHoverWidth = applyBtnWidth + 10
-		local shadowHoverHeight = applyBtnHeight + 8
 
 		applyBtn.MouseEnter:Connect(function()
 			if isLoading then return end
-			UI.tween(applyBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { 
-				BackgroundColor3 = C.BlueDark,
-				Size = UDim2.new(0, hoverWidth, 0, hoverHeight)
-			})
-			if btnShadow then
-				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, shadowHoverWidth, 0, shadowHoverHeight) })
-			end
+			UI.tween(applyBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.GreenDark })
 		end)
 		applyBtn.MouseLeave:Connect(function()
 			if isLoading then return end
-			UI.tween(applyBtn, TweenInfo.new(0.12), { 
-				BackgroundColor3 = C.Blue,
-				Size = UDim2.new(0, applyBtnWidth, 0, applyBtnHeight)
-			})
-			if btnShadow then
-				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, applyBtnWidth + 4, 0, applyBtnHeight + 4) })
-			end
+			UI.tween(applyBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Green })
 		end)
 		applyBtn.MouseButton1Click:Connect(function()
 			if isLoading then return end
 			isLoading = true
-
-			-- Loading state
-			applyBtn.Text = "⏳..."
+			applyBtn.Text = "..."
 			UI.tween(applyBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
 
-			-- Slight delay for visual feedback
 			task.spawn(function()
 				task.wait(0.1)
 				self:applyForJob(job.id)
-
-				-- Reset after completion (in case modal doesn't show)
 				task.wait(0.5)
 				if applyBtn and applyBtn.Parent then
 					isLoading = false
-					applyBtn.Text = btnEmoji .. " " .. btnText
-					applyBtn.BackgroundColor3 = C.Blue
+					applyBtn.Text = btnText
+					applyBtn.BackgroundColor3 = C.Green
 				end
 			end)
 		end)
