@@ -3249,11 +3249,14 @@ createStatCard({ key = "Looks",     icon = "💄", col = C.Pink   }, statsRight,
 -- GOD MODE EDITOR - Clean, modern UI
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-local isTiny = Device.IS_TINY_PHONE
-local isSmall = Device.IS_SMALL_PHONE
-local MODAL_W = isTiny and 300 or (isSmall and 340 or 380)
-local SCROLL_H = isTiny and 380 or (isSmall and 440 or 500)
-local PAD = isTiny and 14 or 18
+local gmViewW = Device.ViewportSize.X
+local gmViewH = Device.ViewportSize.Y
+local gmMinDim = math.min(gmViewW, gmViewH)
+local isTiny = gmMinDim <= 375
+local isSmall = gmMinDim <= 450 and not isTiny
+local MODAL_W = math.min(gmViewW - 20, isTiny and 300 or (isSmall and 330 or 380))
+local SCROLL_H = math.min(gmViewH - 160, isTiny and 340 or (isSmall and 400 or 500))
+local PAD = isTiny and 12 or 16
 local ACCENT = Color3.fromRGB(99, 102, 241) -- Indigo
 local ACCENT_LIGHT = Color3.fromRGB(238, 242, 255)
 local ACCENT_DARK = Color3.fromRGB(67, 56, 202)
@@ -3286,8 +3289,8 @@ GodModeUI.button.Parent = headerBar
 corner(GodModeUI.button, godModeBtnSize / 2)
 stroke(GodModeUI.button, 2, 0, ACCENT)
 
-GodModeUI.button.MouseEnter:Connect(function() GodModeUI.button.BackgroundColor3 = Color3.fromRGB(199, 210, 254) end)
-GodModeUI.button.MouseLeave:Connect(function() GodModeUI.button.BackgroundColor3 = ACCENT_LIGHT end)
+GodModeUI.button.MouseEnter:Connect(function() GodModeUI.button.BackgroundColor3 = isDarkMode and ACCENT_DARK or Color3.fromRGB(199, 210, 254) end)
+GodModeUI.button.MouseLeave:Connect(function() GodModeUI.button.BackgroundColor3 = isDarkMode and ACCENT or ACCENT_LIGHT end)
 
 updateGodModeButtonAppearance = function()
 	refreshGodModeStatus()
@@ -3306,8 +3309,13 @@ godModeModal.Position = UDim2.fromScale(0.5, 0.5)
 godModeModal.BackgroundColor3 = C.White
 godModeModal.ZIndex = 151
 godModeModal.Parent = GodModeUI.overlay
-corner(godModeModal, 18)
+corner(godModeModal, isTiny and 12 or 18)
 stroke(godModeModal, 1, 0.7, C.Gray300)
+local gmMaxH = math.floor(gmViewH * 0.88)
+local gmSizeConstraint = Instance.new("UISizeConstraint")
+gmSizeConstraint.MaxSize = Vector2.new(MODAL_W, gmMaxH)
+gmSizeConstraint.Parent = godModeModal
+godModeModal.ClipsDescendants = true
 
 -- Header row (title + close button, inside the card)
 local headerRow = Instance.new("Frame")
@@ -3344,8 +3352,8 @@ closeX.AutoButtonColor = false
 closeX.Parent = headerRow
 corner(closeX, closeBtnSize / 2)
 
-closeX.MouseEnter:Connect(function() closeX.BackgroundColor3 = C.Gray200 end)
-closeX.MouseLeave:Connect(function() closeX.BackgroundColor3 = C.Gray100 or Color3.fromRGB(243, 244, 246) end)
+closeX.MouseEnter:Connect(function() closeX.BackgroundColor3 = isDarkMode and DarkC.SurfaceAlt or C.Gray200 end)
+closeX.MouseLeave:Connect(function() closeX.BackgroundColor3 = isDarkMode and DarkC.Surface or C.Gray100 end)
 
 -- Divider line under header
 local divider = Instance.new("Frame")
@@ -3646,12 +3654,11 @@ for i, action in ipairs(quickActions) do
 	descLbl.ZIndex = 155
 	descLbl.Parent = btn
 
-	-- Hover / press feedback
 	btn.MouseEnter:Connect(function()
-		btn.BackgroundColor3 = ACCENT_LIGHT
+		btn.BackgroundColor3 = isDarkMode and DarkC.SurfaceAlt or ACCENT_LIGHT
 	end)
 	btn.MouseLeave:Connect(function()
-		btn.BackgroundColor3 = C.Gray50 or Color3.fromRGB(249, 250, 251)
+		btn.BackgroundColor3 = isDarkMode and DarkC.Surface or C.Gray50
 	end)
 
 	godModeActionBtns[action.id] = btn
@@ -3669,9 +3676,13 @@ errorLabel.ZIndex = 153
 errorLabel.LayoutOrder = 6
 errorLabel.Parent = modalScroll
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- SHOW / HIDE LOGIC
--- ═══════════════════════════════════════════════════════════════════════════════
+table.insert(darkModeElements, { element = godModeModal, property = "BackgroundColor3", light = C.White, dark = DarkC.Surface })
+table.insert(darkModeElements, { element = titleLabel, property = "TextColor3", light = C.Gray900, dark = DarkC.TextPrimary })
+table.insert(darkModeElements, { element = divider, property = "BackgroundColor3", light = C.Gray200, dark = DarkC.Border })
+table.insert(darkModeElements, { element = closeX, property = "BackgroundColor3", light = C.Gray100, dark = DarkC.SurfaceAlt })
+table.insert(darkModeElements, { element = closeX, property = "TextColor3", light = C.Gray500, dark = DarkC.TextSecondary })
+table.insert(darkModeElements, { element = modalScroll, property = "BackgroundTransparency", light = 1, dark = 1 })
+
 destroyGodModeModal = function()
 	GodModeUI.overlay.Visible = false
 end
