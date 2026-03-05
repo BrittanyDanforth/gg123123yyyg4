@@ -3101,7 +3101,7 @@ local calcAgeBtnOffset = Device.IS_TINY_PHONE and 6 or padSize(10)
 local ageBtnTopFromBottom = (calcNavHeight / 2) + calcAgeBtnOffset + (calcAgeBtnSize / 2)
 local statsGapFromAgeBtn = Device.IS_TINY_PHONE and 4 or 6
 
-local statsRowHeight = Device.IS_TINY_PHONE and 42 or (Device.IS_SMALL_PHONE and 50 or 58)
+local statsRowHeight = Device.IS_TINY_PHONE and 36 or (Device.IS_SMALL_PHONE and 42 or 48)
 local statsRowBottom = ageBtnTopFromBottom + statsGapFromAgeBtn
 local statsGap = Device.IS_TINY_PHONE and 32 or (Device.IS_SMALL_PHONE and 40 or 55)
 
@@ -3159,8 +3159,8 @@ local statCards = {}
 -- CRITICAL FIX: Larger stat cards for better visibility
 -- User feedback: "THE JUST TOP LEFT JUST EVERYTHING SO LIKE SMALL"
 -- ═══════════════════════════════════════════════════════════════════════════════
-local statCardWidth = Device.IS_TINY_PHONE and 62 or (Device.IS_SMALL_PHONE and 70 or 86)
-local statCardHeight = Device.IS_TINY_PHONE and 34 or (Device.IS_SMALL_PHONE and 40 or 48)
+local statCardWidth = Device.IS_TINY_PHONE and 56 or (Device.IS_SMALL_PHONE and 64 or 76)
+local statCardHeight = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 34 or 40)
 
 local function createStatCard(info, parent, order)
 	local statCard = Instance.new("Frame")
@@ -3173,24 +3173,23 @@ local function createStatCard(info, parent, order)
 	statCard.Parent = parent
 	corner(statCard, Device.IS_TINY_PHONE and 6 or 10)
 
-	-- CRITICAL FIX: Larger icons and text for stat cards
 	local iconLbl = Instance.new("TextLabel")
-	iconLbl.Size = UDim2.new(0, Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 22 or 26), 0, Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 22 or 26))
-	iconLbl.Position = UDim2.new(0, Device.IS_TINY_PHONE and 3 or 5, 0, Device.IS_TINY_PHONE and 3 or 4)
+	iconLbl.Size = UDim2.new(0, Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or 20), 0, Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or 20))
+	iconLbl.Position = UDim2.new(0, Device.IS_TINY_PHONE and 3 or 4, 0, Device.IS_TINY_PHONE and 2 or 3)
 	iconLbl.BackgroundTransparency = 1
 	iconLbl.Font = F.Body
-	iconLbl.TextSize = Device.IS_TINY_PHONE and 13 or (Device.IS_SMALL_PHONE and 16 or 18)
+	iconLbl.TextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 14)
 	iconLbl.Text = info.icon
 	iconLbl.ZIndex = 11
 	iconLbl.Parent = statCard
 
 	local percentLbl = Instance.new("TextLabel")
 	percentLbl.Name = "Percent"
-	percentLbl.Size = UDim2.new(0, Device.IS_TINY_PHONE and 32 or (Device.IS_SMALL_PHONE and 40 or 48), 0, Device.IS_TINY_PHONE and 14 or (Device.IS_SMALL_PHONE and 18 or 22))
-	percentLbl.Position = UDim2.new(0, Device.IS_TINY_PHONE and 22 or (Device.IS_SMALL_PHONE and 28 or 32), 0, Device.IS_TINY_PHONE and 3 or 5)
+	percentLbl.Size = UDim2.new(0, Device.IS_TINY_PHONE and 30 or (Device.IS_SMALL_PHONE and 36 or 44), 0, Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 15 or 18))
+	percentLbl.Position = UDim2.new(0, Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 24 or 26), 0, Device.IS_TINY_PHONE and 2 or 4)
 	percentLbl.BackgroundTransparency = 1
 	percentLbl.Font = F.Title
-	percentLbl.TextSize = Device.IS_TINY_PHONE and 11 or (Device.IS_SMALL_PHONE and 13 or 15)
+	percentLbl.TextSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 11 or 13)
 	percentLbl.TextColor3 = info.col
 	percentLbl.TextXAlignment = Enum.TextXAlignment.Left
 	percentLbl.Text = "100%"
@@ -3198,8 +3197,8 @@ local function createStatCard(info, parent, order)
 	percentLbl.Parent = statCard
 
 	local barBg = Instance.new("Frame")
-	barBg.Size = UDim2.new(1, Device.IS_TINY_PHONE and -8 or -12, 0, Device.IS_TINY_PHONE and 5 or (Device.IS_SMALL_PHONE and 6 or 8))
-	barBg.Position = UDim2.new(0, Device.IS_TINY_PHONE and 4 or 6, 1, Device.IS_TINY_PHONE and -9 or -14)
+	barBg.Size = UDim2.new(1, Device.IS_TINY_PHONE and -6 or -10, 0, Device.IS_TINY_PHONE and 4 or (Device.IS_SMALL_PHONE and 5 or 6))
+	barBg.Position = UDim2.new(0, Device.IS_TINY_PHONE and 3 or 5, 1, Device.IS_TINY_PHONE and -7 or -11)
 	-- Use dark mode color if active
 	barBg.BackgroundColor3 = isDarkMode and DarkC.BarBg or C.Gray200
 	barBg.ZIndex = 11
@@ -3787,8 +3786,7 @@ navGrad.Color = ColorSequence.new({
 navGrad.Rotation = 90
 navGrad.Parent = navBar
 
--- TINY PHONE FIX: Smaller center gap for age button
-local ageBtnGap = Device.IS_TINY_PHONE and 28 or (Device.IS_SMALL_PHONE and 36 or px(50))
+local ageBtnGap = Device.IS_TINY_PHONE and 26 or (Device.IS_SMALL_PHONE and 32 or px(42))
 local navLeft = Instance.new("Frame")
 navLeft.Name = "NavLeft"
 navLeft.Size = UDim2.new(0.5, -ageBtnGap, 1, 0)
@@ -3796,10 +3794,10 @@ navLeft.Position = UDim2.new(0, 0, 0, 0)
 navLeft.BackgroundTransparency = 1
 navLeft.ZIndex = 7
 navLeft.Parent = navBar
-local navPadSide = Device.IS_TINY_PHONE and 4 or padSize(8)
-local navPadTop = Device.IS_TINY_PHONE and 4 or padSize(6)
-local navPadBottom = Device.IS_TINY_PHONE and 12 or padSize(20)
-pad(navLeft, navPadSide, Device.IS_TINY_PHONE and 8 or padSize(15), navPadTop, navPadBottom)
+local navPadSide = Device.IS_TINY_PHONE and 2 or padSize(4)
+local navPadTop = Device.IS_TINY_PHONE and 3 or padSize(4)
+local navPadBottom = Device.IS_TINY_PHONE and 10 or padSize(16)
+pad(navLeft, navPadSide, Device.IS_TINY_PHONE and 4 or padSize(8), navPadTop, navPadBottom)
 
 local navLeftLayout = Instance.new("UIListLayout")
 navLeftLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -3815,7 +3813,7 @@ navRight.Position = UDim2.new(0.5, ageBtnGap, 0, 0)
 navRight.BackgroundTransparency = 1
 navRight.ZIndex = 7
 navRight.Parent = navBar
-pad(navRight, Device.IS_TINY_PHONE and 8 or padSize(15), navPadSide, navPadTop, navPadBottom)
+pad(navRight, Device.IS_TINY_PHONE and 4 or padSize(8), navPadSide, navPadTop, navPadBottom)
 
 local navRightLayout = Instance.new("UIListLayout")
 navRightLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -3830,8 +3828,8 @@ navBtnRefs = {}
 -- CRITICAL FIX: Larger nav buttons for better touch targets
 -- User feedback: "THE JOBS BAR AT BOTTOM IS TINY ASF"
 -- ═══════════════════════════════════════════════════════════════════════════════
-local navBtnWidth = Device.IS_TINY_PHONE and 38 or (Device.IS_SMALL_PHONE and 46 or px(56))
-local navBtnHeight = Device.IS_TINY_PHONE and 36 or (Device.IS_SMALL_PHONE and 44 or btnHeight(52))
+local navBtnWidth = Device.IS_TINY_PHONE and 44 or (Device.IS_SMALL_PHONE and 52 or px(64))
+local navBtnHeight = Device.IS_TINY_PHONE and 40 or (Device.IS_SMALL_PHONE and 48 or btnHeight(56))
 
 local function createNavButton(info, parent, order)
 	local btn = Instance.new("TextButton")
@@ -3849,25 +3847,23 @@ local function createNavButton(info, parent, order)
 	btnLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 0 or 1)
 	btnLayout.Parent = btn
 
-	-- CRITICAL FIX: Larger icons and text for better visibility
 	local iconLbl = Instance.new("TextLabel")
-	iconLbl.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 24 or px(28)))
+	iconLbl.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 22 or (Device.IS_SMALL_PHONE and 26 or px(30)))
 	iconLbl.BackgroundTransparency = 1
 	iconLbl.Font = F.Body
-	iconLbl.TextSize = Device.IS_TINY_PHONE and 18 or (Device.IS_SMALL_PHONE and 22 or textSize(24))
+	iconLbl.TextSize = Device.IS_TINY_PHONE and 20 or (Device.IS_SMALL_PHONE and 24 or textSize(26))
 	iconLbl.TextColor3 = C.White
 	iconLbl.Text = info.icon
 	iconLbl.ZIndex = 9
 	iconLbl.Parent = btn
 
 	local textLbl = Instance.new("TextLabel")
-	textLbl.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 12 or (Device.IS_SMALL_PHONE and 14 or px(16)))
+	textLbl.Size = UDim2.new(1, 0, 0, Device.IS_TINY_PHONE and 13 or (Device.IS_SMALL_PHONE and 15 or px(17)))
 	textLbl.BackgroundTransparency = 1
 	textLbl.Font = F.Medium
-	textLbl.TextSize = Device.IS_TINY_PHONE and 9 or (Device.IS_SMALL_PHONE and 10 or textSize(12))
+	textLbl.TextSize = Device.IS_TINY_PHONE and 10 or (Device.IS_SMALL_PHONE and 11 or textSize(13))
 	textLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
 	textLbl.Text = info.text
-	textLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	textLbl.ZIndex = 9
 	textLbl.Parent = btn
 
@@ -4292,15 +4288,15 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 			local totalGaps = btnGap * (numBtns - 1)
 			local sidePad = math.max(4, math.floor(sideWidth * 0.05))
 			local flexBtnWidth = math.floor((sideWidth - totalGaps - sidePad * 2) / numBtns)
-			flexBtnWidth = math.max(30, math.min(70, flexBtnWidth))
+			flexBtnWidth = math.max(36, math.min(80, flexBtnWidth))
 
 			local navLeftLayout2 = navLeft:FindFirstChildOfClass("UIListLayout")
 			if navLeftLayout2 then navLeftLayout2.Padding = UDim.new(0, btnGap) end
 			local navRightLayout2 = navRight:FindFirstChildOfClass("UIListLayout")
 			if navRightLayout2 then navRightLayout2.Padding = UDim.new(0, btnGap) end
 
-			local labelFontSize = math.max(7, math.min(11, math.floor(flexBtnWidth * 0.18)))
-			local iconFontSize = math.max(14, math.min(22, math.floor(flexBtnWidth * 0.36)))
+			local labelFontSize = math.max(8, math.min(13, math.floor(flexBtnWidth * 0.20)))
+			local iconFontSize = math.max(16, math.min(26, math.floor(flexBtnWidth * 0.38)))
 			for _, ref in pairs(navBtnRefs) do
 				if ref and ref.btn then
 					ref.btn.Size = UDim2.new(0, flexBtnWidth, 0, newNavBtnHeight)
@@ -4310,7 +4306,6 @@ table.insert(viewportChangeCallbacks, function(newViewport)
 								child.TextSize = iconFontSize
 							else
 								child.TextSize = labelFontSize
-								child.TextTruncate = Enum.TextTruncate.AtEnd
 							end
 						end
 					end
