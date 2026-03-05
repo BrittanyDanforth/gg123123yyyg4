@@ -269,19 +269,14 @@ local events = {
 	{
 		id = "learning_to_drive",
 		emoji = "🚗",
-		title = "Driver's Ed & First Time Behind the Wheel",
-		-- CRITICAL FIX: textVariants array for random variation each playthrough!
+		title = "Driving Test!",
 		textVariants = {
-			"Your first driving lesson! Your instructor checks their seatbelt three times. Your hands are shaking on the wheel. Let's do this!",
-			"Driver's Ed day! The instructor says 'brake is on the LEFT, please remember that.' You're already sweating. This is real!",
-			"Time to learn to drive! Your instructor looks nervous. 'Nice and easy on the gas...' Your foot is shaking. Here goes nothing!",
-			"Behind the wheel for the first time! The instructor grabs the door handle immediately. 'Just... don't hit anything.' Great advice.",
-			"First driving lesson! The instructor asks 'have you played racing games?' then says 'forget all of that.' Noted.",
-			"Your driving instructor waves you into the car. You adjust the mirrors wrong twice. The car hasn't even moved yet!",
+			"You've done your driving lessons and now it's test time! The instructor hands you a clipboard. 'One question to see if you're ready.'",
+			"After weeks of practice, it's time for your driving test! The examiner looks at you. 'Quick question before we start.'",
+			"Driving test day! Your hands are sweaty. The examiner says 'Let's start with a simple question.'",
+			"You're at the DMV for your driving test. The examiner pulls out a form. 'Answer this and we'll hit the road.'",
 		},
-		-- Fallback text
-		text = "Time to learn to drive! Your instructor double-checks their seatbelt. Your hands are shaking on the wheel. Here we go!",
-		question = "What kind of driver are you?",
+		text = "Time for your driving test! The examiner asks you a question before you get behind the wheel.",
 		category = "milestone",
 		weight = 80,
 		priority = "critical",
@@ -289,43 +284,40 @@ local events = {
 		minAge = 15,
 		maxAge = 17,
 		oneTime = true,
-		-- CRITICAL FIX: Block if already learned to drive from ANY driving event!
-		blockedByFlags = { 
+		blockedByFlags = {
 			has_license = true, drivers_license = true, driver_license = true,
 			has_drivers_license = true, learned_driving = true, good_driver = true,
 			driving_done = true, in_prison = true
 		},
+		question = "🚦 Driving test! What does a RED light mean?",
 		choices = {
 			{
 				index = 1,
-				text = "Cautious driver - safety first always",
-				effects = { Happiness = 4, Smarts = 5, Health = 4 },
-				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
-				setFlags = { driver_license = true, has_license = true, drivers_license = true, safe_driver = true, follows_speed_limits = true },
-				feedText = "You drove 5mph under the speed limit. Stopped fully at every stop sign. Mrs. Chen said, 'You'll pass easily.' You got your license on the first try!",
+				text = "🛑 Stop completely!",
+				effects = { Happiness = 8, Smarts = 5 },
+				setFlags = { driver_license = true, has_license = true, drivers_license = true, passed_driving_test = true },
+				feedText = "Correct! You passed your driving test! License acquired! 🎉",
 			},
 			{
 				index = 2,
-				text = "Confident driver - I got this!",
-				effects = { Happiness = 7, Smarts = 3, Health = 2 },
-				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
-				setFlags = { driver_license = true, has_license = true, drivers_license = true, confident_driver = true },
-				feedText = "You took to driving like a natural! Changed lanes smoothly. Parallel parked on the 2nd try. Mrs. Chen was impressed! License acquired!",
+				text = "🏎️ Speed up!",
+				effects = { Happiness = -3, Smarts = -2 },
+				setFlags = { failed_driving_test = true },
+				feedText = "WRONG! Red means STOP! You failed the test. Maybe next time...",
 			},
 			{
 				index = 3,
-				text = "Nervous wreck - this is terrifying",
-				effects = { Happiness = -3, Health = -2 },
-				setFlags = { driving_anxiety = true, failed_first_test = true },
-				feedText = "You hit the curb twice. Forgot to signal. Cried a little. Mrs. Chen said, 'It's okay, we'll keep practicing.' You didn't pass. Yet.",
+				text = "📢 Honk your horn!",
+				effects = { Happiness = -2, Smarts = -1 },
+				setFlags = { failed_driving_test = true },
+				feedText = "Nope! Honking won't help at a red light. Test failed!",
 			},
 			{
 				index = 4,
-				text = "Reckless driver - speed demon mode",
-				effects = { Happiness = 9, Health = -4, Smarts = -2 },
-				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
-				setFlags = { driver_license = true, has_license = true, drivers_license = true, reckless_driver = true, speeding_tickets_incoming = true },
-				feedText = "You went 50 in a 35 zone. Mrs. Chen SCREAMED. 'SLOW DOWN!' You laughed. You barely passed. Your parents are terrified. Yikes.",
+				text = "😴 Close your eyes!",
+				effects = { Happiness = -5, Health = -3 },
+				setFlags = { failed_driving_test = true },
+				feedText = "NEVER close your eyes while driving!! You definitely failed.",
 			},
 		},
 	},
