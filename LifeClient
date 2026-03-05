@@ -2905,7 +2905,7 @@ feedScroll.Parent = feedContainer
 table.insert(darkModeElements, { element = feedScroll, property = "ScrollBarImageColor3", light = C.Gray300, dark = DarkC.Border })
 
 local feedLayout = Instance.new("UIListLayout")
-feedLayout.Padding = UDim.new(0, padSize(8))
+feedLayout.Padding = UDim.new(0, padSize(2))
 feedLayout.SortOrder = Enum.SortOrder.LayoutOrder
 feedLayout.Parent = feedScroll
 
@@ -2913,6 +2913,8 @@ local feedEntryCount = 0
 
 local function addFeedEntry(text, emoji, wasSuccess)
 	text = GamepassCache._t(GamepassCache._s(text))
+	if text == "" then return end
+	text = text:match("^%s*(.-)%s*$") or text
 	if text == "" then return end
 	feedEntryCount += 1
 
@@ -2922,7 +2924,7 @@ local function addFeedEntry(text, emoji, wasSuccess)
 	-- Layout: [accent bar 3px] [gap 8px] [emoji 20px] [gap 6px] [text fills rest]
 	-- The accent bar is flush to the left edge of the card, content sits to its right.
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local isAge = text:match("years old")
+	local isAge = text:match("^.?. ?Age %d+:") or text:match("years old")
 	local isChoiceOutcome = (emoji ~= nil and not isAge)
 
 	-- Bar dimensions for choice outcome accent bars
@@ -2932,7 +2934,6 @@ local function addFeedEntry(text, emoji, wasSuccess)
 	local entry = Instance.new("Frame")
 	entry.Size = UDim2.new(1, 0, 0, 0)
 	entry.AutomaticSize = Enum.AutomaticSize.Y
-	entry.ClipsDescendants = true
 	-- Use dark mode color if active
 	entry.BackgroundColor3 = isDarkMode and DarkC.CardBg or C.Gray50
 	entry.LayoutOrder = feedEntryCount
@@ -2967,9 +2968,9 @@ local function addFeedEntry(text, emoji, wasSuccess)
 		-- to position itself at the true left edge of the card, past the padding.
 		-- ═══════════════════════════════════════════════════════════════════════════
 		local leftPad = barWidth + barGap
-		local topPad = 8
-		local bottomPad = 8
-		pad(entry, leftPad, 10, topPad, bottomPad)
+		local topPad = 5
+		local bottomPad = 5
+		pad(entry, leftPad, 8, topPad, bottomPad)
 
 		-- Content area: emoji + text laid out horizontally, drives entry auto-height
 		local contentFrame = Instance.new("Frame")
@@ -3042,7 +3043,7 @@ local function addFeedEntry(text, emoji, wasSuccess)
 		tween(accentBar, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
 	else
 		-- Standard feed entry (age markers, plain text entries)
-		pad(entry, 12, 12, 10, 10)
+		pad(entry, 10, 10, 5, 5)
 
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.new(1, 0, 0, 0)

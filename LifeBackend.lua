@@ -16487,6 +16487,12 @@ function LifeBackend:pushState(player, feedText, resultData)
 				else
 					state.Flags.show_enrollment_popup = nil
 					state.Flags.enrollment_program = nil
+					if state.EducationData and state.EducationData.Status == "pending_enrollment" then
+						state.EducationData.Status = "completed"
+						state.EducationData.Level = state.Education or "high_school"
+						state.EducationData.Progress = 100
+						warn("[LifeBackend] Cleared stale pending_enrollment after auto-enrollment failure")
+					end
 					warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
 				end
 			end
@@ -17771,7 +17777,18 @@ function LifeBackend:updateEducationProgress(state)
 	end
 
 	if eduData and eduData.Status == "pending_enrollment" then
-		return -- Waiting for formal enrollment via auto-enrollment system
+		local enrollAge = eduData.EnrollmentAge or 0
+		local yearsWaiting = (state.Age or 0) - enrollAge
+		if yearsWaiting > 3 or enrollAge == 0 then
+			local dur = eduData.Duration or 2
+			eduData.Status = "enrolled"
+			eduData.Progress = eduData.Progress or 0
+			eduData.Duration = dur
+			eduData.EnrollmentAge = eduData.EnrollmentAge or (state.Age or 18)
+			warn("[LifeBackend] Force-enrolled stale pending_enrollment (waited " .. yearsWaiting .. " years)")
+		else
+			return
+		end
 	end
 
 	-- If high school is marked enrolled but the player already graduated, fix it and bail.
@@ -18077,6 +18094,10 @@ function LifeBackend:updateEducationProgress(state)
 				state.Flags.medical_student = nil
 				state.Flags.bootcamp_student = nil
 				state.Flags.trade_school_student = nil
+				state.Flags.in_grad_school = nil
+				state.Flags.enrolled_grad_school = nil
+				state.Flags.in_phd_program = nil
+				state.Flags.grad_school_type = nil
 
 				-- Clear graduation-readiness flags (used by deferred graduation events)
 				state.Flags.ready_to_graduate = nil
@@ -24353,6 +24374,38 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- COLLEGE/TRADE GRADUATION INJECTION: When a higher-ed graduation was detected
+	-- by updateEducationProgress, inject it as a non-interactive popup event into
+	-- the queue. This prevents random events from firing on graduation years,
+	-- ensuring the player ALWAYS sees their graduation as the primary event.
+	-- Same structural pattern as high_school_graduation injection above.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if state._graduationResultData and #queue == 0 then
+		local gradData = state._graduationResultData
+		table.insert(queue, {
+			id = "_graduation_popup",
+			title = gradData.title or "Graduation Day!",
+			emoji = gradData.emoji or "🎓",
+			text = gradData.body or "Congratulations on your achievement!",
+			question = "You did it!",
+			category = "milestone",
+			isMilestone = true,
+			source = "graduation",
+			choices = {
+				{
+					text = "🎓 Celebrate!",
+					effects = { Happiness = 10 },
+					feedText = gradData.body or "You graduated!",
+				},
+			},
+			onComplete = function(st)
+				st._graduationResultData = nil
+			end,
+		})
+		state._graduationResultData = nil
+	end
+
 	-- Stage transition -> present as interactive choice event (not just feed text)
 	local transitionEvent = LifeStageSystem.getTransitionEvent(oldAge, state.Age)
 	-- Skip young_adult stage transition at 18 -- graduation handles it
@@ -26005,18 +26058,13 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GRADUATION POPUP: Show graduation as its own popup when no event result is
-	-- active.  When the player just interacted with an event, the event result
-	-- takes priority (the player expects feedback on their choice).  Graduation
-	-- info is already present in the feed text, and the graduation popup is queued
-	-- for the next age cycle so it still gets its moment.
-	-- (High school graduation is handled by direct queue injection, not here.)
+	-- GRADUATION POPUP FALLBACK: Graduation is normally injected into the event
+	-- queue in handleAgeUp (preventing random events from even firing). This
+	-- fallback only triggers if the injection was somehow missed (e.g., queue was
+	-- already occupied by a priority event). Graduation still takes priority.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
-		if resultData and resultData.showPopup then
-			state.QueuedPopups = state.QueuedPopups or {}
-			table.insert(state.QueuedPopups, state._graduationResultData)
-		else
+		if not resultData or not resultData.showPopup then
 			resultData = state._graduationResultData
 		end
 		state._graduationResultData = nil

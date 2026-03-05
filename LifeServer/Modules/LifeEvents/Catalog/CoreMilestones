@@ -532,6 +532,8 @@ local events = {
 				state.EducationData.Institution = "State University"
 				state.EducationData.Degree = "Bachelor's Degree"
 				state.EducationData.Progress = 0
+				state.EducationData.Duration = 4
+				state.EducationData.EnrollmentAge = state.Age or 18
 			end,
 		},
 		{
@@ -563,6 +565,8 @@ local events = {
 				state.EducationData.Institution = "City Community College"
 				state.EducationData.Degree = "Associate's Degree"
 				state.EducationData.Progress = 0
+				state.EducationData.Duration = 2
+				state.EducationData.EnrollmentAge = state.Age or 18
 			end,
 		},
 		{
@@ -593,6 +597,8 @@ local events = {
 				state.EducationData.Institution = "Technical Institute"
 				state.EducationData.Degree = "Trade Certification"
 				state.EducationData.Progress = 0
+				state.EducationData.Duration = 2
+				state.EducationData.EnrollmentAge = state.Age or 18
 			end,
 		},
 			{

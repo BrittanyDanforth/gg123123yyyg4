@@ -117,15 +117,7 @@ local events = {
 		text = function(state)
 			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
 			local salary = getJobSalary(state)
-			return string.format([[You've been at %s for a while now, making $%s. You've built skills and connections.
-
-Three unexpected opportunities have emerged at the same time:
-
-1. A competitor is offering you a senior role with 40%% more pay
-2. You could pursue an MBA and pivot to leadership
-3. A friend wants you to co-found a startup with them
-
-Each path leads somewhere different. This decision will shape the next decade of your career.]], company, salary)
+			return string.format("You've been at %s for a while now, making $%s. You've built skills and connections.\nThree unexpected opportunities have emerged at the same time:\n1. A competitor is offering you a senior role with 40%% more pay\n2. You could pursue an MBA and pivot to leadership\n3. A friend wants you to co-found a startup with them\nEach path leads somewhere different. This decision will shape the next decade of your career.", company, salary)
 		end,
 		category = "career",
 		tags = { "career", "major_decision", "triple_opportunity", "expansion" },
@@ -406,15 +398,7 @@ This is a defining moment. How you respond matters.]]
 		title = "Downsizing Rumors",
 		text = function(state)
 			local company = (state.CurrentJob and state.CurrentJob.company) or "Your company"
-			return string.format([[%s announced "restructuring." 
-
-Everyone knows what that means: layoffs. 
-
-Your department is on the list. Meetings are being cancelled. Senior leaders look nervous.
-
-You've heard through the grapevine that YOUR name came up. Nothing confirmed.
-
-The axe is falling. Where will it land?]], company)
+			return string.format('%s announced "restructuring."\nEveryone knows what that means: layoffs.\nYour department is on the list. Meetings are being cancelled. Senior leaders look nervous.\nYou\'ve heard through the grapevine that YOUR name came up. Nothing confirmed.\nThe axe is falling. Where will it land?', company)
 		end,
 		category = "career",
 		tags = { "career", "setback", "layoff" },
@@ -673,11 +657,7 @@ Your future is suddenly uncertain. And potentially very profitable.]]
 		text = function(state)
 			local salary = getJobSalary(state)
 			local bonus = math.floor(salary * (0.5 + RANDOM:NextNumber() * 0.5)) -- 50-100% bonus
-			return string.format([[It's bonus season. Your number just came in: $%d.
-
-More than you expected! But now the question: what do you do with it?
-
-Your manager also mentioned they're impressed with your performance. They might have something more to discuss...]], bonus)
+			return string.format("It's bonus season. Your number just came in: $%d.\nMore than you expected! But now the question: what do you do with it?\nYour manager also mentioned they're impressed with your performance. They might have something more to discuss...", bonus)
 		end,
 		category = "career",
 		tags = { "career", "finance", "bonus" },
@@ -1265,13 +1245,7 @@ Sometimes setbacks lead to better things.]]
 			local yearsAtJob = (state.CareerInfo and state.CareerInfo.yearsAtJob) or 1
 			local company = (state.CurrentJob and state.CurrentJob.company) or "your company"
 			local salary = getJobSalary(state)
-			return string.format([[You just marked %d years at %s!
-
-Your current salary: $%d
-
-HR sent a generic email. Your boss... forgot. But you remember.
-
-%d years. Is this where you want to be? Or is it time to make a change?]], 
+			return string.format("You just marked %d years at %s!\nYour current salary: $%d\nHR sent a generic email. Your boss... forgot. But you remember.\n%d years. Is this where you want to be? Or is it time to make a change?",
 				yearsAtJob, company, salary, yearsAtJob)
 		end,
 		category = "career",
@@ -1370,15 +1344,7 @@ HR sent a generic email. Your boss... forgot. But you remember.
 			
 			local cert = certTypes[category] or "Industry-Specific Certification"
 			
-			return string.format([[%s is offering to sponsor your professional development.
-
-They'll pay 50%% of the cost for you to get your %s.
-
-This could boost your salary potential by 15-20%% and open doors to senior roles.
-
-But it requires 6 months of studying on top of your regular work.
-
-Do you take it?]], company, cert)
+			return string.format("%s is offering to sponsor your professional development.\nThey'll pay 50%% of the cost for you to get your %s.\nThis could boost your salary potential by 15-20%% and open doors to senior roles.\nBut it requires 6 months of studying on top of your regular work.\nDo you take it?", company, cert)
 		end,
 		category = "career",
 		tags = { "career", "education", "certification", "development" },
@@ -1436,17 +1402,7 @@ Do you take it?]], company, cert)
 		title = "Career Pivot Opportunity",
 		text = function(state)
 			local currentJob = (state.CurrentJob and state.CurrentJob.name) or "your current job"
-			return string.format([[After years as a %s, you're feeling burned out.
-
-A bootcamp advertisement catches your eye: "Switch to tech in 12 weeks!"
-
-Friends have done it. Some succeeded. Some struggled.
-
-It's risky. You'd have to quit your stable job. Spend $15,000. And compete with younger candidates.
-
-But the potential upside is huge. Tech salaries are 40%% higher on average.
-
-Is it time for a complete reinvention?]], currentJob)
+			return string.format("After years as a %s, you're feeling burned out.\nA bootcamp advertisement catches your eye: \"Switch to tech in 12 weeks!\"\nFriends have done it. Some succeeded. Some struggled.\nIt's risky. You'd have to quit your stable job. Spend $15,000. And compete with younger candidates.\nBut the potential upside is huge. Tech salaries are 40%% higher on average.\nIs it time for a complete reinvention?", currentJob)
 		end,
 		category = "career",
 		tags = { "career", "pivot", "education", "bootcamp" },
