@@ -272,20 +272,20 @@ local events = {
 		title = "Driver's Ed & First Time Behind the Wheel",
 		-- CRITICAL FIX: textVariants array for random variation each playthrough!
 		textVariants = {
-			"It's time to learn to drive. Your driving instructor has SEEN THINGS. You're in the parking lot. Your hands are SWEATING on the steering wheel. She says, 'Put it in Drive and ease onto the gas.' Your foot is shaking. This is REAL. Deep breath. Here we go.",
-			"Your first driving lesson begins! The instructor, Mr. Rodriguez, has been teaching for 30 years and has clearly lost hope in humanity. 'Okay, mirrors first. MIRRORS.' You adjust them wrong three times. The car hasn't even moved yet and you're already sweating.",
-			"Driver's Ed day has arrived! Your instructor, Ms. Park, greets you with a tired smile. She's clutching a travel mug like it's a lifeline. 'Alright, let's start with the basics.' She points at the dashboard. You have no idea what any of those symbols mean.",
-			"You're finally behind the wheel! The instructor, Mr. Thompson, double-checks his seatbelt. Then triple-checks it. 'The brake is on the left. PLEASE remember that.' He looks like he's praying. This is going to be interesting.",
-			"First time driving! Your instructor, Mrs. Chen, seems calm but her foot is hovering over her brake pedal. 'Nice and easy. Think of the gas pedal like a soft egg.' You're pretty sure you're about to scramble that egg.",
-			"The moment has come - learning to drive! Your instructor grips the oh-no handle immediately. 'Before we start, I want you to know - the car will stop if you take your foot off the gas.' They say this like it's ground-breaking news. It probably is.",
-			"Today's the day - Driver's Ed! Your instructor looks at you and sighs deeply. 'I've been doing this for 20 years. I've seen things you wouldn't believe. Just... don't hit anything.' Inspirational.",
-			"Learning to drive! Your instructor asks if you've played any racing video games. 'Forget everything you learned from those,' they say firmly. 'Real driving is about NOT hitting things.'",
+			"Your first driving lesson! Your instructor checks their seatbelt three times. Your hands are shaking on the wheel. Let's do this!",
+			"Driver's Ed day! The instructor says 'brake is on the LEFT, please remember that.' You're already sweating. This is real!",
+			"Time to learn to drive! Your instructor looks nervous. 'Nice and easy on the gas...' Your foot is shaking. Here goes nothing!",
+			"Behind the wheel for the first time! The instructor grabs the door handle immediately. 'Just... don't hit anything.' Great advice.",
+			"First driving lesson! The instructor asks 'have you played racing games?' then says 'forget all of that.' Noted.",
+			"Your driving instructor waves you into the car. You adjust the mirrors wrong twice. The car hasn't even moved yet!",
 		},
 		-- Fallback text
-		text = "It's time to learn to drive. Your driving instructor has SEEN THINGS. Your hands are sweating on the steering wheel. Deep breath. Here we go.",
+		text = "Time to learn to drive! Your instructor double-checks their seatbelt. Your hands are shaking on the wheel. Here we go!",
 		question = "What kind of driver are you?",
 		category = "milestone",
-		weight = 9,
+		weight = 80,
+		priority = "critical",
+		isMilestone = true,
 		minAge = 15,
 		maxAge = 17,
 		oneTime = true,
@@ -330,10 +330,55 @@ local events = {
 		},
 	},
 
+	-- Late driver's license reminder for adults who missed it as teens
+	{
+		id = "late_drivers_license",
+		emoji = "🚗",
+		title = "Still No Driver's License?",
+		textVariants = {
+			"You're watching your friends drive everywhere while you're still taking the bus. Maybe it's time to finally get your license?",
+			"Another friend offers to drive you somewhere. You realize everyone your age has a license except you. Time to change that?",
+			"You see a really cool car for sale but then remember... you can't even drive. Maybe it's time to learn?",
+			"Your coworker asks why you always take the bus. It's getting kinda awkward not having a license at your age.",
+		},
+		text = "Everyone around you can drive but you still don't have a license. Maybe it's finally time?",
+		question = "What do you want to do?",
+		category = "milestone",
+		weight = 40,
+		minAge = 20,
+		maxAge = 35,
+		oneTime = true,
+		blockedByFlags = {
+			has_license = true, drivers_license = true, driver_license = true,
+			has_drivers_license = true, in_prison = true
+		},
+		choices = {
+			{
+				index = 1,
+				text = "🚗 Sign up for driving lessons!",
+				effects = { Happiness = 6, Smarts = 3 },
+				setFlags = { driver_license = true, has_license = true, drivers_license = true, late_driver = true },
+				feedText = "Better late than never! You passed your driving test!",
+			},
+			{
+				index = 2,
+				text = "🚌 Nah, the bus is fine",
+				effects = { Happiness = -2 },
+				setFlags = { prefers_public_transit = true },
+				feedText = "You decide driving isn't for you. The bus it is!",
+			},
+			{
+				index = 3,
+				text = "🚕 I'll just use rideshares",
+				effects = { Happiness = 1, Money = -500 },
+				setFlags = { rideshare_user = true },
+				feedText = "Who needs a license when there's apps? (Your wallet disagrees.)",
+			},
+		},
+	},
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: High School Graduation with TEXT VARIATIONS!
-	-- User complaint: "HIGH SCHOOL GRADUATION IS ALLWAYS SAME NO VARIATIONS"
-	-- Added multiple text variations based on different experiences
+	-- High School Graduation with TEXT VARIATIONS!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "high_school_graduation",

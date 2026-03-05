@@ -5657,7 +5657,7 @@ function OccupationScreen:createUI()
 	-- CRITICAL UI FIX #6: Scaled info chips for mobile
 	local AGE_CHIP_WIDTH = IS_TINY_PHONE and 55 or (IS_SMALL_PHONE and 65 or 75)
 	local MONEY_CHIP_WIDTH = IS_TINY_PHONE and 70 or (IS_SMALL_PHONE and 80 or 90)
-	local JOB_CHIP_WIDTH = IS_TINY_PHONE and 75 or (IS_SMALL_PHONE and 90 or 100)
+	local JOB_CHIP_WIDTH = IS_TINY_PHONE and 85 or (IS_SMALL_PHONE and 110 or 130)
 	local CHIP_PAD = IS_TINY_PHONE and 6 or 10
 
 	self.ageChip = UI.createInfoChip(self.infoBar, {
@@ -5836,12 +5836,11 @@ function OccupationScreen:updateInfoBar()
 			end
 		end
 
-		-- CRITICAL UI FIX #9: Truncate job names on tiny phones
 		local displayName = jobName
-		if IS_TINY_PHONE and jobName:len() > 10 then
-			displayName = jobName:sub(1, 9) .. ".."
-		elseif IS_SMALL_PHONE and jobName:len() > 12 then
-			displayName = jobName:sub(1, 11) .. ".."
+		if IS_TINY_PHONE and jobName:len() > 14 then
+			displayName = jobName:sub(1, 13) .. ".."
+		elseif IS_SMALL_PHONE and jobName:len() > 18 then
+			displayName = jobName:sub(1, 17) .. ".."
 		end
 		self.jobChip.text.Text = displayName
 		self.jobChip.chip.BackgroundColor3 = C.GreenPale
