@@ -3138,62 +3138,23 @@ local AgeMilestoneEvents = {
 		"adult_office_politics", "adult_imposter_syndrome", "adult_new_hobby", "adult_social_comparison"
 	},
 	
-	-- 30s - Established adulthood (EVERY age gets milestone candidates)
+	-- 30s-40s - Established adulthood
+	-- CRITICAL FIX: Using events that actually exist
 	[30] = { "turning_30", "adult_career_peak", "adult_midlife_crisis", "adult_health_checkup", "adult_wedding_event" },
-	[31] = { "adult_career_opportunity", "adult_work_life_balance", "adult_friend_drift", "adult_pet_consideration", "adult_financial_emergency" },
-	[32] = { "adult_salary_negotiation", "adult_side_hustle", "adult_neighborhood_issues", "adult_social_event_invite", "adult_new_hobby" },
-	[33] = { "adult_health_checkup", "adult_mentor_opportunity", "adult_nostalgia_moment", "adult_career_crossroads", "adult_reunion" },
-	[34] = { "adult_investment_opportunity", "adult_vacation_plans", "adult_random_encounter", "adult_home_ownership", "adult_creative_block" },
-	[35] = { "adult_career_peak", "adult_midlife_crisis", "adult_having_children", "adult_home_ownership", "adult_fitness_goal" },
-	[36] = { "adult_career_opportunity", "adult_hobby_discovery", "adult_parents_aging", "adult_social_comparison", "adult_bucket_list_item" },
-	[37] = { "adult_health_checkup", "adult_unexpected_bill", "adult_neighbor_drama", "adult_work_life_balance", "adult_mentor_opportunity" },
-	[38] = { "adult_career_crossroads", "adult_random_opportunity", "adult_existential_thoughts", "adult_side_hustle", "adult_pet_decision" },
-	[39] = { "adult_midlife_crisis", "adult_nostalgia_moment", "adult_social_event_invite", "adult_reunion", "adult_vacation_plans" },
-	-- 40s - Midlife
-	[40] = { "adult_midlife_crisis", "adult_parents_aging", "adult_health_checkup", "adult_career_crossroads", "adult_life_crossroads" },
-	[41] = { "adult_career_opportunity", "adult_health_wake_up", "adult_fitness_goal", "adult_hobby_discovery", "adult_money_windfall" },
-	[42] = { "adult_unexpected_bill", "adult_career_peak", "adult_mentor_opportunity", "adult_social_comparison", "adult_bucket_list_item" },
-	[43] = { "adult_health_checkup", "adult_neighbor_drama", "adult_creative_block", "adult_nostalgia_moment", "adult_random_encounter" },
-	[44] = { "adult_parents_aging", "adult_career_crossroads", "adult_investment_opportunity", "adult_vacation_plans", "adult_work_life_balance" },
-	[45] = { "adult_midlife_crisis", "adult_health_checkup", "adult_reunion", "adult_side_hustle", "adult_new_passion_discovery" },
-	[46] = { "adult_career_opportunity", "adult_hobby_discovery", "adult_social_event_invite", "adult_financial_emergency", "adult_pet_consideration" },
-	[47] = { "adult_health_checkup", "adult_nostalgia_moment", "adult_mentor_opportunity", "adult_career_peak", "adult_random_opportunity" },
-	[48] = { "adult_parents_aging", "adult_existential_thoughts", "adult_bucket_list_item", "adult_vacation_plans", "adult_friend_drift" },
-	[49] = { "adult_midlife_crisis", "adult_health_wake_up", "adult_career_crossroads", "adult_life_crossroads", "adult_new_hobby" },
-	-- 50s - Later adulthood
-	[50] = { "adult_midlife_crisis", "adult_parents_aging", "adult_health_checkup", "adult_career_peak", "adult_hobby_discovery" },
-	[51] = { "adult_health_checkup", "adult_nostalgia_moment", "adult_vacation_plans", "adult_mentor_opportunity", "adult_bucket_list_item" },
-	[52] = { "adult_career_crossroads", "adult_parents_aging", "adult_random_encounter", "adult_hobby_discovery", "adult_social_comparison" },
-	[53] = { "adult_health_checkup", "adult_reunion", "adult_financial_emergency", "adult_new_passion_discovery", "adult_existential_thoughts" },
-	[54] = { "adult_parents_aging", "adult_nostalgia_moment", "adult_vacation_plans", "adult_pet_consideration", "adult_career_opportunity" },
-	[55] = { "adult_health_checkup", "adult_midlife_crisis", "adult_hobby_discovery", "adult_bucket_list_item", "adult_mentor_opportunity" },
-	[56] = { "adult_career_crossroads", "adult_parents_aging", "adult_random_opportunity", "adult_social_event_invite", "adult_friend_drift" },
-	[57] = { "adult_health_checkup", "adult_nostalgia_moment", "adult_vacation_plans", "adult_new_hobby", "adult_life_crossroads" },
-	[58] = { "adult_parents_aging", "adult_health_wake_up", "adult_hobby_discovery", "adult_bucket_list_item", "adult_reunion" },
-	[59] = { "adult_health_checkup", "adult_nostalgia_moment", "adult_career_peak", "adult_existential_thoughts", "adult_random_encounter" },
-	-- 60s - Approaching retirement
-	[60] = { "adult_parents_aging", "adult_health_checkup", "adult_career_crossroads", "adult_hobby_discovery", "adult_nostalgia_moment" },
-	[61] = { "adult_health_checkup", "adult_vacation_plans", "adult_bucket_list_item", "adult_mentor_opportunity", "adult_reunion" },
-	[62] = { "adult_nostalgia_moment", "adult_hobby_discovery", "adult_health_wake_up", "adult_random_encounter", "adult_social_event_invite" },
-	[63] = { "adult_health_checkup", "adult_parents_aging", "adult_vacation_plans", "adult_new_passion_discovery", "adult_bucket_list_item" },
-	[64] = { "adult_nostalgia_moment", "adult_career_crossroads", "adult_hobby_discovery", "adult_life_crossroads", "adult_health_checkup" },
+	[35] = { "royal_charity_focus", "adult_career_peak", "adult_midlife_crisis", "adult_having_children", "adult_home_ownership" },
+	[40] = { "adult_midlife_crisis", "adult_parents_aging", "adult_health_checkup", "adult_career_crossroads", "royal_mid_reign" },
+	
+	-- 50s-60s - Later adulthood  
+	-- CRITICAL FIX: Using events that actually exist
+	[50] = { "adult_midlife_crisis", "adult_parents_aging", "adult_health_checkup", "adult_career_peak" },
+	[60] = { "adult_parents_aging", "adult_health_checkup", "adult_career_crossroads", "adult_hobby_discovery" },
+	
 	-- 65+ - Senior years
-	[65] = { "adult_parents_aging", "adult_health_checkup", "adult_hobby_discovery", "adult_vacation_plans", "adult_nostalgia_moment" },
-	[66] = { "adult_health_checkup", "adult_bucket_list_item", "adult_hobby_discovery", "adult_reunion", "adult_random_encounter" },
-	[67] = { "adult_nostalgia_moment", "adult_health_checkup", "adult_vacation_plans", "adult_mentor_opportunity" },
-	[68] = { "adult_health_checkup", "adult_hobby_discovery", "adult_bucket_list_item", "adult_nostalgia_moment" },
-	[69] = { "adult_health_checkup", "adult_vacation_plans", "adult_hobby_discovery", "adult_reunion" },
-	[70] = { "adult_health_checkup", "adult_hobby_discovery", "adult_nostalgia_moment", "adult_bucket_list_item" },
-	[71] = { "adult_health_checkup", "adult_nostalgia_moment", "adult_vacation_plans" },
-	[72] = { "adult_health_checkup", "adult_hobby_discovery", "adult_reunion" },
-	[73] = { "adult_health_checkup", "adult_nostalgia_moment", "adult_bucket_list_item" },
-	[74] = { "adult_health_checkup", "adult_hobby_discovery", "adult_vacation_plans" },
-	[75] = { "adult_health_checkup", "adult_hobby_discovery", "adult_nostalgia_moment" },
-	[76] = { "adult_health_checkup", "adult_nostalgia_moment", "adult_bucket_list_item" },
-	[77] = { "adult_health_checkup", "adult_hobby_discovery" },
-	[78] = { "adult_health_checkup", "adult_nostalgia_moment" },
-	[79] = { "adult_health_checkup", "adult_bucket_list_item" },
-	[80] = { "adult_health_checkup", "adult_nostalgia_moment" },
+	-- CRITICAL FIX: Using events that actually exist
+	[65] = { "adult_parents_aging", "adult_health_checkup", "adult_hobby_discovery", "adult_vacation_plans" },
+	[70] = { "adult_health_checkup", "adult_hobby_discovery", "adult_nostalgia_moment" },
+	[75] = { "adult_health_checkup", "adult_hobby_discovery" },
+	[80] = { "adult_health_checkup" },
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -7919,7 +7880,6 @@ function LifeEvents.buildYearQueue(state, options)
 		if #selectedEvents > 0 then
 			return selectedEvents
 		end
-		warn("[LifeEvents] No candidate events for age " .. (state.Age or 0) .. " after filtering - all cooldowns/flags blocked every event")
 		return {}
 	end
 	-- If priority injection already added events, skip quiet year check
