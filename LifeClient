@@ -16,7 +16,7 @@ local player = Players.LocalPlayer
 -- SCREEN MODULES (with error handling) - PARALLEL LOADING
 ----------------------------------------------------------------
 
-local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 3) -- Reduced timeout
+local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 10)
 
 local OccupationScreen, AssetsScreen, RelationshipsScreen, ActivitiesScreen, StoryPathsScreen, MafiaScreen, ProgressScreen
 local MinigamesModule
@@ -24,10 +24,9 @@ local MinigamesModule
 if ScreensFolder then
 	print("[LifeClient] 📂 Found ScreensFolder, loading screen modules...")
 	
-	-- Load modules with detailed error logging
 	local function safeRequire(name)
 		print("[LifeClient] 🔄 Loading screen module:", name)
-		local child = ScreensFolder:FindFirstChild(name)
+		local child = ScreensFolder:FindFirstChild(name) or ScreensFolder:WaitForChild(name, 5)
 		if child then
 			print("[LifeClient] ✓ Found module:", name)
 			local s, r = pcall(require, child)
@@ -209,7 +208,7 @@ local ScreenRetryCount = {
 	mafia = 0,
 	progress = 0,
 }
-local MAX_SCREEN_RETRIES = 3
+local MAX_SCREEN_RETRIES = 5
 local minigamesInstance, pendingMinigameEventId, pendingMinigameChoiceIndex
 -- CRITICAL FIX #421: Cache ALL gamepass statuses to prevent reset on purchase
 -- CRITICAL FIX: Consolidated into table to reduce local register usage
@@ -10942,8 +10941,9 @@ local function tryRetryScreen(screenKey)
 	ScreenRetryCount[screenKey] = ScreenRetryCount[screenKey] + 1
 	print("[LifeClient] 🔄 Retrying screen init for " .. screenKey .. " (attempt " .. ScreenRetryCount[screenKey] .. "/" .. MAX_SCREEN_RETRIES .. ")")
 	
-	-- Try to re-require the module
-	local ScreensFolder = ReplicatedStorage:FindFirstChild("Screens")
+	task.wait(1)
+	
+	local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 8)
 	if not ScreensFolder then
 		warn("[LifeClient] ❌ ScreensFolder not found during retry")
 		return false
@@ -10965,7 +10965,7 @@ local function tryRetryScreen(screenKey)
 		return false
 	end
 	
-	local child = ScreensFolder:FindFirstChild(moduleName)
+	local child = ScreensFolder:WaitForChild(moduleName, 5)
 	if not child then
 		warn("[LifeClient] ❌ Module not found during retry: " .. moduleName)
 		return false
@@ -10988,7 +10988,7 @@ local function tryRetryScreen(screenKey)
 	elseif screenKey == "activities" then
 		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityShowEventCard, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityStatsChanged)
 	elseif screenKey == "storypaths" then
-		instance = safeNew(mod, moduleName, screenGui, currentState)
+		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
 	elseif screenKey == "progress" then
 		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
 	elseif screenKey == "mafia" then

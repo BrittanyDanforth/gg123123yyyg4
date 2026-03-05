@@ -4594,7 +4594,7 @@ function LifeEvents.buildYearQueue(state, options)
 	local isRoyalty = isRoyal(state)
 	local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 	local isInMob = flags.in_mob or (state.MobState and state.MobState.inMob)
-	local isFamous = flags.fame_career or flags.is_famous or (state.FameState and state.FameState.careerPath)
+	local isFamous = flags.fame_career or flags.is_famous or (state.FameState and (state.FameState.careerPath or state.FameState.isFamous))
 	
 	-- Count active premium paths
 	local activePaths = 0
@@ -4620,7 +4620,7 @@ function LifeEvents.buildYearQueue(state, options)
 			if not flags._corrupt_state_logged then
 				flags._corrupt_state_logged = true
 				warn("[LifeEvents] CORRUPT STATE: Multiple premium paths without God Mode! Primary wish:", tostring(primaryWish))
-				warn("[LifeEvents] isRoyalty:", isRoyalty, "isDatingRoyalty:", isDatingRoyalty, "isInMob:", isInMob, "isFamous:", isFamous)
+				warn("[LifeEvents] isRoyalty:", tostring(isRoyalty), "isDatingRoyalty:", tostring(isDatingRoyalty), "isInMob:", tostring(isInMob), "isFamous:", tostring(isFamous))
 			end
 			-- ROOT CAUSE FIX: Actually CLEAR the conflicting state flags permanently!
 			-- Previously this only set local variables which reset every buildYearQueue call,

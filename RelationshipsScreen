@@ -1299,7 +1299,8 @@ function RelationshipsScreen:createUI()
 	closeButton.BackgroundColor3 = C.White
 	closeButton.BackgroundTransparency = 0
 	closeButton.Font = Enum.Font.GothamBold
-	closeButton.TextSize = 14
+	closeButton.TextScaled = false
+	closeButton.TextSize = 16
 	closeButton.TextColor3 = C.Gray700
 	closeButton.Text = "X"
 	closeButton.AutoButtonColor = false

@@ -5596,7 +5596,8 @@ function OccupationScreen:createUI()
 	closeButton.BackgroundColor3 = C.White
 	closeButton.BackgroundTransparency = 0
 	closeButton.Font = Enum.Font.GothamBold
-	closeButton.TextSize = textSize(14)
+	closeButton.TextScaled = false
+	closeButton.TextSize = textSize(16)
 	closeButton.TextColor3 = C.Gray700
 	closeButton.Text = "X"
 	closeButton.AutoButtonColor = false
