@@ -716,23 +716,24 @@ end
 function MafiaScreen:createHeader()
 	local header = Instance.new("Frame")
 	header.Name = "Header"
-	header.Size = UDim2.new(1, 0, 0, px(50))
+	local HEADER_H = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 44 or 50)
+	header.Size = UDim2.new(1, 0, 0, HEADER_H)
 	header.Position = UDim2.fromScale(0, 0)
 	header.BackgroundColor3 = MafiaColors.DarkCard
 	header.BorderSizePixel = 0
 	header.ZIndex = 101
 	header.Parent = self.overlay
 	
-	-- Close button
+	local closeBtnSz = IS_TINY_PHONE and 28 or 32
 	local closeBtn = Instance.new("TextButton")
 	closeBtn.Name = "CloseBtn"
-	closeBtn.Size = UDim2.new(0, px(40), 0, px(40))
-	closeBtn.Position = UDim2.new(0, px(5), 0.5, 0)
-	closeBtn.AnchorPoint = Vector2.new(0, 0.5)
+	closeBtn.Size = UDim2.new(0, closeBtnSz, 0, closeBtnSz)
+	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
+	closeBtn.Position = UDim2.new(1, -10, 0.5, 0)
 	closeBtn.BackgroundColor3 = MafiaColors.DarkBorder
 	closeBtn.Text = "X"
 	closeBtn.TextColor3 = C.White
-	closeBtn.TextSize = textSize(18)
+	closeBtn.TextSize = 14
 	closeBtn.Font = Enum.Font.GothamBold
 	closeBtn.ZIndex = 102
 	closeBtn.Parent = header
@@ -751,7 +752,7 @@ function MafiaScreen:createHeader()
 	self.headerTitle.BackgroundTransparency = 1
 	self.headerTitle.Text = "🔫 ORGANIZED CRIME"
 	self.headerTitle.TextColor3 = MafiaColors.Gold
-	self.headerTitle.TextSize = textSize(22)
+	self.headerTitle.TextSize = IS_TINY_PHONE and 14 or 16
 	self.headerTitle.Font = Enum.Font.GothamBold
 	self.headerTitle.ZIndex = 102
 	self.headerTitle.Parent = header

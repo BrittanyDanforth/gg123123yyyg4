@@ -269,71 +269,108 @@ local events = {
 	{
 		id = "learning_to_drive",
 		emoji = "🚗",
-		title = "Driver's Ed & First Time Behind the Wheel",
-		-- CRITICAL FIX: textVariants array for random variation each playthrough!
+		title = "Driving Test!",
 		textVariants = {
-			"It's time to learn to drive. Your driving instructor has SEEN THINGS. You're in the parking lot. Your hands are SWEATING on the steering wheel. She says, 'Put it in Drive and ease onto the gas.' Your foot is shaking. This is REAL. Deep breath. Here we go.",
-			"Your first driving lesson begins! The instructor, Mr. Rodriguez, has been teaching for 30 years and has clearly lost hope in humanity. 'Okay, mirrors first. MIRRORS.' You adjust them wrong three times. The car hasn't even moved yet and you're already sweating.",
-			"Driver's Ed day has arrived! Your instructor, Ms. Park, greets you with a tired smile. She's clutching a travel mug like it's a lifeline. 'Alright, let's start with the basics.' She points at the dashboard. You have no idea what any of those symbols mean.",
-			"You're finally behind the wheel! The instructor, Mr. Thompson, double-checks his seatbelt. Then triple-checks it. 'The brake is on the left. PLEASE remember that.' He looks like he's praying. This is going to be interesting.",
-			"First time driving! Your instructor, Mrs. Chen, seems calm but her foot is hovering over her brake pedal. 'Nice and easy. Think of the gas pedal like a soft egg.' You're pretty sure you're about to scramble that egg.",
-			"The moment has come - learning to drive! Your instructor grips the oh-no handle immediately. 'Before we start, I want you to know - the car will stop if you take your foot off the gas.' They say this like it's ground-breaking news. It probably is.",
-			"Today's the day - Driver's Ed! Your instructor looks at you and sighs deeply. 'I've been doing this for 20 years. I've seen things you wouldn't believe. Just... don't hit anything.' Inspirational.",
-			"Learning to drive! Your instructor asks if you've played any racing video games. 'Forget everything you learned from those,' they say firmly. 'Real driving is about NOT hitting things.'",
+			"You've done your driving lessons and now it's test time! The instructor hands you a clipboard. 'One question to see if you're ready.'",
+			"After weeks of practice, it's time for your driving test! The examiner looks at you. 'Quick question before we start.'",
+			"Driving test day! Your hands are sweaty. The examiner says 'Let's start with a simple question.'",
+			"You're at the DMV for your driving test. The examiner pulls out a form. 'Answer this and we'll hit the road.'",
 		},
-		-- Fallback text
-		text = "It's time to learn to drive. Your driving instructor has SEEN THINGS. Your hands are sweating on the steering wheel. Deep breath. Here we go.",
-		question = "What kind of driver are you?",
+		text = "Time for your driving test! The examiner asks you a question before you get behind the wheel.",
 		category = "milestone",
-		weight = 9,
+		weight = 80,
+		priority = "critical",
+		isMilestone = true,
 		minAge = 15,
 		maxAge = 17,
 		oneTime = true,
-		-- CRITICAL FIX: Block if already learned to drive from ANY driving event!
-		blockedByFlags = { 
+		blockedByFlags = {
 			has_license = true, drivers_license = true, driver_license = true,
 			has_drivers_license = true, learned_driving = true, good_driver = true,
 			driving_done = true, in_prison = true
 		},
+		question = "🚦 Driving test! What does a RED light mean?",
 		choices = {
 			{
 				index = 1,
-				text = "Cautious driver - safety first always",
-				effects = { Happiness = 4, Smarts = 5, Health = 4 },
-				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
-				setFlags = { driver_license = true, has_license = true, drivers_license = true, safe_driver = true, follows_speed_limits = true },
-				feedText = "You drove 5mph under the speed limit. Stopped fully at every stop sign. Mrs. Chen said, 'You'll pass easily.' You got your license on the first try!",
+				text = "🛑 Stop completely!",
+				effects = { Happiness = 8, Smarts = 5 },
+				setFlags = { driver_license = true, has_license = true, drivers_license = true, passed_driving_test = true },
+				feedText = "Correct! You passed your driving test! License acquired! 🎉",
 			},
 			{
 				index = 2,
-				text = "Confident driver - I got this!",
-				effects = { Happiness = 7, Smarts = 3, Health = 2 },
-				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
-				setFlags = { driver_license = true, has_license = true, drivers_license = true, confident_driver = true },
-				feedText = "You took to driving like a natural! Changed lanes smoothly. Parallel parked on the 2nd try. Mrs. Chen was impressed! License acquired!",
+				text = "🏎️ Speed up!",
+				effects = { Happiness = -3, Smarts = -2 },
+				setFlags = { failed_driving_test = true },
+				feedText = "WRONG! Red means STOP! You failed the test. Maybe next time...",
 			},
 			{
 				index = 3,
-				text = "Nervous wreck - this is terrifying",
-				effects = { Happiness = -3, Health = -2 },
-				setFlags = { driving_anxiety = true, failed_first_test = true },
-				feedText = "You hit the curb twice. Forgot to signal. Cried a little. Mrs. Chen said, 'It's okay, we'll keep practicing.' You didn't pass. Yet.",
+				text = "📢 Honk your horn!",
+				effects = { Happiness = -2, Smarts = -1 },
+				setFlags = { failed_driving_test = true },
+				feedText = "Nope! Honking won't help at a red light. Test failed!",
 			},
 			{
 				index = 4,
-				text = "Reckless driver - speed demon mode",
-				effects = { Happiness = 9, Health = -4, Smarts = -2 },
-				-- CRITICAL FIX: Set ALL license flags so vehicle purchase works!
-				setFlags = { driver_license = true, has_license = true, drivers_license = true, reckless_driver = true, speeding_tickets_incoming = true },
-				feedText = "You went 50 in a 35 zone. Mrs. Chen SCREAMED. 'SLOW DOWN!' You laughed. You barely passed. Your parents are terrified. Yikes.",
+				text = "😴 Close your eyes!",
+				effects = { Happiness = -5, Health = -3 },
+				setFlags = { failed_driving_test = true },
+				feedText = "NEVER close your eyes while driving!! You definitely failed.",
+			},
+		},
+	},
+
+	-- Late driver's license reminder for adults who missed it as teens
+	{
+		id = "late_drivers_license",
+		emoji = "🚗",
+		title = "Still No Driver's License?",
+		textVariants = {
+			"You're watching your friends drive everywhere while you're still taking the bus. Maybe it's time to finally get your license?",
+			"Another friend offers to drive you somewhere. You realize everyone your age has a license except you. Time to change that?",
+			"You see a really cool car for sale but then remember... you can't even drive. Maybe it's time to learn?",
+			"Your coworker asks why you always take the bus. It's getting kinda awkward not having a license at your age.",
+		},
+		text = "Everyone around you can drive but you still don't have a license. Maybe it's finally time?",
+		question = "What do you want to do?",
+		category = "milestone",
+		weight = 40,
+		minAge = 20,
+		maxAge = 35,
+		oneTime = true,
+		blockedByFlags = {
+			has_license = true, drivers_license = true, driver_license = true,
+			has_drivers_license = true, in_prison = true
+		},
+		choices = {
+			{
+				index = 1,
+				text = "🚗 Sign up for driving lessons!",
+				effects = { Happiness = 6, Smarts = 3 },
+				setFlags = { driver_license = true, has_license = true, drivers_license = true, late_driver = true },
+				feedText = "Better late than never! You passed your driving test!",
+			},
+			{
+				index = 2,
+				text = "🚌 Nah, the bus is fine",
+				effects = { Happiness = -2 },
+				setFlags = { prefers_public_transit = true },
+				feedText = "You decide driving isn't for you. The bus it is!",
+			},
+			{
+				index = 3,
+				text = "🚕 I'll just use rideshares",
+				effects = { Happiness = 1, Money = -500 },
+				setFlags = { rideshare_user = true },
+				feedText = "Who needs a license when there's apps? (Your wallet disagrees.)",
 			},
 		},
 	},
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: High School Graduation with TEXT VARIATIONS!
-	-- User complaint: "HIGH SCHOOL GRADUATION IS ALLWAYS SAME NO VARIATIONS"
-	-- Added multiple text variations based on different experiences
+	-- High School Graduation with TEXT VARIATIONS!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	{
 		id = "high_school_graduation",
@@ -383,40 +420,31 @@ local events = {
 			return true
 		end,
 		textVariants = {
-			"You're sitting in the auditorium wearing your cap and gown. It's been hours of speeches and names being called. Finally, they call YOUR name. You walk across the stage, shake hands, grab your diploma. Your family is cheering way too loud. High school is officially over.",
-			"Graduation day. The gym is packed with families. Someone's baby keeps crying and the speeches are dragging on forever. But then your name gets called and none of that matters anymore. You actually made it. Four years done.",
-			"Your cap keeps sliding off and the gown is weirdly hot, but whatever. Your name gets called, you walk up, grab the diploma, and just like that - you're done with high school. Your parents are definitely crying.",
-			"High school graduation. You can't believe you actually made it through all the tests, the drama, the weird phases. Now you're walking across that stage with a diploma in your hand. Your family won't stop taking photos.",
-			"Caps flying everywhere. People hugging and crying. Some of these people you'll never see again, others will be friends forever. But right now, everyone's just a graduate. Including you.",
-			"They call your name and you try not to trip walking up the stairs. Shake the principal's hand, grab the diploma, smile for the camera. Done. You're officially a high school graduate now.",
-			"The principal calls your name - and somehow still mispronounces it. Classic. But you don't even care. You grab that diploma and that's it. No more high school. No more early mornings. Well, maybe until college.",
-			"The ceremony wraps up and it hits you - you're actually done. No more hallways, no more lockers, no more cafeteria food. You're holding your diploma and your whole family is getting emotional. Even your dad.",
-			"You've been sitting here for what feels like forever. Then your name echoes through the speakers. You walk up, grab your diploma, and it's real. Four years of high school, finished. Time for whatever comes next.",
-			"Your family brought signs with your name on them. Kind of embarrassing, kind of sweet. Your name gets called, you walk across the stage, and grab that diploma. High school: done.",
-			"You zone out during another speech, then suddenly hear your name. You walk up, grab your diploma, and your best friend yells something embarrassing from the crowd. Wouldn't have it any other way.",
-			"The ceremony is chaos - people are loud, it's hot, someone dropped their diploma already. Then it's your turn. You walk up, grab yours, and can't help but smile. You actually did it.",
-			"Your shoes hurt and you've been sitting forever, but none of that matters now. Your name gets called, you walk up and grab your diploma. High school is behind you now.",
-			"You walk across that stage knowing your friends are watching. Grab the diploma, maybe give a little wave. Four years of this place and now you're walking out a graduate.",
-			"Four years of homework, drama, and lunch table politics - and now you're walking across a stage with a diploma. Your family is way too loud but honestly? You kind of love it.",
-			"They hand you the diploma and it's kind of surreal. All that stress, all those tests, all those years - and now you're done. High school graduate. Time to figure out what's next.",
+			"Your name gets called! You walk across the stage, grab your diploma, and your family goes wild. High school is done!",
+			"Cap and gown on. They call your name. You grab that diploma and smile huge. You actually made it through high school!",
+			"Your name echoes through the speakers. You walk up, grab your diploma, and everyone cheers. High school: DONE!",
+			"They call your name and you grab your diploma. Your family is cheering like crazy. No more high school!",
+			"Caps are flying everywhere! Your name gets called, you grab your diploma. Four years done. What a feeling!",
+			"The principal says your name (and actually says it right!). You grab your diploma. You're officially graduated!",
+			"Your family brought a big sign with your name. Kind of embarrassing but also awesome. You grab your diploma and smile!",
+			"Your best friend screams your name from the crowd as you grab your diploma. High school is officially over!",
 		},
 		-- CRITICAL FIX: Royalty gets different text!
 		text = function(state)
 			local flags = state.Flags or {}
 			if flags.is_royalty or flags.born_royal then
-				return "The royal graduation ceremony is upon you! Cameras flash everywhere as you receive your diploma from an exclusive private school. The entire nation watches as you complete this milestone. Your path to higher education (or royal duties) awaits!"
+				return "Cameras flash as you get your diploma! The whole country is watching. What's next for you?"
 			end
-			return "You're sitting in an auditorium wearing a cap and gown. Finally: your name is called! You walk across the stage. Your family is cheering. You grab your diploma. High school is OVER. What now?"
+			return "They call your name, you grab your diploma, and your family cheers! High school is done. What's next?"
 		end,
 		questionVariants = {
-			"What's your next chapter?",
-			"So... what now? The whole world is ahead of you.",
-			"Diploma in hand. What are you going to do with your life?",
-			"The tassel has been turned. What comes next?",
-			"You did it! But the big question remains: what's the plan?",
-			"High school is done. Time to decide your future.",
+			"What do you want to do next?",
+			"What's the plan?",
+			"Time to choose your path!",
+			"What's next for you?",
+			"Diploma in hand - now what?",
 		},
-		question = "What's your next chapter?",
+		question = "What do you want to do next?",
 		category = "milestone",
 		weight = 100,  -- CRITICAL FIX: Maximum weight to ensure priority
 		minAge = 17,
@@ -459,52 +487,19 @@ local events = {
 			return variants[math.random(1, #variants)]
 		end
 		
-		-- Dynamic text based on financial situation with textVariants for variety
 		local universityText, tradeText
 		if isRoyal then
-			universityText = pick({
-				"🎓 University - The royal treasury covers tuition!",
-				"🎓 Attend university - Tuition paid by the crown!",
-				"🎓 Off to uni! Royal scholarship covers everything!",
-			})
-			tradeText = pick({
-				"🔧 Trade school - Learn a practical skill (fully funded)",
-				"🔧 Royal apprenticeship - Master a craft (crown-funded)",
-				"🔧 Learn a trade - The palace pays for training!",
-			})
+			universityText = "🎓 Go to University (free!)"
+			tradeText = "🔧 Trade School (free!)"
 		elseif isWealthy then
-			universityText = pick({
-				"🎓 University - Pay $5,000 tuition (you can easily afford this!)",
-				"🎓 Head to university - $5,000 tuition is nothing for you!",
-				"🎓 Apply to university - Tuition's $5,000 (pocket change!)",
-			})
-			tradeText = pick({
-				"🔧 Trade school - Pay $2,000 tuition (pocket change for you!)",
-				"🔧 Trade school - $2,000 tuition? Easy money!",
-				"🔧 Learn a trade - Only $2,000 (you won't even notice!)",
-			})
+			universityText = "🎓 Go to University ($5K)"
+			tradeText = "🔧 Trade School ($2K)"
 		elseif canAfford then
-			universityText = pick({
-				"🎓 University - Pay $5,000 tuition from savings",
-				"🎓 Apply to university - Use $5,000 from your savings",
-				"🎓 Head to college - $5,000 tuition (you've saved enough!)",
-			})
-			tradeText = pick({
-				"🔧 Trade school - Pay $2,000 tuition from savings",
-				"🔧 Learn a trade - $2,000 from your savings",
-				"🔧 Trade school - Use $2,000 from what you've saved",
-			})
+			universityText = "🎓 Go to University ($5K)"
+			tradeText = "🔧 Trade School ($2K)"
 		else
-			universityText = pick({
-				"🎓 University - Take out student loans (financial aid available!)",
-				"🎓 Apply to university (loans + financial aid)",
-				"🎓 Head to college (student loans available)",
-			})
-			tradeText = pick({
-				"🔧 Trade school - Apprenticeship available (no cost!)",
-				"🔧 Learn a trade - Free apprenticeship program!",
-				"🔧 Trade school - No tuition, learn while you earn!",
-			})
+			universityText = "🎓 University (student loans)"
+			tradeText = "🔧 Trade School (free program!)"
 		end
 		
 		return {
@@ -512,10 +507,9 @@ local events = {
 				index = 1,
 				text = universityText,
 				textVariants = {
-					"🎓 Go to university - time for the real college experience!",
-					"🎓 4-year college - get that bachelor's degree!",
-					"🎓 University bound! Your future starts here",
-					"🎓 Apply to university - chase that degree!",
+					"🎓 Go to University",
+					"🎓 Head to College",
+					"🎓 University Time!",
 				},
 				effects = { Happiness = 7, Smarts = 5 },
 				setFlags = { plans_for_college = true, higher_education_path = true, college_bound = true,
@@ -542,16 +536,11 @@ local events = {
 		},
 		{
 			index = 2,
-			text = pick({
-				"📚 Community College (way cheaper, transfer later!)",
-				"📚 Community college - Save money now, transfer later!",
-				"📚 Start at community college (budget-friendly path!)",
-			}),
+			text = "📚 Community College (cheaper!)",
 			textVariants = {
-				"📚 Community college - save money, transfer later!",
-				"📚 Start at CC - it's affordable and smart!",
-				"📚 2-year program first, then transfer to a 4-year school",
-				"📚 Community college route - less debt, same degree later!",
+				"📚 Community College",
+				"📚 Start at Community College",
+				"📚 2-Year College First",
 			},
 			effects = { Happiness = 6, Smarts = 3 },
 			setFlags = { plans_for_college = true, community_college_path = true, college_bound = true,
@@ -580,10 +569,9 @@ local events = {
 			index = 3,
 			text = tradeText,
 			textVariants = {
-				"🔧 Trade school - learn a skill that actually pays!",
-				"🔧 Skip the textbooks, learn a real trade!",
-				"🔧 Vocational training - hands-on career path!",
-				"🔧 Trade school - master a craft and start earning fast!",
+				"🔧 Trade School",
+				"🔧 Learn a Trade",
+				"🔧 Hands-On Training",
 			},
 			effects = { Happiness = 6, Smarts = 4 },
 			setFlags = { trade_school = true, practical_path = true,
@@ -609,16 +597,11 @@ local events = {
 		},
 			{
 				index = 4,
-				text = pick({
-					"💼 Get a job - start earning immediately (no debt!)",
-					"💼 Skip school, start working (zero student debt!)",
-					"💼 Jump straight into the workforce (earn money now!)",
-				}),
+				text = "💼 Get a Job (earn money now!)",
 				textVariants = {
-					"💼 Get a job - start earning right away!",
-					"💼 Skip college, go straight to work (no debt!)",
-					"💼 Enter the workforce - money now, school maybe later",
-					"💼 Start hustling - who needs a degree anyway?",
+					"💼 Start Working",
+					"💼 Get a Job",
+					"💼 Skip School, Get Paid",
 				},
 				effects = { Happiness = 5 },
 				setFlags = { working_class = true, hustler = true,
@@ -667,16 +650,11 @@ local events = {
 			},
 			{
 				index = 5,
-				text = pick({
-					"🚗 Gap year road trip ($1,000)",
-					"🚗 Hit the open road - gap year adventure! ($1,000)",
-					"🚗 Road trip gap year - find yourself! ($1,000)",
-				}),
+				text = "🚗 Road Trip Gap Year ($1K)",
 				textVariants = {
-					"🚗 Gap year road trip - find yourself! ($1,000)",
-					"🚗 Hit the open road before adulting ($1,000)",
-					"🚗 Road trip adventure - see the country first! ($1,000)",
-					"🚗 Take a year off and travel ($1,000)",
+					"🚗 Gap Year Road Trip ($1K)",
+					"🚗 Travel First ($1K)",
+					"🚗 Hit the Road ($1K)",
 				},
 				effects = { Happiness = 10, Health = 4, Money = -1000 },
 				setFlags = { gap_year = true, free_spirit = true, wanderlust = true,
@@ -686,16 +664,11 @@ local events = {
 			},
 			{
 				index = 6,
-				text = pick({
-					"🌍 Volunteer gap year (FREE - room & board included!)",
-					"🌍 Gap year volunteering abroad (free room & board!)",
-					"🌍 Take a year off to volunteer (costs nothing!)",
-				}),
+				text = "🌍 Volunteer Year (free!)",
 				textVariants = {
-					"🌍 Volunteer gap year - help others, grow as a person (FREE!)",
-					"🌍 Gap year abroad volunteering (free room & board!)",
-					"🌍 Take a year off to give back (costs nothing!)",
-					"🌍 Volunteer year - make a difference before college (FREE!)",
+					"🌍 Volunteer Abroad (free!)",
+					"🌍 Help Others for a Year (free!)",
+					"🌍 Volunteer Gap Year (free!)",
 				},
 				effects = { Happiness = 8, Health = 3, Smarts = 2 },
 				setFlags = { gap_year = true, volunteer_gap_year = true,

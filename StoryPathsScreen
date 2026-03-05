@@ -946,29 +946,65 @@ function StoryPathsScreen:createUI()
 	self.overlay.ZIndex = 80
 	self.overlay.Parent = self.screenGui
 
-	-- Premium header
-	local headerData = UI.createScreenHeader(self.overlay, {
-		title = "🌟 Story Paths",
-		color = C.Purple,
-		colorDark = C.PurpleDark,
-		zIndex = 85
-	})
-	-- CRITICAL FIX: Ensure close button has proper X text and font
-	if headerData.closeButton then
-		headerData.closeButton.Text = "X"
-		headerData.closeButton.Font = Enum.Font.GothamBold
-		headerData.closeButton.TextSize = 18
-	end
-	headerData.closeButton.MouseButton1Click:Connect(function() self:hide() end)
-	headerData.closeButton.MouseEnter:Connect(function()
-		UI.tween(headerData.closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+	-- Compact header (consistent with all screens)
+	local HEADER_H = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 44 or 50)
+
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, HEADER_H)
+	header.BackgroundColor3 = C.Gray100 or Color3.fromRGB(243, 244, 246)
+	header.BorderSizePixel = 0
+	header.ZIndex = 84
+	header.Parent = self.overlay
+
+	local headerBorder = Instance.new("Frame")
+	headerBorder.Size = UDim2.new(1, 0, 0, 1)
+	headerBorder.Position = UDim2.new(0, 0, 1, -1)
+	headerBorder.BackgroundColor3 = C.Gray200 or Color3.fromRGB(229, 231, 235)
+	headerBorder.BorderSizePixel = 0
+	headerBorder.ZIndex = 85
+	headerBorder.Parent = header
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.Name = "Title"
+	titleLbl.Size = UDim2.new(1, -60, 1, 0)
+	titleLbl.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 0, 0)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Font = F.Title
+	titleLbl.TextSize = IS_TINY_PHONE and 14 or 16
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	titleLbl.TextColor3 = C.Gray900 or Color3.fromRGB(17, 24, 39)
+	titleLbl.Text = "🌟 Story Paths"
+	titleLbl.ZIndex = 85
+	titleLbl.Parent = header
+
+	local closeBtnSz = IS_TINY_PHONE and 28 or 32
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Name = "CloseButton"
+	closeBtn.Size = UDim2.new(0, closeBtnSz, 0, closeBtnSz)
+	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
+	closeBtn.Position = UDim2.new(1, -10, 0.5, 0)
+	closeBtn.BackgroundColor3 = C.White or Color3.fromRGB(255, 255, 255)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 14
+	closeBtn.TextColor3 = C.Gray700 or Color3.fromRGB(55, 65, 81)
+	closeBtn.Text = "X"
+	closeBtn.AutoButtonColor = false
+	closeBtn.ZIndex = 86
+	closeBtn.Parent = header
+	UI.corner(closeBtn, 8)
+
+	closeBtn.MouseButton1Click:Connect(function() self:hide() end)
+	closeBtn.MouseEnter:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
 	end)
-	headerData.closeButton.MouseLeave:Connect(function()
-		UI.tween(headerData.closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+	closeBtn.MouseLeave:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
 	end)
 
-	-- Info bar (CRITICAL FIX: IS_TINY_PHONE responsive positioning)
-	local infoBarY = IS_TINY_PHONE and 90 or 116
+	self.header = header
+
+	local infoBarY = HEADER_H + (IS_TINY_PHONE and 3 or 6)
 	self.infoBar = UI.createInfoBar(self.overlay, { topOffset = infoBarY, zIndex = 84 })
 
 	self.ageChip = UI.createInfoChip(self.infoBar, {

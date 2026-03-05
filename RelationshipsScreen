@@ -1258,9 +1258,7 @@ function RelationshipsScreen:createUI()
 
 	----------------------------------------------------------------
 	-- HEADER - MOBILE FIX: Responsive sizing (CRITICAL: IS_TINY_PHONE support)
-	-- CRITICAL FIX #317: Increased header height for better visibility
-	----------------------------------------------------------------
-	local HEADER_HEIGHT = IS_TINY_PHONE and 56 or (IS_SMALL_PHONE and 64 or px(80))
+	local HEADER_HEIGHT = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 44 or px(50))
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"
@@ -1279,33 +1277,30 @@ function RelationshipsScreen:createUI()
 	headerBottom.ZIndex = 85
 	headerBottom.Parent = header
 
-	-- MOBILE FIX: Responsive title
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Name = "Title"
-	titleLabel.Size = UDim2.new(1, -px(80), 1, 0)
-	titleLabel.Position = UDim2.new(0, padSize(16), 0, 0)
+	titleLabel.Size = UDim2.new(1, -60, 1, 0)
+	titleLabel.Position = UDim2.new(0, IS_TINY_PHONE and 8 or 12, 0, 0)
 	titleLabel.BackgroundTransparency = 1
 	titleLabel.Font = F.Title
-	titleLabel.TextSize = textSize(20)
+	titleLabel.TextSize = IS_TINY_PHONE and 14 or 16
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	titleLabel.TextColor3 = C.Gray900
-	titleLabel.Text = "Relationships"
+	titleLabel.Text = "👥 Relationships"
 	titleLabel.ZIndex = 86
 	titleLabel.Parent = header
 
-	-- MOBILE FIX: Touch-friendly close button
-	-- CRITICAL FIX #317: Made close button bigger for consistency
-	local closeBtnSize = IS_TINY_PHONE and 36 or btnHeight(44)
+	local closeBtnSize = IS_TINY_PHONE and 28 or 32
 	local closeButton = Instance.new("TextButton")
 	closeButton.Name = "CloseButton"
 	closeButton.Size = UDim2.new(0, closeBtnSize, 0, closeBtnSize)
 	closeButton.AnchorPoint = Vector2.new(1, 0.5)
-	closeButton.Position = UDim2.new(1, -padSize(16), 0.5, 0)
+	closeButton.Position = UDim2.new(1, -10, 0.5, 0)
 	closeButton.BackgroundColor3 = C.White
-	closeButton.BackgroundTransparency = 0.1
+	closeButton.BackgroundTransparency = 0
 	closeButton.Font = Enum.Font.GothamBold
-	closeButton.TextSize = textSize(16)
-	closeButton.TextColor3 = C.Gray600
+	closeButton.TextSize = 14
+	closeButton.TextColor3 = C.Gray700
 	closeButton.Text = "X"
 	closeButton.AutoButtonColor = false
 	closeButton.ZIndex = 87

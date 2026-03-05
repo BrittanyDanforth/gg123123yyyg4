@@ -15877,8 +15877,7 @@ function LifeBackend:createInitialState(player)
 	state.Flags.data_restored = nil
 	state.Flags.intro_complete = nil
 
-	-- Bitizenship benefits are now free for all players
-	state.Money = (state.Money or 0) + 10000
+	-- Bitizenship benefits (flags only, no starting cash)
 	state.Flags = state.Flags or {}
 	state.Flags.bitizen = true
 	state.Flags.premium_player = true
@@ -34035,6 +34034,98 @@ function LifeBackend:enrollWithOptions(player, options)
 
 	if not self:meetsEducationRequirement(state, program.requirement) then
 		return { success = false, message = "You need the prerequisite education first." }
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CRITICAL FIX: Prevent re-enrollment in same or lower-level education!
+	-- ROOT CAUSE of phantom "Graduation Day!" popup decades after graduating.
+	-- enrollWithOptions lacked the guards that enrollEducation has, allowing
+	-- a trade-school graduate to re-enroll in trade school and graduate again.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local programRank = EducationRanks[programId] or 0
+	local playerHighestRank = 0
+
+	if state.Education then
+		playerHighestRank = EducationRanks[state.Education] or 0
+	end
+
+	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
+		for _, degreeInfo in ipairs(state.DegreesEarned) do
+			local degreeLevel = degreeInfo.level
+			if degreeLevel then
+				local degreeRank = EducationRanks[degreeLevel] or 0
+				if degreeRank > playerHighestRank then
+					playerHighestRank = degreeRank
+				end
+			end
+		end
+	end
+
+	local flags = state.Flags or {}
+	if flags.has_phd or flags.doctorate then
+		playerHighestRank = math.max(playerHighestRank, 6)
+	elseif flags.law_degree or flags.medical_degree then
+		playerHighestRank = math.max(playerHighestRank, 5)
+	elseif flags.masters_degree or flags.has_mba or flags.has_masters then
+		playerHighestRank = math.max(playerHighestRank, 4)
+	elseif flags.has_bachelors or flags.college_graduate then
+		playerHighestRank = math.max(playerHighestRank, 3)
+	elseif flags.has_associates or flags.trade_certified or flags.bootcamp_graduate then
+		playerHighestRank = math.max(playerHighestRank, 2)
+	elseif flags.graduated_high_school or flags.high_school_graduate then
+		playerHighestRank = math.max(playerHighestRank, 1)
+	end
+
+	if state.EducationData and state.EducationData.CompletedLevel then
+		local completedRank = EducationRanks[state.EducationData.CompletedLevel] or 0
+		if completedRank > playerHighestRank then
+			playerHighestRank = completedRank
+		end
+	end
+
+	local alreadyCompletedThisProgram = false
+	if state.DegreesEarned and type(state.DegreesEarned) == "table" then
+		for _, degreeInfo in ipairs(state.DegreesEarned) do
+			if degreeInfo.level == programId then
+				alreadyCompletedThisProgram = true
+				break
+			end
+		end
+	end
+
+	if programId == "community" and flags.has_associates then
+		alreadyCompletedThisProgram = true
+	elseif programId == "bachelor" and flags.has_bachelors then
+		alreadyCompletedThisProgram = true
+	elseif programId == "trade" and flags.trade_certified then
+		alreadyCompletedThisProgram = true
+	elseif programId == "bootcamp" and flags.bootcamp_graduate then
+		alreadyCompletedThisProgram = true
+	elseif programId == "master" and flags.has_masters then
+		alreadyCompletedThisProgram = true
+	elseif programId == "business" and flags.has_mba then
+		alreadyCompletedThisProgram = true
+	elseif programId == "law" and flags.law_degree then
+		alreadyCompletedThisProgram = true
+	elseif programId == "medical" and flags.medical_degree then
+		alreadyCompletedThisProgram = true
+	elseif programId == "phd" and flags.has_phd then
+		alreadyCompletedThisProgram = true
+	end
+
+	if alreadyCompletedThisProgram then
+		return {
+			success = false,
+			message = string.format("You already have a %s! You can't get the same degree twice.", program.degree or program.name),
+		}
+	end
+
+	local isGraduateProgram = (programId == "master" or programId == "law" or programId == "medical" or programId == "phd" or programId == "business")
+	if not isGraduateProgram and programRank > 0 and playerHighestRank >= programRank then
+		return {
+			success = false,
+			message = "You already have an equal or higher-level degree! You can't enroll in a lower-level program.",
+		}
 	end
 
 	local tuitionCost = program.cost or 0
