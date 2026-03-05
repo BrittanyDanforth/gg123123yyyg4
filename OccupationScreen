@@ -7244,11 +7244,12 @@ function OccupationScreen:populateJobs()
 			id = "_promo_celebrity",
 			name = "⭐ Celebrity Careers",
 			emoji = "🌟",
-			salary = 75000,  -- Positioned among mid-range jobs
+			salary = 75000,
 			company = "Fame & Fortune",
+			category = "celebrity",
 			_isLocked = true,
 			_lockReason = "celebrity",
-			_isPromoCard = true,  -- Flag for special ordering
+			_isPromoCard = true,
 			description = "Rapper, Streamer, Actor paths & exclusive fame events!",
 		})
 	end
@@ -7257,11 +7258,12 @@ function OccupationScreen:populateJobs()
 			id = "_promo_mafia",
 			name = "🔫 Mafia Career Path",
 			emoji = "🔫",
-			salary = 100000,  -- Positioned among mid-range jobs
+			salary = 100000,
 			company = "The Family",
+			category = "criminal",
 			_isLocked = true,
 			_lockReason = "mafia",
-			_isPromoCard = true,  -- Flag for special ordering
+			_isPromoCard = true,
 			description = "Join a crime family, run operations, rise to Don!",
 		})
 	end
@@ -7405,7 +7407,7 @@ function OccupationScreen:populateJobs()
 		self._jobRenderTask = nil
 	end)
 
-	if jobsShown == 0 and #allJobs == 0 then
+	if #allJobs == 0 then
 		createPremiumEmptyCard(section, {
 			emoji = "📭",
 			title = "No Jobs Available",
