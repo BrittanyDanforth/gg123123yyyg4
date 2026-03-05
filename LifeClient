@@ -4752,8 +4752,7 @@ local function buildEventModal()
 	local choicesLayout = Instance.new("UIListLayout")
 	choicesLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	choicesLayout.SortOrder = Enum.SortOrder.LayoutOrder  -- CRITICAL: Force correct order
-	-- MOBILE FIX: Very compact spacing between buttons
-	choicesLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 2 or (Device.IS_SMALL_PHONE and 3 or padSize(5)))
+	choicesLayout.Padding = UDim.new(0, Device.IS_TINY_PHONE and 4 or (Device.IS_SMALL_PHONE and 5 or padSize(8)))
 	choicesLayout.Parent = EventUI.choicesSection
 end
 
@@ -6406,37 +6405,37 @@ showEvent = function(payload)
 		local baseButtonHeight, baseSpacing, baseTextSize, baseCorner
 		if isLandscapeCompact then
 			baseButtonHeight = 28
-			baseSpacing = 4
+			baseSpacing = 5
 			baseTextSize = 10
 			baseCorner = 6
 		elseif isSmallViewport then
 			baseButtonHeight = 28
-			baseSpacing = 3
+			baseSpacing = 5
 			baseTextSize = 10
 			baseCorner = 5
 		elseif isPC or isLargeScreen then
 			baseButtonHeight = 48
-			baseSpacing = 8
+			baseSpacing = 10
 			baseTextSize = 15
 			baseCorner = 10
 		elseif Device.IS_TINY_PHONE then
 			baseButtonHeight = 28
-			baseSpacing = 2
+			baseSpacing = 4
 			baseTextSize = 10
 			baseCorner = 4
 		elseif Device.IS_SMALL_PHONE then
 			baseButtonHeight = 32
-			baseSpacing = 2
+			baseSpacing = 5
 			baseTextSize = 12
 			baseCorner = 5
 		elseif Device.IS_MOBILE then
 			baseButtonHeight = 38
-			baseSpacing = 3
+			baseSpacing = 6
 			baseTextSize = 14
 			baseCorner = 7
 		else
 			baseButtonHeight = 52
-			baseSpacing = 8
+			baseSpacing = 10
 			baseTextSize = 20
 			baseCorner = 10
 		end
@@ -6639,8 +6638,7 @@ showEvent = function(payload)
 			end
 		end
 		
-		-- Tighten spacing based on scale factor (but keep generous on PC)
-		local baseSpacingForDevice = (isPC or isLargeScreen) and 6 or (isManyChoices and 1 or 2)
+		local baseSpacingForDevice = (isPC or isLargeScreen) and 8 or (isManyChoices and 4 or 6)
 		local choiceSpacing = math.max(baseSpacingForDevice, math.floor(baseSpacing * scaleFactor))
 		
 		-- Update the layout padding dynamically
