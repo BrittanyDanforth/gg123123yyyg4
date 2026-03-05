@@ -404,6 +404,12 @@ function ProgressScreen:createHeader()
 	closeBtn.MouseButton1Click:Connect(function()
 		self:hide()
 	end)
+	closeBtn.MouseEnter:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+	end)
+	closeBtn.MouseLeave:Connect(function()
+		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+	end)
 end
 
 function ProgressScreen:createTabBar()

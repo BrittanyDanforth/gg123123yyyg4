@@ -10928,9 +10928,14 @@ end
 -- CRITICAL FIX: Screen retry function for lazy initialization
 -- If a screen was nil on startup, we can retry when user clicks it
 -- ═══════════════════════════════════════════════════════════════════════════════
+local _screenRetryInProgress = {}
 local function tryRetryScreen(screenKey)
 	if ScreenInstances[screenKey] then
-		return true -- Already initialized
+		return true
+	end
+	
+	if _screenRetryInProgress[screenKey] then
+		return false
 	end
 	
 	if ScreenRetryCount[screenKey] >= MAX_SCREEN_RETRIES then
@@ -10938,70 +10943,75 @@ local function tryRetryScreen(screenKey)
 		return false
 	end
 	
+	_screenRetryInProgress[screenKey] = true
 	ScreenRetryCount[screenKey] = ScreenRetryCount[screenKey] + 1
 	print("[LifeClient] 🔄 Retrying screen init for " .. screenKey .. " (attempt " .. ScreenRetryCount[screenKey] .. "/" .. MAX_SCREEN_RETRIES .. ")")
 	
 	task.wait(1)
 	
-	local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 8)
-	if not ScreensFolder then
-		warn("[LifeClient] ❌ ScreensFolder not found during retry")
-		return false
-	end
+	local success = false
 	
-	local screenNameMap = {
-		occupation = "OccupationScreen",
-		assets = "AssetsScreen",
-		relationships = "RelationshipsScreen",
-		activities = "ActivitiesScreen",
-		storypaths = "StoryPathsScreen",
-		progress = "ProgressScreen",
-		mafia = "MafiaScreen",
-	}
+	repeat
+		local ScreensFolder = ReplicatedStorage:WaitForChild("Screens", 8)
+		if not ScreensFolder then
+			warn("[LifeClient] ❌ ScreensFolder not found during retry")
+			break
+		end
+		
+		local screenNameMap = {
+			occupation = "OccupationScreen",
+			assets = "AssetsScreen",
+			relationships = "RelationshipsScreen",
+			activities = "ActivitiesScreen",
+			storypaths = "StoryPathsScreen",
+			progress = "ProgressScreen",
+			mafia = "MafiaScreen",
+		}
+		
+		local moduleName = screenNameMap[screenKey]
+		if not moduleName then
+			warn("[LifeClient] ❌ Unknown screen key: " .. tostring(screenKey))
+			break
+		end
+		
+		local child = ScreensFolder:WaitForChild(moduleName, 5)
+		if not child then
+			warn("[LifeClient] ❌ Module not found during retry: " .. moduleName)
+			break
+		end
+		
+		local s, mod = pcall(require, child)
+		if not s or not mod then
+			warn("[LifeClient] ❌ Failed to require during retry: " .. moduleName)
+			break
+		end
+		
+		local instance = nil
+		if screenKey == "occupation" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "assets" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "relationships" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onRelationshipShowEventCard)
+		elseif screenKey == "activities" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityShowEventCard, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityStatsChanged)
+		elseif screenKey == "storypaths" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "progress" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
+		elseif screenKey == "mafia" then
+			instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onMafiaShowEventCard)
+		end
+		
+		if instance then
+			ScreenInstances[screenKey] = instance
+			print("[LifeClient] ✅ Successfully retry-initialized " .. screenKey)
+			success = true
+		end
+	until true
 	
-	local moduleName = screenNameMap[screenKey]
-	if not moduleName then
-		warn("[LifeClient] ❌ Unknown screen key: " .. tostring(screenKey))
-		return false
-	end
-	
-	local child = ScreensFolder:WaitForChild(moduleName, 5)
-	if not child then
-		warn("[LifeClient] ❌ Module not found during retry: " .. moduleName)
-		return false
-	end
-	
-	local s, mod = pcall(require, child)
-	if not s or not mod then
-		warn("[LifeClient] ❌ Failed to require during retry: " .. moduleName)
-		return false
-	end
-	
-	-- Try to create the screen instance
-	local instance = nil
-	if screenKey == "occupation" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
-	elseif screenKey == "assets" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
-	elseif screenKey == "relationships" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onRelationshipShowEventCard)
-	elseif screenKey == "activities" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityShowEventCard, ScreenInstances.callbacks and ScreenInstances.callbacks.onActivityStatsChanged)
-	elseif screenKey == "storypaths" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
-	elseif screenKey == "progress" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState)
-	elseif screenKey == "mafia" then
-		instance = safeNew(mod, moduleName, screenGui, blurOverlay, showBlur, hideBlur, currentState, ScreenInstances.callbacks and ScreenInstances.callbacks.onMafiaShowEventCard)
-	end
-	
-	if instance then
-		ScreenInstances[screenKey] = instance
-		print("[LifeClient] ✅ Successfully retry-initialized " .. screenKey)
-		return true
-	end
-	
-	return false
+	_screenRetryInProgress[screenKey] = nil
+	return success
 end
 
 ScreenInstances.occupation   = safeNew(OccupationScreen,    "OccupationScreen",    screenGui, blurOverlay, showBlur, hideBlur, currentState)
