@@ -26022,20 +26022,16 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- GRADUATION POPUP: Show graduation as its own popup when no event result is
-	-- active.  When the player just interacted with an event, the event result
-	-- takes priority (the player expects feedback on their choice).  Graduation
-	-- info is already present in the feed text, and the graduation popup is queued
-	-- for the next age cycle so it still gets its moment.
-	-- (High school graduation is handled by direct queue injection, not here.)
+	-- GRADUATION POPUP OVERRIDE: Graduation ALWAYS takes priority over random events.
+	-- This is a major life milestone - the player MUST see their graduation popup.
+	-- If an event result was also active, queue it for the next age cycle instead.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if state._graduationResultData then
 		if resultData and resultData.showPopup then
 			state.QueuedPopups = state.QueuedPopups or {}
-			table.insert(state.QueuedPopups, state._graduationResultData)
-		else
-			resultData = state._graduationResultData
+			table.insert(state.QueuedPopups, resultData)
 		end
+		resultData = state._graduationResultData
 		state._graduationResultData = nil
 	end
 
