@@ -6300,21 +6300,21 @@ showEvent = function(payload)
 		local maxChars = isLandscapeCompactBody and 200 or 400
 		
 		if textLen > 500 then
-			adjustedBodyTextSize = math.max(10, math.floor(baseBodyTextSize * 0.72))
-			adjustedLineHeight = 1.05
+			adjustedBodyTextSize = math.max(11, math.floor(baseBodyTextSize * 0.80))
+			adjustedLineHeight = 1.1
 			if textLen > maxChars then
 				bodyText = bodyText:sub(1, maxChars) .. "..."
 				textLen = #bodyText
 			end
 		elseif textLen > 400 then
-			adjustedBodyTextSize = math.max(10, math.floor(baseBodyTextSize * 0.80))
-			adjustedLineHeight = 1.1
-		elseif textLen > 300 then
-			adjustedBodyTextSize = math.max(11, math.floor(baseBodyTextSize * 0.86))
+			adjustedBodyTextSize = math.max(12, math.floor(baseBodyTextSize * 0.86))
 			adjustedLineHeight = 1.15
-		elseif textLen > 200 then
+		elseif textLen > 300 then
 			adjustedBodyTextSize = math.max(12, math.floor(baseBodyTextSize * 0.92))
 			adjustedLineHeight = 1.2
+		elseif textLen > 200 then
+			adjustedBodyTextSize = math.max(13, math.floor(baseBodyTextSize * 0.95))
+			adjustedLineHeight = 1.25
 		end
 		
 		-- CRITICAL FIX: Use safe text size setter to prevent UITextSizeConstraint errors
@@ -6446,13 +6446,13 @@ showEvent = function(payload)
 		if not isPC and not isLargeScreen and textLen > 200 then
 			local textScaleFactor = 1.0
 			if textLen > 500 then
-				textScaleFactor = 0.70  -- Very long text
+				textScaleFactor = 0.78
 			elseif textLen > 400 then
-				textScaleFactor = 0.80
+				textScaleFactor = 0.85
 			elseif textLen > 300 then
-				textScaleFactor = 0.88
+				textScaleFactor = 0.92
 			elseif textLen > 200 then
-				textScaleFactor = 0.94
+				textScaleFactor = 0.96
 			end
 			scaleFactor = math.min(scaleFactor, textScaleFactor)
 		end
@@ -6537,16 +6537,16 @@ showEvent = function(payload)
 		local needsHeavyScaling = isManyChoices or hasVeryLongText or totalButtons >= 5
 		
 		if needsScaling then
-			local bodyScaleFactor = scaleFactor
-			if isExtremeChoices or hasVeryLongText then
-				bodyScaleFactor = math.min(bodyScaleFactor, 0.50)
-			elseif isVeryManyChoices or (hasLongText and totalButtons >= 4) then
-				bodyScaleFactor = math.min(bodyScaleFactor, 0.60)
-			elseif isManyChoices or hasLongText then
-				bodyScaleFactor = math.min(bodyScaleFactor, 0.75)
+			local bodyScaleFactor = 1.0
+			if isExtremeChoices then
+				bodyScaleFactor = 0.65
+			elseif isVeryManyChoices or hasVeryLongText then
+				bodyScaleFactor = 0.72
+			elseif totalButtons >= 5 or (isManyChoices and hasLongText) then
+				bodyScaleFactor = 0.85
 			end
-			adjustedBodyTextSize = math.max(8, math.floor(adjustedBodyTextSize * bodyScaleFactor))
-			adjustedLineHeight = math.max(0.95, 1.0)
+			adjustedBodyTextSize = math.max(12, math.floor(adjustedBodyTextSize * bodyScaleFactor))
+			adjustedLineHeight = math.max(1.05, adjustedLineHeight * 0.88)
 			safeSetTextSize(EventUI.body, adjustedBodyTextSize)
 			EventUI.body.LineHeight = adjustedLineHeight
 		end
