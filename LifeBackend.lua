@@ -16487,6 +16487,12 @@ function LifeBackend:pushState(player, feedText, resultData)
 				else
 					state.Flags.show_enrollment_popup = nil
 					state.Flags.enrollment_program = nil
+					if state.EducationData and state.EducationData.Status == "pending_enrollment" then
+						state.EducationData.Status = "completed"
+						state.EducationData.Level = state.EducationData.Level or state.Education or "high_school"
+						state.EducationData.Progress = 100
+						warn("[LifeBackend] Cleared stale pending_enrollment after auto-enrollment failure")
+					end
 					warn("[LifeBackend] Auto-enrollment failed for program:", programId, errMsg)
 				end
 			end
@@ -17771,7 +17777,18 @@ function LifeBackend:updateEducationProgress(state)
 	end
 
 	if eduData and eduData.Status == "pending_enrollment" then
-		return -- Waiting for formal enrollment via auto-enrollment system
+		local enrollAge = eduData.EnrollmentAge or 0
+		local yearsWaiting = (state.Age or 0) - enrollAge
+		if yearsWaiting > 3 or enrollAge == 0 then
+			local dur = eduData.Duration or 2
+			eduData.Status = "enrolled"
+			eduData.Progress = eduData.Progress or 0
+			eduData.Duration = dur
+			eduData.EnrollmentAge = eduData.EnrollmentAge or (state.Age or 18)
+			warn("[LifeBackend] Force-enrolled stale pending_enrollment (waited " .. yearsWaiting .. " years)")
+		else
+			return
+		end
 	end
 
 	-- If high school is marked enrolled but the player already graduated, fix it and bail.

@@ -2905,7 +2905,7 @@ feedScroll.Parent = feedContainer
 table.insert(darkModeElements, { element = feedScroll, property = "ScrollBarImageColor3", light = C.Gray300, dark = DarkC.Border })
 
 local feedLayout = Instance.new("UIListLayout")
-feedLayout.Padding = UDim.new(0, padSize(4))
+feedLayout.Padding = UDim.new(0, padSize(2))
 feedLayout.SortOrder = Enum.SortOrder.LayoutOrder
 feedLayout.Parent = feedScroll
 
@@ -2968,9 +2968,9 @@ local function addFeedEntry(text, emoji, wasSuccess)
 		-- to position itself at the true left edge of the card, past the padding.
 		-- ═══════════════════════════════════════════════════════════════════════════
 		local leftPad = barWidth + barGap
-		local topPad = 6
-		local bottomPad = 6
-		pad(entry, leftPad, 10, topPad, bottomPad)
+		local topPad = 5
+		local bottomPad = 5
+		pad(entry, leftPad, 8, topPad, bottomPad)
 
 		-- Content area: emoji + text laid out horizontally, drives entry auto-height
 		local contentFrame = Instance.new("Frame")
@@ -3043,7 +3043,7 @@ local function addFeedEntry(text, emoji, wasSuccess)
 		tween(accentBar, TweenInfo.new(0.2), { BackgroundTransparency = 0 })
 	else
 		-- Standard feed entry (age markers, plain text entries)
-		pad(entry, 12, 12, 7, 7)
+		pad(entry, 10, 10, 5, 5)
 
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.new(1, 0, 0, 0)
