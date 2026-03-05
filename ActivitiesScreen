@@ -1147,7 +1147,7 @@ function ActivitiesScreen:createUI()
 	closeButton.Font = Enum.Font.GothamBold
 	closeButton.TextSize = 14
 	closeButton.TextColor3 = C.Gray700
-	closeButton.Text = "✕"
+	closeButton.Text = "X"
 	closeButton.AutoButtonColor = false
 	closeButton.ZIndex = 86
 	closeButton.Parent = header

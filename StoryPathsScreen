@@ -988,7 +988,7 @@ function StoryPathsScreen:createUI()
 	closeBtn.Font = Enum.Font.GothamBold
 	closeBtn.TextSize = 14
 	closeBtn.TextColor3 = C.Gray700 or Color3.fromRGB(55, 65, 81)
-	closeBtn.Text = "✕"
+	closeBtn.Text = "X"
 	closeBtn.AutoButtonColor = false
 	closeBtn.ZIndex = 86
 	closeBtn.Parent = header
