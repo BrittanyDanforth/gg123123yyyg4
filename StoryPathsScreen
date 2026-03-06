@@ -1456,7 +1456,7 @@ function StoryPathsScreen:createActivePathView(path)
 	end)
 	leaveBtn.MouseLeave:Connect(function()
 		UI.tween(leaveBtn, TweenInfo.new(0.12), { 
-			BackgroundColor3 = C.White,
+			BackgroundColor3 = self.isDarkMode and DarkColors.Surface or C.White,
 			BackgroundTransparency = 0.15
 		})
 	end)

@@ -27564,9 +27564,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX: ROMANCE ACTIVITY REQUIREMENTS
 	-- Check if the activity requires having a partner or being single
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local hasPartner = state.Flags.has_partner or state.Flags.dating or state.Flags.married or
-		(state.Relationships and state.Relationships.partner ~= nil) or
-		(state.Relationships and state.Relationships.spouse ~= nil)
+	local hasPartner = state.Flags.has_partner or state.Flags.has_spouse or state.Flags.dating or state.Flags.married or
+		(state.Relationships and state.Relationships.partner and state.Relationships.partner.alive ~= false) or
+		(state.Relationships and state.Relationships.spouse and state.Relationships.spouse.alive ~= false)
 
 	if activity.requiresPartner and not hasPartner then
 		return { success = false, message = "You need to be in a relationship first! Try looking for love." }
@@ -36543,11 +36543,30 @@ local InteractionEffects = {
 						"⚖️ CAUGHT! A neighbor saw you that night. It's over...",
 					}
 
-					-- CRITICAL FIX: Ensure the partner is marked deceased even when caught.
 					if relationship then
 						relationship.alive = false
 						relationship.deceased = true
 						relationship.causeOfDeath = method.name
+					end
+
+					-- Partner is dead even when caught - clear all partner flags
+					state.Flags.has_partner = nil
+					state.Flags.has_spouse = nil
+					state.Flags.dating = nil
+					state.Flags.married = nil
+					state.Flags.engaged = nil
+					state.Flags.committed_relationship = nil
+					state.Flags.in_relationship = nil
+					state.Flags.lives_with_partner = nil
+
+					if state.Relationships then
+						if state.Relationships.spouse then
+							state.Relationships.late_spouse = state.Relationships.spouse
+							state.Relationships.spouse = nil
+						elseif state.Relationships.partner then
+							state.Relationships.late_spouse = state.Relationships.partner
+							state.Relationships.partner = nil
+						end
 					end
 
 					return caughtMessages[RANDOM:NextInteger(1, #caughtMessages)] .. "\n\n💀 " .. targetName .. " is gone via " .. method.name .. ".\n\n⛓️ Sentence: " .. sentenceYears .. " years!"
@@ -36567,17 +36586,32 @@ local InteractionEffects = {
 						state:ModifyStat("Happiness", -15)
 					end
 
-					-- Clear partner status
+					-- Clear ALL partner status flags
 					state.Flags.has_partner = nil
+					state.Flags.has_spouse = nil
 					state.Flags.dating = nil
 					state.Flags.married = nil
 					state.Flags.engaged = nil
+					state.Flags.committed_relationship = nil
+					state.Flags.in_relationship = nil
+					state.Flags.lives_with_partner = nil
+					state.Flags.recently_single = true
 
-					-- CRITICAL FIX #ELIMINATE-4: Set BOTH alive=false AND deceased=true!
 					if relationship then
 						relationship.alive = false
-						relationship.deceased = true  -- CRITICAL: Client checks this too!
+						relationship.deceased = true
 						relationship.causeOfDeath = method.name
+					end
+
+					-- Move deceased partner to late_spouse and clear active slots
+					if state.Relationships then
+						if state.Relationships.spouse then
+							state.Relationships.late_spouse = state.Relationships.spouse
+							state.Relationships.spouse = nil
+						elseif state.Relationships.partner then
+							state.Relationships.late_spouse = state.Relationships.partner
+							state.Relationships.partner = nil
+						end
 					end
 
 					local successMessages = {

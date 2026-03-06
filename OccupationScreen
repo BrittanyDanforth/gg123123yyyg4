@@ -5754,7 +5754,8 @@ function OccupationScreen:createUI()
 	end)
 	self.jobsTab.MouseLeave:Connect(function()
 		if self.currentTab ~= "jobs" then
-			UI.tween(self.jobsTab, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			local restoreColor = self.isDarkMode and DarkColors.Surface or C.White
+			UI.tween(self.jobsTab, TweenInfo.new(0.12), { BackgroundColor3 = restoreColor })
 		end
 	end)
 
@@ -5765,7 +5766,8 @@ function OccupationScreen:createUI()
 	end)
 	self.eduTab.MouseLeave:Connect(function()
 		if self.currentTab ~= "education" then
-			UI.tween(self.eduTab, TweenInfo.new(0.12), { BackgroundColor3 = C.White })
+			local restoreColor = self.isDarkMode and DarkColors.Surface or C.White
+			UI.tween(self.eduTab, TweenInfo.new(0.12), { BackgroundColor3 = restoreColor })
 		end
 	end)
 
@@ -6052,12 +6054,11 @@ function OccupationScreen:createCategoryGrid(parent)
 		rightLabel.ZIndex = 84
 		rightLabel.Parent = row
 
-		-- Hover
 		row.MouseEnter:Connect(function()
-			UI.tween(row, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray50 })
+			UI.tween(row, TweenInfo.new(0.1), { BackgroundColor3 = self.isDarkMode and DarkColors.CardAlt or C.Gray50 })
 		end)
 		row.MouseLeave:Connect(function()
-			UI.tween(row, TweenInfo.new(0.1), { BackgroundColor3 = C.White })
+			UI.tween(row, TweenInfo.new(0.1), { BackgroundColor3 = self.isDarkMode and DarkColors.Card or C.White })
 		end)
 
 		-- Tap → drill down
@@ -13661,6 +13662,17 @@ function OccupationScreen:setDarkMode(enabled)
 	-- Tab bar
 	if self.tabBar then
 		self.tabBar.BackgroundColor3 = colors.Surface
+	end
+
+	if self.jobsTab then
+		local isActive = self.currentTab == "jobs"
+		self.jobsTab.BackgroundColor3 = isActive and C.Blue or (enabled and colors.Surface or C.White)
+		self.jobsTab.TextColor3 = isActive and C.White or (enabled and colors.TextPrimary or C.Gray700)
+	end
+	if self.eduTab then
+		local isActive = self.currentTab == "education"
+		self.eduTab.BackgroundColor3 = isActive and C.Purple or (enabled and colors.Surface or C.White)
+		self.eduTab.TextColor3 = isActive and C.White or (enabled and colors.TextPrimary or C.Gray700)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════

@@ -211,7 +211,7 @@ local function createPremiumEmptyCard(parent, options)
 	local layoutOrder = options.layoutOrder or 1
 	local actionText = options.actionText
 	local actionCallback = options.actionCallback
-	
+
 	-- Container
 	local container = Instance.new("Frame")
 	container.Name = "EmptyStateCard"
@@ -220,7 +220,7 @@ local function createPremiumEmptyCard(parent, options)
 	container.LayoutOrder = layoutOrder
 	container.ZIndex = 82
 	container.Parent = parent
-	
+
 	-- Shadow
 	local shadow = Instance.new("Frame")
 	shadow.Size = UDim2.new(1, 4, 1, 4)
@@ -230,7 +230,7 @@ local function createPremiumEmptyCard(parent, options)
 	shadow.ZIndex = 82
 	shadow.Parent = container
 	UI.corner(shadow, 20)
-	
+
 	-- Shell (subtle accent)
 	local shell = Instance.new("Frame")
 	shell.Size = UDim2.fromScale(1, 1)
@@ -238,7 +238,7 @@ local function createPremiumEmptyCard(parent, options)
 	shell.ZIndex = 83
 	shell.Parent = container
 	UI.corner(shell, 18)
-	
+
 	-- Inner card
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -4, 1, -4)
@@ -247,7 +247,7 @@ local function createPremiumEmptyCard(parent, options)
 	card.ZIndex = 84
 	card.Parent = shell
 	UI.corner(card, 16)
-	
+
 	-- Emoji icon with circle background
 	local iconCircle = Instance.new("Frame")
 	iconCircle.Size = UDim2.new(0, 56, 0, 56)
@@ -257,7 +257,7 @@ local function createPremiumEmptyCard(parent, options)
 	iconCircle.ZIndex = 85
 	iconCircle.Parent = card
 	UI.corner(iconCircle, 28)
-	
+
 	local iconLabel = Instance.new("TextLabel")
 	iconLabel.Size = UDim2.fromScale(1, 1)
 	iconLabel.BackgroundTransparency = 1
@@ -266,7 +266,7 @@ local function createPremiumEmptyCard(parent, options)
 	iconLabel.Text = emoji
 	iconLabel.ZIndex = 86
 	iconLabel.Parent = iconCircle
-	
+
 	-- Title
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Size = UDim2.new(1, -32, 0, 22)
@@ -279,7 +279,7 @@ local function createPremiumEmptyCard(parent, options)
 	titleLabel.Text = title
 	titleLabel.ZIndex = 85
 	titleLabel.Parent = card
-	
+
 	-- Message
 	local messageLabel = Instance.new("TextLabel")
 	messageLabel.Size = UDim2.new(1, -32, 0, 28)
@@ -293,7 +293,7 @@ local function createPremiumEmptyCard(parent, options)
 	messageLabel.Text = message
 	messageLabel.ZIndex = 85
 	messageLabel.Parent = card
-	
+
 	-- Optional action button
 	if actionText and actionCallback then
 		local actionBtn = Instance.new("TextButton")
@@ -309,7 +309,7 @@ local function createPremiumEmptyCard(parent, options)
 		actionBtn.ZIndex = 86
 		actionBtn.Parent = card
 		UI.corner(actionBtn, 8)
-		
+
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), {
 				BackgroundColor3 = accentColor:Lerp(C.Black, 0.15)
@@ -320,7 +320,7 @@ local function createPremiumEmptyCard(parent, options)
 		end)
 		actionBtn.MouseButton1Click:Connect(actionCallback)
 	end
-	
+
 	return container
 end
 
@@ -382,7 +382,7 @@ local function debugAssets(assets, label)
 		print("[AssetsScreen]   Assets is not a table, type:", type(assets))
 		return
 	end
-	
+
 	local categories = {"Properties", "Vehicles", "Items", "Crypto", "Investments", "Businesses"}
 	for _, cat in ipairs(categories) do
 		local bucket = assets[cat]
@@ -471,10 +471,10 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 function AssetsScreen:healUIState(state)
 	if not state then return end
-	
+
 	local flags = state.Flags or {}
 	local healed = 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- HOUSING DISPLAY VALIDATION
 	-- Palace should only display for actual royalty
@@ -482,7 +482,7 @@ function AssetsScreen:healUIState(state)
 	-- CRITICAL FIX #511: Check ALL royalty flags for consistency
 	local isRoyal = flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or
 		(state.RoyalState and state.RoyalState.isRoyal)
-	
+
 	if state.HousingState then
 		if state.HousingState.status == "royal_palace" and not isRoyal then
 			log("[UIStateHealer] Ghost palace in HousingState - player not royal")
@@ -490,7 +490,7 @@ function AssetsScreen:healUIState(state)
 			healed = healed + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- DUPLICATE PROPERTY DETECTION
 	-- Remove duplicate entries from the display
@@ -510,7 +510,7 @@ function AssetsScreen:healUIState(state)
 			healed = healed + 1
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════
 	-- OWNS_PROPERTY FLAG SYNC
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -519,11 +519,11 @@ function AssetsScreen:healUIState(state)
 		log("[UIStateHealer] Ghost owns_property flag - no actual properties")
 		healed = healed + 1
 	end
-	
+
 	if healed > 0 then
 		log(string.format("[UIStateHealer] Detected %d asset state issues", healed))
 	end
-	
+
 	return healed
 end
 
@@ -541,25 +541,25 @@ function AssetsScreen:updateState(newState)
 		local wasAge = self.playerState and self.playerState.Age or 0
 		local newAge = newState.Age or 0
 		local isNewLife = (wasAge > 5 and newAge <= 1)
-		
+
 		-- CRITICAL FIX: Detect Continue as Child by checking flags or name change
 		-- Only trigger if NEW state has the flag but OLD state didn't
 		local isContinuedAsChild = false
 		local oldFlags = self.playerState and self.playerState.Flags or {}
 		local newFlags = newState.Flags or {}
-		
+
 		local newHasContinueFlag = newFlags.continued_as_child == true or
-		                           newFlags.inherited_from_parent == true or
-		                           newFlags.new_life_started == true
+			newFlags.inherited_from_parent == true or
+			newFlags.new_life_started == true
 		local oldHadContinueFlag = oldFlags.continued_as_child == true or
-		                           oldFlags.inherited_from_parent == true or
-		                           oldFlags.new_life_started == true
-		
+			oldFlags.inherited_from_parent == true or
+			oldFlags.new_life_started == true
+
 		if newHasContinueFlag and not oldHadContinueFlag then
 			isContinuedAsChild = true
 			log("🔄 CONTINUE AS CHILD FLAG DETECTED (first time)")
 		end
-		
+
 		-- Also detect by name change mid-life (shouldn't happen in normal gameplay)
 		local wasName = self.playerState and self.playerState.Name or ""
 		local newName = newState.Name or ""
@@ -567,7 +567,7 @@ function AssetsScreen:updateState(newState)
 			isContinuedAsChild = true
 			log("🔄 NAME CHANGED MID-LIFE (Continue as Child detected) - Was:", wasName, "Now:", newName)
 		end
-		
+
 		-- CRITICAL FIX #TIME-MACHINE-SCREEN-4: Detect Time Machine to baby!
 		-- User bug: "When i used time travel back to baby i still have my kid"
 		local isTimeMachineToBaby = false
@@ -575,15 +575,15 @@ function AssetsScreen:updateState(newState)
 			isTimeMachineToBaby = true
 			log("⏰ TIME MACHINE TO BABY DETECTED! Was age:", wasAge, "Now:", newAge)
 		end
-		
+
 		self.playerState = newState
-		
+
 		-- ═══════════════════════════════════════════════════════════════════════
 		-- RUN UI STATE HEALER before rendering
 		-- ═══════════════════════════════════════════════════════════════════════
 		self:healUIState(newState)
 		log("State updated - Age:", self:getAge(), "Money:", self:getMoney())
-		
+
 		-- CRITICAL DEBUG: Trace the Assets field
 		if newState.Assets then
 			debugAssets(newState.Assets, "Incoming State Assets")
@@ -597,14 +597,14 @@ function AssetsScreen:updateState(newState)
 				return keys
 			end)(), ", "))
 		end
-		
+
 		-- Force refresh on new life OR continue as child OR time machine to clear old assets display
 		if isNewLife or isContinuedAsChild or isTimeMachineToBaby then
 			log("🔄 LIFE RESET DETECTED! Forcing assets UI refresh")
 			log("  isNewLife:", isNewLife, "isContinuedAsChild:", isContinuedAsChild, "isTimeMachineToBaby:", isTimeMachineToBaby)
 			self.currentTab = "shop" -- Reset to shop tab for new life (baby has no assets)
 		end
-		
+
 		-- Auto-refresh the current tab if screen is visible
 		-- This ensures assets added by events appear immediately
 		if self.isVisible then
@@ -641,14 +641,14 @@ end
 function AssetsScreen:isInJail()
 	local state = self.playerState
 	if not state then return false end
-	
+
 	-- Priority: InJail (ExtendedState) > Flags.in_prison > Flags.incarcerated
 	if state.InJail == true then
 		return true
 	elseif state.InJail == false then
 		return false -- Explicit false from server means NOT in jail
 	end
-	
+
 	-- Fallback to flags if InJail is nil
 	local flags = state.Flags or {}
 	return flags.in_prison == true or flags.incarcerated == true
@@ -660,7 +660,7 @@ function AssetsScreen:formatMoney(amount)
 	if not amount or amount == 0 then return "$0" end
 	local negative = amount < 0
 	amount = math.abs(amount)
-	
+
 	local result
 	if amount >= 1000000000 then
 		result = string.format("$%.1fB", amount / 1000000000)
@@ -678,7 +678,7 @@ function AssetsScreen:formatMoney(amount)
 	else
 		result = "$" .. tostring(math.floor(amount))
 	end
-	
+
 	return negative and "-" .. result or result
 end
 
@@ -797,10 +797,8 @@ function AssetsScreen:createUI()
 	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
 	closeBtn.Position = UDim2.new(1, -10, 0.5, 0)
 	closeBtn.BackgroundColor3 = C.White or Color3.fromRGB(255, 255, 255)
-	closeBtn.BackgroundTransparency = 0
 	closeBtn.Font = Enum.Font.GothamBold
-	closeBtn.TextScaled = false
-	closeBtn.TextSize = 16
+	closeBtn.TextSize = 14
 	closeBtn.TextColor3 = C.Gray700 or Color3.fromRGB(55, 65, 81)
 	closeBtn.Text = "X"
 	closeBtn.AutoButtonColor = false
@@ -858,7 +856,7 @@ function AssetsScreen:createUI()
 
 	local contentScrollY = IS_TINY_PHONE and 100 or 120
 	self.contentScroll = UI.createScrollArea(self.overlay, { topOffset = contentScrollY, zIndex = 81 })
-	
+
 	-- CRITICAL FIX #LIVING-1: Ensure UIListLayout exists in contentScroll for proper positioning
 	-- This is ESSENTIAL for LayoutOrder to work and for Living Situation card to appear first
 	local existingLayout = self.contentScroll:FindFirstChildOfClass("UIListLayout")
@@ -869,13 +867,13 @@ function AssetsScreen:createUI()
 		scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		scrollLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		scrollLayout.Parent = self.contentScroll
-		
+
 		-- CRITICAL: Set AutomaticCanvasSize so content is scrollable
 		self.contentScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		self.contentScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 		log("✅ Created UIListLayout for contentScroll")
 	end
-	
+
 	-- CRITICAL FIX #LIVING-2: Add padding to contentScroll for better spacing on all sides
 	local existingPadding = self.contentScroll:FindFirstChildOfClass("UIPadding")
 	if not existingPadding then
@@ -894,7 +892,7 @@ function AssetsScreen:createUI()
 
 	-- Initial populate
 	self:populateProperty()
-	
+
 	-- Bind auto-theme for dynamically created elements
 	self:bindThemeAutoApply()
 end
@@ -903,9 +901,9 @@ function AssetsScreen:createResultModal()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL REVAMP: Premium Result Modal (matching Quit Job modal style)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	self.resultModal = {}
-	
+
 	-- Close/dim overlay
 	local closeArea = Instance.new("TextButton")
 	closeArea.Name = "ResultModalCloseArea"
@@ -919,11 +917,11 @@ function AssetsScreen:createResultModal()
 	closeArea.Parent = self.screenGui
 	self.resultModal.closeArea = closeArea
 	self.resultModal.overlay = closeArea
-	
+
 	-- Container (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
 	local modalWidth = IS_TINY_PHONE and 280 or 340
 	local modalHeight = IS_TINY_PHONE and 260 or 320
-	
+
 	local container = Instance.new("Frame")
 	container.Name = "ResultModalContainer"
 	container.Size = UDim2.new(0, modalWidth, 0, modalHeight)
@@ -933,7 +931,7 @@ function AssetsScreen:createResultModal()
 	container.ZIndex = 97
 	container.Parent = closeArea
 	self.resultModal.container = container
-	
+
 	-- Premium shadow (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
 	local shadowPad = IS_TINY_PHONE and 8 or 12
 	local shadow = Instance.new("Frame")
@@ -944,7 +942,7 @@ function AssetsScreen:createResultModal()
 	shadow.ZIndex = 97
 	shadow.Parent = container
 	UI.corner(shadow, IS_TINY_PHONE and 20 or 28)
-	
+
 	-- Colored shell
 	local shell = Instance.new("Frame")
 	shell.Name = "Shell"
@@ -954,7 +952,7 @@ function AssetsScreen:createResultModal()
 	shell.Parent = container
 	UI.corner(shell, 26)
 	self.resultModal.shell = shell
-	
+
 	-- Shell stroke
 	local shellStroke = Instance.new("UIStroke")
 	shellStroke.Color = C.GreenDark
@@ -962,7 +960,7 @@ function AssetsScreen:createResultModal()
 	shellStroke.Transparency = 0.5
 	shellStroke.Parent = shell
 	self.resultModal.shellStroke = shellStroke
-	
+
 	-- Inner white card
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -10, 1, -10)
@@ -971,7 +969,7 @@ function AssetsScreen:createResultModal()
 	card.ZIndex = 99
 	card.Parent = shell
 	UI.corner(card, 22)
-	
+
 	-- Emoji frame (CRITICAL FIX: IS_TINY_PHONE responsive sizing)
 	local emojiSize = IS_TINY_PHONE and 56 or 80
 	local emojiFrame = Instance.new("Frame")
@@ -983,7 +981,7 @@ function AssetsScreen:createResultModal()
 	emojiFrame.Parent = card
 	UI.corner(emojiFrame, emojiSize/2)
 	self.resultModal.emojiFrame = emojiFrame
-	
+
 	-- Emoji label
 	local emojiLabel = Instance.new("TextLabel")
 	emojiLabel.Size = UDim2.fromScale(1, 1)
@@ -994,7 +992,7 @@ function AssetsScreen:createResultModal()
 	emojiLabel.ZIndex = 101
 	emojiLabel.Parent = emojiFrame
 	self.resultModal.emojiLabel = emojiLabel
-	
+
 	-- Title (CRITICAL FIX: IS_TINY_PHONE responsive positioning)
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Size = UDim2.new(1, -32, 0, IS_TINY_PHONE and 24 or 32)
@@ -1008,7 +1006,7 @@ function AssetsScreen:createResultModal()
 	titleLabel.ZIndex = 100
 	titleLabel.Parent = card
 	self.resultModal.titleLabel = titleLabel
-	
+
 	-- Message
 	local messageLabel = Instance.new("TextLabel")
 	messageLabel.Size = UDim2.new(1, -32, 0, 70)
@@ -1023,7 +1021,7 @@ function AssetsScreen:createResultModal()
 	messageLabel.ZIndex = 100
 	messageLabel.Parent = card
 	self.resultModal.messageLabel = messageLabel
-	
+
 	-- OK Button
 	-- Button shadow (CRITICAL FIX: Must be SIBLING of button, not child)
 	local btnShadow = Instance.new("Frame")
@@ -1037,7 +1035,7 @@ function AssetsScreen:createResultModal()
 	btnShadow.Parent = card
 	UI.corner(btnShadow, 14)
 	self.resultModal.okBtnShadow = btnShadow
-	
+
 	local okBtn = Instance.new("TextButton")
 	okBtn.Name = "OkBtn"
 	okBtn.Size = UDim2.new(0.7, 0, 0, 52)
@@ -1053,7 +1051,7 @@ function AssetsScreen:createResultModal()
 	okBtn.Parent = card
 	UI.corner(okBtn, 14)
 	self.resultModal.okButton = okBtn
-	
+
 	-- Button hover (CRITICAL FIX: Also animate shadow)
 	okBtn.MouseEnter:Connect(function()
 		UI.tween(okBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
@@ -1073,21 +1071,21 @@ function AssetsScreen:createResultModal()
 			Size = UDim2.new(0.7, 4, 0, 56)
 		})
 	end)
-	
+
 	-- Custom show/hide
 	self.resultModal.show = function()
 		closeArea.Visible = true
 		closeArea.BackgroundTransparency = 1
 		container.Position = UDim2.new(0.5, 0, 0.5, 40)
 		container.Size = UDim2.new(0, 320, 0, 300)
-		
+
 		UI.tween(closeArea, TweenInfo.new(0.2), { BackgroundTransparency = 0.35 })
 		UI.tween(container, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.new(0, 340, 0, 320)
 		})
 	end
-	
+
 	self.resultModal.hide = function(callback)
 		UI.tween(closeArea, TweenInfo.new(0.15), { BackgroundTransparency = 1 })
 		UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
@@ -1099,11 +1097,11 @@ function AssetsScreen:createResultModal()
 			if callback then callback() end
 		end)
 	end
-	
+
 	local function onDismiss()
 		self:switchTab(self.currentTab)
 	end
-	
+
 	closeArea.MouseButton1Click:Connect(function()
 		self.resultModal.hide(onDismiss)
 	end)
@@ -1134,7 +1132,7 @@ function AssetsScreen:switchTab(tabId)
 	if tabId == "property" then self:populateProperty()
 	elseif tabId == "vehicles" then self:populateVehicles()
 	else self:populateShop() end
-	
+
 	-- Apply dark mode theme to newly created elements
 	self:applyTheme()
 end
@@ -1142,7 +1140,7 @@ end
 function AssetsScreen:populateProperty()
 	log("=== POPULATE PROPERTY CALLED ===")
 	self:updateBalanceBar()
-	
+
 	-- CRITICAL FIX #700: Reset scroll to top so Living Situation card is visible
 	if self.contentScroll then
 		self.contentScroll.CanvasPosition = Vector2.new(0, 0)
@@ -1154,7 +1152,7 @@ function AssetsScreen:populateProperty()
 	local assets = self:getAssets()
 	local ownedProperties = {}
 	local catalogIds = {}
-	
+
 	-- ═══════════════════════════════════════════════════════════
 	-- LIVING SITUATION CARD - Shows where player currently lives
 	-- CRITICAL FIX: Players wanted to see their housing status!
@@ -1170,7 +1168,7 @@ function AssetsScreen:populateProperty()
 	UI.corner(livingCard, 18)
 	UI.stroke(livingCard, 2, 0.5, C.Purple or Color3.fromRGB(147, 51, 234))
 	UI.pad(livingCard, 14, 14, 14, 16)
-	
+
 	-- Determine living situation
 	local flags = self.playerState and self.playerState.Flags or {}
 	local housingState = self.playerState and self.playerState.HousingState or {}
@@ -1194,14 +1192,14 @@ function AssetsScreen:populateProperty()
 			relType = string.lower(tostring(relType))
 			relRole = string.lower(tostring(relRole))
 			if relType == "romance" or relType == "spouse" or relType == "partner" or
-			   relRole:find("spouse") or relRole:find("partner") or
-			   relRole:find("wife") or relRole:find("husband") or
-			   relRole:find("boyfriend") or relRole:find("girlfriend") then
+				relRole:find("spouse") or relRole:find("partner") or
+				relRole:find("wife") or relRole:find("husband") or
+				relRole:find("boyfriend") or relRole:find("girlfriend") then
 				hasPartnerFromRelationships = true
 				partnerNameFromRelationships = rel.name
 				-- Check if spouse specifically
 				if relRole:find("spouse") or relRole:find("wife") or relRole:find("husband") or
-				   relType == "spouse" or flags.married then
+					relType == "spouse" or flags.married then
 					isSpouseFromRelationships = true
 				end
 				break
@@ -1217,14 +1215,14 @@ function AssetsScreen:populateProperty()
 
 	-- CRITICAL FIX: Check HousingState.status FIRST for most accurate info
 	-- Then fall back to flags for backwards compatibility
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: ORDER MATTERS! Homeownership should OVERRIDE transitional states!
 	-- User complaint: "Housing doesn't update when I buy a house from transitional"
 	-- The issue was transitional_housing check came BEFORE homeowner check
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local royalState = self.playerState and self.playerState.RoyalState
-	
+
 	-- PRIORITY 1: Royalty (palace)
 	-- CRITICAL FIX #511b: Check ALL royalty flags for consistency
 	if flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
@@ -1235,8 +1233,8 @@ function AssetsScreen:populateProperty()
 		local title = royalState and royalState.title or "Royal"
 		livingDetail = title .. " of " .. country
 		statusColor = C.Gold or C.Amber
-	-- PRIORITY 2: HOMEOWNER - Must come before ANY transitional/homeless states!
-	-- If player owns property, they are NOT homeless/transitional anymore
+		-- PRIORITY 2: HOMEOWNER - Must come before ANY transitional/homeless states!
+		-- If player owns property, they are NOT homeless/transitional anymore
 	elseif flags.homeowner or flags.has_house or flags.has_property or housingStatus == "owner" then
 		-- Check for inherited property
 		if flags.inherited_property then
@@ -1259,9 +1257,9 @@ function AssetsScreen:populateProperty()
 			end
 		end
 		statusColor = C.Green
-	-- PRIORITY 3: RENTING - Also overrides transitional states
-	-- CRITICAL FIX: Only show renting if NOT homeless! Stale flags can cause contradictions
-	-- BUG: User said "shows renting but I'm homeless" - homeless flag should override renting
+		-- PRIORITY 3: RENTING - Also overrides transitional states
+		-- CRITICAL FIX: Only show renting if NOT homeless! Stale flags can cause contradictions
+		-- BUG: User said "shows renting but I'm homeless" - homeless flag should override renting
 	elseif (flags.has_apartment or flags.renting or housingStatus == "renter") 
 		and not flags.homeless and housingStatus ~= "homeless" then
 		livingEmoji = "🏢"
@@ -1273,11 +1271,11 @@ function AssetsScreen:populateProperty()
 		local rent = housingState.rent or 900 -- Default $900 if not set
 		livingDetail = "Monthly rent: " .. self:formatMoney(rent)
 		statusColor = C.Blue
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- PRIORITY 4: With Spouse - Check BEFORE homeless states!
-	-- CRITICAL FIX: User complaint "moved in with partner and it said homeless"
-	-- Marriage/partner states should OVERRIDE homeless flags that weren't cleared properly
-	-- ═══════════════════════════════════════════════════════════════════════════════
+		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- PRIORITY 4: With Spouse - Check BEFORE homeless states!
+		-- CRITICAL FIX: User complaint "moved in with partner and it said homeless"
+		-- Marriage/partner states should OVERRIDE homeless flags that weren't cleared properly
+		-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif flags.married or flags.has_spouse or isSpouseFromRelationships then
 		livingEmoji = "💑"
 		livingStatus = "With Spouse"
@@ -1298,8 +1296,8 @@ function AssetsScreen:populateProperty()
 		else
 			statusColor = C.Pink or C.Purple
 		end
-	-- PRIORITY 5: With Partner - Check BEFORE homeless states!
-	-- CRITICAL FIX: HousingState.status == "with_partner" should also trigger this
+		-- PRIORITY 5: With Partner - Check BEFORE homeless states!
+		-- CRITICAL FIX: HousingState.status == "with_partner" should also trigger this
 	elseif flags.lives_with_partner or flags.cohabiting or housingStatus == "with_partner" or (flags.has_partner and flags.moved_out) then
 		livingEmoji = "💕"
 		livingStatus = "With Partner"
@@ -1309,40 +1307,40 @@ function AssetsScreen:populateProperty()
 			livingDetail = "Living with your significant other"
 		end
 		statusColor = C.Pink or C.Purple
-	-- PRIORITY 6: Couch Surfing - Check BEFORE generic homeless!
-	-- CRITICAL FIX: User complaint "living situation didn't update when couch surfing"
-	-- Also check HousingState.status == "couch_surfing"
+		-- PRIORITY 6: Couch Surfing - Check BEFORE generic homeless!
+		-- CRITICAL FIX: User complaint "living situation didn't update when couch surfing"
+		-- Also check HousingState.status == "couch_surfing"
 	elseif flags.couch_surfing or housingStatus == "couch_surfing" then
 		livingEmoji = "🛋️"
 		livingStatus = "Couch Surfing"
 		livingDetail = "Staying with friends temporarily"
 		statusColor = C.Amber
-	-- PRIORITY 7: Living in car
+		-- PRIORITY 7: Living in car
 	elseif flags.living_in_car or housingStatus == "living_in_car" then
 		livingEmoji = "🚗"
 		livingStatus = "Living in Car"
 		livingDetail = "No permanent address"
 		statusColor = C.Amber
-	-- PRIORITY 8: Homeless shelter
+		-- PRIORITY 8: Homeless shelter
 	elseif flags.using_shelter or housingStatus == "shelter" then
 		livingEmoji = "🏨"
 		livingStatus = "Homeless Shelter"
 		livingDetail = "Temporary shelter housing"
 		statusColor = C.Amber
-	-- PRIORITY 9: Transitional housing
+		-- PRIORITY 9: Transitional housing
 	elseif flags.in_transitional_housing or housingStatus == "transitional" then
 		livingEmoji = "🏢"
 		livingStatus = "Transitional Housing"
 		livingDetail = "Program housing - rebuilding"
 		statusColor = C.Blue
-	-- PRIORITY 10: Living with family
+		-- PRIORITY 10: Living with family
 	elseif flags.living_with_family then
 		livingEmoji = "👨‍👩‍👧"
 		livingStatus = "With Family"
 		livingDetail = "Living with family members"
 		statusColor = C.Green
-	-- PRIORITY 11: Generic homeless (streets) - This is the FALLBACK
-	-- Only show if no other housing situation applies
+		-- PRIORITY 11: Generic homeless (streets) - This is the FALLBACK
+		-- Only show if no other housing situation applies
 	elseif flags.homeless or housingStatus == "homeless" then
 		livingEmoji = "🏕️"
 		livingStatus = "Homeless"
@@ -1388,7 +1386,7 @@ function AssetsScreen:populateProperty()
 		livingDetail = "Consider buying or renting property!"
 		statusColor = C.Gray500
 	end
-	
+
 	-- Living card icon
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(0, 70, 0, 70)
@@ -1397,7 +1395,7 @@ function AssetsScreen:populateProperty()
 	iconFrame.ZIndex = 83
 	iconFrame.Parent = livingCard
 	UI.corner(iconFrame, 16)
-	
+
 	local iconLabel = Instance.new("TextLabel")
 	iconLabel.Size = UDim2.fromScale(1, 1)
 	iconLabel.BackgroundTransparency = 1
@@ -1406,7 +1404,7 @@ function AssetsScreen:populateProperty()
 	iconLabel.Text = livingEmoji
 	iconLabel.ZIndex = 84
 	iconLabel.Parent = iconFrame
-	
+
 	-- Title
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Size = UDim2.new(1, -100, 0, 24)
@@ -1419,7 +1417,7 @@ function AssetsScreen:populateProperty()
 	titleLabel.Text = livingTitle
 	titleLabel.ZIndex = 83
 	titleLabel.Parent = livingCard
-	
+
 	-- Status
 	local statusLabel = Instance.new("TextLabel")
 	statusLabel.Size = UDim2.new(1, -100, 0, 28)
@@ -1432,7 +1430,7 @@ function AssetsScreen:populateProperty()
 	statusLabel.Text = livingStatus
 	statusLabel.ZIndex = 83
 	statusLabel.Parent = livingCard
-	
+
 	-- Detail
 	local detailLabel = Instance.new("TextLabel")
 	detailLabel.Size = UDim2.new(1, -100, 0, 20)
@@ -1460,7 +1458,7 @@ function AssetsScreen:populateProperty()
 	log("Getting owned list for 'property'...")
 	local ownedList = self:getOwnedList("property")
 	log("  getOwnedList returned:", #ownedList, "items")
-	
+
 	for i, owned in ipairs(ownedList) do
 		log("  Checking owned[" .. i .. "]: id=" .. tostring(owned.id) .. " name=" .. tostring(owned.name))
 		if not catalogIds[owned.id] then
@@ -1478,7 +1476,7 @@ function AssetsScreen:populateProperty()
 			log("    -> Already in catalog, skipping")
 		end
 	end
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #DUPLICATE-1: Prevent living situation duplication
 	-- User complaint: "Living situation duplicated sometimes"
@@ -1495,16 +1493,16 @@ function AssetsScreen:populateProperty()
 			-- CRITICAL FIX: Added mansion, penthouse, condo, beach_house, studio, etc.
 			-- This prevents creating a duplicate "My Home" entry when you own a luxury property
 			if propId:find("apartment") or propId:find("house") or propId:find("home") or 
-			   propId:find("residence") or propId:find("mansion") or propId:find("penthouse") or
-			   propId:find("condo") or propId:find("beach") or propId:find("studio") or
-			   propId:find("loft") or propId:find("villa") or propId:find("estate") or
-			   propId:find("palace") or propId:find("cabin") or propId:find("cottage") then
+				propId:find("residence") or propId:find("mansion") or propId:find("penthouse") or
+				propId:find("condo") or propId:find("beach") or propId:find("studio") or
+				propId:find("loft") or propId:find("villa") or propId:find("estate") or
+				propId:find("palace") or propId:find("cabin") or propId:find("cottage") then
 				alreadyHasResidence = true
 				break
 			end
 		end
 	end
-	
+
 	-- CRITICAL FIX: Only add OWNED properties to the list, NOT rentals!
 	-- Rentals are shown in the Living Situation card only - no need to duplicate
 	if not alreadyHasResidence then
@@ -1512,7 +1510,7 @@ function AssetsScreen:populateProperty()
 		local housingState = self.playerState and self.playerState.HousingState or {}
 		local age = self.playerState and self.playerState.Age or 0
 		local royalState = self.playerState and self.playerState.RoyalState
-		
+
 		-- CRITICAL FIX: Royalty gets a palace as their primary residence!
 		-- CRITICAL FIX #511c: Check ALL royalty flags for consistency
 		if flags.is_royalty or flags.royal_birth or flags.born_royal or flags.is_royal or 
@@ -1530,12 +1528,12 @@ function AssetsScreen:populateProperty()
 			}
 			table.insert(ownedProperties, 1, residenceEntry)
 			log("  Added royal palace to property list")
-		-- CRITICAL FIX: DO NOT add rental apartments to the property list!
-		-- They are already shown in the Living Situation card and adding them
-		-- creates the duplication bug the user complained about.
-		-- Rentals are not manageable (can't sell) so they don't belong in "My Properties"
-		-- elseif flags.moved_out or flags.renting or flags.has_apartment or housingState.status == "renter" then
-		--     (REMOVED - this caused duplication)
+			-- CRITICAL FIX: DO NOT add rental apartments to the property list!
+			-- They are already shown in the Living Situation card and adding them
+			-- creates the duplication bug the user complained about.
+			-- Rentals are not manageable (can't sell) so they don't belong in "My Properties"
+			-- elseif flags.moved_out or flags.renting or flags.has_apartment or housingState.status == "renter" then
+			--     (REMOVED - this caused duplication)
 		elseif flags.homeowner or flags.has_house or housingState.status == "owner" then
 			-- Player owns home but it's not in list - add placeholder
 			-- This IS an actual owned property that can be sold/managed
@@ -1551,10 +1549,10 @@ function AssetsScreen:populateProperty()
 			}
 			table.insert(ownedProperties, 1, residenceEntry)
 			log("  Added current owned home to property list")
-		-- CRITICAL FIX: Don't show dorm rooms in property list either - they're temporary housing
-		-- shown in Living Situation card already. Adding them here causes duplication.
-		-- elseif flags.in_college or flags.in_university then
-		--     (REMOVED - dorms are shown in Living Situation card, not My Properties)
+			-- CRITICAL FIX: Don't show dorm rooms in property list either - they're temporary housing
+			-- shown in Living Situation card already. Adding them here causes duplication.
+			-- elseif flags.in_college or flags.in_university then
+			--     (REMOVED - dorms are shown in Living Situation card, not My Properties)
 		end
 	end
 
@@ -1644,7 +1642,7 @@ end
 
 function AssetsScreen:populateVehicles()
 	self:updateBalanceBar()
-	
+
 	-- CRITICAL FIX #700: Reset scroll to top when switching tabs
 	if self.contentScroll then
 		self.contentScroll.CanvasPosition = Vector2.new(0, 0)
@@ -1764,7 +1762,7 @@ end
 
 function AssetsScreen:populateShop()
 	self:updateBalanceBar()
-	
+
 	-- CRITICAL FIX #700: Reset scroll to top when switching tabs
 	if self.contentScroll then
 		self.contentScroll.CanvasPosition = Vector2.new(0, 0)
@@ -1892,7 +1890,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	-- CRITICAL REVAMP: Premium Owned Card with Shell Structure (like LifeClient popup)
 	-- Container -> Shadow -> Green Shell -> Inner Card
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Container (holds everything)
 	local container = Instance.new("Frame")
 	container.Name = "Owned_" .. item.id .. "_Container"
@@ -1901,7 +1899,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	container.LayoutOrder = order
 	container.ZIndex = 82
 	container.Parent = parent
-	
+
 	-- Shadow layer (premium depth)
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
@@ -1912,7 +1910,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	shadow.ZIndex = 82
 	shadow.Parent = container
 	UI.corner(shadow, 20)
-	
+
 	-- Green shell (shows ownership)
 	local shell = Instance.new("Frame")
 	shell.Name = "Shell"
@@ -1921,7 +1919,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	shell.ZIndex = 83
 	shell.Parent = container
 	UI.corner(shell, 18)
-	
+
 	-- Inner white card
 	local card = Instance.new("Frame")
 	card.Name = "Card"
@@ -1931,11 +1929,11 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	card.ZIndex = 84
 	card.Parent = shell
 	UI.corner(card, 16)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PREMIUM HOVER & PRESS EFFECTS
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL FIX: Reduced width to not cover the Sell button on the right
 	local pressArea = Instance.new("TextButton")
 	pressArea.Name = "PressArea"
@@ -1944,10 +1942,10 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	pressArea.Text = ""
 	pressArea.ZIndex = 90
 	pressArea.Parent = container
-	
+
 	local isHovering = false
 	local isPressed = false
-	
+
 	pressArea.MouseEnter:Connect(function()
 		if isPressed then return end
 		isHovering = true
@@ -1962,7 +1960,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		})
 		UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 	end)
-	
+
 	pressArea.MouseLeave:Connect(function()
 		isHovering = false
 		isPressed = false
@@ -1977,7 +1975,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		})
 		UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 	end)
-	
+
 	pressArea.MouseButton1Down:Connect(function()
 		isPressed = true
 		UI.tween(container, TweenInfo.new(0.08), {
@@ -1985,7 +1983,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		})
 		UI.tween(shell, TweenInfo.new(0.08), { BackgroundColor3 = C.GreenDark:Lerp(C.Black, 0.1) })
 	end)
-	
+
 	pressArea.MouseButton1Up:Connect(function()
 		isPressed = false
 		if isHovering then
@@ -2007,7 +2005,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	iconRing.ZIndex = 85
 	iconRing.Parent = card
 	UI.corner(iconRing, 16)
-	
+
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(1, -6, 1, -6)
 	iconFrame.Position = UDim2.new(0, 3, 0, 3)
@@ -2074,7 +2072,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	local currentValue = item.value or item.price or 0
 	local resaleModifier = item.resaleModifier or 0.70  -- Default 70% of value
 	local sellPrice = math.floor(currentValue * resaleModifier)
-	
+
 	-- CRITICAL FIX: Check if this is a royal property (unsellable)
 	local isRoyalProperty = item.id == "royal_palace" or 
 		string.find(string.lower(item.name or ""), "royal palace") or
@@ -2082,16 +2080,16 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		string.find(string.lower(item.name or ""), "royal countryside") or
 		string.find(string.lower(item.id or ""), "royal_") or
 		(item.description and string.find(string.lower(item.description), "royal residence"))
-	
+
 	local isUnsellable = isRoyalProperty or item.unsellable or item.cannotSell
-	
+
 	-- Log for debugging
 	log("Sell value calculation:", item.name)
 	log("  - item.value:", item.value, "item.price:", item.price)
 	log("  - currentValue:", currentValue, "resaleModifier:", resaleModifier)
 	log("  - sellPrice:", sellPrice)
 	log("  - isRoyalProperty:", isRoyalProperty, "isUnsellable:", isUnsellable)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- VEHICLE STATS DISPLAY: Show condition, performance, style for owned vehicles
 	-- Makes car ownership feel meaningful with visible progression
@@ -2100,24 +2098,24 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		-- Make vehicle cards taller to fit stats
 		container.Size = UDim2.new(1, 0, 0, 130)
 		shadow.Size = UDim2.new(1, 4, 1, 4)
-		
+
 		-- Get vehicle stats from the actual asset data
 		local ownedList = self:getOwnedList("vehicle")
 		local vehicleData = nil
 		for _, v in ipairs(ownedList) do
 			if v.id == item.id then vehicleData = v break end
 		end
-		
+
 		local condition = vehicleData and vehicleData.condition or 80
 		local perfTier = vehicleData and vehicleData.performanceTier or 0
 		local styleTier = vehicleData and vehicleData.styleTier or 0
 		local reliability = vehicleData and vehicleData.reliability or 70
 		local styleTag = vehicleData and vehicleData.styleTag or nil
-		
+
 		-- Performance tier label (Stock, Stage 1, Stage 2, etc.)
 		local perfText = perfTier <= 0 and "Stock" or ("Stage " .. perfTier)
 		local perfColor = perfTier <= 0 and C.Gray400 or (perfTier <= 2 and C.Blue or C.Purple)
-		
+
 		-- Stats row background
 		local statsRow = Instance.new("Frame")
 		statsRow.Name = "VehicleStats"
@@ -2127,14 +2125,14 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		statsRow.ZIndex = 85
 		statsRow.Parent = card
 		UI.corner(statsRow, 6)
-		
+
 		local statsLayout = Instance.new("UIListLayout")
 		statsLayout.FillDirection = Enum.FillDirection.Horizontal
 		statsLayout.Padding = UDim.new(0, 6)
 		statsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 		statsLayout.Parent = statsRow
 		UI.pad(statsRow, 0, 0, 6, 6)
-		
+
 		-- Helper: create a mini stat badge
 		local function addStatBadge(parent, emoji, label, value, color)
 			local badge = Instance.new("Frame")
@@ -2146,13 +2144,13 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 			badge.Parent = parent
 			UI.corner(badge, 4)
 			UI.pad(badge, 0, 0, 4, 4)
-			
+
 			local badgeLayout = Instance.new("UIListLayout")
 			badgeLayout.FillDirection = Enum.FillDirection.Horizontal
 			badgeLayout.Padding = UDim.new(0, 2)
 			badgeLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 			badgeLayout.Parent = badge
-			
+
 			local badgeText = Instance.new("TextLabel")
 			badgeText.Size = UDim2.new(0, 0, 0, 16)
 			badgeText.AutomaticSize = Enum.AutomaticSize.X
@@ -2164,25 +2162,25 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 			badgeText.ZIndex = 87
 			badgeText.Parent = badge
 		end
-		
+
 		-- Condition bar (color-coded)
 		local condColor = condition >= 70 and C.Green or (condition >= 40 and C.Amber or C.Red)
 		addStatBadge(statsRow, "🔧", "Cond", math.floor(condition) .. "%", condColor)
-		
+
 		-- Performance tier
 		addStatBadge(statsRow, "⚡", "Perf", perfText, perfColor)
-		
+
 		-- Style
 		if styleTier > 0 or styleTag then
 			local styleText = styleTag or ("Lvl " .. styleTier)
 			addStatBadge(statsRow, "🎨", "Style", styleText, C.Purple)
 		end
-		
+
 		-- Reliability  
 		local relColor = reliability >= 70 and C.Green or (reliability >= 40 and C.Amber or C.Red)
 		addStatBadge(statsRow, "🛡️", "Rel", math.floor(reliability) .. "%", relColor)
 	end
-	
+
 	-- CRITICAL FIX: For vehicles, position value badge AFTER the owned badge but BEFORE stats row
 	-- Previously the value badge overlapped the vehicle stats (condition %, perf, etc.)
 	-- For vehicles: place it right after the owned badge on the same row (to the right of it)
@@ -2193,7 +2191,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		-- This prevents it from overlapping the stats row at the bottom
 		valueBadgeY = IS_TINY_PHONE and 30 or 36
 	end
-	
+
 	local valueBadge = Instance.new("Frame")
 	valueBadge.Size = UDim2.new(0, 0, 0, IS_TINY_PHONE and 20 or 22)
 	valueBadge.AutomaticSize = Enum.AutomaticSize.X
@@ -2208,7 +2206,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	valueBadge.Parent = card
 	UI.pill(valueBadge)
 	UI.pad(valueBadge, 0, 0, 6, 6)
-	
+
 	local valueLabel = Instance.new("TextLabel")
 	valueLabel.Size = UDim2.new(0, 0, 1, 0)
 	valueLabel.AutomaticSize = Enum.AutomaticSize.X
@@ -2234,13 +2232,13 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	-- SELL BUTTON (premium with shadow) - CRITICAL UI FIX: Responsive sizing
 	-- CRITICAL FIX: Don't show sell button for unsellable royal properties!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- CRITICAL FIX: Don't create sell button for royal/unsellable properties
 	if isUnsellable then
 		-- Show "Visit" button for royal properties instead
 		local visitBtnW = IS_TINY_PHONE and 65 or (IS_SMALL_PHONE and 72 or 80)
 		local visitBtnH = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 45 or 50)
-		
+
 		local visitBtn = Instance.new("TextButton")
 		visitBtn.Name = "VisitBtn"
 		visitBtn.Size = UDim2.new(0, visitBtnW, 0, visitBtnH)
@@ -2255,20 +2253,20 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		visitBtn.ZIndex = 95
 		visitBtn.Parent = card
 		UI.corner(visitBtn, 12)
-		
+
 		visitBtn.MouseButton1Click:Connect(function()
 			-- Just show a message for now - could add visit functionality later
 			if self.showResult then
 				self:showResult(true, "You are at your royal residence! 👑", "🏰")
 			end
 		end)
-		
+
 		return -- Don't create sell button
 	end
-	
+
 	local sellBtnW = IS_TINY_PHONE and 65 or (IS_SMALL_PHONE and 72 or 80)
 	local sellBtnH = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 45 or 50)
-	
+
 	-- Button shadow (CRITICAL FIX: Must be SIBLING of button so emoji/text shows properly)
 	local btnShadow = Instance.new("Frame")
 	btnShadow.Name = "SellBtnShadow"
@@ -2280,7 +2278,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	btnShadow.ZIndex = 94
 	btnShadow.Parent = card
 	UI.corner(btnShadow, IS_TINY_PHONE and 10 or 12)
-	
+
 	local sellBtn = Instance.new("TextButton")
 	sellBtn.Name = "SellBtn"
 	sellBtn.Size = UDim2.new(0, sellBtnW, 0, sellBtnH)
@@ -2295,7 +2293,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 	sellBtn.ZIndex = 95  -- Higher than shadow and pressArea
 	sellBtn.Parent = card
 	UI.corner(sellBtn, 12)
-	
+
 	local isLoading = false
 
 	sellBtn.MouseEnter:Connect(function()
@@ -2318,7 +2316,7 @@ function AssetsScreen:createOwnedAssetCard(parent, item, order, itemType, accent
 		if isLoading then return end
 		isLoading = true
 		log("Sell clicked for:", item.id, "type:", itemType)
-		
+
 		-- Show negotiation flow for ALL asset types (properties, vehicles, items)
 		self:showSellNegotiation(item, itemType, function()
 			-- Reset button after negotiation closes
@@ -2352,7 +2350,7 @@ function AssetsScreen:sellAsset(item, itemType)
 	if result then
 		log("Sell result:", result.success, result.message)
 		self:showResult(result.success, result.message, result.success and "💰" or "😔")
-		
+
 		-- CRITICAL FIX: Force refresh the current tab after selling to remove the sold item
 		-- Bug: "I still see the asset after selling it"
 		-- The server pushState will also trigger updateState, but we refresh immediately too
@@ -2391,7 +2389,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	local adjustedValue = math.floor(currentValue * resaleModifier) -- Actual resale base value
 	local propName = item.name or "this asset"
 	local currentAge = self:getAge() or 0
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- NEGOTIATE COOLDOWN: Only 1 negotiate per asset per year
 	-- Repeated attempts on the same asset decrease value over time
@@ -2399,7 +2397,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	local assetKey = item.id or item.name or "unknown"
 	local history = self._negotiateHistory[assetKey]
 	local totalPriorAttempts = 0
-	
+
 	if history then
 		if history.age == currentAge then
 			-- Already tried to negotiate THIS asset THIS year - block it
@@ -2409,16 +2407,16 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 		end
 		totalPriorAttempts = history.attempts or 0
 	end
-	
+
 	-- Diminishing returns: each prior year's attempt drops value by 5% (up to 25% total penalty)
 	local diminishPenalty = math.min(0.25, totalPriorAttempts * 0.05)
 	local effectiveValue = math.floor(adjustedValue * (1 - diminishPenalty))
-	
+
 	-- Better base payouts (was 65%/70%/85%, now 75%/80%/95%)
 	local baseOffer = math.floor(effectiveValue * 0.75) -- Buyer starts at 75%
 	local fairPrice = math.floor(effectiveValue * 0.80) -- Quick sell price (80%)
 	local bestPrice = math.floor(effectiveValue * 0.95) -- Best possible negotiated price (95%)
-	
+
 	-- Overlay
 	local overlay = Instance.new("TextButton")
 	overlay.Name = "NegotiationOverlay"
@@ -2430,7 +2428,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	overlay.ZIndex = 98
 	overlay.Active = true
 	overlay.Parent = self.screenGui
-	
+
 	-- Card container
 	local cardW = IS_TINY_PHONE and 290 or (IS_SMALL_PHONE and 310 or 350)
 	local container = Instance.new("Frame")
@@ -2444,7 +2442,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	container.Parent = overlay
 	UI.corner(container, 18)
 	UI.stroke(container, 2, 0.3, C.Amber)
-	
+
 	-- Card padding + layout
 	local padH = IS_TINY_PHONE and 14 or 18
 	local padV = IS_TINY_PHONE and 16 or 20
@@ -2454,7 +2452,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = container
-	
+
 	-- Title with emoji
 	local titleLabel = Instance.new("TextLabel")
 	titleLabel.Size = UDim2.new(1, 0, 0, 0)
@@ -2470,7 +2468,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	titleLabel.ZIndex = 101
 	titleLabel.LayoutOrder = 1
 	titleLabel.Parent = container
-	
+
 	-- Market value display
 	local valueLabel = Instance.new("TextLabel")
 	valueLabel.Size = UDim2.new(1, 0, 0, 0)
@@ -2484,7 +2482,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	valueLabel.ZIndex = 101
 	valueLabel.LayoutOrder = 2
 	valueLabel.Parent = container
-	
+
 	-- Current offer text (updated during negotiation)
 	local offerLabel = Instance.new("TextLabel")
 	offerLabel.Name = "OfferLabel"
@@ -2499,7 +2497,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 	offerLabel.ZIndex = 101
 	offerLabel.LayoutOrder = 3
 	offerLabel.Parent = container
-	
+
 	-- Button helper
 	local function makeBtn(text, color, order)
 		local btn = Instance.new("TextButton")
@@ -2516,48 +2514,48 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 		UI.corner(btn, 10)
 		return btn
 	end
-	
+
 	local function closeModal()
 		if overlay and overlay.Parent then
 			overlay:Destroy()
 		end
 		if onComplete then onComplete() end
 	end
-	
+
 	-- Quick Sell button
 	local quickSellBtn = makeBtn("⚡ Quick Sell: " .. self:formatMoney(fairPrice), C.Green, 10)
-	
+
 	-- Negotiate button  
 	local negotiateBtn = makeBtn("🤝 Negotiate for More", C.Blue, 11)
-	
+
 	-- Cancel button (generic text for all asset types)
 	local keepText = itemType == "property" and "❌ Keep Property" or (itemType == "vehicle" and "❌ Keep Vehicle" or "❌ Keep Item")
 	local cancelBtn = makeBtn(keepText, C.Gray400, 12)
-	
+
 	-- Record this negotiate attempt (counts even if cancelled - prevents spam)
 	self._negotiateHistory[assetKey] = {
 		age = currentAge,
 		attempts = totalPriorAttempts + 1,
 	}
-	
+
 	-- Show diminishing returns warning if applicable
 	if totalPriorAttempts > 0 and diminishPenalty > 0 then
 		offerLabel.Text = string.format("⚠️ Buyers are offering less (-%.0f%% from prior attempts)", diminishPenalty * 100)
 		offerLabel.TextColor3 = C.Amber
 	end
-	
+
 	-- Track state for button handlers
 	local negotiationStep = 0
 	local currentOffer = baseOffer
 	local isClosed = false
-	
+
 	local function doSell()
 		if isClosed then return end
 		isClosed = true
 		closeModal()
 		self:sellAsset(item, itemType)
 	end
-	
+
 	-- Cancel
 	cancelBtn.MouseButton1Click:Connect(function()
 		if isClosed then return end
@@ -2569,18 +2567,18 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 		isClosed = true
 		closeModal()
 	end)
-	
+
 	-- Quick Sell: uses single handler that checks current state
 	quickSellBtn.MouseButton1Click:Connect(function()
 		if isClosed then return end
 		doSell()
 	end)
-	
+
 	-- Negotiate: multi-step negotiation (single connection, uses step counter)
 	negotiateBtn.MouseButton1Click:Connect(function()
 		if isClosed then return end
 		negotiationStep = negotiationStep + 1
-		
+
 		if negotiationStep == 1 then
 			-- Round 1: Buyer makes initial offer (65%)
 			currentOffer = baseOffer
@@ -2589,7 +2587,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 			negotiateBtn.Text = "🤝 Counter-offer (ask for more)"
 			quickSellBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
 			quickSellBtn.BackgroundColor3 = C.Amber
-			
+
 		elseif negotiationStep == 2 then
 			-- Round 2: Counter-offer pushes price up 
 			local roll = math.random()
@@ -2608,7 +2606,7 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 			end
 			negotiateBtn.Text = "🤝 Push for even more"
 			quickSellBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
-			
+
 		elseif negotiationStep == 3 then
 			-- Round 3: Final push - risky!
 			local roll = math.random()
@@ -2629,13 +2627,13 @@ function AssetsScreen:showSellNegotiation(item, itemType, onComplete)
 			negotiateBtn.Text = "✅ Accept " .. self:formatMoney(currentOffer)
 			negotiateBtn.BackgroundColor3 = C.Green
 			quickSellBtn.Visible = false
-			
+
 		else
 			-- Step 4+: Just sell at current offer
 			doSell()
 		end
 	end)
-	
+
 	-- Entrance animation
 	container.Position = UDim2.new(0.5, 0, 1.5, 0)
 	overlay.BackgroundTransparency = 1
@@ -2648,7 +2646,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	local money = self:getMoney()
 	local assets = self:getAssets()
 	local accentDark = accentColor:Lerp(C.Black, 0.2)
-	
+
 	-- CRITICAL FIX: Check jail status to block purchases
 	local inJail = self:isInJail()
 
@@ -2663,7 +2661,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	-- CRITICAL REVAMP: Premium Card with Shell Structure (like LifeClient popup)
 	-- Container -> Shadow -> Shell -> Inner Card
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	-- Container (holds everything)
 	local container = Instance.new("Frame")
 	container.Name = item.id .. "_Container"
@@ -2672,7 +2670,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	container.LayoutOrder = order
 	container.ZIndex = 82
 	container.Parent = parent
-	
+
 	-- Shadow layer (premium depth)
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
@@ -2683,7 +2681,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	shadow.ZIndex = 82
 	shadow.Parent = container
 	UI.corner(shadow, 20)
-	
+
 	-- Colored shell (accent border - green if owned, accent if can buy, gray otherwise)
 	local shellColor = alreadyOwns and C.Green or (canBuy and accentColor or C.Gray300)
 	local shell = Instance.new("Frame")
@@ -2693,7 +2691,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	shell.ZIndex = 83
 	shell.Parent = container
 	UI.corner(shell, 18)
-	
+
 	-- Inner white card
 	local card = Instance.new("Frame")
 	card.Name = "Card"
@@ -2703,11 +2701,11 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	card.ZIndex = 84
 	card.Parent = shell
 	UI.corner(card, 16)
-	
+
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- PREMIUM HOVER & PRESS EFFECTS (only for buyable items)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	if canBuy then
 		-- CRITICAL FIX: Reduced width to not cover the Buy button on the right
 		local pressArea = Instance.new("TextButton")
@@ -2717,10 +2715,10 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 		pressArea.Text = ""
 		pressArea.ZIndex = 90
 		pressArea.Parent = container
-		
+
 		local isHovering = false
 		local isPressed = false
-		
+
 		pressArea.MouseEnter:Connect(function()
 			if isPressed then return end
 			isHovering = true
@@ -2735,7 +2733,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 			})
 			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = hoverColor })
 		end)
-		
+
 		pressArea.MouseLeave:Connect(function()
 			isHovering = false
 			isPressed = false
@@ -2750,7 +2748,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 			})
 			UI.tween(card, TweenInfo.new(0.12), { BackgroundColor3 = cardBgColor })
 		end)
-		
+
 		pressArea.MouseButton1Down:Connect(function()
 			isPressed = true
 			UI.tween(container, TweenInfo.new(0.08), {
@@ -2758,7 +2756,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 			})
 			UI.tween(shell, TweenInfo.new(0.08), { BackgroundColor3 = accentDark:Lerp(C.Black, 0.1) })
 		end)
-		
+
 		pressArea.MouseButton1Up:Connect(function()
 			isPressed = false
 			if isHovering then
@@ -2782,7 +2780,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	iconRing.ZIndex = 85
 	iconRing.Parent = card
 	UI.corner(iconRing, 18)
-	
+
 	local iconFrame = Instance.new("Frame")
 	iconFrame.Size = UDim2.new(1, -6, 1, -6)
 	iconFrame.Position = UDim2.new(0, 3, 0, 3)
@@ -2790,7 +2788,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	iconFrame.ZIndex = 86
 	iconFrame.Parent = iconRing
 	UI.corner(iconFrame, 16)
-	
+
 	-- Gradient for premium look
 	if canBuy and not alreadyOwns then
 		local iconGrad = Instance.new("UIGradient")
@@ -2903,7 +2901,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 		reqBadge.ZIndex = 85
 		reqBadge.Parent = card
 		UI.pill(reqBadge)
-		
+
 		local reqLabel = Instance.new("TextLabel")
 		reqLabel.Size = UDim2.fromScale(1, 1)
 		reqLabel.BackgroundTransparency = 1
@@ -2918,7 +2916,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- BUY BUTTON (premium with shadow)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	
+
 	if not alreadyOwns then
 		-- Button shadow (CRITICAL FIX: Must be SIBLING of button so emoji/text shows properly)
 		local btnShadow
@@ -2952,7 +2950,7 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 		if canBuy then
 			local isLoading = false
 			buyBtn.Text = "🛒 Buy"
-			
+
 			buyBtn.MouseEnter:Connect(function()
 				if isLoading then return end
 				UI.tween(buyBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { 
@@ -2976,15 +2974,15 @@ function AssetsScreen:createAssetCard(parent, item, order, itemType, accentColor
 			buyBtn.MouseButton1Click:Connect(function()
 				if isLoading then return end
 				isLoading = true
-				
+
 				-- Loading state
 				buyBtn.Text = "⏳..."
 				UI.tween(buyBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.Gray400 })
-				
+
 				task.spawn(function()
 					task.wait(0.1)
 					self:buyAsset(item, itemType)
-					
+
 					-- Reset after completion
 					task.wait(0.5)
 					if buyBtn and buyBtn.Parent then
@@ -3018,7 +3016,7 @@ function AssetsScreen:buyAsset(item, itemType)
 		self:showResult(false, "You can't make purchases while in prison!", "🔒")
 		return
 	end
-	
+
 	local remote = nil
 	if itemType == "property" then remote = BuyProperty
 	elseif itemType == "vehicle" then remote = BuyVehicle
@@ -3040,14 +3038,14 @@ function AssetsScreen:buyAsset(item, itemType)
 	end
 	if result then
 		self:showResult(result.success, result.message, result.success and "🎉" or "😔")
-		
+
 		-- CRITICAL FIX: Refresh the assets screen after successful purchase
 		-- Without this, purchased items don't show in "owned" sections!
 		if result.success then
 			-- Update local state with the new asset
 			self.playerState = self.playerState or {}
 			self.playerState.Assets = self.playerState.Assets or {}
-			
+
 			local assetTypeName
 			if itemType == "property" then
 				assetTypeName = "Properties"
@@ -3056,7 +3054,7 @@ function AssetsScreen:buyAsset(item, itemType)
 			else
 				assetTypeName = "Items"
 			end
-			
+
 			self.playerState.Assets[assetTypeName] = self.playerState.Assets[assetTypeName] or {}
 			table.insert(self.playerState.Assets[assetTypeName], {
 				id = item.id,
@@ -3065,12 +3063,12 @@ function AssetsScreen:buyAsset(item, itemType)
 				value = item.price,
 				price = item.price,
 			})
-			
+
 			-- Deduct money locally to keep UI in sync
 			if self.playerState.Money then
 				self.playerState.Money = self.playerState.Money - item.price
 			end
-			
+
 			-- Refresh the current tab to show the owned item
 			task.delay(0.5, function()
 				if self.isVisible then
@@ -3092,7 +3090,7 @@ function AssetsScreen:showResult(success, message, emoji)
 	self.resultModal.shell.BackgroundColor3 = shellColor
 	self.resultModal.shellStroke.Color = shellStroke
 	self.resultModal.emojiFrame.BackgroundColor3 = pale
-	
+
 	-- Better emoji handling
 	local displayEmoji = emoji
 	if not displayEmoji then
@@ -3101,7 +3099,7 @@ function AssetsScreen:showResult(success, message, emoji)
 		displayEmoji = "💸"
 	end
 	self.resultModal.emojiLabel.Text = displayEmoji
-	
+
 	self.resultModal.titleLabel.Text = success and "Purchase Complete!" or "Uh oh..."
 	self.resultModal.titleLabel.TextColor3 = success and C.GreenDark or C.RedDark
 	self.resultModal.messageLabel.Text = message or ""
@@ -3207,10 +3205,10 @@ end
 function AssetsScreen:setDarkMode(enabled)
 	if not self.overlay then return end
 	self.isDarkMode = enabled -- Store the state!
-	
+
 	local colors = enabled and DarkColors or LightColors
 	self.overlay.BackgroundColor3 = colors.Bg
-	
+
 	-- CRITICAL FIX: Now handles BOTH directions (light→dark AND dark→light)
 	local function updateDescendants(parent)
 		for _, child in ipairs(parent:GetDescendants()) do
@@ -3225,25 +3223,25 @@ function AssetsScreen:setDarkMode(enabled)
 					end
 				end
 			end
-			
-		if not skipElement then
-			if (child:IsA("Frame") or child:IsA("TextButton")) and child.BackgroundTransparency < 0.5 then
-				local bg = child.BackgroundColor3
-				if enabled then
-					if isWhitish(bg) then
-						child.BackgroundColor3 = colors.Card
-					elseif isLightGray(bg) then
-						child.BackgroundColor3 = child:IsA("TextButton") and colors.CardAlt or colors.Surface
-					end
-				else
-					local darkMatch = matchDarkColor(bg)
-					if darkMatch then
-						child.BackgroundColor3 = colors[darkMatch]
+
+			if not skipElement then
+				if (child:IsA("Frame") or child:IsA("TextButton")) and child.BackgroundTransparency < 0.5 then
+					local bg = child.BackgroundColor3
+					if enabled then
+						if isWhitish(bg) then
+							child.BackgroundColor3 = colors.Card
+						elseif isLightGray(bg) then
+							child.BackgroundColor3 = child:IsA("TextButton") and colors.CardAlt or colors.Surface
+						end
+					else
+						local darkMatch = matchDarkColor(bg)
+						if darkMatch then
+							child.BackgroundColor3 = colors[darkMatch]
+						end
 					end
 				end
 			end
-		end
-			
+
 			if child:IsA("TextLabel") or child:IsA("TextButton") then
 				local tc = child.TextColor3
 				if enabled then
@@ -3260,13 +3258,13 @@ function AssetsScreen:setDarkMode(enabled)
 					end
 				end
 			end
-			
+
 			if child:IsA("ScrollingFrame") then
 				child.ScrollBarImageColor3 = colors.Border
 			end
 		end
 	end
-	
+
 	updateDescendants(self.overlay)
 	self.isDarkMode = enabled
 end

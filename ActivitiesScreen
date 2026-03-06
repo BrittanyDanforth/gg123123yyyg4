@@ -1152,7 +1152,7 @@ function ActivitiesScreen:createUI()
 	closeButton.AutoButtonColor = false
 	closeButton.ZIndex = 86
 	closeButton.Parent = header
-	UI.corner(closeButton, px(10))
+	UI.corner(closeButton, 8)
 
 	closeButton.MouseButton1Click:Connect(function() self:hide() end)
 	closeButton.MouseEnter:Connect(function()

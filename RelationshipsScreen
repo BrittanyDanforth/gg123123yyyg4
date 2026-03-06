@@ -3573,7 +3573,7 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 		end
 
 		-- Check requiresSingle
-		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner) then
+		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner or flags.has_spouse or flags.dating) then
 			shouldShow = false
 		end
 
@@ -3711,13 +3711,14 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 
 	if canAfford then
 		clickArea.MouseEnter:Connect(function()
+			local hoverBase = self.isDarkMode and DarkColors.CardAlt or C.White
 			UI.tween(card, TweenInfo.new(0.12), {
-				BackgroundColor3 = paleColor:Lerp(C.White, 0.4),
+				BackgroundColor3 = paleColor:Lerp(hoverBase, 0.4),
 			})
 		end)
 		clickArea.MouseLeave:Connect(function()
 			UI.tween(card, TweenInfo.new(0.12), {
-				BackgroundColor3 = C.White,
+				BackgroundColor3 = self.isDarkMode and DarkColors.Card or C.White,
 			})
 		end)
 
