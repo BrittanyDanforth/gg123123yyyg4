@@ -3573,7 +3573,7 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 		end
 
 		-- Check requiresSingle
-		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner) then
+		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner or flags.has_spouse or flags.dating) then
 			shouldShow = false
 		end
 

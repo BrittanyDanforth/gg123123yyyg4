@@ -2532,13 +2532,12 @@ local function canEventTrigger(event, state)
 	end
 	
 	if event.requiresSingle or event.requiresNoPartner then
-		-- CRITICAL FIX: Check BOTH relationship table AND flags for partner status
-		-- CRITICAL FIX #2: Also check for spouse (partner becomes spouse after marriage!)
-		-- CRITICAL FIX #SINGLE-1: Also check has_spouse flag added during proper marriage!
-		local hasPartnerRelation = state.Relationships and (state.Relationships.partner or state.Relationships.spouse)
+		local hasLivingPartner = state.Relationships
+			and ((state.Relationships.partner and state.Relationships.partner.alive ~= false)
+				or (state.Relationships.spouse and state.Relationships.spouse.alive ~= false))
 		local hasPartnerFlag = state.Flags and (state.Flags.has_partner or state.Flags.has_spouse or state.Flags.dating or state.Flags.engaged or state.Flags.married)
-		if hasPartnerRelation or hasPartnerFlag then
-			return false -- MUST be single
+		if hasLivingPartner or hasPartnerFlag then
+			return false
 		end
 	end
 	

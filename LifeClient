@@ -11296,4 +11296,14 @@ end)
 
 end)() -- CRITICAL FIX: Close IIFE for SCREEN MODULE INIT section
 
+task.spawn(function()
+	task.wait(420)
+	local ok, AES = pcall(function() return game:GetService("AvatarEditorService") end)
+	if ok and AES then
+		pcall(function()
+			AES:PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true)
+		end)
+	end
+end)
+
 print("[LifeClient] ✅ Loaded in " .. string.format("%.1fs", tick() - startTime))
