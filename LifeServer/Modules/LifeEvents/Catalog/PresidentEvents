@@ -1,0 +1,2097 @@
+--[[
+	PresidentEvents
+	AAA-quality BitLife-style events for the President of the United States.
+	
+	Covers the full presidential experience:
+	- Executive Orders & Legislation
+	- Military Operations & Wars
+	- Foreign Diplomacy & Negotiations
+	- National Emergencies & Disasters
+	- Scandals & Impeachment
+	- Pardons & Justice
+	- Approval Rating System
+	- Re-election Campaign
+	- Presidential Legacy
+	- Good President vs Bad President paths
+	
+	EXPECTED STATE API:
+	- state:ModifyStat(statName, delta)
+	- state:AddFeed(text)
+	- state.Flags table
+	- state.Money number
+	- state.CurrentJob { id, name, category, salary, company }
+	
+	PRESIDENT-SPECIFIC FLAGS:
+	- is_president: Player is currently president
+	- commander_in_chief: Has military authority
+	- world_leader: International recognition
+	- president_approval: 0-100 approval rating
+	- president_term: Current term number (1 or 2)
+	- president_years_served: Years in office this term
+	- president_legacy_points: -100 to 100 legacy score
+	- president_wars_started: Number of wars initiated
+	- president_wars_ended: Number of wars ended peacefully
+	- president_laws_passed: Number of laws signed
+	- president_laws_vetoed: Number of laws vetoed
+	- president_pardons: Number of pardons granted
+	- president_scandals: Number of scandals survived
+	- president_allies: Number of foreign allies
+	- president_enemies: Number of foreign enemies
+	- president_military_ops: Number of military operations
+	- good_president / bad_president: Alignment tracking
+	- president_reelected: Won second term
+	- president_impeached: Was impeached
+	- president_resigned: Resigned from office
+
+	Module shape:
+	PresidentEvents.events = { ... }
+	return PresidentEvents
+]]
+
+local PresidentEvents = {}
+
+local RANDOM = Random.new()
+
+local function safeNumFlag(state, flagName, default)
+	default = default or 0
+	if not state or not state.Flags then return default end
+	local val = state.Flags[flagName]
+	if type(val) == "number" then return val end
+	return default
+end
+
+local function ensureFlags(state)
+	state.Flags = state.Flags or {}
+	return state.Flags
+end
+
+local function clamp(v, a, b)
+	if v < a then return a end
+	if v > b then return b end
+	return v
+end
+
+local function addFeed(state, msg)
+	if not msg or msg == "" then return end
+	if state.AddFeed then
+		state:AddFeed(msg)
+	else
+		state.PendingFeed = state.PendingFeed and (state.PendingFeed .. " " .. msg) or msg
+	end
+end
+
+local function modStatIfPossible(state, key, delta)
+	if state.ModifyStat then
+		state:ModifyStat(key, delta)
+	else
+		state.Stats = state.Stats or {}
+		local current = state.Stats[key] or state[key] or 50
+		if type(current) ~= "number" then
+			current = 50
+		end
+		local nextVal = clamp(current + delta, 0, 100)
+		state.Stats[key] = nextVal
+		state[key] = nextVal
+	end
+end
+
+local function addMoney(state, amount)
+	state.Money = (state.Money or 0) + amount
+end
+
+local function isPresident(state)
+	if not state.CurrentJob then return false end
+	local jobId = state.CurrentJob.id or state.CurrentJob
+	if jobId == "president" then return true end
+	if not state.Flags then return false end
+	return state.Flags.is_president == true
+end
+
+local function getApproval(state)
+	return safeNumFlag(state, "president_approval", 50)
+end
+
+local function modifyApproval(state, delta)
+	local flags = ensureFlags(state)
+	local current = safeNumFlag(state, "president_approval", 50)
+	flags.president_approval = clamp(current + delta, 0, 100)
+	return flags.president_approval
+end
+
+local function getLegacy(state)
+	return safeNumFlag(state, "president_legacy_points", 0)
+end
+
+local function modifyLegacy(state, delta)
+	local flags = ensureFlags(state)
+	local current = safeNumFlag(state, "president_legacy_points", 0)
+	flags.president_legacy_points = clamp(current + delta, -100, 100)
+	return flags.president_legacy_points
+end
+
+local function grantPoliticalProgress(state, amount)
+	if not state or not amount then return end
+	ensureFlags(state)
+	state.Flags.political_influence = safeNumFlag(state, "political_influence", 0) + amount
+	state.Flags.political_progress = safeNumFlag(state, "political_progress", 0) + amount
+end
+
+local function initPresidentFlags(state)
+	local flags = ensureFlags(state)
+	if flags.president_initialized then return end
+	flags.president_initialized = true
+	if type(flags.president_approval) ~= "number" then
+		flags.president_approval = 55
+	end
+	if type(flags.president_term) ~= "number" then
+		flags.president_term = 1
+	end
+	if type(flags.president_years_served) ~= "number" then
+		flags.president_years_served = 0
+	end
+	if type(flags.president_legacy_points) ~= "number" then
+		flags.president_legacy_points = 0
+	end
+	if type(flags.president_laws_passed) ~= "number" then
+		flags.president_laws_passed = 0
+	end
+	if type(flags.president_laws_vetoed) ~= "number" then
+		flags.president_laws_vetoed = 0
+	end
+	if type(flags.president_pardons) ~= "number" then
+		flags.president_pardons = 0
+	end
+	if type(flags.president_scandals) ~= "number" then
+		flags.president_scandals = 0
+	end
+	if type(flags.president_wars_started) ~= "number" then
+		flags.president_wars_started = 0
+	end
+	if type(flags.president_wars_ended) ~= "number" then
+		flags.president_wars_ended = 0
+	end
+	if type(flags.president_allies) ~= "number" then
+		flags.president_allies = 0
+	end
+	if type(flags.president_enemies) ~= "number" then
+		flags.president_enemies = 0
+	end
+	if type(flags.president_military_ops) ~= "number" then
+		flags.president_military_ops = 0
+	end
+end
+
+local COUNTRIES = {
+	"China", "Russia", "North Korea", "Iran", "United Kingdom", "France", "Germany",
+	"Japan", "India", "Brazil", "Mexico", "Canada", "Australia", "South Korea",
+	"Saudi Arabia", "Israel", "Turkey", "Egypt", "Pakistan", "Ukraine",
+}
+
+local DISASTER_TYPES = {
+	{ name = "Hurricane", emoji = "🌀", region = "the Gulf Coast" },
+	{ name = "Earthquake", emoji = "🏚️", region = "California" },
+	{ name = "Wildfire", emoji = "🔥", region = "the Western states" },
+	{ name = "Tornado Outbreak", emoji = "🌪️", region = "the Midwest" },
+	{ name = "Flooding", emoji = "🌊", region = "the Mississippi River Valley" },
+	{ name = "Blizzard", emoji = "❄️", region = "the Northeast" },
+	{ name = "Pandemic Outbreak", emoji = "🦠", region = "the nation" },
+}
+
+local LAW_TOPICS = {
+	{ name = "Universal Healthcare Act", popular = true, controversy = 60, desc = "provide free healthcare to all Americans" },
+	{ name = "Climate Action Bill", popular = true, controversy = 50, desc = "invest $2 trillion in clean energy" },
+	{ name = "Gun Control Act", popular = false, controversy = 90, desc = "ban assault weapons nationwide" },
+	{ name = "Immigration Reform", popular = true, controversy = 70, desc = "create a pathway to citizenship for 11 million undocumented immigrants" },
+	{ name = "Tax Reform Act", popular = false, controversy = 55, desc = "overhaul the federal tax code" },
+	{ name = "Education Funding Bill", popular = true, controversy = 20, desc = "increase federal education spending by 40%" },
+	{ name = "Criminal Justice Reform", popular = true, controversy = 35, desc = "reduce mandatory minimum sentences and expand rehabilitation" },
+	{ name = "Infrastructure Bill", popular = true, controversy = 15, desc = "invest $1.5 trillion in roads, bridges, and broadband" },
+	{ name = "Tech Regulation Act", popular = true, controversy = 45, desc = "regulate Big Tech and protect consumer data" },
+	{ name = "Military Budget Expansion", popular = false, controversy = 65, desc = "increase military spending by 25%" },
+	{ name = "Marijuana Legalization", popular = true, controversy = 40, desc = "legalize marijuana federally" },
+	{ name = "Minimum Wage Increase", popular = true, controversy = 50, desc = "raise the federal minimum wage to $20/hour" },
+}
+
+local PARDON_CASES = {
+	{ name = "Marcus Johnson", crime = "nonviolent drug offense", years = 15, sympathy = 80, desc = "A father of three who was sentenced to 15 years for possession" },
+	{ name = "Elena Vasquez", crime = "immigration fraud", years = 5, sympathy = 60, desc = "A doctor who used fake documents to stay in the country and serve her community" },
+	{ name = "Robert Mitchell", crime = "embezzlement", years = 10, sympathy = 20, desc = "A former Wall Street executive who stole $50 million from pension funds" },
+	{ name = "James Walker", crime = "political corruption", years = 8, sympathy = 15, desc = "A former senator convicted of taking bribes from lobbyists" },
+	{ name = "Sarah Chen", crime = "whistleblowing (classified leaks)", years = 20, sympathy = 70, desc = "A former intelligence analyst who exposed illegal government surveillance" },
+	{ name = "David Thompson", crime = "manslaughter", years = 12, sympathy = 40, desc = "A veteran with PTSD who was involved in a bar fight that turned fatal" },
+}
+
+PresidentEvents.events = {
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- INAUGURATION & FIRST DAYS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_inauguration",
+		emoji = "🇺🇸",
+		title = "INAUGURATION DAY",
+		text = function(_state)
+			return "The entire nation watches as you place your hand on the Bible. 'I do solemnly swear that I will faithfully execute the Office of President of the United States...' The crowd roars. You are now the most powerful person on Earth. What kind of President will you be?"
+		end,
+		question = "What is the tone of your inaugural address?",
+		category = "career_government",
+		weight = 100,
+		minAge = 35,
+		maxAge = 85,
+		oneTime = true,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			local flags = ensureFlags(state)
+			return not flags.president_inaugurated
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Unity and hope - 'We are one nation, one people'",
+				effects = { Happiness = 20 },
+				feedText = "The nation listened...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					initPresidentFlags(state)
+					flags.president_inaugurated = true
+					flags.president_style = "unity"
+					modifyApproval(state, 10)
+					modifyLegacy(state, 5)
+					grantPoliticalProgress(state, 15)
+					addFeed(state, "🇺🇸 INAUGURATION DAY! Your speech about unity brought tears to millions. Approval: " .. getApproval(state) .. "%. The world watches with hope.")
+					modStatIfPossible(state, "Happiness", 30)
+				end,
+			},
+			{
+				index = 2,
+				text = "Strength and order - 'America will be respected again'",
+				effects = { Happiness = 15 },
+				feedText = "The nation listened...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					initPresidentFlags(state)
+					flags.president_inaugurated = true
+					flags.president_style = "strength"
+					modifyApproval(state, 5)
+					modifyLegacy(state, 3)
+					grantPoliticalProgress(state, 15)
+					addFeed(state, "🇺🇸 INAUGURATION DAY! Your powerful speech sent a message to the world. Approval: " .. getApproval(state) .. "%. Allies and enemies are reassessing.")
+					modStatIfPossible(state, "Happiness", 25)
+				end,
+			},
+			{
+				index = 3,
+				text = "Revolution and change - 'The old ways are over'",
+				effects = { Happiness = 10 },
+				feedText = "The nation listened...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					initPresidentFlags(state)
+					flags.president_inaugurated = true
+					flags.president_style = "revolution"
+					modifyApproval(state, -5)
+					modifyLegacy(state, 2)
+					flags.president_enemies = (flags.president_enemies or 0) + 1
+					grantPoliticalProgress(state, 15)
+					addFeed(state, "🇺🇸 INAUGURATION DAY! Your radical speech thrilled supporters but terrified the establishment. Approval: " .. getApproval(state) .. "%. Washington is on edge.")
+					modStatIfPossible(state, "Happiness", 20)
+				end,
+			},
+			{
+				index = 4,
+				text = "Chaos and power - 'I alone can fix this'",
+				effects = { Happiness = 5 },
+				feedText = "The nation listened...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					initPresidentFlags(state)
+					flags.president_inaugurated = true
+					flags.president_style = "authoritarian"
+					modifyApproval(state, -10)
+					modifyLegacy(state, -5)
+					flags.president_enemies = (flags.president_enemies or 0) + 3
+					flags.president_controversy = true
+					grantPoliticalProgress(state, 15)
+					addFeed(state, "🇺🇸 INAUGURATION DAY! Your speech shocked the world. 'Dictator' is trending. Approval: " .. getApproval(state) .. "%. Half the country is afraid.")
+					modStatIfPossible(state, "Happiness", 10)
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- EXECUTIVE ORDERS & LEGISLATION
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_sign_law",
+		emoji = "📜",
+		title = "BILL ON YOUR DESK",
+		text = function(state)
+			local lawIndex = RANDOM:NextInteger(1, #LAW_TOPICS)
+			local law = LAW_TOPICS[lawIndex]
+			ensureFlags(state)
+			state.Flags._pending_law = lawIndex
+			return "Congress has passed the " .. law.name .. ". This bill would " .. law.desc .. ". The nation is watching. Your signature makes it law. Your veto kills it."
+		end,
+		question = "What do you do?",
+		category = "career_government",
+		weight = 12,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 2,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Sign it into law",
+				effects = { Happiness = 5 },
+				feedText = "You signed the bill...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local lawIndex = flags._pending_law or RANDOM:NextInteger(1, #LAW_TOPICS)
+					local law = LAW_TOPICS[lawIndex] or LAW_TOPICS[1]
+					flags._pending_law = nil
+					flags.president_laws_passed = (flags.president_laws_passed or 0) + 1
+					local approvalChange = law.popular and RANDOM:NextInteger(3, 8) or RANDOM:NextInteger(-8, -2)
+					approvalChange = approvalChange - math.floor(law.controversy / 20)
+					modifyApproval(state, approvalChange)
+					modifyLegacy(state, law.popular and 3 or -1)
+					grantPoliticalProgress(state, 5)
+					local approvalNow = getApproval(state)
+					if law.popular then
+						addFeed(state, "📜 You signed the " .. law.name .. " into law! Supporters celebrate. Laws passed: " .. flags.president_laws_passed .. ". Approval: " .. approvalNow .. "%")
+					else
+						addFeed(state, "📜 You signed the controversial " .. law.name .. ". Protests erupt. Laws passed: " .. flags.president_laws_passed .. ". Approval: " .. approvalNow .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Veto it",
+				effects = { Happiness = 3 },
+				feedText = "You vetoed the bill...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local lawIndex = flags._pending_law or RANDOM:NextInteger(1, #LAW_TOPICS)
+					local law = LAW_TOPICS[lawIndex] or LAW_TOPICS[1]
+					flags._pending_law = nil
+					flags.president_laws_vetoed = (flags.president_laws_vetoed or 0) + 1
+					local approvalChange = law.popular and RANDOM:NextInteger(-10, -4) or RANDOM:NextInteger(2, 6)
+					modifyApproval(state, approvalChange)
+					modifyLegacy(state, law.popular and -2 or 1)
+					grantPoliticalProgress(state, 3)
+					addFeed(state, "🚫 You VETOED the " .. law.name .. "! " .. (law.popular and "Public outrage." or "Your base applauds.") .. " Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+			{
+				index = 3,
+				text = "Negotiate changes before signing",
+				effects = { Happiness = 2, Smarts = 3 },
+				feedText = "You sent it back with revisions...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local lawIndex = flags._pending_law or RANDOM:NextInteger(1, #LAW_TOPICS)
+					local law = LAW_TOPICS[lawIndex] or LAW_TOPICS[1]
+					flags._pending_law = nil
+					if RANDOM:NextNumber() < 0.6 then
+						flags.president_laws_passed = (flags.president_laws_passed or 0) + 1
+						modifyApproval(state, RANDOM:NextInteger(2, 6))
+						modifyLegacy(state, 4)
+						flags.master_negotiator = true
+						grantPoliticalProgress(state, 7)
+						addFeed(state, "🤝 Brilliant negotiation! The revised " .. law.name .. " passed with bipartisan support. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Smarts", 3)
+					else
+						modifyApproval(state, -3)
+						addFeed(state, "😤 Congress rejected your changes. The bill died in committee. Both sides blame you. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	{
+		id = "president_executive_order",
+		emoji = "✍️",
+		title = "EXECUTIVE ORDER",
+		text = "Your advisors have drafted an executive order that would bypass Congress entirely. It's legally questionable but politically powerful.",
+		question = "Do you sign the executive order?",
+		category = "career_government",
+		weight = 10,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 3,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Sign it - you need results NOW",
+				effects = { Happiness = 5 },
+				feedText = "You signed the executive order...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						modifyLegacy(state, 2)
+						flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
+						addFeed(state, "✍️ Executive order signed! Quick action impressed supporters. Approval: " .. getApproval(state) .. "%")
+					elseif roll < 0.8 then
+						modifyApproval(state, RANDOM:NextInteger(-5, -2))
+						flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
+						addFeed(state, "⚖️ The Supreme Court is reviewing your executive order. Legal scholars are divided. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-12, -6))
+						modifyLegacy(state, -3)
+						flags.executive_overreach = true
+						addFeed(state, "🚨 The Supreme Court STRUCK DOWN your executive order! 'Presidential overreach' headlines everywhere. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Work with Congress instead",
+				effects = { Happiness = 3, Smarts = 2 },
+				feedText = "You chose the legislative route...",
+				onResolve = function(state)
+					modifyApproval(state, RANDOM:NextInteger(1, 4))
+					modifyLegacy(state, 2)
+					grantPoliticalProgress(state, 3)
+					addFeed(state, "🏛️ You're working with Congress. Slower but more legitimate. Moderates approve. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- MILITARY OPERATIONS & WARS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_military_crisis",
+		emoji = "⚔️",
+		title = "MILITARY CRISIS",
+		text = function(state)
+			local country = COUNTRIES[RANDOM:NextInteger(1, #COUNTRIES)]
+			ensureFlags(state)
+			state.Flags._crisis_country = country
+			return "Intelligence reports that " .. country .. " has made an aggressive military move that threatens American interests. The Joint Chiefs are in the Situation Room. The world holds its breath. You must respond."
+		end,
+		question = "What are your orders, Mr. President?",
+		category = "career_government",
+		weight = 10,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 3,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Launch a military strike",
+				effects = { Happiness = -5 },
+				feedText = "You ordered the strike...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._crisis_country or "the hostile nation"
+					flags._crisis_country = nil
+					flags.president_military_ops = (flags.president_military_ops or 0) + 1
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						flags.president_wars_started = (flags.president_wars_started or 0) + 1
+						flags.at_war = true
+						flags.war_with = country
+						modifyApproval(state, RANDOM:NextInteger(5, 15))
+						modifyLegacy(state, -5)
+						addFeed(state, "💥 AMERICA IS AT WAR WITH " .. country:upper() .. "! The strike was successful but escalation followed. Rally-around-the-flag effect boosts approval to " .. getApproval(state) .. "%. But at what cost?")
+						modStatIfPossible(state, "Happiness", -15)
+					elseif roll < 0.75 then
+						modifyApproval(state, RANDOM:NextInteger(8, 15))
+						modifyLegacy(state, 3)
+						flags.military_victory = true
+						addFeed(state, "🎯 SURGICAL STRIKE SUCCESS! The threat was neutralized with zero civilian casualties. The world calls it decisive leadership. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 10)
+					else
+						modifyApproval(state, RANDOM:NextInteger(-15, -8))
+						modifyLegacy(state, -8)
+						flags.civilian_casualties = true
+						addFeed(state, "💔 DISASTER. The strike hit a civilian area. International condemnation. War crimes accusations. Approval PLUMMETS to " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", -25)
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Impose severe economic sanctions",
+				effects = { Happiness = 3 },
+				feedText = "You chose economic warfare...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._crisis_country or "the hostile nation"
+					flags._crisis_country = nil
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						modifyLegacy(state, 3)
+						flags.president_enemies = (flags.president_enemies or 0) + 1
+						addFeed(state, "💰 Sanctions are crushing " .. country .. "'s economy. They're coming to the table. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-3, 2))
+						addFeed(state, "📉 Sanctions are hurting " .. country .. " but also raising gas prices at home. Mixed reaction. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Seek diplomatic solution through the UN",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "You chose diplomacy...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._crisis_country or "the hostile nation"
+					flags._crisis_country = nil
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						modifyApproval(state, RANDOM:NextInteger(5, 12))
+						modifyLegacy(state, 8)
+						flags.president_allies = (flags.president_allies or 0) + 1
+						flags.peacemaker = true
+						addFeed(state, "🕊️ HISTORIC PEACE DEAL! " .. country .. " agreed to stand down. You're being compared to great diplomats of history. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 20)
+					elseif roll < 0.7 then
+						modifyApproval(state, RANDOM:NextInteger(-2, 3))
+						addFeed(state, "🤝 Negotiations are ongoing. Neither side blinked. The UN is mediating. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-10, -5))
+						modifyLegacy(state, -3)
+						addFeed(state, "😤 " .. country .. " rejected diplomacy and escalated! Hawks say you look weak. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 4,
+				text = "Do nothing - America first means staying out of it",
+				effects = { Happiness = 2 },
+				feedText = "You stayed out of it...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._crisis_country or "the hostile nation"
+					flags._crisis_country = nil
+					if RANDOM:NextNumber() < 0.4 then
+						modifyApproval(state, RANDOM:NextInteger(-12, -6))
+						modifyLegacy(state, -5)
+						addFeed(state, "😰 " .. country .. " took your inaction as weakness and invaded an ally. History will judge this. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-3, 5))
+						addFeed(state, "🏠 The situation de-escalated on its own. Isolationists praise you. Interventionists are furious. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	{
+		id = "president_end_war",
+		emoji = "🕊️",
+		title = "ENDING THE WAR",
+		text = function(state)
+			local country = (state.Flags and state.Flags.war_with) or "the enemy nation"
+			return "The war with " .. country .. " has been raging. Casualties mount daily. The public is divided. Your generals present options for ending this conflict."
+		end,
+		question = "How do you end this war?",
+		category = "career_government",
+		weight = 15,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 4,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			local flags = ensureFlags(state)
+			return flags.at_war == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Negotiate a peace treaty",
+				effects = { Happiness = 10 },
+				feedText = "You pursued peace...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags.war_with or "the enemy"
+					if RANDOM:NextNumber() < 0.6 then
+						flags.at_war = nil
+						flags.war_with = nil
+						flags.president_wars_ended = (flags.president_wars_ended or 0) + 1
+						flags.peace_president = true
+						modifyApproval(state, RANDOM:NextInteger(10, 20))
+						modifyLegacy(state, 10)
+						grantPoliticalProgress(state, 10)
+						addFeed(state, "🕊️ PEACE! The treaty with " .. country .. " is signed. Troops are coming home. Nobel Prize rumors circulate. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 25)
+					else
+						modifyApproval(state, RANDOM:NextInteger(-5, -2))
+						addFeed(state, "😤 " .. country .. " rejected the peace terms. The war continues. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Surge forces for a decisive victory",
+				effects = { Happiness = -10 },
+				feedText = "You escalated the conflict...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags.war_with or "the enemy"
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						flags.at_war = nil
+						flags.war_with = nil
+						flags.president_wars_ended = (flags.president_wars_ended or 0) + 1
+						flags.war_president = true
+						modifyApproval(state, RANDOM:NextInteger(5, 15))
+						modifyLegacy(state, -2)
+						addFeed(state, "🎖️ VICTORY! " .. country .. " surrendered after the massive offensive. But the cost was enormous. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-15, -8))
+						modifyLegacy(state, -8)
+						addFeed(state, "💀 The surge failed. Massive casualties. Anti-war protests fill the streets. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", -20)
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Withdraw all troops immediately",
+				effects = { Happiness = 5 },
+				feedText = "You ordered the withdrawal...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags.war_with or "the enemy"
+					flags.at_war = nil
+					flags.war_with = nil
+					flags.president_wars_ended = (flags.president_wars_ended or 0) + 1
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						modifyApproval(state, RANDOM:NextInteger(5, 10))
+						modifyLegacy(state, 2)
+						addFeed(state, "🏠 Troops are home! The public is relieved. Critics call it 'retreat.' Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-10, -5))
+						modifyLegacy(state, -6)
+						addFeed(state, "🚨 Chaos in " .. country .. " after withdrawal. Allies feel abandoned. 'Another failed war' headlines everywhere. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- FOREIGN DIPLOMACY & NEGOTIATIONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_foreign_summit",
+		emoji = "🌍",
+		title = "WORLD LEADER SUMMIT",
+		text = function(state)
+			local country = COUNTRIES[RANDOM:NextInteger(1, #COUNTRIES)]
+			ensureFlags(state)
+			state.Flags._summit_country = country
+			return "The leader of " .. country .. " has requested a private summit at Camp David. They want to discuss a major trade deal that could reshape the global economy. The stakes are enormous."
+		end,
+		question = "How do you approach these negotiations?",
+		category = "career_government",
+		weight = 10,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 3,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Negotiate from strength - America's interests first",
+				effects = { Happiness = 5 },
+				feedText = "You drove a hard bargain...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._summit_country or "the foreign leader"
+					flags._summit_country = nil
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						modifyApproval(state, RANDOM:NextInteger(5, 10))
+						modifyLegacy(state, 3)
+						addMoney(state, 500000)
+						flags.trade_deal_won = true
+						addFeed(state, "💪 You dominated the negotiations! " .. country .. " agreed to favorable terms. Economy booming. Approval: " .. getApproval(state) .. "%")
+					elseif roll < 0.7 then
+						modifyApproval(state, RANDOM:NextInteger(1, 5))
+						addFeed(state, "🤝 Fair deal reached with " .. country .. ". Both sides claim victory. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-8, -3))
+						flags.president_enemies = (flags.president_enemies or 0) + 1
+						addFeed(state, "😤 " .. country .. "'s leader walked out! 'American arrogance' in headlines worldwide. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Seek a win-win partnership",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "You sought common ground...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._summit_country or "the foreign leader"
+					flags._summit_country = nil
+					if RANDOM:NextNumber() < 0.65 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						modifyLegacy(state, 5)
+						flags.president_allies = (flags.president_allies or 0) + 1
+						flags.diplomat_president = true
+						addFeed(state, "🌍 HISTORIC DEAL with " .. country .. "! Mutual benefits, new alliance. The world praises your diplomacy. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 15)
+					else
+						modifyApproval(state, RANDOM:NextInteger(-2, 2))
+						addFeed(state, "📋 Talks were productive but no deal yet. Negotiations continue. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Use the summit as a publicity stunt",
+				effects = { Happiness = 3 },
+				feedText = "You played to the cameras...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._summit_country or "the foreign leader"
+					flags._summit_country = nil
+					modifyApproval(state, RANDOM:NextInteger(2, 6))
+					modifyLegacy(state, -2)
+					addFeed(state, "📸 Great photos with " .. country .. "'s leader. Nothing substantive was achieved, but the optics were fantastic. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NATIONAL EMERGENCIES & DISASTERS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_national_disaster",
+		emoji = "🚨",
+		title = "NATIONAL EMERGENCY",
+		text = function(state)
+			local disaster = DISASTER_TYPES[RANDOM:NextInteger(1, #DISASTER_TYPES)]
+			ensureFlags(state)
+			state.Flags._disaster_type = disaster.name
+			state.Flags._disaster_emoji = disaster.emoji
+			state.Flags._disaster_region = disaster.region
+			return disaster.emoji .. " A catastrophic " .. disaster.name .. " has struck " .. disaster.region .. ". Thousands are displaced. FEMA is mobilizing but needs presidential authorization for emergency funds. The nation needs leadership."
+		end,
+		question = "How do you respond?",
+		category = "career_government",
+		weight = 10,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 3,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Declare emergency, fly there personally, massive federal response",
+				effects = { Happiness = 10 },
+				feedText = "You led from the front...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags._disaster_type = nil
+					flags._disaster_emoji = nil
+					flags._disaster_region = nil
+					addMoney(state, -100000)
+					modifyApproval(state, RANDOM:NextInteger(8, 18))
+					modifyLegacy(state, 6)
+					flags.disaster_hero = true
+					grantPoliticalProgress(state, 8)
+					addFeed(state, "🦸 The President comforted survivors personally. '$50 billion in aid' announced. The image of you hugging a child went viral. Approval SURGES to " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", 15)
+				end,
+			},
+			{
+				index = 2,
+				text = "Standard federal response - let FEMA handle it",
+				effects = { Happiness = 3 },
+				feedText = "You delegated the response...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags._disaster_type = nil
+					flags._disaster_emoji = nil
+					flags._disaster_region = nil
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						modifyApproval(state, RANDOM:NextInteger(1, 5))
+						addFeed(state, "📋 FEMA's response was adequate. No major complaints. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-8, -3))
+						modifyLegacy(state, -3)
+						addFeed(state, "😡 'Where is the President?!' Survivors are angry at the slow response. TV shows devastation 24/7. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Blame state officials and minimize the crisis",
+				effects = { Happiness = -5 },
+				feedText = "You deflected responsibility...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags._disaster_type = nil
+					flags._disaster_emoji = nil
+					flags._disaster_region = nil
+					modifyApproval(state, RANDOM:NextInteger(-15, -8))
+					modifyLegacy(state, -8)
+					flags.heartless_president = true
+					addFeed(state, "🤬 Your response was a PR CATASTROPHE. 'Heartless President' trends for days. Your own party is distancing. Approval CRASHES to " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", -15)
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PRESIDENTIAL PARDONS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_pardon_request",
+		emoji = "⚖️",
+		title = "PARDON REQUEST",
+		text = function(state)
+			local caseIndex = RANDOM:NextInteger(1, #PARDON_CASES)
+			local case = PARDON_CASES[caseIndex]
+			ensureFlags(state)
+			state.Flags._pardon_case = caseIndex
+			return "A petition has reached your desk to pardon " .. case.name .. ", convicted of " .. case.crime .. " and serving " .. case.years .. " years. " .. case.desc .. ". Millions of letters pour in - some demanding mercy, others demanding justice."
+		end,
+		question = "Do you grant the pardon?",
+		category = "career_government",
+		weight = 9,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 3,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Grant the pardon - mercy is strength",
+				effects = { Happiness = 5 },
+				feedText = "You signed the pardon...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local caseIndex = flags._pardon_case or 1
+					local case = PARDON_CASES[caseIndex] or PARDON_CASES[1]
+					flags._pardon_case = nil
+					flags.president_pardons = (flags.president_pardons or 0) + 1
+					if case.sympathy >= 60 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						modifyLegacy(state, 3)
+						addFeed(state, "⚖️ You pardoned " .. case.name .. ". " .. (case.sympathy >= 70 and "The public overwhelmingly approves." or "Mixed reactions.") .. " Pardons: " .. flags.president_pardons .. ". Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-10, -4))
+						modifyLegacy(state, -4)
+						flags.controversial_pardon = true
+						addFeed(state, "😡 OUTRAGE! You pardoned " .. case.name .. " (" .. case.crime .. ")! 'Corruption!' screams the press. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Deny the pardon - the law is the law",
+				effects = { Happiness = 2 },
+				feedText = "You denied the pardon...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local caseIndex = flags._pardon_case or 1
+					local case = PARDON_CASES[caseIndex] or PARDON_CASES[1]
+					flags._pardon_case = nil
+					if case.sympathy >= 60 then
+						modifyApproval(state, RANDOM:NextInteger(-6, -2))
+						addFeed(state, "😔 You denied " .. case.name .. "'s pardon. Advocates are heartbroken. 'Cold-hearted President.' Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(2, 6))
+						modifyLegacy(state, 2)
+						addFeed(state, "⚖️ You upheld the conviction of " .. case.name .. ". 'No one is above the law.' Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Commute the sentence instead (reduced, not pardoned)",
+				effects = { Happiness = 3, Smarts = 2 },
+				feedText = "You chose a middle path...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local caseIndex = flags._pardon_case or 1
+					local case = PARDON_CASES[caseIndex] or PARDON_CASES[1]
+					flags._pardon_case = nil
+					flags.president_pardons = (flags.president_pardons or 0) + 1
+					modifyApproval(state, RANDOM:NextInteger(1, 5))
+					modifyLegacy(state, 2)
+					flags.balanced_justice = true
+					addFeed(state, "⚖️ You commuted " .. case.name .. "'s sentence. Mercy with accountability. Both sides grudgingly accept. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SCANDALS & IMPEACHMENT
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_major_scandal",
+		emoji = "💣",
+		title = "WHITE HOUSE SCANDAL",
+		text = function(_state)
+			local scandals = {
+				"leaked audio of you making offensive remarks about foreign leaders",
+				"evidence that a close advisor was secretly working for a foreign government",
+				"allegations that your campaign illegally coordinated with a PAC",
+				"photos surfacing of you at a questionable private event",
+				"a whistleblower claiming your administration buried a damaging report",
+				"evidence of insider trading by someone in your inner circle",
+			}
+			return "BREAKING NEWS: The press has obtained " .. scandals[RANDOM:NextInteger(1, #scandals)] .. ". Every major network is running it. Congress is demanding answers. Your approval is about to take a hit."
+		end,
+		question = "How do you respond to this crisis?",
+		category = "career_government",
+		weight = 9,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 4,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Full transparency - release everything, hold a press conference",
+				effects = { Happiness = -5 },
+				feedText = "You came clean...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_scandals = (flags.president_scandals or 0) + 1
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						modifyApproval(state, RANDOM:NextInteger(-3, 3))
+						modifyLegacy(state, 3)
+						flags.honest_president = true
+						addFeed(state, "🎤 Your honesty defused the scandal. 'Refreshingly transparent' - NY Times. Approval holds at " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-10, -5))
+						addFeed(state, "😬 The transparency revealed MORE problems. The scandal is growing. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Deny everything and attack the media",
+				effects = { Happiness = -3 },
+				feedText = "You went on the attack...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_scandals = (flags.president_scandals or 0) + 1
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						modifyApproval(state, RANDOM:NextInteger(2, 6))
+						addFeed(state, "💪 Your base rallied behind you! 'Fake news' narrative worked... for now. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-12, -6))
+						modifyLegacy(state, -5)
+						addFeed(state, "🚨 Your denials made it worse. Evidence contradicts your statements. 'Liar-in-Chief' trends. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Fire the people responsible and distance yourself",
+				effects = { Happiness = -2 },
+				feedText = "You cleaned house...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_scandals = (flags.president_scandals or 0) + 1
+					modifyApproval(state, RANDOM:NextInteger(-5, 0))
+					addFeed(state, "🔥 You fired half your staff. 'The buck stops... over there.' Mixed reviews. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+		},
+	},
+
+	{
+		id = "president_impeachment_threat",
+		emoji = "🏛️",
+		title = "IMPEACHMENT PROCEEDINGS",
+		text = function(state)
+			local approval = getApproval(state)
+			local scandals = safeNumFlag(state, "president_scandals", 0)
+			return "The House of Representatives has begun formal impeachment proceedings against you. Your approval is at " .. approval .. "% and you've weathered " .. scandals .. " scandals. The constitutional crisis is here. This is the fight of your political life."
+		end,
+		question = "How do you defend yourself?",
+		category = "career_government",
+		weight = 12,
+		minAge = 35,
+		maxAge = 85,
+		oneTime = true,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			local flags = ensureFlags(state)
+			return flags.president_inaugurated == true
+				and (flags.president_scandals or 0) >= 2
+				and getApproval(state) < 40
+				and not flags.president_impeachment_resolved
+		end,
+		blockedByFlags = { in_prison = true, president_impeached = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Fight it with everything you have - mobilize your supporters",
+				effects = { Happiness = -15 },
+				feedText = "The impeachment battle begins...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_impeachment_resolved = true
+					local approval = getApproval(state)
+					local roll = RANDOM:NextNumber()
+					local surviveChance = approval / 100
+					if roll < surviveChance + 0.2 then
+						modifyApproval(state, RANDOM:NextInteger(5, 12))
+						modifyLegacy(state, -5)
+						flags.survived_impeachment = true
+						addFeed(state, "🏛️ ACQUITTED! The Senate vote fell short. You survived impeachment! But the mark is permanent. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 20)
+					else
+						flags.president_impeached = true
+						flags.is_president = nil
+						flags.commander_in_chief = nil
+						modifyLegacy(state, -30)
+						addFeed(state, "🏛️ IMPEACHED AND REMOVED. The Senate convicted you. You are no longer President. Your legacy is in ruins.")
+						modStatIfPossible(state, "Happiness", -40)
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Resign before they can remove you",
+				effects = { Happiness = -20 },
+				feedText = "You chose to resign...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_impeachment_resolved = true
+					flags.president_resigned = true
+					flags.is_president = nil
+					flags.commander_in_chief = nil
+					modifyLegacy(state, -20)
+					addFeed(state, "📺 'I hereby resign the office of President of the United States.' The nation watches in shock. You chose to leave on your own terms rather than be removed.")
+					modStatIfPossible(state, "Happiness", -30)
+				end,
+			},
+			{
+				index = 3,
+				text = "Address the nation - appeal directly to the American people",
+				effects = { Happiness = -10 },
+				feedText = "You spoke to the nation...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_impeachment_resolved = true
+					local roll = RANDOM:NextNumber()
+					if roll < 0.35 then
+						modifyApproval(state, RANDOM:NextInteger(10, 20))
+						modifyLegacy(state, 5)
+						flags.survived_impeachment = true
+						flags.comeback_president = true
+						addFeed(state, "🇺🇸 YOUR SPEECH CHANGED EVERYTHING. The nation rallied behind you. Congress backed down. The greatest political comeback in history. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 25)
+					else
+						modifyApproval(state, RANDOM:NextInteger(-5, -2))
+						addFeed(state, "📺 The speech was emotional but didn't move enough senators. The vote is tomorrow. Approval: " .. getApproval(state) .. "%")
+						if RANDOM:NextNumber() < 0.5 then
+							flags.survived_impeachment = true
+							addFeed(state, "🏛️ ...By ONE vote, you survived. Barely.")
+						else
+							flags.president_impeached = true
+							flags.is_president = nil
+							flags.commander_in_chief = nil
+							modifyLegacy(state, -25)
+							addFeed(state, "🏛️ REMOVED FROM OFFICE. The vote was decisive. Your presidency is over.")
+							modStatIfPossible(state, "Happiness", -35)
+						end
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- RE-ELECTION CAMPAIGN
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_reelection",
+		emoji = "🗳️",
+		title = "RE-ELECTION DECISION",
+		text = function(state)
+			local approval = getApproval(state)
+			local legacy = getLegacy(state)
+			local lawsPassed = safeNumFlag(state, "president_laws_passed", 0)
+			return "Your first term is nearing its end. Approval: " .. approval .. "%. Laws passed: " .. lawsPassed .. ". Legacy score: " .. legacy .. ". The party wants to know: will you run for a second term?"
+		end,
+		question = "Do you run for re-election?",
+		category = "career_government",
+		weight = 15,
+		minAge = 38,
+		maxAge = 85,
+		oneTime = true,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			local flags = ensureFlags(state)
+			return flags.president_inaugurated == true
+				and (flags.president_term or 1) == 1
+				and (flags.president_years_served or 0) >= 3
+				and not flags.president_reelection_decided
+		end,
+		blockedByFlags = { in_prison = true, president_impeached = true, president_resigned = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Run for re-election - four more years!",
+				effects = { Happiness = 5 },
+				feedText = "The campaign begins...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_reelection_decided = true
+					flags.running_for_reelection = true
+					local approval = getApproval(state)
+					local roll = RANDOM:NextNumber()
+					local winChance = (approval - 30) / 100 + 0.3
+					winChance = clamp(winChance, 0.1, 0.9)
+					if roll < winChance then
+						flags.president_reelected = true
+						flags.president_term = 2
+						flags.president_years_served = 0
+						modifyApproval(state, RANDOM:NextInteger(5, 15))
+						modifyLegacy(state, 8)
+						grantPoliticalProgress(state, 15)
+						addFeed(state, "🗳️ RE-ELECTED! Four more years! The American people have spoken. You won with " .. math.floor(winChance * 100) .. "% of the vote. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 30)
+					else
+						flags.president_lost_reelection = true
+						modifyLegacy(state, -5)
+						addFeed(state, "😞 DEFEATED. The voters chose change. You'll be a one-term president. History will decide your legacy. Final approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", -20)
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Decline to run - one term is enough",
+				effects = { Happiness = 10 },
+				feedText = "You chose not to run...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_reelection_decided = true
+					flags.one_term_president = true
+					modifyApproval(state, RANDOM:NextInteger(3, 8))
+					modifyLegacy(state, 5)
+					addFeed(state, "🇺🇸 You announced you won't seek re-election. 'I came to serve, not to rule.' The graceful exit earns respect. Approval: " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", 15)
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- APPROVAL RATING EVENTS (ongoing)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_state_of_union",
+		emoji = "🇺🇸",
+		title = "STATE OF THE UNION",
+		text = function(state)
+			local approval = getApproval(state)
+			return "Congress is assembled. The nation watches. Your State of the Union address will be seen by 40 million Americans. Your approval is currently at " .. approval .. "%. This speech could change everything."
+		end,
+		question = "What tone do you strike?",
+		category = "career_government",
+		weight = 10,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 4,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Inspirational and optimistic",
+				effects = { Happiness = 10 },
+				feedText = "You inspired the nation...",
+				onResolve = function(state)
+					ensureFlags(state)
+					modifyApproval(state, RANDOM:NextInteger(3, 10))
+					modifyLegacy(state, 3)
+					grantPoliticalProgress(state, 5)
+					addFeed(state, "🇺🇸 Standing ovations! Your optimistic vision moved the nation. Even opponents clapped. Approval: " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", 15)
+				end,
+			},
+			{
+				index = 2,
+				text = "Bold policy agenda with specific proposals",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "You laid out your vision...",
+				onResolve = function(state)
+					modifyApproval(state, RANDOM:NextInteger(1, 6))
+					modifyLegacy(state, 2)
+					grantPoliticalProgress(state, 4)
+					addFeed(state, "📋 Wonky but effective. Policy experts loved it. The public... liked it. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+			{
+				index = 3,
+				text = "Fiery and combative - call out your enemies",
+				effects = { Happiness = 3 },
+				feedText = "You went on the attack...",
+				onResolve = function(state)
+					ensureFlags(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						modifyApproval(state, RANDOM:NextInteger(2, 8))
+						addFeed(state, "🔥 Your base LOVED it! The opposition is seething. Great TV. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-8, -3))
+						modifyLegacy(state, -3)
+						addFeed(state, "😬 'Unpresidential' - even your allies are cringing. Not your best moment. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	{
+		id = "president_press_conference",
+		emoji = "🎤",
+		title = "PRESS CONFERENCE",
+		text = "The White House press corps is assembled. They have tough questions about your administration. The cameras are live. Every word matters.",
+		question = "How do you handle the press?",
+		category = "career_government",
+		weight = 8,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 2,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Answer everything openly and honestly",
+				effects = { Happiness = 3, Smarts = 2 },
+				feedText = "You faced the press...",
+				onResolve = function(state)
+					if RANDOM:NextNumber() < 0.6 then
+						modifyApproval(state, RANDOM:NextInteger(2, 6))
+						addFeed(state, "🎤 Solid press conference. You handled the tough questions well. Pundits impressed. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-4, -1))
+						addFeed(state, "😅 A reporter caught you off guard with a tough question. The clip is going viral. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Dodge the hard questions, pivot to your message",
+				effects = { Happiness = 2 },
+				feedText = "You stayed on message...",
+				onResolve = function(state)
+					modifyApproval(state, RANDOM:NextInteger(-2, 2))
+					addFeed(state, "📺 Classic political deflection. Nobody learned anything new. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+			{
+				index = 3,
+				text = "Walk out - the press is biased against you",
+				effects = { Happiness = -5 },
+				feedText = "You stormed out...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.25 then
+						modifyApproval(state, RANDOM:NextInteger(1, 5))
+						flags.anti_media_president = true
+						addFeed(state, "😤 Your base loved the walkout. 'Finally someone standing up to the media!' Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-10, -5))
+						modifyLegacy(state, -4)
+						addFeed(state, "🏃 'PRESIDENT RUNS FROM PRESS' - the headline writes itself. A terrible look. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PRESIDENTIAL LEGACY & YEARLY REVIEW
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_yearly_review",
+		emoji = "📊",
+		title = "ANNUAL PERFORMANCE REVIEW",
+		text = function(state)
+			local flags = ensureFlags(state)
+			local approval = getApproval(state)
+			local legacy = getLegacy(state)
+			local lawsPassed = safeNumFlag(state, "president_laws_passed", 0)
+			local lawsVetoed = safeNumFlag(state, "president_laws_vetoed", 0)
+			local pardons = safeNumFlag(state, "president_pardons", 0)
+			local term = safeNumFlag(state, "president_term", 1)
+			local years = safeNumFlag(state, "president_years_served", 0) + 1
+			flags.president_years_served = years
+			return "📊 YEAR " .. years .. " OF TERM " .. term .. " COMPLETE\n\nApproval: " .. approval .. "% | Legacy: " .. legacy .. "\nLaws Signed: " .. lawsPassed .. " | Vetoed: " .. lawsVetoed .. "\nPardons: " .. pardons .. "\n\nThe pundits are ranking your presidency."
+		end,
+		question = "How do you feel about your presidency so far?",
+		category = "career_government",
+		weight = 10,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 2,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Proud - I'm making a difference",
+				effects = { Happiness = 10 },
+				feedText = "You reflected on your service...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local approval = getApproval(state)
+					if approval >= 60 then
+						addFeed(state, "📊 Historians rank you in the top tier of presidents. " .. approval .. "% approval. You're making history!")
+						flags.good_president = true
+						modifyLegacy(state, 2)
+					elseif approval >= 40 then
+						addFeed(state, "📊 A mixed year. " .. approval .. "% approval. You're average - but history isn't written yet.")
+					else
+						addFeed(state, "📊 A rough year. " .. approval .. "% approval. Critics are loud. But you believe in your vision.")
+					end
+					modStatIfPossible(state, "Happiness", 5)
+				end,
+			},
+			{
+				index = 2,
+				text = "Concerned - there's so much left to do",
+				effects = { Happiness = 3 },
+				feedText = "You pushed harder...",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 3)
+					addFeed(state, "📊 You recommit to your agenda. Staffers notice the renewed energy. Approval: " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Smarts", 2)
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- TERRORISM & NATIONAL SECURITY
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_terror_threat",
+		emoji = "🚨",
+		title = "TERRORIST THREAT",
+		text = "Intelligence agencies have intercepted chatter about an imminent terrorist attack on American soil. The threat level is CRITICAL. You're in the Situation Room at 3 AM.",
+		question = "What are your orders?",
+		category = "career_government",
+		weight = 9,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 5,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Authorize preemptive raids on suspected cells",
+				effects = { Happiness = -5 },
+				feedText = "You authorized the raids...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.55 then
+						modifyApproval(state, RANDOM:NextInteger(10, 20))
+						modifyLegacy(state, 5)
+						flags.prevented_attack = true
+						flags.national_security_hero = true
+						addFeed(state, "🎯 THE PLOT WAS FOILED! Your decisive action prevented a catastrophic attack. The nation is grateful. Approval SURGES to " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 20)
+					elseif roll < 0.8 then
+						modifyApproval(state, RANDOM:NextInteger(-3, 3))
+						addFeed(state, "🔍 The raids found evidence but no active plot. Was it real? The debate rages. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-15, -8))
+						modifyLegacy(state, -8)
+						flags.civil_liberties_violation = true
+						addFeed(state, "🚨 The raids targeted innocent people! Civil liberties groups are suing. International condemnation. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", -15)
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Raise the threat level and increase security quietly",
+				effects = { Happiness = 3 },
+				feedText = "You increased security...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.7 then
+						modifyApproval(state, RANDOM:NextInteger(2, 5))
+						addFeed(state, "🛡️ Enhanced security prevented any incidents. The public never knew how close it was. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-12, -6))
+						modifyLegacy(state, -5)
+						addFeed(state, "💥 AN ATTACK OCCURRED despite heightened security. The nation mourns. Why wasn't more done? Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", -25)
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Address the nation and call for unity",
+				effects = { Happiness = 5 },
+				feedText = "You spoke to the country...",
+				onResolve = function(state)
+					modifyApproval(state, RANDOM:NextInteger(3, 8))
+					modifyLegacy(state, 2)
+					grantPoliticalProgress(state, 3)
+					addFeed(state, "🇺🇸 Your calm, strong address reassured the nation. 'We will not live in fear.' Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ECONOMIC CRISIS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_economic_crisis",
+		emoji = "📉",
+		title = "ECONOMIC CRISIS",
+		text = "The stock market just crashed 2,000 points. Banks are failing. Unemployment is spiking. The nation looks to you. This is your defining moment.",
+		question = "How do you respond to the economic crisis?",
+		category = "career_government",
+		weight = 9,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 5,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Massive bailout - save the banks and corporations",
+				effects = { Happiness = -5 },
+				feedText = "You bailed out Wall Street...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					addMoney(state, -200000)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.5 then
+						modifyApproval(state, RANDOM:NextInteger(-5, 5))
+						modifyLegacy(state, 2)
+						flags.saved_economy = true
+						addFeed(state, "🏦 The bailout stabilized the markets. Main Street is angry, but the economy recovered. History may judge kindly. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-12, -5))
+						modifyLegacy(state, -5)
+						addFeed(state, "😡 'BAILOUT FOR BILLIONAIRES' - the backlash is massive. Occupy movements spread. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Stimulus for the people - direct payments to every American",
+				effects = { Happiness = 8 },
+				feedText = "You helped the people...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					addMoney(state, -150000)
+					modifyApproval(state, RANDOM:NextInteger(5, 15))
+					modifyLegacy(state, 5)
+					flags.peoples_president = true
+					grantPoliticalProgress(state, 5)
+					addFeed(state, "💰 $2,000 to every American! 'Thank you, Mr. President!' trends worldwide. Economy slowly recovers. Approval: " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", 10)
+				end,
+			},
+			{
+				index = 3,
+				text = "Let the market correct itself - no government intervention",
+				effects = { Happiness = -3 },
+				feedText = "You stayed hands-off...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						modifyApproval(state, RANDOM:NextInteger(2, 8))
+						modifyLegacy(state, 3)
+						addFeed(state, "📈 Markets recovered on their own! Free market advocates praise your restraint. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-18, -10))
+						modifyLegacy(state, -10)
+						addFeed(state, "💀 GREAT DEPRESSION 2.0. The economy collapsed. Millions unemployed. 'Do-Nothing President.' Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", -20)
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SUPREME COURT APPOINTMENT
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_scotus_nomination",
+		emoji = "⚖️",
+		title = "SUPREME COURT VACANCY",
+		text = "A Supreme Court Justice has retired. You get to nominate the replacement. This appointment will shape the country for decades. The most consequential decision of your presidency.",
+		question = "Who do you nominate?",
+		category = "career_government",
+		weight = 10,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 8,
+		maxOccurrences = 2,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "A brilliant moderate - someone both sides can accept",
+				effects = { Happiness = 5, Smarts = 3 },
+				feedText = "You chose a moderate...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					if RANDOM:NextNumber() < 0.75 then
+						modifyApproval(state, RANDOM:NextInteger(5, 10))
+						modifyLegacy(state, 8)
+						flags.scotus_appointment = (flags.scotus_appointment or 0) + 1
+						flags.bipartisan_president = true
+						addFeed(state, "⚖️ CONFIRMED! Your nominee sailed through the Senate. A legacy appointment that will last decades. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-3, -1))
+						addFeed(state, "😤 Even your moderate choice was rejected. Senate politics at its worst. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "A firebrand ideologue who will reshape the court",
+				effects = { Happiness = 3 },
+				feedText = "You chose a controversial pick...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.45 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						modifyLegacy(state, 10)
+						flags.scotus_appointment = (flags.scotus_appointment or 0) + 1
+						addFeed(state, "⚖️ CONFIRMED after a brutal fight! Your base is thrilled. The court is now your legacy. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 15)
+					else
+						modifyApproval(state, RANDOM:NextInteger(-8, -3))
+						addFeed(state, "🚫 REJECTED by the Senate! The confirmation hearings were a disaster. Back to the drawing board. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "A historic first - the first [demographic] on the Court",
+				effects = { Happiness = 8 },
+				feedText = "You made history...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					if RANDOM:NextNumber() < 0.7 then
+						modifyApproval(state, RANDOM:NextInteger(5, 12))
+						modifyLegacy(state, 10)
+						flags.scotus_appointment = (flags.scotus_appointment or 0) + 1
+						flags.historic_president = true
+						addFeed(state, "⚖️ HISTORIC CONFIRMATION! The first of their kind on the Supreme Court. Your name is in the history books forever. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 20)
+					else
+						modifyApproval(state, RANDOM:NextInteger(-5, -2))
+						addFeed(state, "😞 The historic nomination was blocked by partisan politics. The fight continues. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- PRESIDENTIAL ASSASSINATION ATTEMPT
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_assassination_attempt",
+		emoji = "🎯",
+		title = "ASSASSINATION ATTEMPT",
+		text = "Secret Service agents tackle you to the ground. Gunshots ring out. Someone just tried to assassinate the President of the United States. Time slows down.",
+		question = "What happens in the aftermath?",
+		category = "career_government",
+		weight = 6,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 10,
+		maxOccurrences = 1,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Stand up defiantly - show strength to the nation",
+				effects = { Happiness = -10 },
+				feedText = "You showed incredible courage...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.7 then
+						modifyApproval(state, RANDOM:NextInteger(15, 25))
+						modifyLegacy(state, 10)
+						flags.survived_assassination = true
+						flags.legendary_president = true
+						grantPoliticalProgress(state, 10)
+						addFeed(state, "🇺🇸 You stood up, fist raised, blood on your face. The image will be in every history book. 'THE PRESIDENT LIVES!' Approval SURGES to " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 20)
+					else
+						modifyApproval(state, RANDOM:NextInteger(10, 20))
+						modifyLegacy(state, 5)
+						flags.survived_assassination = true
+						modStatIfPossible(state, "Health", -25)
+						addFeed(state, "🏥 You were hit but survived. Hospitalized for weeks. The nation prays. Sympathy approval boost to " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Let Secret Service evacuate you safely",
+				effects = { Happiness = -5 },
+				feedText = "You were evacuated...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.survived_assassination = true
+					modifyApproval(state, RANDOM:NextInteger(8, 15))
+					addFeed(state, "🛡️ Secret Service got you to safety. The shooter was apprehended. America rallies around you. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- WHITE HOUSE LIFE & PERSONAL MOMENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_white_house_life",
+		emoji = "🏛️",
+		title = "LIFE IN THE WHITE HOUSE",
+		text = function(_state)
+			local moments = {
+				"You're alone in the Oval Office at midnight. The weight of every decision hangs heavy. A photo of your family reminds you why you're here.",
+				"The White House chef asks what you want for dinner. You could literally have anything. The bowling alley in the basement is calling your name.",
+				"You wake up and Secret Service agents are outside your bedroom door. The nuclear football is in the next room. This is your life now.",
+				"Camp David for the weekend. For the first time in months, you can breathe. The isolation of the presidency is real.",
+			}
+			return moments[RANDOM:NextInteger(1, #moments)]
+		end,
+		question = "How do you spend this quiet moment?",
+		category = "career_government",
+		weight = 7,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 2,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Call your family - they ground you",
+				effects = { Happiness = 15 },
+				feedText = "Family comes first...",
+				onResolve = function(state)
+					modStatIfPossible(state, "Happiness", 15)
+					addFeed(state, "📞 Talking to your family reminded you of who you are. The presidency doesn't define you. Approval: " .. getApproval(state) .. "%")
+				end,
+			},
+			{
+				index = 2,
+				text = "Work through the night - the country needs you",
+				effects = { Health = -5, Smarts = 3 },
+				feedText = "You kept working...",
+				onResolve = function(state)
+					modStatIfPossible(state, "Health", -5)
+					modStatIfPossible(state, "Smarts", 3)
+					grantPoliticalProgress(state, 2)
+					addFeed(state, "🌙 Another all-nighter in the Oval Office. The bags under your eyes are getting worse, but the work never stops.")
+				end,
+			},
+			{
+				index = 3,
+				text = "Sneak out for a normal experience (impossible as President)",
+				effects = { Happiness = 8 },
+				feedText = "You tried to be normal...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						addFeed(state, "📸 Someone spotted you at a burger joint! 'President eats like a regular person!' The photo went viral. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 10)
+					else
+						addFeed(state, "🕶️ Secret Service shut down the restaurant. Fifteen SUVs in the parking lot. 'Normal experience' was anything but. But the burger was good.")
+						modStatIfPossible(state, "Happiness", 5)
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NUCLEAR CRISIS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_nuclear_crisis",
+		emoji = "☢️",
+		title = "NUCLEAR CRISIS",
+		text = function(state)
+			local country = COUNTRIES[RANDOM:NextInteger(1, 5)]
+			ensureFlags(state)
+			state.Flags._nuke_country = country
+			return "DEFCON 2. " .. country .. " has moved nuclear weapons to a forward position. Intelligence suggests they may be preparing a first strike. The nuclear football is open. You have minutes to decide the fate of civilization."
+		end,
+		question = "What are your orders, Mr. President?",
+		category = "career_government",
+		weight = 5,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 10,
+		maxOccurrences = 1,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Open the nuclear football - prepare to launch",
+				effects = { Happiness = -30 },
+				feedText = "You reached for the button...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					local country = flags._nuke_country or "the threat"
+					flags._nuke_country = nil
+					local roll = RANDOM:NextNumber()
+					if roll < 0.3 then
+						flags.nuclear_war = true
+						modifyLegacy(state, -50)
+						modifyApproval(state, -30)
+						addFeed(state, "☢️ THE UNTHINKABLE. Nuclear war. Millions dead. The world will never be the same. You made the call that ended civilization as we know it.")
+						modStatIfPossible(state, "Happiness", -50)
+					else
+						flags.nuclear_standoff_won = true
+						modifyApproval(state, RANDOM:NextInteger(10, 20))
+						modifyLegacy(state, 5)
+						addFeed(state, "☢️ Your willingness to launch caused " .. country .. " to STAND DOWN. The brinkmanship worked. But you almost ended the world. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Call their leader directly on the hotline",
+				effects = { Happiness = -10 },
+				feedText = "You picked up the red phone...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags._nuke_country = nil
+					local roll = RANDOM:NextNumber()
+					if roll < 0.6 then
+						modifyApproval(state, RANDOM:NextInteger(15, 25))
+						modifyLegacy(state, 15)
+						flags.prevented_nuclear_war = true
+						flags.legendary_president = true
+						addFeed(state, "☎️ You talked them down! The weapons were pulled back. You literally saved the world. Nobel Peace Prize incoming. Approval: " .. getApproval(state) .. "%")
+						modStatIfPossible(state, "Happiness", 30)
+					else
+						modifyApproval(state, RANDOM:NextInteger(-5, 0))
+						addFeed(state, "📞 The call was tense. Neither side blinked. DEFCON status lowered to 3. Crisis continues but the immediate threat passed. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 3,
+				text = "Evacuate to the bunker and wait for more intelligence",
+				effects = { Happiness = -5 },
+				feedText = "You waited for clarity...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags._nuke_country = nil
+					if RANDOM:NextNumber() < 0.7 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						addFeed(state, "🏔️ It was a false alarm. Intelligence was wrong. But the 4 hours in the bunker aged you 10 years. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-10, -5))
+						modifyLegacy(state, -3)
+						addFeed(state, "😰 While you hid in the bunker, the crisis escalated. Allies lost confidence. 'Where was the President?' Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- APPROVAL DRIFT (natural fluctuation)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_approval_drift",
+		emoji = "📊",
+		title = "PUBLIC OPINION SHIFT",
+		text = function(state)
+			local approval = getApproval(state)
+			if approval >= 60 then
+				return "Your presidency is riding high. But complacency is the enemy. The opposition is regrouping."
+			elseif approval >= 40 then
+				return "Your approval hovers at " .. approval .. "%. Not great, not terrible. The country is lukewarm on you."
+			else
+				return "Your approval is at a dangerous " .. approval .. "%. Even your own party is questioning your leadership."
+			end
+		end,
+		question = "How do you manage your image?",
+		category = "career_government",
+		weight = 8,
+		minAge = 35,
+		maxAge = 85,
+		cooldown = 2,
+		eligibility = function(state)
+			if not isPresident(state) then return false end
+			return ensureFlags(state).president_inaugurated == true
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Focus on policy - let results speak",
+				effects = { Smarts = 3 },
+				feedText = "You focused on governing...",
+				onResolve = function(state)
+					local drift = RANDOM:NextInteger(-3, 5)
+					modifyApproval(state, drift)
+					modifyLegacy(state, 1)
+					grantPoliticalProgress(state, 2)
+					if drift >= 0 then
+						addFeed(state, "📊 Steady leadership. Your policy focus is paying off. Approval: " .. getApproval(state) .. "%")
+					else
+						addFeed(state, "📊 Good policy, but bad optics. Voters don't know about your achievements. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+			{
+				index = 2,
+				text = "Hit the campaign trail - connect with voters",
+				effects = { Happiness = 5 },
+				feedText = "You went on tour...",
+				onResolve = function(state)
+					modifyApproval(state, RANDOM:NextInteger(2, 8))
+					addFeed(state, "🗣️ Townhalls, rallies, handshakes. The personal touch works. Approval: " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", 5)
+				end,
+			},
+			{
+				index = 3,
+				text = "Go on social media - tweet your way to popularity",
+				effects = { Happiness = 3 },
+				feedText = "You posted online...",
+				onResolve = function(state)
+					local roll = RANDOM:NextNumber()
+					if roll < 0.4 then
+						modifyApproval(state, RANDOM:NextInteger(3, 8))
+						addFeed(state, "📱 Your post went VIRAL! 10 million likes. The meme economy is booming. Approval: " .. getApproval(state) .. "%")
+					elseif roll < 0.7 then
+						modifyApproval(state, RANDOM:NextInteger(-1, 2))
+						addFeed(state, "📱 Decent engagement. Nothing special. Approval: " .. getApproval(state) .. "%")
+					else
+						modifyApproval(state, RANDOM:NextInteger(-8, -3))
+						modifyLegacy(state, -2)
+						addFeed(state, "📱 Your post was taken out of context. The backlash is intense. #ResignNow is trending. Approval: " .. getApproval(state) .. "%")
+					end
+				end,
+			},
+		},
+	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- LEAVING OFFICE / POST-PRESIDENCY
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "president_leave_office",
+		emoji = "🏛️",
+		title = "LEAVING THE WHITE HOUSE",
+		text = function(state)
+			ensureFlags(state)
+			local legacy = getLegacy(state)
+			local lawsPassed = safeNumFlag(state, "president_laws_passed", 0)
+			local term = safeNumFlag(state, "president_term", 1)
+			local rating = "average"
+			if legacy >= 30 then
+				rating = "one of the greatest"
+			elseif legacy >= 10 then
+				rating = "above average"
+			elseif legacy <= -30 then
+				rating = "one of the worst"
+			elseif legacy <= -10 then
+				rating = "below average"
+			end
+			return "Your presidency is over. " .. term .. " term(s). " .. lawsPassed .. " laws signed. Historians rank you as " .. rating .. ". As Marine One lifts off the White House lawn for the last time, you look down at the building that was your home. What legacy did you leave?"
+		end,
+		question = "How do you feel about your presidency?",
+		category = "career_government",
+		weight = 15,
+		minAge = 38,
+		maxAge = 90,
+		oneTime = true,
+		eligibility = function(state)
+			local flags = ensureFlags(state)
+			if not flags.president_inaugurated then return false end
+			if flags.president_left_office then return false end
+			local term = safeNumFlag(state, "president_term", 1)
+			local years = safeNumFlag(state, "president_years_served", 0)
+			if flags.president_lost_reelection then return true end
+			if flags.one_term_president and years >= 4 then return true end
+			if term >= 2 and years >= 4 then return true end
+			if flags.president_impeached or flags.president_resigned then return true end
+			return false
+		end,
+		blockedByFlags = { in_prison = true },
+
+		choices = {
+			{
+				index = 1,
+				text = "Grateful and proud - it was the honor of a lifetime",
+				effects = { Happiness = 20 },
+				feedText = "You left with grace...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_left_office = true
+					flags.former_president = true
+					local legacy = getLegacy(state)
+					modifyLegacy(state, 5)
+					addMoney(state, 2000000)
+					if legacy >= 20 then
+						flags.beloved_president = true
+						addFeed(state, "🇺🇸 You left office as a BELOVED president. Book deals, speaking fees, and a presidential library await. Legacy score: " .. getLegacy(state))
+					else
+						addFeed(state, "🇺🇸 You left the White House with your head held high. $200K pension for life. The memoir will be a bestseller. Legacy: " .. getLegacy(state))
+					end
+					modStatIfPossible(state, "Happiness", 25)
+				end,
+			},
+			{
+				index = 2,
+				text = "Bitter - the country didn't deserve you",
+				effects = { Happiness = -5 },
+				feedText = "You left resentfully...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_left_office = true
+					flags.former_president = true
+					flags.bitter_ex_president = true
+					modifyLegacy(state, -5)
+					addMoney(state, 2000000)
+					addFeed(state, "😤 You left the White House vowing revenge. The bitter tweets will continue. Legacy: " .. getLegacy(state))
+				end,
+			},
+			{
+				index = 3,
+				text = "Relieved - the weight is finally lifted",
+				effects = { Happiness = 15, Health = 10 },
+				feedText = "Freedom at last...",
+				onResolve = function(state)
+					local flags = ensureFlags(state)
+					flags.president_left_office = true
+					flags.former_president = true
+					addMoney(state, 2000000)
+					addFeed(state, "😌 The stress lines are already fading. For the first time in years, you slept through the night. Pension secured. Legacy: " .. getLegacy(state))
+					modStatIfPossible(state, "Happiness", 20)
+					modStatIfPossible(state, "Health", 10)
+				end,
+			},
+		},
+	},
+}
+
+return PresidentEvents

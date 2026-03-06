@@ -227,9 +227,8 @@ local Paths = {
 		colorDark = C.BlueDark,
 		minAge = 25,
 		requirements = { education = "bachelor", smarts = 70 },
-		-- LOCKED: This path is not yet fully implemented
-		isLocked = true,
-		lockedReason = "🚧 Coming Soon! This path is still in development.",
+		-- UNLOCKED: President update is live!
+		isLocked = false,
 		stages = {
 			{ id = "local_office", name = "Local Office", emoji = "🏫", description = "City Council or School Board" },
 			{ id = "mayor", name = "Mayor", emoji = "🏙️", description = "Lead your city" },
@@ -242,7 +241,14 @@ local Paths = {
 			{ id = "debate", name = "Debate Opponent", emoji = "🎤", effect = "+Reputation" },
 			{ id = "scandal", name = "Cover Up Scandal", emoji = "🤫", effect = "Risk!" },
 			{ id = "rally", name = "Hold Rally", emoji = "👥", effect = "+Support", cost = 10000 },
-			{ id = "ad", name = "Run TV Ads", emoji = "📺", effect = "+Recognition", cost = 50000 },
+			{ id = "tv_ad", name = "Run TV Ads", emoji = "📺", effect = "+Recognition", cost = 50000 },
+			{ id = "fundraiser", name = "Host Fundraiser", emoji = "💰", effect = "+Money" },
+			{ id = "town_hall", name = "Town Hall Meeting", emoji = "🏫", effect = "+Approval" },
+			{ id = "executive_order", name = "Executive Order", emoji = "✍️", effect = "+Power" },
+			{ id = "address_nation", name = "Address the Nation", emoji = "🇺🇸", effect = "+Approval" },
+			{ id = "military_operation", name = "Military Operation", emoji = "⚔️", effect = "+Influence", cost = 100000 },
+			{ id = "foreign_diplomacy", name = "Foreign Diplomacy", emoji = "🌍", effect = "+Allies" },
+			{ id = "pardon_prisoner", name = "Pardon a Prisoner", emoji = "⚖️", effect = "+Legacy" },
 		}
 	},
 	criminal = {

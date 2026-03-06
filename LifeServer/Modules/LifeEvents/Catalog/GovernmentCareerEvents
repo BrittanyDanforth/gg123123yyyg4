@@ -107,6 +107,7 @@ local GOVT_JOB_IDS = {
 	fire_captain = true,
 	city_council = true,
 	mayor = true,
+	governor = true,
 	senator = true,
 	president = true,
 	diplomat = true,
@@ -146,7 +147,7 @@ end
 local function isPolitician(state)
 	if not state.CurrentJob then return false end
 	local jobId = state.CurrentJob.id or state.CurrentJob
-	return jobId == "city_council" or jobId == "mayor" or jobId == "senator" or jobId == "president"
+	return jobId == "city_council" or jobId == "mayor" or jobId == "governor" or jobId == "senator" or jobId == "president"
 end
 
 local function isPostalWorker(state)

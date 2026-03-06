@@ -709,6 +709,7 @@ function LifeEvents.init()
 		-- ══════════════════════════════════════════════════════════════════════════════
 		{ name = "LawCareerEvents",           category = "career_law" },        -- Lawyers, Judges, Prosecutors, Partners
 		{ name = "GovernmentCareerEvents",    category = "career_government" }, -- Firefighters, Politicians, Postal Workers, Social Workers
+		{ name = "PresidentEvents",           category = "career_government" }, -- President of the United States events (laws, wars, diplomacy, pardons, scandals, re-election)
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
 		-- RANDOM LIFE EVENTS - For variety so no two lives are the same!
@@ -3692,7 +3693,7 @@ function LifeEvents.buildYearQueue(state, options)
 		elseif jobCategory == "government" or 
 			   jobId:find("firefighter") or jobId:find("fire_captain") or
 			   jobId:find("postal") or jobId:find("social_worker") or
-			   jobId:find("mayor") or jobId:find("senator") or jobId:find("president") or
+			   jobId:find("mayor") or jobId:find("governor") or jobId:find("senator") or jobId:find("president") or
 			   jobId:find("diplomat") or jobId:find("city_council") or jobId:find("dmv") then
 			local hasGovt = false
 			for _, cat in ipairs(categories) do

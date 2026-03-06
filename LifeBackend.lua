@@ -1746,6 +1746,30 @@ local function atomicJobTransition(state, newJob, source)
 		elseif jobId == "president" then
 			state.Flags.elected_official = true
 			state.Flags.is_president = true
+			state.Flags.commander_in_chief = true
+			state.Flags.world_leader = true
+			-- Initialize President tracking if not already set
+			if type(state.Flags.president_approval) ~= "number" then
+				state.Flags.president_approval = 55
+			end
+			if type(state.Flags.president_term) ~= "number" then
+				state.Flags.president_term = 1
+			end
+			if type(state.Flags.president_years_served) ~= "number" then
+				state.Flags.president_years_served = 0
+			end
+			if type(state.Flags.president_legacy_points) ~= "number" then
+				state.Flags.president_legacy_points = 0
+			end
+			if type(state.Flags.president_laws_passed) ~= "number" then
+				state.Flags.president_laws_passed = 0
+			end
+			if type(state.Flags.president_pardons) ~= "number" then
+				state.Flags.president_pardons = 0
+			end
+			if type(state.Flags.president_scandals) ~= "number" then
+				state.Flags.president_scandals = 0
+			end
 		end
 	end
 	
@@ -12828,6 +12852,57 @@ local StoryPathActions = {
 			successText = "You managed to spin the scandal in your favor. Your base loves a fighter.",
 			failText = "The scandal blew up. Your approval ratings are tanking.",
 			setFlags = { survived_scandal = true },
+			maxUsesPerYear = 1,
+		},
+		executive_order = {
+			stats = { Happiness = 3 },
+			political_influence = 5,
+			risk = 20,
+			requiresFlags = { is_president = true },
+			successText = "Your executive order made waves! The policy is now in effect nationwide.",
+			failText = "The Supreme Court struck down your executive order. A legal setback.",
+			setFlags = { executive_orders_signed = true },
+			maxUsesPerYear = 2,
+		},
+		address_nation = {
+			stats = { Happiness = 8, Smarts = 2 },
+			political_influence = 4,
+			requiresFlags = { is_president = true },
+			successText = "Your address inspired the nation. Standing ovations from both parties.",
+			failText = "The speech fell flat. Pundits are already writing their takedowns.",
+			risk = 15,
+			setFlags = { national_address = true },
+			maxUsesPerYear = 2,
+		},
+		military_operation = {
+			cost = 100000,
+			stats = { Happiness = -5 },
+			political_influence = 7,
+			risk = 35,
+			requiresFlags = { is_president = true },
+			successText = "The operation was a success! The threat has been neutralized. America is safer.",
+			failText = "The operation failed with casualties. The nation mourns. Your judgment is questioned.",
+			setFlags = { military_commander = true },
+			maxUsesPerYear = 1,
+		},
+		foreign_diplomacy = {
+			stats = { Happiness = 5, Smarts = 3 },
+			political_influence = 5,
+			risk = 15,
+			requiresFlags = { is_president = true },
+			successText = "Historic diplomatic breakthrough! A new alliance is formed.",
+			failText = "Negotiations collapsed. The foreign leader walked out.",
+			setFlags = { diplomat_president = true },
+			maxUsesPerYear = 2,
+		},
+		pardon_prisoner = {
+			stats = { Happiness = 3 },
+			political_influence = 3,
+			risk = 25,
+			requiresFlags = { is_president = true },
+			successText = "The pardon was well-received. Justice tempered with mercy.",
+			failText = "The controversial pardon sparked massive backlash. Approval takes a hit.",
+			setFlags = { issued_pardon = true },
 			maxUsesPerYear = 1,
 		},
 	},
@@ -32391,6 +32466,20 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		if jobIdLower:find("president") then
 			state.Flags.elected_official = true
 			state.Flags.is_president = true
+			state.Flags.commander_in_chief = true
+			state.Flags.world_leader = true
+			if type(state.Flags.president_approval) ~= "number" then
+				state.Flags.president_approval = 55
+			end
+			if type(state.Flags.president_term) ~= "number" then
+				state.Flags.president_term = 1
+			end
+			if type(state.Flags.president_years_served) ~= "number" then
+				state.Flags.president_years_served = 0
+			end
+			if type(state.Flags.president_legacy_points) ~= "number" then
+				state.Flags.president_legacy_points = 0
+			end
 		end
 	end
 
@@ -39762,6 +39851,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		big_score = 1, territory_war = 1, assassination = 1,
 		-- Political - all limited
 		campaign = 2, debate = 1, rally = 2, fundraiser = 2, town_hall = 2,
+		executive_order = 2, address_nation = 2, military_operation = 1,
+		foreign_diplomacy = 2, pardon_prisoner = 1,
 		-- Mafia - all limited
 		collect = 2, expand = 1, hit = 1, launder = 1, mob_war = 1, protection = 2, smuggle = 1,
 		-- Royal (married-in) - all limited to prevent spam
@@ -40200,6 +40291,20 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.senator_status = true
 						state.Flags.national_politics = true
 						state.Flags.legislative_experience = true
+						-- Initialize President-specific tracking systems
+						state.Flags.president_approval = 55
+						state.Flags.president_term = 1
+						state.Flags.president_years_served = 0
+						state.Flags.president_legacy_points = 0
+						state.Flags.president_laws_passed = 0
+						state.Flags.president_laws_vetoed = 0
+						state.Flags.president_pardons = 0
+						state.Flags.president_scandals = 0
+						state.Flags.president_wars_started = 0
+						state.Flags.president_wars_ended = 0
+						state.Flags.president_allies = 0
+						state.Flags.president_enemies = 0
+						state.Flags.president_military_ops = 0
 					elseif stageInfo.stage == "senator" then
 						state.Flags.is_senator = true
 						state.Flags.senator_status = true
