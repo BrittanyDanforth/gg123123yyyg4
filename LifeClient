@@ -7065,19 +7065,18 @@ local hasShownPopup = false
 local BITLIFE_GREEN = Color3.fromRGB(76, 217, 100)
 
 -- Current version/update info
-local CURRENT_VERSION = "2.1.0"
+local CURRENT_VERSION = "3.0.0"
 local UPDATES_TEXT = [[
-⚡ UPDATE 2.1: SUPERHERO PATH IMPROVED ⚡
+🇺🇸 UPDATE 3.0: BECOME PRESIDENT! 🇺🇸
 
-🦸 Hidden Powers path works smoothly now!
-👻 Go invisible and infiltrate secret bases!
-💪 Train your powers to level up properly!
-🎯 Events chain correctly based on your stage!
-😈 Choose hero OR villain and stay on that path!
-🌟 Public events only trigger when you're ready!
+🏛️ Rise from City Council to President!
+🗳️ Win a real election to take office!
+⚔️ Start wars, negotiate peace, command the military!
+📜 Sign laws, veto bills, issue executive orders!
+⚖️ Pardon prisoners or let justice take its course!
+📊 Track your approval rating and build your legacy!
 
-Thank you for all the feedback! 💜
-More updates coming soon!
+Plus: bug fixes, UI polish, and more!
 ]]
 
 local WELCOME_TEXT = [[
