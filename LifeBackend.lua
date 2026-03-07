@@ -18339,6 +18339,13 @@ function LifeBackend:tickCareer(state)
 	local performanceThreshold = isTalentCareer and 55 or 70
 	local minYearsAtJob = isTalentCareer and 2 or 3  -- CRITICAL: Minimum years before promotion!
 
+	-- Block auto-promotion for political path players - they progress through political_progress
+	local isOnPoliticalPath = state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")
+	local isPoliticalJob = state.CurrentJob and (state.CurrentJob.id == "city_council" or state.CurrentJob.id == "mayor" or state.CurrentJob.id == "governor" or state.CurrentJob.id == "senator" or state.CurrentJob.id == "president")
+	if isOnPoliticalPath or isPoliticalJob then
+		info.promotionProgress = 0
+	end
+
 	if info.promotionProgress >= progressThreshold and info.performance >= performanceThreshold and (info.yearsAtJob or 0) >= minYearsAtJob then
 		-- Check if we already tried this year
 		local lastAutoPromoAge = info.lastAutoPromoAttemptAge or 0
@@ -23987,15 +23994,7 @@ function LifeBackend:handleAgeUp(player)
 			local drift = RANDOM:NextInteger(-5, 2)
 			flags.president_approval = math.max(0, math.min(100, flags.president_approval + drift))
 		end
-		-- Presidential salary
-		state.Money = (state.Money or 0) + 400000
-		state.YearLog = state.YearLog or {}
-		table.insert(state.YearLog, {
-			type = "president_salary",
-			emoji = "🇺🇸",
-			text = "Presidential salary: $400,000",
-			amount = 400000,
-		})
+		-- Presidential salary is already paid via tickCareer() through CurrentJob.salary
 		-- Check term limits: after 4 years in a term without re-election decided, force the decision
 		local term = type(flags.president_term) == "number" and flags.president_term or 1
 		local years = type(flags.president_years_served) == "number" and flags.president_years_served or 0

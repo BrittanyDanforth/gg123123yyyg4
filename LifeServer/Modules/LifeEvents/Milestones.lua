@@ -1368,26 +1368,29 @@ Milestones.events = {
 		-- CRITICAL: Block this event for retired players and prisoners
 		blockedByFlags = { retired = true, semi_retired = true, in_prison = true, incarcerated = true },
 		
-		-- CRITICAL FIX #506: Block for entertainment careers - they have their own progression!
-		-- Rappers, musicians, actors, influencers progress through Fame, not corporate promotions
 		eligibility = function(state)
 			if not state.CurrentJob then return false end
 			local jobCat = (state.CurrentJob.category or ""):lower()
 			local jobId = (state.CurrentJob.id or ""):lower()
 			
-			-- Block for entertainment careers
+			-- Block for entertainment careers - they have their own progression
 			if jobCat == "entertainment" or jobCat == "creative" or jobCat == "music" then
-				return false, "Entertainment careers have their own progression"
+				return false
 			end
-			-- Block for specific entertainment job IDs
 			if jobId:find("rapper") or jobId:find("musician") or jobId:find("actor") or
 			   jobId:find("singer") or jobId:find("streamer") or jobId:find("influencer") or
 			   jobId:find("creator") or jobId:find("celebrity") or jobId:find("athlete") then
-				return false, "Entertainment careers have their own progression"
+				return false
 			end
-			-- Block if they have isFameCareer flag on their job
 			if state.CurrentJob.isFameCareer then
-				return false, "Fame careers have their own progression"
+				return false
+			end
+			-- Block for political path - politicians progress through political_progress
+			if jobId == "city_council" or jobId == "mayor" or jobId == "governor" or jobId == "senator" or jobId == "president" then
+				return false
+			end
+			if state.Flags and (state.Flags.pursuing_politics or state.ActivePath == "political") then
+				return false
 			end
 			return true
 		end,

@@ -380,10 +380,16 @@ local events = {
 		minAge = 25,
 		maxAge = 60,
 		requiresJob = true,
-		-- CRITICAL FIX: Only for office/corporate jobs - NOT entertainment careers!
 		requiresJobCategory = { "office", "finance", "tech", "management", "executive", "government", "retail", "service" },
-		-- CRITICAL FIX #PRISON-9: Cannot be laid off while in prison (already lost job)!
-		blockedByFlags = { in_prison = true, incarcerated = true },
+		blockedByFlags = { in_prison = true, incarcerated = true, pursuing_politics = true, elected_official = true },
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jobId = state.CurrentJob.id or ""
+			if jobId == "city_council" or jobId == "mayor" or jobId == "governor" or jobId == "senator" or jobId == "president" then
+				return false
+			end
+			return true
+		end,
 		choices = {
 			{
 				index = 1,
