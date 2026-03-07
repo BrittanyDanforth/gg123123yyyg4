@@ -1482,15 +1482,10 @@ function ActivitiesScreen:rebuildTabs()
 			end
 		end
 		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Story path activities are now INTEGRATED into existing tabs!
-		-- Political -> Crime tab (political activities section)
-		-- Criminal -> Crime tab (criminal activities section)  
-		-- Celebrity -> Fame tab (celebrity activities section)
-		-- Mafia -> Mafia tab (mafia activities section)
-		-- Royal -> Royal tab (royal activities section)
-		-- NO SEPARATE STORYPATH TAB - prevents duplicate tabs!
-		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Political path gets its own dedicated tab
+		if currentActive == "political" then
+			table.insert(tabs, 2, { id = "politics", text = "🏛️ Politics", color = Color3.fromRGB(59, 130, 246) })
+		end
 	end
 
 	local tabWidth = 0.95 / #tabs
@@ -1873,6 +1868,7 @@ function ActivitiesScreen:switchTab(tabId)
 	elseif tabId == "fun" then self:populateFun()
 	elseif tabId == "mystuff" then self:populateMyStuff()
 	elseif tabId == "crime" then self:populateCrime()
+	elseif tabId == "politics" then self:populatePolitics()
 	elseif tabId == "mischief" then self:populateMischief()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #88/#89/#90: PREMIUM ACTIVITY TABS
@@ -2601,9 +2597,6 @@ function ActivitiesScreen:populateCrime()
 	-- ═══════════════════════════════════════════════════════════════════════════
 	if activePath == "criminal" then
 		self:createPathActivitiesSection("criminal", 0)
-	elseif activePath == "political" then
-		-- CRITICAL FIX #11: Political path activities now enabled!
-		self:createPathActivitiesSection("political", 0)
 	end
 
 	-- Warning card (after path activities if present)
@@ -3810,6 +3803,14 @@ function ActivitiesScreen:showGamepassPrompt(gamepassKey, title, description)
 	closeBtn.MouseButton1Click:Connect(function()
 		overlay:Destroy()
 	end)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- POLITICS TAB - Political Career Path activities
+-- ═══════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populatePolitics()
+	self:updateInfoBar()
+	self:createPathActivitiesSection("political", 0)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════

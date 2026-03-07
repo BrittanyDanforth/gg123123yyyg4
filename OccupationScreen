@@ -11247,9 +11247,9 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	-- MEGA FIX: Show blocked reason if already have degree or higher
 	local reqText = ""
 	if alreadyHasDegree then
-		reqText = "✅ Already completed"
+		reqText = "✅ Completed"
 	elseif hasHigherDegree then
-		reqText = "✅ Have higher degree"
+		reqText = "✅ Completed"
 	elseif enrolled then
 		reqText = "Already enrolled"
 	elseif not meetsAge then
@@ -11326,7 +11326,7 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 			enrollBtn.BackgroundColor3 = C.GreenPale or C.Gray300
 			enrollBtn.TextColor3 = C.GreenDark or C.Gray500
 		elseif hasHigherDegree then
-			enrollBtn.Text = "✅ Higher"
+			enrollBtn.Text = "✅ Done"
 			enrollBtn.BackgroundColor3 = C.GreenPale or C.Gray300
 			enrollBtn.TextColor3 = C.GreenDark or C.Gray500
 		elseif enrolled then
