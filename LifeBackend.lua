@@ -16420,6 +16420,10 @@ function LifeBackend:serializeState(state)
 
 		-- GAMEPASS OWNERSHIP
 		serialized.GamepassOwnership = state.GamepassOwnership or {}
+
+		-- Lifetime persistent data (must reach client for ProgressScreen awards display)
+		serialized.UnlockedAwards = state.UnlockedAwards or {}
+		serialized.PastLives = state.PastLives or {}
 	end
 
 	return serialized

@@ -1439,6 +1439,10 @@ function LifeState:Serialize()
 		
 		-- Death
 		CauseOfDeath = self.CauseOfDeath,
+
+		-- Lifetime persistent data (survives across lives/rejoins)
+		UnlockedAwards = self.UnlockedAwards or {},
+		PastLives = self.PastLives or {},
 	}
 end
 
