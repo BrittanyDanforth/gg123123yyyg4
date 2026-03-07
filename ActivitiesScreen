@@ -1482,15 +1482,10 @@ function ActivitiesScreen:rebuildTabs()
 			end
 		end
 		
-		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Story path activities are now INTEGRATED into existing tabs!
-		-- Political -> Crime tab (political activities section)
-		-- Criminal -> Crime tab (criminal activities section)  
-		-- Celebrity -> Fame tab (celebrity activities section)
-		-- Mafia -> Mafia tab (mafia activities section)
-		-- Royal -> Royal tab (royal activities section)
-		-- NO SEPARATE STORYPATH TAB - prevents duplicate tabs!
-		-- ═══════════════════════════════════════════════════════════════════════════════
+		-- Political path gets its own dedicated tab
+		if currentActive == "political" then
+			table.insert(tabs, 2, { id = "politics", text = "🏛️ Politics", color = Color3.fromRGB(59, 130, 246) })
+		end
 	end
 
 	local tabWidth = 0.95 / #tabs
@@ -1600,14 +1595,24 @@ local StoryPathData = {
 		color = Color3.fromRGB(59, 130, 246), -- Blue
 		colorPale = Color3.fromRGB(219, 234, 254),
 		colorDark = Color3.fromRGB(29, 78, 216),
-		-- notFullyImplemented removed - path is now complete!
 		activities = {
 			{ id = "campaign", name = "Campaign", emoji = "📢", desc = "Run a campaign to gain votes", effect = "+Votes", cost = 5000, stat = "political_influence" },
 			{ id = "debate", name = "Debate Opponent", emoji = "🎤", desc = "Challenge your political rival", effect = "+Reputation", stat = "political_influence" },
+			{ id = "scandal", name = "Cover Up Scandal", emoji = "🤫", desc = "Spin a scandal in your favor", effect = "Risk!", stat = "political_influence" },
 			{ id = "rally", name = "Hold Rally", emoji = "👥", desc = "Gather supporters for your cause", effect = "+Support", cost = 10000, stat = "political_influence" },
 			{ id = "tv_ad", name = "Run TV Ads", emoji = "📺", desc = "Broadcast your message", effect = "+Recognition", cost = 50000, stat = "political_influence" },
 			{ id = "fundraiser", name = "Host Fundraiser", emoji = "💰", desc = "Raise money for your campaign", effect = "+Money", stat = "political_influence" },
 			{ id = "town_hall", name = "Town Hall Meeting", emoji = "🏫", desc = "Meet with constituents", effect = "+Approval", stat = "political_influence" },
+			{ id = "executive_order", name = "Executive Order", emoji = "✍️", desc = "Sign an executive order", effect = "+Power", stat = "political_influence",
+				requiresFlags = { is_president = true }, lockedText = "🔒 Become President first" },
+			{ id = "address_nation", name = "Address the Nation", emoji = "🇺🇸", desc = "Give a presidential address", effect = "+Approval", stat = "political_influence",
+				requiresFlags = { is_president = true }, lockedText = "🔒 Become President first" },
+			{ id = "military_operation", name = "Military Operation", emoji = "⚔️", desc = "Authorize a military operation", effect = "+Influence", cost = 100000, stat = "political_influence",
+				requiresFlags = { is_president = true }, lockedText = "🔒 Become President first" },
+			{ id = "foreign_diplomacy", name = "Foreign Diplomacy", emoji = "🌍", desc = "Negotiate with world leaders", effect = "+Allies", stat = "political_influence",
+				requiresFlags = { is_president = true }, lockedText = "🔒 Become President first" },
+			{ id = "pardon_prisoner", name = "Pardon a Prisoner", emoji = "⚖️", desc = "Grant a presidential pardon", effect = "+Legacy", stat = "political_influence",
+				requiresFlags = { is_president = true }, lockedText = "🔒 Become President first" },
 		}
 	},
 	criminal = {
@@ -1863,6 +1868,7 @@ function ActivitiesScreen:switchTab(tabId)
 	elseif tabId == "fun" then self:populateFun()
 	elseif tabId == "mystuff" then self:populateMyStuff()
 	elseif tabId == "crime" then self:populateCrime()
+	elseif tabId == "politics" then self:populatePolitics()
 	elseif tabId == "mischief" then self:populateMischief()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #88/#89/#90: PREMIUM ACTIVITY TABS
@@ -2591,9 +2597,6 @@ function ActivitiesScreen:populateCrime()
 	-- ═══════════════════════════════════════════════════════════════════════════
 	if activePath == "criminal" then
 		self:createPathActivitiesSection("criminal", 0)
-	elseif activePath == "political" then
-		-- CRITICAL FIX #11: Political path activities now enabled!
-		self:createPathActivitiesSection("political", 0)
 	end
 
 	-- Warning card (after path activities if present)
@@ -3800,6 +3803,14 @@ function ActivitiesScreen:showGamepassPrompt(gamepassKey, title, description)
 	closeBtn.MouseButton1Click:Connect(function()
 		overlay:Destroy()
 	end)
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- POLITICS TAB - Political Career Path activities
+-- ═══════════════════════════════════════════════════════════════════════════
+function ActivitiesScreen:populatePolitics()
+	self:updateInfoBar()
+	self:createPathActivitiesSection("political", 0)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -9530,6 +9541,8 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 					lockExplanation = lockExplanation .. "\n\n📈 Keep gaining royal favor to reach the 'Next to Rule' stage!"
 				elseif activity.requiresFlags.mission_completed then
 					lockExplanation = lockExplanation .. "\n\n🎯 Complete a regular mission first to unlock this!"
+				elseif activity.requiresFlags.is_president then
+					lockExplanation = lockExplanation .. "\n\n🇺🇸 Rise through the political ranks to become President of the United States!"
 				else
 					lockExplanation = lockExplanation .. "\n\n📈 Keep progressing to unlock this activity!"
 				end

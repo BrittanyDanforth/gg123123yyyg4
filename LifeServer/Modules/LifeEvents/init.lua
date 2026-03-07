@@ -406,12 +406,8 @@ local function validateAndSanitizeEvent(event, sourceName)
 		elseif category:find("career") then
 			event.cooldown = event.cooldown or 2 -- 2-year cooldown
 			event.maxOccurrences = event.maxOccurrences or 10
-		-- Chain events (those requiring specific flags) need careful handling
-		elseif event.requiresFlags and next(event.requiresFlags) then
-			-- Chain events usually need cooldown to prevent spam
-			event.cooldown = event.cooldown or 2
+		-- Chain events or generic fallback: apply minimal prevention
 		else
-			-- Generic fallback: apply minimal prevention
 			event.cooldown = event.cooldown or 2
 		end
 		
@@ -709,6 +705,7 @@ function LifeEvents.init()
 		-- ══════════════════════════════════════════════════════════════════════════════
 		{ name = "LawCareerEvents",           category = "career_law" },        -- Lawyers, Judges, Prosecutors, Partners
 		{ name = "GovernmentCareerEvents",    category = "career_government" }, -- Firefighters, Politicians, Postal Workers, Social Workers
+		{ name = "PresidentEvents",           category = "career_government" }, -- President of the United States events (laws, wars, diplomacy, pardons, scandals, re-election)
 		
 		-- ══════════════════════════════════════════════════════════════════════════════
 		-- RANDOM LIFE EVENTS - For variety so no two lives are the same!
@@ -1842,11 +1839,8 @@ local function canEventTrigger(event, state)
 		local currentMonth = tonumber(os.date("*t").month)
 
 		local seasonMatch = false
-		-- Birthday/anniversary events are always valid
-		if tagSet["birthday"] or tagSet["anniversary"] then
-			seasonMatch = true
 		-- Christmas / winter holidays: Nov-Dec
-		elseif tagSet["holiday"] or tagSet["winter"] or tagSet["storm"] then
+		if tagSet["holiday"] or tagSet["winter"] or tagSet["storm"] then
 			seasonMatch = (currentMonth >= 11 or currentMonth <= 1)
 		-- New Year: Dec-Jan
 		elseif tagSet["new_year"] then
@@ -1867,6 +1861,7 @@ local function canEventTrigger(event, state)
 		elseif tagSet["thanksgiving"] or tagSet["gratitude"] then
 			seasonMatch = (currentMonth >= 10 and currentMonth <= 11)
 		else
+			-- Birthday/anniversary events and unknown tags are always valid
 			seasonMatch = true
 		end
 
@@ -3692,7 +3687,7 @@ function LifeEvents.buildYearQueue(state, options)
 		elseif jobCategory == "government" or 
 			   jobId:find("firefighter") or jobId:find("fire_captain") or
 			   jobId:find("postal") or jobId:find("social_worker") or
-			   jobId:find("mayor") or jobId:find("senator") or jobId:find("president") or
+			   jobId:find("mayor") or jobId:find("governor") or jobId:find("senator") or jobId:find("president") or
 			   jobId:find("diplomat") or jobId:find("city_council") or jobId:find("dmv") then
 			local hasGovt = false
 			for _, cat in ipairs(categories) do
@@ -4046,12 +4041,8 @@ function LifeEvents.buildYearQueue(state, options)
 	local shouldInjectYouthAthletics = false
 	if hatesSportsYouth then
 		shouldInjectYouthAthletics = false -- Never inject for kids who hate sports
-	elseif hasAthleticInterest then
-		shouldInjectYouthAthletics = true -- Always inject for athletic kids
-	elseif isDiscoveryAge and not hatesSportsYouth then
-		shouldInjectYouthAthletics = true -- Young kids can discover sports
-	elseif hasWeakInterest and isYouthAthleticsAge then
-		shouldInjectYouthAthletics = true -- Kids who showed some interest get more chances
+	elseif hasAthleticInterest or (isDiscoveryAge and not hatesSportsYouth) or (hasWeakInterest and isYouthAthleticsAge) then
+		shouldInjectYouthAthletics = true -- Athletic kids, discovery age, or weak interest
 	end
 	
 	if shouldInjectYouthAthletics then
@@ -4798,9 +4789,7 @@ function LifeEvents.buildYearQueue(state, options)
 				local eligible = true
 				if gradEvent.eligibility then
 					local ok, result = pcall(gradEvent.eligibility, state)
-					if ok and result == false then
-						eligible = false
-					elseif not ok then
+					if not ok or result == false then
 						eligible = false
 					end
 				end
@@ -6365,18 +6354,10 @@ function LifeEvents.buildYearQueue(state, options)
 					local eventId = (event.id or ""):lower()
 					
 					-- Prioritize sport-specific events matching player's choice
-					if playsBasketball and eventId:find("basketball") then
+					if (playsBasketball and eventId:find("basketball")) or (playsFootball and eventId:find("football"))
+						or (playsSoccer and eventId:find("soccer")) or (playsBaseball and eventId:find("baseball")) then
 						table.insert(eligibleYouthEvents, event)
 						table.insert(eligibleYouthEvents, event) -- Add twice for higher priority
-					elseif playsFootball and eventId:find("football") then
-						table.insert(eligibleYouthEvents, event)
-						table.insert(eligibleYouthEvents, event)
-					elseif playsSoccer and eventId:find("soccer") then
-						table.insert(eligibleYouthEvents, event)
-						table.insert(eligibleYouthEvents, event)
-					elseif playsBaseball and eventId:find("baseball") then
-						table.insert(eligibleYouthEvents, event)
-						table.insert(eligibleYouthEvents, event)
 					else
 						-- General athletic events - always include
 						table.insert(eligibleYouthEvents, event)
@@ -6867,19 +6848,8 @@ function LifeEvents.buildYearQueue(state, options)
 				if occurCount == 0 or not event.oneTime then
 					-- Weight events matching player's sport more highly
 					local eventId = (event.id or ""):lower()
-					local matchesSport = false
-					
-					if hasBasketballPath and eventId:find("basketball") then
-						matchesSport = true
+					if (hasBasketballPath and eventId:find("basketball")) or (hasFootballPath and eventId:find("football")) or (hasBaseballPath and eventId:find("baseball")) then
 						-- Add multiple times for higher weight
-						table.insert(eligibleCollegeSports, event)
-						table.insert(eligibleCollegeSports, event)
-					elseif hasFootballPath and eventId:find("football") then
-						matchesSport = true
-						table.insert(eligibleCollegeSports, event)
-						table.insert(eligibleCollegeSports, event)
-					elseif hasBaseballPath and eventId:find("baseball") then
-						matchesSport = true
 						table.insert(eligibleCollegeSports, event)
 						table.insert(eligibleCollegeSports, event)
 					end
@@ -7120,11 +7090,8 @@ function LifeEvents.buildYearQueue(state, options)
 				eventCategory = "career_finance"
 			elseif jobId:find("actor") or jobId:find("actress") then
 				eventCategory = "career_acting"
-			elseif jobId:find("rapper") or jobId:find("musician") or jobId:find("singer") or jobId:find("music") then
-				eventCategory = "career_entertainment"
-			elseif jobId:find("streamer") or jobId:find("influencer") or jobId:find("content") then
-				eventCategory = "career_entertainment"
-			elseif jobId:find("model") then
+			elseif jobId:find("rapper") or jobId:find("musician") or jobId:find("singer") or jobId:find("music")
+				or jobId:find("streamer") or jobId:find("influencer") or jobId:find("content") or jobId:find("model") then
 				eventCategory = "career_entertainment"
 			elseif jobId:find("racer") or jobId:find("driver") then
 				eventCategory = "career_racing"
@@ -9704,9 +9671,7 @@ function EventEngine.completeEvent(eventDef, choiceIndex, state)
 					local relevantStat = 50
 					if choice.triggerMinigame == "qte" then
 						relevantStat = (state.Stats and state.Stats.Health) or 50
-					elseif choice.triggerMinigame == "hacking" then
-						relevantStat = (state.Stats and state.Stats.Smarts) or 50
-					elseif choice.triggerMinigame == "heist" then
+					elseif choice.triggerMinigame == "hacking" or choice.triggerMinigame == "heist" then
 						relevantStat = (state.Stats and state.Stats.Smarts) or 50
 					end
 					-- Success chance based on stat and difficulty

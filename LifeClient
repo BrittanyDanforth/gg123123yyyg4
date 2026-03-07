@@ -7065,19 +7065,18 @@ local hasShownPopup = false
 local BITLIFE_GREEN = Color3.fromRGB(76, 217, 100)
 
 -- Current version/update info
-local CURRENT_VERSION = "2.1.0"
+local CURRENT_VERSION = "3.0.0"
 local UPDATES_TEXT = [[
-⚡ UPDATE 2.1: SUPERHERO PATH IMPROVED ⚡
+🇺🇸 UPDATE 3.0: BECOME PRESIDENT! 🇺🇸
 
-🦸 Hidden Powers path works smoothly now!
-👻 Go invisible and infiltrate secret bases!
-💪 Train your powers to level up properly!
-🎯 Events chain correctly based on your stage!
-😈 Choose hero OR villain and stay on that path!
-🌟 Public events only trigger when you're ready!
+🏛️ Rise from City Council to President!
+🗳️ Win a real election to take office!
+⚔️ Start wars, negotiate peace, command the military!
+📜 Sign laws, veto bills, issue executive orders!
+⚖️ Pardon prisoners or let justice take its course!
+📊 Track your approval rating and build your legacy!
 
-Thank you for all the feedback! 💜
-More updates coming soon!
+Plus: bug fixes, UI polish, and more!
 ]]
 
 local WELCOME_TEXT = [[
@@ -9443,6 +9442,7 @@ end
 
 showIntro = function()
 	if introComplete then return end
+	if IntroUI and IntroUI.overlay and IntroUI.overlay.Visible then return end
 
 	-- Generate fresh random names each time intro is shown
 	generateRandomNames()
@@ -10472,7 +10472,9 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			hideIntro()
 		end
 	elseif not introComplete and (not currentState.Name or currentState.Name == "") then
-		showIntro()
+		if not (WelcomeUI and WelcomeUI.overlay and WelcomeUI.overlay.Visible) then
+			showIntro()
+		end
 	elseif currentState.Name and IntroUI.overlay.Visible then
 		hideIntro()
 	end
@@ -11158,13 +11160,13 @@ if MinigamesModule then
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Enable rare auto Purge event (0.5% chance every 90 seconds)
-		-- The Purge is an ultra-rare survival event that can happen at any time!
+		-- Enable rare auto Purge event (0.15% chance every 4 minutes)
+		-- ~1.5% chance per hour of play - truly rare survival event
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if mg.enableRareAutoPurge then
 			mg:enableRareAutoPurge({
-				chance = 0.005,      -- 0.5% chance
-				interval = 90,       -- Check every 90 seconds (1.5 min)
+				chance = 0.0015,     -- 0.15% chance per check
+				interval = 240,      -- Check every 240 seconds (4 min)
 				totalScenarios = 10, -- 10 survival scenarios
 				onComplete = function(won, stats)
 					print("[LifeClient] 😈 Purge event completed! Won:", won, "Stats:", stats and stats.died or "nil")

@@ -1746,6 +1746,48 @@ local function atomicJobTransition(state, newJob, source)
 		elseif jobId == "president" then
 			state.Flags.elected_official = true
 			state.Flags.is_president = true
+			state.Flags.commander_in_chief = true
+			state.Flags.world_leader = true
+			-- Initialize President tracking if not already set
+			if type(state.Flags.president_approval) ~= "number" then
+				state.Flags.president_approval = 55
+			end
+			if type(state.Flags.president_term) ~= "number" then
+				state.Flags.president_term = 1
+			end
+			if type(state.Flags.president_years_served) ~= "number" then
+				state.Flags.president_years_served = 0
+			end
+			if type(state.Flags.president_legacy_points) ~= "number" then
+				state.Flags.president_legacy_points = 0
+			end
+			if type(state.Flags.president_laws_passed) ~= "number" then
+				state.Flags.president_laws_passed = 0
+			end
+			if type(state.Flags.president_pardons) ~= "number" then
+				state.Flags.president_pardons = 0
+			end
+			if type(state.Flags.president_scandals) ~= "number" then
+				state.Flags.president_scandals = 0
+			end
+			if type(state.Flags.president_laws_vetoed) ~= "number" then
+				state.Flags.president_laws_vetoed = 0
+			end
+			if type(state.Flags.president_wars_started) ~= "number" then
+				state.Flags.president_wars_started = 0
+			end
+			if type(state.Flags.president_wars_ended) ~= "number" then
+				state.Flags.president_wars_ended = 0
+			end
+			if type(state.Flags.president_allies) ~= "number" then
+				state.Flags.president_allies = 0
+			end
+			if type(state.Flags.president_enemies) ~= "number" then
+				state.Flags.president_enemies = 0
+			end
+			if type(state.Flags.president_military_ops) ~= "number" then
+				state.Flags.president_military_ops = 0
+			end
 		end
 	end
 	
@@ -12830,6 +12872,57 @@ local StoryPathActions = {
 			setFlags = { survived_scandal = true },
 			maxUsesPerYear = 1,
 		},
+		executive_order = {
+			stats = { Happiness = 3 },
+			political_influence = 5,
+			risk = 20,
+			requiresFlags = { is_president = true },
+			successText = "Your executive order made waves! The policy is now in effect nationwide.",
+			failText = "The Supreme Court struck down your executive order. A legal setback.",
+			setFlags = { executive_orders_signed = true },
+			maxUsesPerYear = 2,
+		},
+		address_nation = {
+			stats = { Happiness = 8, Smarts = 2 },
+			political_influence = 4,
+			requiresFlags = { is_president = true },
+			successText = "Your address inspired the nation. Standing ovations from both parties.",
+			failText = "The speech fell flat. Pundits are already writing their takedowns.",
+			risk = 15,
+			setFlags = { national_address = true },
+			maxUsesPerYear = 2,
+		},
+		military_operation = {
+			cost = 100000,
+			stats = { Happiness = -5 },
+			political_influence = 7,
+			risk = 35,
+			requiresFlags = { is_president = true },
+			successText = "The operation was a success! The threat has been neutralized. America is safer.",
+			failText = "The operation failed with casualties. The nation mourns. Your judgment is questioned.",
+			setFlags = { military_commander = true },
+			maxUsesPerYear = 1,
+		},
+		foreign_diplomacy = {
+			stats = { Happiness = 5, Smarts = 3 },
+			political_influence = 5,
+			risk = 15,
+			requiresFlags = { is_president = true },
+			successText = "Historic diplomatic breakthrough! A new alliance is formed.",
+			failText = "Negotiations collapsed. The foreign leader walked out.",
+			setFlags = { diplomat_president = true },
+			maxUsesPerYear = 2,
+		},
+		pardon_prisoner = {
+			stats = { Happiness = 3 },
+			political_influence = 3,
+			risk = 25,
+			requiresFlags = { is_president = true },
+			successText = "The pardon was well-received. Justice tempered with mercy.",
+			failText = "The controversial pardon sparked massive backlash. Approval takes a hit.",
+			setFlags = { issued_pardon = true },
+			maxUsesPerYear = 1,
+		},
 	},
 	-- BALANCE FIX: Reduced crime_reputation gains to prevent "max rank too easy"
 	criminal = {
@@ -23802,6 +23895,119 @@ function LifeBackend:handleAgeUp(player)
 			})
 		end
 	end
+	-- ════════════════════════════════════════════════════════════════════════════
+	-- POLITICAL PATH: Yearly stage advancement check
+	-- Events grant political_progress but only performPathAction checks thresholds.
+	-- This ensures progress from events (scandal, legislation, etc.) actually
+	-- advances the player through stages (Mayor, Governor, Senator, President).
+	-- ════════════════════════════════════════════════════════════════════════════
+	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) then
+		local flags = state.Flags
+		local currentProgress = safeNumFlag(state, "political_progress", 0)
+		local currentStageIndex = type(flags.political_stage) == "number" and flags.political_stage or 1
+		local politicalThresholds = StoryPathStageThresholds and StoryPathStageThresholds.political
+		if politicalThresholds then
+			for i, stageInfo in ipairs(politicalThresholds) do
+				if i > currentStageIndex and currentProgress >= stageInfo.threshold then
+					currentStageIndex = i
+					flags.political_stage = i
+					flags.political_current_stage = stageInfo.stage
+					flags[stageInfo.stage .. "_reached"] = true
+					appendFeed(state, "🏛️ PROMOTED to " .. (stageInfo.title or stageInfo.stage) .. "! Your political influence is growing.")
+					-- Auto-assign corresponding job (except president - needs election)
+					local stageJobId = PathStageJobMap and PathStageJobMap["political." .. stageInfo.stage]
+					if stageJobId and stageJobId ~= "president" then
+						local jobData = JobCatalog and JobCatalog[stageJobId]
+						if jobData then
+							local currentSalary = state.CurrentJob and state.CurrentJob.salary or 0
+							if jobData.salary >= currentSalary or (state.CurrentJob and state.CurrentJob.category == "government") then
+								state.CurrentJob = {
+									id = stageJobId, name = jobData.name, title = jobData.name,
+									company = jobData.company or "Government", salary = math.max(jobData.salary, currentSalary),
+									emoji = jobData.emoji or "🏛️", category = jobData.category or "government",
+									startAge = state.Age or 30, performance = 65, yearsEmployed = 0, pathUnlocked = true,
+								}
+								flags.employed = true
+								flags.has_job = true
+							end
+						end
+					elseif stageJobId == "president" then
+						flags.president_eligible = true
+						flags.ready_for_election = true
+						flags.president_election_eligible = true
+						flags.ready_for_presidency = true
+					end
+					-- Grant stage-specific flags
+					if stageInfo.stage == "mayor" then
+						flags.is_mayor = true
+						flags.executive_experience = true
+						flags.city_leadership = true
+					elseif stageInfo.stage == "governor" then
+						flags.is_governor = true
+						flags.executive_experience = true
+						flags.state_politics = true
+						flags.city_leadership = true
+					elseif stageInfo.stage == "senator" then
+						flags.is_senator = true
+						flags.senator_status = true
+						flags.national_politics = true
+						flags.legislative_experience = true
+						flags.state_politics = true
+						flags.executive_experience = true
+						flags.city_leadership = true
+					end
+				end
+			end
+		end
+	end
+
+	-- ════════════════════════════════════════════════════════════════════════════
+	-- PRESIDENT YEARLY PROCESSING: Track term, approval decay, salary, years served
+	-- ════════════════════════════════════════════════════════════════════════════
+	if state.Flags and state.Flags.is_president == true and state.CurrentJob and state.CurrentJob.id == "president" then
+		local flags = state.Flags
+		-- Auto-increment years served
+		flags.president_years_served = (type(flags.president_years_served) == "number" and flags.president_years_served or 0) + 1
+		-- Natural approval drift: slight decay each year (harder to stay popular)
+		if type(flags.president_approval) == "number" then
+			local drift = RANDOM:NextInteger(-5, 2)
+			flags.president_approval = math.max(0, math.min(100, flags.president_approval + drift))
+		end
+		-- Presidential salary
+		state.Money = (state.Money or 0) + 400000
+		state.YearLog = state.YearLog or {}
+		table.insert(state.YearLog, {
+			type = "president_salary",
+			emoji = "🇺🇸",
+			text = "Presidential salary: $400,000",
+			amount = 400000,
+		})
+		-- Check term limits: after 4 years in a term without re-election decided, force the decision
+		local term = type(flags.president_term) == "number" and flags.president_term or 1
+		local years = type(flags.president_years_served) == "number" and flags.president_years_served or 0
+		if term >= 2 and years >= 4 and not flags.president_left_office then
+			flags.president_term_ended = true
+		end
+		-- After 8+ years total, force leaving office (two terms max)
+		if years >= 8 and not flags.president_left_office then
+			flags.president_term_ended = true
+			flags.president_left_office = true
+			flags.former_president = true
+			flags.is_president = nil
+			flags.commander_in_chief = nil
+			flags.world_leader = nil
+			state.CurrentJob = nil
+			flags.employed = nil
+			flags.has_job = nil
+			flags.unemployed = true
+			flags.between_jobs = true
+			appendFeed(state, "🇺🇸 After 8 years, your presidency has ended. Term limits require you to step down. You are now a private citizen.")
+		end
+		-- Log for tracking
+		appendFeed(state, string.format("🇺🇸 Year %d of Term %d as President. Approval: %d%%",
+			years, term, type(flags.president_approval) == "number" and flags.president_approval or 50))
+	end
+
 	self:checkNaturalDeath(state) -- CRITICAL FIX #35: Check for natural death
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -32391,6 +32597,20 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		if jobIdLower:find("president") then
 			state.Flags.elected_official = true
 			state.Flags.is_president = true
+			state.Flags.commander_in_chief = true
+			state.Flags.world_leader = true
+			if type(state.Flags.president_approval) ~= "number" then
+				state.Flags.president_approval = 55
+			end
+			if type(state.Flags.president_term) ~= "number" then
+				state.Flags.president_term = 1
+			end
+			if type(state.Flags.president_years_served) ~= "number" then
+				state.Flags.president_years_served = 0
+			end
+			if type(state.Flags.president_legacy_points) ~= "number" then
+				state.Flags.president_legacy_points = 0
+			end
 		end
 	end
 
@@ -39144,10 +39364,10 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.interested_in_politics = true
 		state.Flags.primary_wish_type = "political"
 		-- Initialize progress tracking for political path
-		state.Flags.political_progress = 0
+		state.Flags.political_progress = 5
 		state.Flags.political_stage = 1
-		state.Flags.political_current_stage = "local_office" -- CRITICAL FIX #10: Track current stage name
-		state.Flags.political_influence = 5 -- Start with some influence
+		state.Flags.political_current_stage = "local_office"
+		state.Flags.political_influence = 5
 		state.Flags.campaign_experience = true
 		state.Flags.entered_local_politics = true
 		-- CRITICAL FIX #10: Grant local_office stage flags IMMEDIATELY when starting path
@@ -39762,6 +39982,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		big_score = 1, territory_war = 1, assassination = 1,
 		-- Political - all limited
 		campaign = 2, debate = 1, rally = 2, fundraiser = 2, town_hall = 2,
+		executive_order = 2, address_nation = 2, military_operation = 1,
+		foreign_diplomacy = 2, pardon_prisoner = 1,
 		-- Mafia - all limited
 		collect = 2, expand = 1, hit = 1, launder = 1, mob_war = 1, protection = 2, smuggle = 1,
 		-- Royal (married-in) - all limited to prevent spam
@@ -39907,6 +40129,18 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			currentProgress = currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
 			state.Flags.political_influence = safeNumFlag(state, "political_influence", 0) + progressGained
+			-- Update president-specific counters when player IS president
+			if state.Flags.is_president and not failed then
+				if actionId == "military_operation" then
+					state.Flags.president_military_ops = safeNumFlag(state, "president_military_ops", 0) + 1
+				elseif actionId == "pardon_prisoner" then
+					state.Flags.president_pardons = safeNumFlag(state, "president_pardons", 0) + 1
+				elseif actionId == "foreign_diplomacy" then
+					state.Flags.president_allies = safeNumFlag(state, "president_allies", 0) + 1
+				elseif actionId == "executive_order" then
+					state.Flags.president_laws_passed = safeNumFlag(state, "president_laws_passed", 0) + 1
+				end
+			end
 		end
 
 		-- Criminal path: Increase crime reputation
@@ -40193,13 +40427,14 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					-- CRITICAL FIX: Grant the flags needed to unlock political jobs!
 					-- Story path stages should unlock the corresponding job positions
 					if stageInfo.stage == "president" then
-						state.Flags.is_president = true
-						state.Flags.world_leader = true
-						state.Flags.commander_in_chief = true
-						-- Grant all required flags for president job
+						-- DO NOT set is_president here! The election event must fire first.
+						-- is_president is set by assignPresidentJob() when the election is WON.
+						-- Only grant the prerequisite flags needed to unlock the election.
 						state.Flags.senator_status = true
 						state.Flags.national_politics = true
 						state.Flags.legislative_experience = true
+						state.Flags.president_eligible = true
+						state.Flags.ready_for_election = true
 					elseif stageInfo.stage == "senator" then
 						state.Flags.is_senator = true
 						state.Flags.senator_status = true
@@ -40370,11 +40605,24 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				-- ════════════════════════════════════════════════════════════════════════════════
 				local stageJobId = PathStageJobMap[pathId .. "." .. stageInfo.stage]
 				if stageJobId then
+					-- President job requires winning an election (handled by PresidentEvents)
+					-- Don't auto-assign - let the election event handle it
+					if pathId == "political" and stageInfo.stage == "president" then
+						state.Flags.president_election_eligible = true
+						state.Flags.ready_for_presidency = true
+						state.Flags.president_eligible = true
+						state.Flags.ready_for_election = true
+					end
+
 					local jobData = JobCatalog[stageJobId]
 					if jobData then
 						local currentJobSalary = state.CurrentJob and state.CurrentJob.salary or 0
 						local stageJobSalary = jobData.salary or 0
 						
+						-- President job is special: requires winning an election first
+						-- Don't auto-assign if stageJobId is "president" and election hasn't been won
+						local skipForElection = (stageJobId == "president" and not state.Flags.president_election_won)
+
 						-- Only auto-assign if: no current job, OR stage job pays more, OR same path category
 						local shouldAutoAssign = false
 						if not state.CurrentJob then
@@ -40392,7 +40640,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 							end
 						end
 						
-						if shouldAutoAssign then
+						if shouldAutoAssign and not skipForElection then
 							-- Auto-assign the job, but PRESERVE higher salary!
 							local finalSalary = math.max(stageJobSalary, currentJobSalary)
 							state.CurrentJob = {

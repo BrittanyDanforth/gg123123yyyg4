@@ -5658,7 +5658,7 @@ function OccupationScreen:createUI()
 	-- CRITICAL UI FIX #6: Scaled info chips for mobile
 	local AGE_CHIP_WIDTH = IS_TINY_PHONE and 55 or (IS_SMALL_PHONE and 65 or 75)
 	local MONEY_CHIP_WIDTH = IS_TINY_PHONE and 70 or (IS_SMALL_PHONE and 80 or 90)
-	local JOB_CHIP_WIDTH = IS_TINY_PHONE and 85 or (IS_SMALL_PHONE and 110 or 130)
+	local JOB_CHIP_WIDTH = IS_TINY_PHONE and 105 or (IS_SMALL_PHONE and 130 or 160)
 	local CHIP_PAD = IS_TINY_PHONE and 6 or 10
 
 	self.ageChip = UI.createInfoChip(self.infoBar, {
@@ -5840,10 +5840,12 @@ function OccupationScreen:updateInfoBar()
 		end
 
 		local displayName = jobName
-		if IS_TINY_PHONE and jobName:len() > 14 then
-			displayName = jobName:sub(1, 13) .. ".."
-		elseif IS_SMALL_PHONE and jobName:len() > 18 then
+		if IS_TINY_PHONE and jobName:len() > 18 then
 			displayName = jobName:sub(1, 17) .. ".."
+		elseif IS_SMALL_PHONE and jobName:len() > 22 then
+			displayName = jobName:sub(1, 21) .. ".."
+		elseif jobName:len() > 26 then
+			displayName = jobName:sub(1, 25) .. ".."
 		end
 		self.jobChip.text.Text = displayName
 		self.jobChip.chip.BackgroundColor3 = C.GreenPale
@@ -8161,13 +8163,84 @@ function OccupationScreen:createCurrentJobCard(parent, job)
 	end
 
 	-- ═══════════════════════════════════════════════════════════
+	-- PRESIDENT STATS DISPLAY (approval, legacy, term, laws)
+	-- ═══════════════════════════════════════════════════════════
+	local presidentStatsYOffset = 0
+	if job and job.id == "president" and self.playerState and self.playerState.Flags then
+		local pflags = self.playerState.Flags
+		if pflags.is_president then
+			presidentStatsYOffset = IS_TINY_PHONE and 45 or (IS_SMALL_PHONE and 55 or 70)
+
+			local pStatsY = IS_TINY_PHONE and 155 or (IS_SMALL_PHONE and 188 or 225)
+			local pStatsHeight = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 50 or 65)
+			local pStatsSection = Instance.new("Frame")
+			pStatsSection.Size = UDim2.new(1, -MARGIN * 2, 0, pStatsHeight)
+			pStatsSection.Position = UDim2.new(0, MARGIN, 0, pStatsY + entertainmentStatsYOffset)
+			pStatsSection.BackgroundColor3 = Color3.fromRGB(219, 234, 254)
+			pStatsSection.ZIndex = 84
+			pStatsSection.Parent = card
+			UI.corner(pStatsSection, IS_TINY_PHONE and 8 or 12)
+
+			local pLayout = Instance.new("UIListLayout")
+			pLayout.FillDirection = Enum.FillDirection.Horizontal
+			pLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			pLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			pLayout.Padding = UDim.new(0, IS_TINY_PHONE and 6 or 12)
+			pLayout.Parent = pStatsSection
+
+			local pTextSize = IS_TINY_PHONE and 9 or (IS_SMALL_PHONE and 10 or 12)
+			local pValueSize = IS_TINY_PHONE and 11 or (IS_SMALL_PHONE and 13 or 16)
+
+			local function createPresidentStat(emoji, label, value, order)
+				local sf = Instance.new("Frame")
+				sf.Size = UDim2.new(0, IS_TINY_PHONE and 65 or 90, 1, 0)
+				sf.BackgroundTransparency = 1
+				sf.LayoutOrder = order
+				sf.ZIndex = 85
+				sf.Parent = pStatsSection
+
+				local vl = Instance.new("TextLabel")
+				vl.Size = UDim2.new(1, 0, 0.6, 0)
+				vl.BackgroundTransparency = 1
+				vl.Font = F.Title
+				vl.TextSize = pValueSize
+				vl.TextColor3 = Color3.fromRGB(29, 78, 216)
+				vl.Text = emoji .. " " .. tostring(value)
+				vl.ZIndex = 86
+				vl.Parent = sf
+
+				local ll = Instance.new("TextLabel")
+				ll.Size = UDim2.new(1, 0, 0.4, 0)
+				ll.Position = UDim2.new(0, 0, 0.6, 0)
+				ll.BackgroundTransparency = 1
+				ll.Font = F.Body
+				ll.TextSize = pTextSize
+				ll.TextColor3 = C.Gray600
+				ll.Text = label
+				ll.ZIndex = 86
+				ll.Parent = sf
+			end
+
+			local approval = type(pflags.president_approval) == "number" and pflags.president_approval or 50
+			local legacy = type(pflags.president_legacy_points) == "number" and pflags.president_legacy_points or 0
+			local term = type(pflags.president_term) == "number" and pflags.president_term or 1
+			local laws = type(pflags.president_laws_passed) == "number" and pflags.president_laws_passed or 0
+
+			createPresidentStat("📊", "Approval", approval .. "%", 1)
+			createPresidentStat("🏛️", "Legacy", legacy, 2)
+			createPresidentStat("📜", "Laws", laws, 3)
+			createPresidentStat("🗳️", "Term", term, 4)
+		end
+	end
+
+	-- ═══════════════════════════════════════════════════════════
 	-- ACTION BUTTONS ROW 1: Work & Career Info - SCALED
 	-- ═══════════════════════════════════════════════════════════
 	-- CRITICAL UI FIX: Properly scaled button sizes for tiny phones
 	local actionBtnHeight = IS_TINY_PHONE and 28 or (IS_SMALL_PHONE and 32 or 42)
 	local actionBtnTextSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 14)
 	local actionBtnCorner = IS_TINY_PHONE and 6 or (IS_SMALL_PHONE and 8 or 12)
-	local actionRow1YPos = (IS_TINY_PHONE and 155 or (IS_SMALL_PHONE and 188 or 225)) + entertainmentStatsYOffset
+	local actionRow1YPos = (IS_TINY_PHONE and 155 or (IS_SMALL_PHONE and 188 or 225)) + entertainmentStatsYOffset + presidentStatsYOffset
 
 	local actionRow1 = Instance.new("Frame")
 	actionRow1.Size = UDim2.new(1, -MARGIN * 2, 0, actionBtnHeight)
@@ -10384,7 +10457,7 @@ function OccupationScreen:populateEducation()
 	-- Auto education info (grades K-12)
 	local autoSection = Instance.new("Frame")
 	autoSection.Name = "AutoEducation"
-	autoSection.Size = UDim2.new(1, 0, 0, 85)
+	autoSection.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 70 or (IS_SMALL_PHONE and 78 or 85))
 	autoSection.BackgroundColor3 = C.PurplePale
 	autoSection.LayoutOrder = 0
 	autoSection.ZIndex = 82
@@ -10392,22 +10465,24 @@ function OccupationScreen:populateEducation()
 	UI.corner(autoSection, 18)
 	UI.stroke(autoSection, 1, 0.7, C.Purple)
 
+	local iconSize = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 48 or 55)
 	local autoIcon = Instance.new("TextLabel")
-	autoIcon.Size = UDim2.new(0, 55, 0, 55)
-	autoIcon.Position = UDim2.new(0, 16, 0.5, -27.5)
+	autoIcon.Size = UDim2.new(0, iconSize, 0, iconSize)
+	autoIcon.Position = UDim2.new(0, IS_TINY_PHONE and 10 or 16, 0.5, -iconSize / 2)
 	autoIcon.BackgroundTransparency = 1
 	autoIcon.Font = F.Body
-	autoIcon.TextSize = 32
+	autoIcon.TextSize = IS_TINY_PHONE and 22 or (IS_SMALL_PHONE and 26 or 32)
 	autoIcon.Text = "📖"
 	autoIcon.ZIndex = 83
 	autoIcon.Parent = autoSection
 
+	local textStart = IS_TINY_PHONE and 56 or (IS_SMALL_PHONE and 68 or 80)
 	local autoTitle = Instance.new("TextLabel")
-	autoTitle.Size = UDim2.new(0.7, 0, 0, 24)
-	autoTitle.Position = UDim2.new(0, 80, 0, 16)
+	autoTitle.Size = UDim2.new(1, -textStart - 10, 0, IS_TINY_PHONE and 18 or 24)
+	autoTitle.Position = UDim2.new(0, textStart, 0, IS_TINY_PHONE and 10 or 16)
 	autoTitle.BackgroundTransparency = 1
 	autoTitle.Font = F.Title
-	autoTitle.TextSize = 15
+	autoTitle.TextSize = IS_TINY_PHONE and 12 or (IS_SMALL_PHONE and 13 or 15)
 	autoTitle.TextColor3 = C.PurpleDark
 	autoTitle.TextXAlignment = Enum.TextXAlignment.Left
 	autoTitle.Text = "Basic Education"
@@ -10415,22 +10490,22 @@ function OccupationScreen:populateEducation()
 	autoTitle.Parent = autoSection
 
 	local autoDesc = Instance.new("TextLabel")
-	autoDesc.Size = UDim2.new(0.8, 0, 0, 36)
-	autoDesc.Position = UDim2.new(0, 80, 0, 42)
+	autoDesc.Size = UDim2.new(1, -textStart - 10, 0, IS_TINY_PHONE and 28 or 36)
+	autoDesc.Position = UDim2.new(0, textStart, 0, IS_TINY_PHONE and 30 or 42)
 	autoDesc.BackgroundTransparency = 1
 	autoDesc.Font = F.Body
 	autoDesc.TextSize = 12
 	autoDesc.TextColor3 = C.Purple
 	autoDesc.TextXAlignment = Enum.TextXAlignment.Left
 	autoDesc.TextWrapped = true
-	autoDesc.Text = "Elementary, middle, and high school are handled automatically as you age. This tab is for detailed grades and higher education."
+	autoDesc.Text = IS_TINY_PHONE and "K-12 is automatic. This tab shows grades & higher ed." or "Elementary, middle, and high school happen automatically. This tab is for grades and higher education."
 	autoDesc.ZIndex = 83
 	autoDesc.Parent = autoSection
 
 	-- Current education status chip
 	local statusSection = Instance.new("Frame")
 	statusSection.Name = "StatusSection"
-	statusSection.Size = UDim2.new(1, 0, 0, 70)
+	statusSection.Size = UDim2.new(1, 0, 0, IS_TINY_PHONE and 58 or (IS_SMALL_PHONE and 64 or 70))
 	statusSection.BackgroundColor3 = C.White
 	statusSection.LayoutOrder = 1
 	statusSection.ZIndex = 82
@@ -10439,11 +10514,11 @@ function OccupationScreen:populateEducation()
 	UI.stroke(statusSection, 1, 0.88, C.Gray200)
 
 	local statusLabel = Instance.new("TextLabel")
-	statusLabel.Size = UDim2.new(0.5, 0, 0, 24)
-	statusLabel.Position = UDim2.new(0, 18, 0, 14)
+	statusLabel.Size = UDim2.new(0.6, 0, 0, IS_TINY_PHONE and 18 or 24)
+	statusLabel.Position = UDim2.new(0, IS_TINY_PHONE and 12 or 18, 0, IS_TINY_PHONE and 8 or 14)
 	statusLabel.BackgroundTransparency = 1
 	statusLabel.Font = F.Title
-	statusLabel.TextSize = 14
+	statusLabel.TextSize = IS_TINY_PHONE and 11 or (IS_SMALL_PHONE and 12 or 14)
 	statusLabel.TextColor3 = C.Gray700
 	statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 	statusLabel.Text = "Current Education Level"
@@ -10453,8 +10528,8 @@ function OccupationScreen:populateEducation()
 	local eduDisplay = self:getEducationDisplayName(eduLevel)
 
 	local levelBadge = Instance.new("Frame")
-	levelBadge.Size = UDim2.new(0, 190, 0, 28)
-	levelBadge.Position = UDim2.new(0, 18, 0, 38)
+	levelBadge.Size = UDim2.new(0, IS_TINY_PHONE and 150 or (IS_SMALL_PHONE and 170 or 190), 0, IS_TINY_PHONE and 22 or 28)
+	levelBadge.Position = UDim2.new(0, IS_TINY_PHONE and 12 or 18, 0, IS_TINY_PHONE and 30 or 38)
 	levelBadge.BackgroundColor3 = C.Purple
 	levelBadge.ZIndex = 83
 	levelBadge.Parent = statusSection
@@ -10524,7 +10599,7 @@ function OccupationScreen:populateEducation()
 	headerFrame.Parent = section
 
 	local badge = Instance.new("Frame")
-	badge.Size = UDim2.new(0, 155, 0, 32)
+	badge.Size = UDim2.new(0, IS_TINY_PHONE and 160 or 200, 0, IS_TINY_PHONE and 28 or 32)
 	badge.BackgroundColor3 = C.Purple
 	badge.ZIndex = 84
 	badge.Parent = headerFrame
@@ -10534,7 +10609,7 @@ function OccupationScreen:populateEducation()
 	badgeLabel.Size = UDim2.fromScale(1, 1)
 	badgeLabel.BackgroundTransparency = 1
 	badgeLabel.Font = F.Button
-	badgeLabel.TextSize = 14
+	badgeLabel.TextSize = IS_TINY_PHONE and 11 or 14
 	badgeLabel.TextColor3 = C.White
 	badgeLabel.Text = "Higher Education Options"
 	badgeLabel.ZIndex = 85
@@ -10572,7 +10647,7 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	-- ═══════════════════════════════════════════════════════════
 	-- CRITICAL UI FIX: Proper education card sizing (don't over-shrink!)
 	-- ═══════════════════════════════════════════════════════════
-	local EDU_CARD_HEIGHT = IS_TINY_PHONE and 170 or (IS_SMALL_PHONE and 180 or 190)
+	local EDU_CARD_HEIGHT = IS_TINY_PHONE and 190 or (IS_SMALL_PHONE and 200 or 210)
 	local EDU_ICON_SIZE = IS_TINY_PHONE and 40 or (IS_SMALL_PHONE and 50 or 60)
 	local EDU_MARGIN = IS_TINY_PHONE and 8 or (IS_SMALL_PHONE and 10 or 14)
 	local EDU_TEXT_START = EDU_MARGIN + EDU_ICON_SIZE + (IS_TINY_PHONE and 6 or 12)
@@ -10736,8 +10811,8 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 
 	-- GPA + progress
 	local detailRow = Instance.new("Frame")
-	detailRow.Size = UDim2.new(1, -28, 0, 52)
-	detailRow.Position = UDim2.new(0, 14, 0, 90)
+	detailRow.Size = UDim2.new(1, -28, 0, IS_TINY_PHONE and 48 or 52)
+	detailRow.Position = UDim2.new(0, 14, 0, IS_TINY_PHONE and 72 or (IS_SMALL_PHONE and 78 or 85))
 	detailRow.BackgroundColor3 = C.Gray50
 	detailRow.ZIndex = 83
 	detailRow.Parent = card
@@ -10828,7 +10903,7 @@ function OccupationScreen:createCurrentEducationCard(parent, eduLevel, eduInfo, 
 	if debt > 0 then
 		local debtBadge = Instance.new("Frame")
 		debtBadge.Size = UDim2.new(0, 140, 0, 22)
-		debtBadge.Position = UDim2.new(0, 14, 0, 146)
+		debtBadge.Position = UDim2.new(0, 14, 0, IS_TINY_PHONE and 150 or (IS_SMALL_PHONE and 155 or 160))
 		debtBadge.BackgroundColor3 = C.RedPale
 		debtBadge.ZIndex = 83
 		debtBadge.Parent = card
@@ -11172,9 +11247,9 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	-- MEGA FIX: Show blocked reason if already have degree or higher
 	local reqText = ""
 	if alreadyHasDegree then
-		reqText = "✅ Already completed"
+		reqText = "✅ Completed"
 	elseif hasHigherDegree then
-		reqText = "✅ Have higher degree"
+		reqText = "✅ Completed"
 	elseif enrolled then
 		reqText = "Already enrolled"
 	elseif not meetsAge then
@@ -11246,15 +11321,24 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		enrollBtn.BackgroundColor3 = C.Gray300
 		enrollBtn.TextColor3 = C.Gray500
 
-		if enrolled then
+		if alreadyHasDegree then
+			enrollBtn.Text = "✅ Done"
+			enrollBtn.BackgroundColor3 = C.GreenPale or C.Gray300
+			enrollBtn.TextColor3 = C.GreenDark or C.Gray500
+		elseif hasHigherDegree then
+			enrollBtn.Text = "✅ Done"
+			enrollBtn.BackgroundColor3 = C.GreenPale or C.Gray300
+			enrollBtn.TextColor3 = C.GreenDark or C.Gray500
+		elseif enrolled then
 			enrollBtn.Text = "Enrolled"
+		elseif blockedByOtherEnrollment then
+			enrollBtn.Text = "In School"
 		elseif not meetsAge then
 			enrollBtn.Text = "Age " .. edu.minAge
 		elseif not meetsReq then
-			-- CRITICAL FIX: Say what's needed instead of generic "Locked"
 			enrollBtn.Text = "Need Prereq"
 		else
-			enrollBtn.Text = "Not Available"
+			enrollBtn.Text = "Locked"
 		end
 	end
 end
