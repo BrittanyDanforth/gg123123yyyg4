@@ -30,6 +30,11 @@ local LEADERBOARD_UPDATE_INTERVAL = 30
 local lastLeaderboardWriteTime = {}
 local highestAgeWritten = {}
 
+local DEBUG_MODE
+local RANDOM
+local JobCatalog
+local PathStageJobMap
+
 local function initLeaderboards()
 	if not richestLeaderboard then
 		local success1, store1 = pcall(function()
@@ -5625,14 +5630,14 @@ pcall(function()
 	PleaDealEvents = require(LifeEventsFolder:WaitForChild("PleaDealEvents"))
 end)
 
-local RANDOM = Random.new()
+RANDOM = Random.new()
 local C = nil -- client palette not available on server
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Conditional debug logging to reduce server spam
 -- Set DEBUG_MODE = false in production for better performance
 -- ═══════════════════════════════════════════════════════════════════════════════
-local DEBUG_MODE = false -- Set to true for verbose logging
+DEBUG_MODE = false -- Set to true for verbose logging
 local VERBOSE_ASSET_LOGGING = false -- Set to true to see asset serialization logs
 
 local function debugPrint(...)
@@ -8875,7 +8880,7 @@ local JobCatalogList = {
 		description = "A legend of the fashion world" },
 }
 
-local JobCatalog = {}
+JobCatalog = {}
 for _, job in ipairs(JobCatalogList) do
 	JobCatalog[job.id] = job
 end
@@ -28740,10 +28745,10 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		local minigameWasWon = false
 
 		-- Check all possible ways minigame win can be communicated
-		if minigameBonus == true then
+		if bonus == true then
 			minigameWasWon = true
-		elseif type(minigameBonus) == "table" then
-			if minigameBonus.won or minigameBonus.success or minigameBonus.heistSuccess or minigameBonus.combatWon then
+		elseif type(bonus) == "table" then
+			if bonus.won or bonus.success or bonus.heistSuccess or bonus.combatWon then
 				minigameWasWon = true
 			end
 		end
@@ -28770,7 +28775,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			end
 
 			-- If minigame was failed, increase risk
-			if minigameBonus == false or (type(minigameBonus) == "table" and minigameBonus.failed) then
+			if bonus == false or (type(bonus) == "table" and bonus.failed) then
 				actualRisk = actualRisk + 20 -- Failed minigame = higher risk
 			end
 
@@ -38954,7 +38959,7 @@ end
 -- CRITICAL FIX: Verify that a job is unlocked via story path progression
 -- Maps story path stages to the jobs they unlock
 -- ═══════════════════════════════════════════════════════════════════════════════
-local PathStageJobMap = {
+PathStageJobMap = {
 	-- Political path
 	["political.local_office"] = "city_council",
 	["political.mayor"] = "mayor",
