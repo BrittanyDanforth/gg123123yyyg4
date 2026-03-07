@@ -9443,6 +9443,7 @@ end
 
 showIntro = function()
 	if introComplete then return end
+	if IntroUI and IntroUI.overlay and IntroUI.overlay.Visible then return end
 
 	-- Generate fresh random names each time intro is shown
 	generateRandomNames()
@@ -10472,7 +10473,9 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			hideIntro()
 		end
 	elseif not introComplete and (not currentState.Name or currentState.Name == "") then
-		showIntro()
+		if not (WelcomeUI and WelcomeUI.overlay and WelcomeUI.overlay.Visible) then
+			showIntro()
+		end
 	elseif currentState.Name and IntroUI.overlay.Visible then
 		hideIntro()
 	end
