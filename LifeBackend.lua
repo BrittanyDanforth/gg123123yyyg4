@@ -1897,9 +1897,15 @@ function LifeBackend:validateStateConsistency(state)
 	local isFamous = flags.is_famous or flags.fame_career or (state.FameState and state.FameState.careerPath)
 
 	local activePaths = 0
-	if isRoyalty then activePaths = activePaths + 1 end
-	if isInMob then activePaths = activePaths + 1 end
-	if isFamous then activePaths = activePaths + 1 end
+	if isRoyalty then
+		activePaths = activePaths + 1
+	end
+	if isInMob then
+		activePaths = activePaths + 1
+	end
+	if isFamous then
+		activePaths = activePaths + 1
+	end
 
 	-- If multiple paths are active, use primary_wish_type to determine which to keep
 	-- CRITICAL FIX: SKIP for God Mode users - they can have all paths!
@@ -3095,10 +3101,18 @@ function LifeBackend:enforceOneOccupation(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	local activeCareerTypes = {}
 
-	if flags.is_royalty then table.insert(activeCareerTypes, "royalty") end
-	if flags.in_mob then table.insert(activeCareerTypes, "mafia") end
-	if flags.fame_career then table.insert(activeCareerTypes, "fame") end
-	if state.CurrentJob then table.insert(activeCareerTypes, "regular") end
+	if flags.is_royalty then
+		table.insert(activeCareerTypes, "royalty")
+	end
+	if flags.in_mob then
+		table.insert(activeCareerTypes, "mafia")
+	end
+	if flags.fame_career then
+		table.insert(activeCareerTypes, "fame")
+	end
+	if state.CurrentJob then
+		table.insert(activeCareerTypes, "regular")
+	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- AAA FIX: Multiple career types are VALID in many cases:
@@ -3167,9 +3181,15 @@ function LifeBackend:enforceOneOccupation(state)
 					flags.world_leader = nil
 					flags.president_term_ended = true
 				end
-				if state.CurrentJob.id == "senator" then flags.is_senator = nil end
-				if state.CurrentJob.id == "governor" then flags.is_governor = nil end
-				if state.CurrentJob.id == "mayor" then flags.is_mayor = nil end
+				if state.CurrentJob.id == "senator" then
+					flags.is_senator = nil
+				end
+				if state.CurrentJob.id == "governor" then
+					flags.is_governor = nil
+				end
+				if state.CurrentJob.id == "mayor" then
+					flags.is_mayor = nil
+				end
 				state.CurrentJob = nil
 				flags.employed = nil
 				flags.has_job = nil
@@ -4040,7 +4060,9 @@ function LifeBackend:validateEducationSystem(state)
 			edu.Status = "completed"
 			edu.Level = "high_school"
 			edu.Progress = 100
-			if state.Education == "none" or not state.Education then state.Education = "high_school" end
+			if state.Education == "none" or not state.Education then
+				state.Education = "high_school"
+			end
 			fixes = fixes + 1
 		end
 	end
@@ -4109,11 +4131,27 @@ function LifeBackend:validateEducationSystem(state)
 
 	-- Validate degree flags match degreeLevel
 	if edu.degreeLevel then
-		if edu.degreeLevel >= 1 then flags.has_diploma = true end
-		if edu.degreeLevel >= 2 then flags.has_associates = true; flags.has_associate = true end
-		if edu.degreeLevel >= 3 then flags.has_degree = true; flags.has_bachelors = true; flags.has_bachelor = true; flags.college_graduate = true end
-		if edu.degreeLevel >= 4 then flags.has_master = true; flags.has_masters = true end
-		if edu.degreeLevel >= 5 then flags.has_phd = true; flags.has_doctorate = true end
+		if edu.degreeLevel >= 1 then
+			flags.has_diploma = true
+		end
+		if edu.degreeLevel >= 2 then
+			flags.has_associates = true
+			flags.has_associate = true
+		end
+		if edu.degreeLevel >= 3 then
+			flags.has_degree = true
+			flags.has_bachelors = true
+			flags.has_bachelor = true
+			flags.college_graduate = true
+		end
+		if edu.degreeLevel >= 4 then
+			flags.has_master = true
+			flags.has_masters = true
+		end
+		if edu.degreeLevel >= 5 then
+			flags.has_phd = true
+			flags.has_doctorate = true
+		end
 	end
 
 	-- Can't be both dropped out AND graduated
@@ -4362,10 +4400,15 @@ function LifeBackend:validateAssets(state)
 			if type(vehicle.performanceTier) ~= "number" then
 				-- Guess tier from price: expensive cars start higher
 				local price = vehicle.value or vehicle.purchasePrice or 0
-				if price >= 200000 then vehicle.performanceTier = 3
-				elseif price >= 80000 then vehicle.performanceTier = 2
-				elseif price >= 30000 then vehicle.performanceTier = 1
-				else vehicle.performanceTier = 0 end
+				if price >= 200000 then
+					vehicle.performanceTier = 3
+				elseif price >= 80000 then
+					vehicle.performanceTier = 2
+				elseif price >= 30000 then
+					vehicle.performanceTier = 1
+				else
+					vehicle.performanceTier = 0
+				end
 				fixes = fixes + 1
 			else
 				vehicle.performanceTier = math.max(0, math.min(5, vehicle.performanceTier))
@@ -4373,10 +4416,15 @@ function LifeBackend:validateAssets(state)
 
 			if type(vehicle.styleTier) ~= "number" then
 				local price = vehicle.value or vehicle.purchasePrice or 0
-				if price >= 200000 then vehicle.styleTier = 3
-				elseif price >= 80000 then vehicle.styleTier = 2
-				elseif price >= 30000 then vehicle.styleTier = 1
-				else vehicle.styleTier = 0 end
+				if price >= 200000 then
+					vehicle.styleTier = 3
+				elseif price >= 80000 then
+					vehicle.styleTier = 2
+				elseif price >= 30000 then
+					vehicle.styleTier = 1
+				else
+					vehicle.styleTier = 0
+				end
 				fixes = fixes + 1
 			else
 				vehicle.styleTier = math.max(0, math.min(5, vehicle.styleTier))
@@ -5385,27 +5433,43 @@ function LifeBackend:executeTimeMachineAction(player, yearsBack)
 		state.Flags = keepFlags
 		
 		-- Reset premium states
-		if state.MobState then state.MobState.inMob = false end
-		if state.RoyalState then state.RoyalState.isRoyal = false end
-		if state.FameState then state.FameState.isFamous = false end
+		if state.MobState then
+			state.MobState.inMob = false
+		end
+		if state.RoyalState then
+			state.RoyalState.isRoyal = false
+		end
+		if state.FameState then
+			state.FameState.isFamous = false
+		end
 	else
 		-- CRITICAL FIX: Comprehensive partial reset (same as handleTimeMachine)
 		-- Restore Health
 		state.Stats = state.Stats or {}
 		local baseHealth = 80
-		if targetAge < 30 then baseHealth = 90
-		elseif targetAge < 50 then baseHealth = 75
-		elseif targetAge < 70 then baseHealth = 60
-		else baseHealth = 45 end
+		if targetAge < 30 then
+			baseHealth = 90
+		elseif targetAge < 50 then
+			baseHealth = 75
+		elseif targetAge < 70 then
+			baseHealth = 60
+		else
+			baseHealth = 45
+		end
 		state.Stats.Health = math.max(baseHealth, math.min(100, (state.Stats.Health or 30) + 30))
 		state.Health = state.Stats.Health
 		
 		-- CRITICAL FIX: Restore Happiness (was stuck at 0!)
 		local baseHappiness = 70
-		if targetAge < 18 then baseHappiness = 85
-		elseif targetAge < 30 then baseHappiness = 75
-		elseif targetAge < 50 then baseHappiness = 65
-		else baseHappiness = 55 end
+		if targetAge < 18 then
+			baseHappiness = 85
+		elseif targetAge < 30 then
+			baseHappiness = 75
+		elseif targetAge < 50 then
+			baseHappiness = 65
+		else
+			baseHappiness = 55
+		end
 		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
 		state.Happiness = state.Stats.Happiness
 		
@@ -5783,10 +5847,18 @@ function StateManager.SetStat(state, statName, value)
 	local numValue = StateManager.safeNumber(value, 50)
 	state.Stats[statName] = math.max(0, math.min(100, numValue))
 	-- Keep shortcuts in sync
-	if statName == "Health" then state.Health = state.Stats.Health end
-	if statName == "Happiness" then state.Happiness = state.Stats.Happiness end
-	if statName == "Smarts" then state.Smarts = state.Stats.Smarts end
-	if statName == "Looks" then state.Looks = state.Stats.Looks end
+	if statName == "Health" then
+		state.Health = state.Stats.Health
+	end
+	if statName == "Happiness" then
+		state.Happiness = state.Stats.Happiness
+	end
+	if statName == "Smarts" then
+		state.Smarts = state.Stats.Smarts
+	end
+	if statName == "Looks" then
+		state.Looks = state.Stats.Looks
+	end
 end
 
 -- Add to a stat value with bounds checking
@@ -6419,8 +6491,12 @@ function JobInterviewSystem.generateInterview(job, _state, baseChance)
 	-- Pick 2-3 questions
 	local selectedQuestions = {}
 	local shuffled = {}
-	for _, q in ipairs(questions) do table.insert(shuffled, q) end
-	for _, q in ipairs(JobInterviewSystem.QUESTIONS.general) do table.insert(shuffled, q) end
+	for _, q in ipairs(questions) do
+		table.insert(shuffled, q)
+	end
+	for _, q in ipairs(JobInterviewSystem.QUESTIONS.general) do
+		table.insert(shuffled, q)
+	end
 
 	-- Shuffle
 	for i = #shuffled, 2, -1 do
@@ -6653,7 +6729,9 @@ function FeedSystem.flush(state)
 	if not state or not state._feedQueue then return "" end
 
 	-- Sort by priority
-	table.sort(state._feedQueue, function(a, b) return a.priority < b.priority end)
+	table.sort(state._feedQueue, function(a, b)
+		return a.priority < b.priority
+	end)
 
 	-- Build final message
 	local parts = {}
@@ -6828,7 +6906,9 @@ local function formatEducation(educationLevel)
 	if type(educationLevel) ~= "string" then
 		return "No Formal Education"
 	end
-	return EducationDisplayNames[educationLevel:lower()] or educationLevel:gsub("_", " "):gsub("(%a)([%w_']*)", function(first, rest) return first:upper()..rest:lower() end)
+	return EducationDisplayNames[educationLevel:lower()] or educationLevel:gsub("_", " "):gsub("(%a)([%w_']*)", function(first, rest)
+		return first:upper()..rest:lower()
+	end)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -7266,11 +7346,21 @@ local function getPersonalityDescription(stats, flags)
 	end
 
 	-- Flag-based personality additions
-	if flags.criminal_record then table.insert(traits, "with a troubled past") end
-	if flags.philanthropist then table.insert(traits, "generous") end
-	if flags.famous or flags.celebrity then table.insert(traits, "famous") end
-	if flags.world_champion or flags.racing_legend then table.insert(traits, "legendary") end
-	if flags.retired then table.insert(traits, "retired") end
+	if flags.criminal_record then
+		table.insert(traits, "with a troubled past")
+	end
+	if flags.philanthropist then
+		table.insert(traits, "generous")
+	end
+	if flags.famous or flags.celebrity then
+		table.insert(traits, "famous")
+	end
+	if flags.world_champion or flags.racing_legend then
+		table.insert(traits, "legendary")
+	end
+	if flags.retired then
+		table.insert(traits, "retired")
+	end
 
 	return traits
 end
@@ -7283,21 +7373,51 @@ local function getLifestyleSummary(flags)
 	flags = flags or {}
 
 	-- TOS-COMPLIANT lifestyle summaries (removed addiction references)
-	if flags.fitness_enthusiast then table.insert(lifestyles, "was dedicated to fitness") end
-	if flags.vegan or flags.vegetarian then table.insert(lifestyles, "followed a plant-based diet") end
-	if flags.workaholic then table.insert(lifestyles, "was a workaholic") end
-	if flags.adventurous then table.insert(lifestyles, "loved adventure") end
-	if flags.homebody then table.insert(lifestyles, "preferred staying home") end
-	if flags.religious then table.insert(lifestyles, "was deeply religious") end
-	if flags.criminal_path then table.insert(lifestyles, "walked the path of crime") end
-	if flags.entrepreneur then table.insert(lifestyles, "had an entrepreneurial spirit") end
-	if flags.philanthropist then table.insert(lifestyles, "was known for charitable giving") end
-	if flags.healthy_lifestyle then table.insert(lifestyles, "lived a healthy lifestyle") end
-	if flags.social_media_obsessed then table.insert(lifestyles, "spent a lot of time on social media") end
-	if flags.practices_meditation then table.insert(lifestyles, "practiced meditation regularly") end
-	if flags.bookworm then table.insert(lifestyles, "was an avid reader") end
-	if flags.tech_enthusiast then table.insert(lifestyles, "was passionate about technology") end
-	if flags.family_oriented then table.insert(lifestyles, "was deeply family-oriented") end
+	if flags.fitness_enthusiast then
+		table.insert(lifestyles, "was dedicated to fitness")
+	end
+	if flags.vegan or flags.vegetarian then
+		table.insert(lifestyles, "followed a plant-based diet")
+	end
+	if flags.workaholic then
+		table.insert(lifestyles, "was a workaholic")
+	end
+	if flags.adventurous then
+		table.insert(lifestyles, "loved adventure")
+	end
+	if flags.homebody then
+		table.insert(lifestyles, "preferred staying home")
+	end
+	if flags.religious then
+		table.insert(lifestyles, "was deeply religious")
+	end
+	if flags.criminal_path then
+		table.insert(lifestyles, "walked the path of crime")
+	end
+	if flags.entrepreneur then
+		table.insert(lifestyles, "had an entrepreneurial spirit")
+	end
+	if flags.philanthropist then
+		table.insert(lifestyles, "was known for charitable giving")
+	end
+	if flags.healthy_lifestyle then
+		table.insert(lifestyles, "lived a healthy lifestyle")
+	end
+	if flags.social_media_obsessed then
+		table.insert(lifestyles, "spent a lot of time on social media")
+	end
+	if flags.practices_meditation then
+		table.insert(lifestyles, "practiced meditation regularly")
+	end
+	if flags.bookworm then
+		table.insert(lifestyles, "was an avid reader")
+	end
+	if flags.tech_enthusiast then
+		table.insert(lifestyles, "was passionate about technology")
+	end
+	if flags.family_oriented then
+		table.insert(lifestyles, "was deeply family-oriented")
+	end
 
 	return lifestyles
 end
@@ -11154,7 +11274,9 @@ local ActivityCatalog = {
 				msg = "🎓 " .. skName .. " has graduated from sidekick to full hero! They'll always remember your mentorship."
 				state.Flags.team_size = (state.Flags.team_size or 1) + 1
 			end
-			if state.AddFeed then state:AddFeed(msg) end
+			if state.AddFeed then
+				state:AddFeed(msg)
+			end
 		end,
 	},
 	-- CRITICAL FIX: Renamed from "meditation" to "power_meditation" to avoid key collision!
@@ -15085,8 +15207,12 @@ function LifeBackend:setupRemotes()
 					elseif isChild then
 						-- Child detected but not eligible - log why
 						local reason = ""
-						if not isAlive then reason = reason .. "deceased," end
-						if not isAdult then reason = reason .. "too young (age " .. childAge .. ")," end
+						if not isAlive then
+							reason = reason .. "deceased,"
+						end
+						if not isAdult then
+							reason = reason .. "too young (age " .. childAge .. "),"
+						end
 						print(string.format("[GiveUp-ContinueAsKid] ❌ INELIGIBLE CHILD: %s - Reason: %s", rel.name or relId, reason))
 					end
 				end
@@ -15454,10 +15580,18 @@ function LifeBackend:setupRemotes()
 		
 		-- Set login streak milestone flags for retention-gated events
 		state.Flags = state.Flags or {}
-		if currentStreak >= 3 then state.Flags.login_streak_3 = true end
-		if currentStreak >= 7 then state.Flags.login_streak_7 = true end
-		if currentStreak >= 14 then state.Flags.login_streak_14 = true end
-		if currentStreak >= 30 then state.Flags.login_streak_30 = true end
+		if currentStreak >= 3 then
+			state.Flags.login_streak_3 = true
+		end
+		if currentStreak >= 7 then
+			state.Flags.login_streak_7 = true
+		end
+		if currentStreak >= 14 then
+			state.Flags.login_streak_14 = true
+		end
+		if currentStreak >= 30 then
+			state.Flags.login_streak_30 = true
+		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- SPECIAL REWARDS: Actually give the special items (house, rewind, etc.)
@@ -15631,7 +15765,9 @@ function LifeBackend:setupRemotes()
 		local needsRefresh = not wc.challenges or not wc.refreshTimestamp or (now - (wc.refreshTimestamp or 0)) >= WEEK
 		if needsRefresh then
 			local pool = {}
-			for i, c in ipairs(WEEKLY_CHALLENGE_POOL) do pool[i] = c end
+			for i, c in ipairs(WEEKLY_CHALLENGE_POOL) do
+				pool[i] = c
+			end
 			local picked = {}
 			for _ = 1, math.min(3, #pool) do
 				local idx = RANDOM:NextInteger(1, #pool)
@@ -15695,7 +15831,9 @@ function LifeBackend:setupRemotes()
 
 		if not lg.goals or #lg.goals == 0 then
 			local pool = {}
-			for i, g in ipairs(LIFE_GOALS_CATALOG) do pool[i] = g end
+			for i, g in ipairs(LIFE_GOALS_CATALOG) do
+				pool[i] = g
+			end
 			local picked = {}
 			for _ = 1, math.min(5, #pool) do
 				local idx = RANDOM:NextInteger(1, #pool)
@@ -17108,7 +17246,9 @@ function LifeBackend:onPlayerAdded(player)
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		state.UnlockedAwards = savedData.UnlockedAwards or {}
 		local awardCount = 0
-		for _ in pairs(state.UnlockedAwards) do awardCount = awardCount + 1 end
+		for _ in pairs(state.UnlockedAwards) do
+			awardCount = awardCount + 1
+		end
 		if awardCount > 0 then
 			print("[LifeBackend] 🏆 Restored UnlockedAwards -", awardCount, "awards")
 		end
@@ -17918,7 +18058,9 @@ function LifeBackend:updateEducationProgress(state)
 			local duration = eduData.Duration or 4
 			local progress = eduData.Progress or 0
 			local expectedYears = math.ceil(duration)
-			if expectedYears < 1 then expectedYears = 4 end
+			if expectedYears < 1 then
+				expectedYears = 4
+			end
 
 			local enrollAge = eduData.EnrollmentAge or eduData.enrolledAge
 			if not enrollAge then
@@ -18475,7 +18617,9 @@ function LifeBackend:tickCareer(state)
 							
 							if not categoryMatches then
 								-- Category mismatch - BLOCK the promotion entirely!
-								if not self._lastAutoPromoWarn then self._lastAutoPromoWarn = {} end
+								if not self._lastAutoPromoWarn then
+									self._lastAutoPromoWarn = {}
+								end
 								-- L-002: Include player ID so rate-limiter is per-player, not shared
 								local playerId = tostring(state.PlayerId or state.Name or "")
 								local warnKey = playerId .. "_" .. currentJobId .. "_" .. (nextJobId or "")
@@ -18917,9 +19061,15 @@ function LifeBackend:collectPensionIncome(state)
 			pensionAmount = math.min(200000, 30000 + (yearsPlayed * 3000))
 
 			-- Bonus for achievements
-			if state.Flags.super_bowl_champion then pensionAmount = pensionAmount + 25000 end
-			if state.Flags.nfl_pro_bowl then pensionAmount = pensionAmount + 15000 end
-			if state.Flags.nfl_mvp then pensionAmount = pensionAmount + 50000 end
+			if state.Flags.super_bowl_champion then
+				pensionAmount = pensionAmount + 25000
+			end
+			if state.Flags.nfl_pro_bowl then
+				pensionAmount = pensionAmount + 15000
+			end
+			if state.Flags.nfl_mvp then
+				pensionAmount = pensionAmount + 50000
+			end
 
 		elseif state.Flags.nba_retired then
 			-- NBA pension starts at ~$22K/year for 3+ years
@@ -18927,9 +19077,15 @@ function LifeBackend:collectPensionIncome(state)
 			pensionAmount = math.min(250000, 22000 + (yearsPlayed * 5600))
 
 			-- Bonus for achievements  
-			if state.Flags.nba_champion then pensionAmount = pensionAmount + 30000 end
-			if state.Flags.nba_allstar then pensionAmount = pensionAmount + 20000 end
-			if state.Flags.nba_mvp then pensionAmount = pensionAmount + 60000 end
+			if state.Flags.nba_champion then
+				pensionAmount = pensionAmount + 30000
+			end
+			if state.Flags.nba_allstar then
+				pensionAmount = pensionAmount + 20000
+			end
+			if state.Flags.nba_mvp then
+				pensionAmount = pensionAmount + 60000
+			end
 
 		elseif state.Flags.racing_legend_status or state.Flags.retired_racer then
 			-- Racing doesn't have standard pensions but legends get sponsorship residuals
@@ -18999,33 +19155,61 @@ function LifeBackend:validateAssetFields(state)
 	-- Vehicle field validation + clamping
 	if state.Assets.Vehicles then
 		for _, v in ipairs(state.Assets.Vehicles) do
-			if type(v.condition) ~= "number" then v.condition = 50 end
+			if type(v.condition) ~= "number" then
+				v.condition = 50
+			end
 			v.condition = math.max(0, math.min(100, v.condition))
-			if type(v.reliability) ~= "number" then v.reliability = 70 end
+			if type(v.reliability) ~= "number" then
+				v.reliability = 70
+			end
 			v.reliability = math.max(0, math.min(100, v.reliability))
-			if type(v.performanceTier) ~= "number" then v.performanceTier = 0 end
+			if type(v.performanceTier) ~= "number" then
+				v.performanceTier = 0
+			end
 			v.performanceTier = math.max(0, math.min(5, v.performanceTier))
-			if type(v.styleTier) ~= "number" then v.styleTier = 0 end
+			if type(v.styleTier) ~= "number" then
+				v.styleTier = 0
+			end
 			v.styleTier = math.max(0, math.min(5, v.styleTier))
-			if type(v.mileage) ~= "number" then v.mileage = 0 end
+			if type(v.mileage) ~= "number" then
+				v.mileage = 0
+			end
 			v.mileage = math.max(0, v.mileage)
-			if type(v.lastServiceAge) ~= "number" then v.lastServiceAge = age end
-			if type(v.lastBreakdownAge) ~= "number" then v.lastBreakdownAge = 0 end
-			if type(v.upgrades) ~= "table" then v.upgrades = {} end
+			if type(v.lastServiceAge) ~= "number" then
+				v.lastServiceAge = age
+			end
+			if type(v.lastBreakdownAge) ~= "number" then
+				v.lastBreakdownAge = 0
+			end
+			if type(v.upgrades) ~= "table" then
+				v.upgrades = {}
+			end
 		end
 	end
 	
 	-- Property field validation + clamping
 	if state.Assets.Properties then
 		for _, p in ipairs(state.Assets.Properties) do
-			if type(p.cleanliness) ~= "number" then p.cleanliness = 70 end
+			if type(p.cleanliness) ~= "number" then
+				p.cleanliness = 70
+			end
 			p.cleanliness = math.max(0, math.min(100, p.cleanliness))
-			if type(p.renovationLevel) ~= "number" then p.renovationLevel = 0 end
+			if type(p.renovationLevel) ~= "number" then
+				p.renovationLevel = 0
+			end
 			p.renovationLevel = math.max(0, p.renovationLevel)
-			if type(p.gardenAge) ~= "number" then p.gardenAge = 0 end
-			if type(p.lastCleanAge) ~= "number" then p.lastCleanAge = age end
-			if type(p.lastPestAge) ~= "number" then p.lastPestAge = 0 end
-			if p.gardenState ~= nil and type(p.gardenState) ~= "string" then p.gardenState = nil end
+			if type(p.gardenAge) ~= "number" then
+				p.gardenAge = 0
+			end
+			if type(p.lastCleanAge) ~= "number" then
+				p.lastCleanAge = age
+			end
+			if type(p.lastPestAge) ~= "number" then
+				p.lastPestAge = 0
+			end
+			if p.gardenState ~= nil and type(p.gardenState) ~= "string" then
+				p.gardenState = nil
+			end
 		end
 	end
 end
@@ -19102,9 +19286,15 @@ function LifeBackend:tickVehicleDepreciation(state)
 				local currentReliability = type(vehicle.reliability) == "number" and vehicle.reliability or 80
 				local currentCondition = type(vehicle.condition) == "number" and vehicle.condition or 50
 				local reliabilityDecay = 2 -- Base decay
-				if currentCondition < 30 then reliabilityDecay = reliabilityDecay + 3 end
-				if vehicle.mileage > 100000 then reliabilityDecay = reliabilityDecay + 2 end
-				if vehicle.mileage > 200000 then reliabilityDecay = reliabilityDecay + 3 end
+				if currentCondition < 30 then
+					reliabilityDecay = reliabilityDecay + 3
+				end
+				if vehicle.mileage > 100000 then
+					reliabilityDecay = reliabilityDecay + 2
+				end
+				if vehicle.mileage > 200000 then
+					reliabilityDecay = reliabilityDecay + 3
+				end
 				
 				-- If car was serviced this year, much less decay
 				local lastService = type(vehicle.lastServiceAge) == "number" and vehicle.lastServiceAge or 0
@@ -19416,7 +19606,9 @@ function LifeBackend:applyLivingExpenses(state)
 			expenseDescription = "personal expenses (living with family)"
 		elseif livesWithParents and age > 28 then
 			local rentCost = 6000
-			if age > 35 then rentCost = 8000 end
+			if age > 35 then
+				rentCost = 8000
+			end
 			totalExpenses = totalExpenses + rentCost
 			expenseDescription = "rent and living costs (moved out)"
 		else
@@ -20784,7 +20976,9 @@ function LifeBackend:applyChildSupport(state)
 	-- Recalculate based on current number of minor children
 	-- CRITICAL FIX: Properly guard against division by zero/nil
 	local numSupportChildren = state.Flags.child_support_children or 1
-	if numSupportChildren <= 0 then numSupportChildren = 1 end
+	if numSupportChildren <= 0 then
+		numSupportChildren = 1
+	end
 	local perChildAmount = childSupportAmount / numSupportChildren
 	local currentPayment = math.floor(perChildAmount * minorChildCount)
 
@@ -21267,10 +21461,18 @@ function LifeBackend:checkNaturalDeath(state)
 	local looks = state.Stats and state.Stats.Looks or 50
 
 	local lowStatCount = 0
-	if health < 40 then lowStatCount = lowStatCount + 1 end
-	if happiness < 40 then lowStatCount = lowStatCount + 1 end
-	if smarts < 40 then lowStatCount = lowStatCount + 1 end
-	if looks < 40 then lowStatCount = lowStatCount + 1 end
+	if health < 40 then
+		lowStatCount = lowStatCount + 1
+	end
+	if happiness < 40 then
+		lowStatCount = lowStatCount + 1
+	end
+	if smarts < 40 then
+		lowStatCount = lowStatCount + 1
+	end
+	if looks < 40 then
+		lowStatCount = lowStatCount + 1
+	end
 
 	-- If 2+ stats are below 40, consider prompting STAT_BOOST
 	if lowStatCount >= 2 and state.player and self.gamepassSystem then
@@ -22212,7 +22414,9 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	local eventTags = eventDef.tags or {}
 	local tagSet = {}
 	if type(eventTags) == "table" then
-		for _, t in ipairs(eventTags) do tagSet[t] = true end
+		for _, t in ipairs(eventTags) do
+			tagSet[t] = true
+		end
 	end
 	-- Skip if event has emotional/heavy tags
 	if tagSet["death"] or tagSet["dying"] or tagSet["funeral"] or tagSet["grief"] or
@@ -22395,8 +22599,12 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 			if choice.effects and type(choice.effects) == "table" then
 				for _, val in pairs(choice.effects) do
 					if type(val) == "number" then
-						if val > 0 then totalPositive = totalPositive + val end
-						if val < 0 then totalNegative = totalNegative + math.abs(val) end
+						if val > 0 then
+							totalPositive = totalPositive + val
+						end
+						if val < 0 then
+							totalNegative = totalNegative + math.abs(val)
+						end
 					end
 				end
 			end
@@ -22739,8 +22947,14 @@ function LifeBackend:presentEventForRetry(player, eventDef, existingEventId)
 					stillUnavailable = false
 					unavailableChoices[index] = nil
 					if ownsViaLive then
-						if gpFlag then flags[gpFlag] = true; state.Flags[gpFlag] = true end
-						if gpOwn then gamepassOwnership[gpOwn] = true; state.GamepassOwnership[gpOwn] = true end
+						if gpFlag then
+							flags[gpFlag] = true
+							state.Flags[gpFlag] = true
+						end
+						if gpOwn then
+							gamepassOwnership[gpOwn] = true
+							state.GamepassOwnership[gpOwn] = true
+						end
 						print("[LifeBackend] presentEventForRetry: live check confirmed", choice.requiresGamepass, "- unblocking choice", index)
 					end
 				end
@@ -23300,7 +23514,9 @@ function LifeBackend:handleAgeUp(player)
 	if currentHeat > 0 then
 		local heatDecay = 15 -- Base decay per year
 		-- If player has in_mob, heat decays slower (mob draws attention)
-		if state.Flags.in_mob then heatDecay = 10 end
+		if state.Flags.in_mob then
+			heatDecay = 10
+		end
 		state.Flags.criminal_heat = math.max(0, currentHeat - heatDecay)
 		-- If heat drops to 0, player is off the radar
 		if state.Flags.criminal_heat == 0 then
@@ -23343,8 +23559,12 @@ function LifeBackend:handleAgeUp(player)
 
 			-- Base conviction chance + modifiers
 			local convictionChance = 60 -- 60% base chance of conviction
-			if hasGoodBehavior then convictionChance = convictionChance - 20 end
-			if hadIncidents > 0 then convictionChance = convictionChance + (hadIncidents * 15) end
+			if hasGoodBehavior then
+				convictionChance = convictionChance - 20
+			end
+			if hadIncidents > 0 then
+				convictionChance = convictionChance + (hadIncidents * 15)
+			end
 
 			if courtOutcomeRoll <= convictionChance then
 				-- CONVICTED - back to prison to serve full sentence
@@ -23378,9 +23598,15 @@ function LifeBackend:handleAgeUp(player)
 						state.Flags.world_leader = nil
 						state.Flags.president_term_ended = true
 					end
-					if jobId == "senator" then state.Flags.is_senator = nil end
-					if jobId == "governor" then state.Flags.is_governor = nil end
-					if jobId == "mayor" then state.Flags.is_mayor = nil end
+					if jobId == "senator" then
+						state.Flags.is_senator = nil
+					end
+					if jobId == "governor" then
+						state.Flags.is_governor = nil
+					end
+					if jobId == "mayor" then
+						state.Flags.is_mayor = nil
+					end
 					state.CurrentJob = nil
 					state.Flags.employed = nil
 					state.Flags.has_job = nil
@@ -23567,9 +23793,15 @@ function LifeBackend:handleAgeUp(player)
 						state.Flags.world_leader = nil
 						state.Flags.president_term_ended = true
 					end
-					if jobId == "senator" then state.Flags.is_senator = nil end
-					if jobId == "governor" then state.Flags.is_governor = nil end
-					if jobId == "mayor" then state.Flags.is_mayor = nil end
+					if jobId == "senator" then
+						state.Flags.is_senator = nil
+					end
+					if jobId == "governor" then
+						state.Flags.is_governor = nil
+					end
+					if jobId == "mayor" then
+						state.Flags.is_mayor = nil
+					end
 					state.CurrentJob = nil
 					state.Flags.employed = nil
 					state.Flags.has_job = nil
@@ -23665,7 +23897,9 @@ function LifeBackend:handleAgeUp(player)
 		local partnerName = "your spouse"
 		if state.Relationships then
 			local p = state.Relationships.partner or state.Relationships.spouse
-			if p and type(p) == "table" then partnerName = p.name or partnerName end
+			if p and type(p) == "table" then
+				partnerName = p.name or partnerName
+			end
 		end
 		local anniversaryMessages = {
 			[1]  = { emoji = "💕", title = "1st Anniversary!", body = "You and %s celebrate one year of marriage!" },
@@ -24434,18 +24668,30 @@ function LifeBackend:handleAgeUp(player)
 		for _, g in ipairs(state.LifeGoals.goals) do
 			if not g.completed then
 				local met = false
-				if g.id == "millionaire" and (state.Money or 0) >= 1000000 then met = true end
-				if g.id == "billionaire" and (state.Money or 0) >= 1000000000 then met = true end
-				if g.id == "centenarian" and age >= 100 then met = true end
-				if g.id == "famous" and state.Flags and (state.Flags.is_famous or state.Flags.became_famous) then met = true end
+				if g.id == "millionaire" and (state.Money or 0) >= 1000000 then
+					met = true
+				end
+				if g.id == "billionaire" and (state.Money or 0) >= 1000000000 then
+					met = true
+				end
+				if g.id == "centenarian" and age >= 100 then
+					met = true
+				end
+				if g.id == "famous" and state.Flags and (state.Flags.is_famous or state.Flags.became_famous) then
+					met = true
+				end
 				if g.id == "perfect_stats" then
 					local h = state.Happiness or 0
 					local hp = state.Health or 0
 					local s = state.Smarts or 0
 					local l = state.Looks or 0
-					if h >= 90 and hp >= 90 and s >= 90 and l >= 90 then met = true end
+					if h >= 90 and hp >= 90 and s >= 90 and l >= 90 then
+						met = true
+					end
 				end
-				if g.id == "scholar" and state.Flags and state.Flags.has_phd then met = true end
+				if g.id == "scholar" and state.Flags and state.Flags.has_phd then
+					met = true
+				end
 				if g.id == "big_family" then
 					local childCount = 0
 					if state.Relationships then
@@ -24455,19 +24701,27 @@ function LifeBackend:handleAgeUp(player)
 							end
 						end
 					end
-					if childCount >= 5 then met = true end
+					if childCount >= 5 then
+						met = true
+					end
 				end
 				if g.id == "homeowner5" then
 					local propCount = state.Assets and state.Assets.Properties and #state.Assets.Properties or 0
-					if propCount >= 5 then met = true end
+					if propCount >= 5 then
+						met = true
+					end
 				end
 				if g.id == "car_collector" then
 					local carCount = state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles or 0
-					if carCount >= 3 then met = true end
+					if carCount >= 3 then
+						met = true
+					end
 				end
 				if g.id == "married_50yrs" and state.Flags and state.Flags.married then
 					local marriedAge = type(state.Flags.married_at_age) == "number" and state.Flags.married_at_age or age
-					if (age - marriedAge) >= 50 then met = true end
+					if (age - marriedAge) >= 50 then
+						met = true
+					end
 				end
 				if met then
 					g.completed = true
@@ -24559,7 +24813,9 @@ function LifeBackend:handleAgeUp(player)
 				local eligible = true
 				if gradEvent.eligibility and type(gradEvent.eligibility) == "function" then
 					local ok, res = pcall(gradEvent.eligibility, state)
-					if not ok or not res then eligible = false end
+					if not ok or not res then
+						eligible = false
+					end
 				end
 				if eligible then
 					local gradChoices = gradEvent.choices
@@ -26527,8 +26783,12 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 					elseif isChild then
 						-- Child detected but not eligible - log why
 						local reason = ""
-						if not isAlive then reason = reason .. "deceased," end
-						if not isAdult then reason = reason .. "too young (age " .. childAge .. ")," end
+						if not isAlive then
+							reason = reason .. "deceased,"
+						end
+						if not isAdult then
+							reason = reason .. "too young (age " .. childAge .. "),"
+						end
 						print(string.format("[ContinueAsKid] ❌ INELIGIBLE CHILD: %s - Reason: %s", rel.name or relId, reason))
 					end
 				end
@@ -26710,8 +26970,12 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 						GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
 						ROYALTY = "royalty", SUPERHERO = "superhero", TIME_MACHINE = "timeMachine",
 					}
-					if gpFlagMap[gpKey] then st.Flags[gpFlagMap[gpKey]] = true end
-					if gpOwnMap[gpKey] then st.GamepassOwnership[gpOwnMap[gpKey]] = true end
+					if gpFlagMap[gpKey] then
+						st.Flags[gpFlagMap[gpKey]] = true
+					end
+					if gpOwnMap[gpKey] then
+						st.GamepassOwnership[gpOwnMap[gpKey]] = true
+					end
 				end
 			end
 		end
@@ -26848,8 +27112,12 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 						GOD_MODE = "godMode", MAFIA = "mafia", CELEBRITY = "celebrity",
 						ROYALTY = "royalty", SUPERHERO = "superhero", TIME_MACHINE = "timeMachine",
 					}
-					if gpFlagMap[gpKey] then state.Flags[gpFlagMap[gpKey]] = true end
-					if gpOwnMap[gpKey] then state.GamepassOwnership[gpOwnMap[gpKey]] = true end
+					if gpFlagMap[gpKey] then
+						state.Flags[gpFlagMap[gpKey]] = true
+					end
+					if gpOwnMap[gpKey] then
+						state.GamepassOwnership[gpOwnMap[gpKey]] = true
+					end
 
 					local retrySuccess, retryResult = pcall(function()
 						return EventEngine.completeEvent(eventDef, choiceIndex, state)
@@ -28295,10 +28563,18 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	local STUDY_IDS = { study = true, library = true, read = true, prison_study = true }
 	local SOCIAL_IDS = { hangout = true, party = true, date_night = true, call_friend = true, socialize = true }
 	local HOBBY_IDS = { paint = true, music = true, garden = true, cook = true, dance = true, fishing = true, photography = true }
-	if GYM_IDS[activityId] then self:advanceWeeklyChallenge(state, "workouts", 1) end
-	if STUDY_IDS[activityId] then self:advanceWeeklyChallenge(state, "studies", 1) end
-	if SOCIAL_IDS[activityId] then self:advanceWeeklyChallenge(state, "socials", 1) end
-	if HOBBY_IDS[activityId] then self:advanceWeeklyChallenge(state, "hobbies", 1) end
+	if GYM_IDS[activityId] then
+		self:advanceWeeklyChallenge(state, "workouts", 1)
+	end
+	if STUDY_IDS[activityId] then
+		self:advanceWeeklyChallenge(state, "studies", 1)
+	end
+	if SOCIAL_IDS[activityId] then
+		self:advanceWeeklyChallenge(state, "socials", 1)
+	end
+	if HOBBY_IDS[activityId] then
+		self:advanceWeeklyChallenge(state, "hobbies", 1)
+	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Handle setFlag for activities (especially mischief activities)
@@ -28471,7 +28747,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- CRITICAL FIX #48: Added type safety for power_level (could be corrupted to boolean)
 		if powEff.power_level then
 			local currentLevel = state.Flags.power_level
-			if type(currentLevel) ~= "number" then currentLevel = 1 end
+			if type(currentLevel) ~= "number" then
+				currentLevel = 1
+			end
 			state.Flags.power_level = math.min(10, currentLevel + powEff.power_level) -- Max level 10
 			if state.Flags.power_level >= 10 then
 				state.Flags.power_level_max = true
@@ -28504,7 +28782,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- CRITICAL FIX #48: Added type safety for moral_alignment (could be corrupted to boolean)
 		if powEff.alignment then
 			local currentAlignment = state.Flags.moral_alignment
-			if type(currentAlignment) ~= "number" then currentAlignment = 50 end
+			if type(currentAlignment) ~= "number" then
+				currentAlignment = 50
+			end
 			state.Flags.moral_alignment = math.clamp(currentAlignment + powEff.alignment, 0, 100)
 			
 			-- CRITICAL FIX #45: hero_alignment/villain_alignment are NUMERIC values in SuperheroEvents!
@@ -28537,7 +28817,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		if powEff.safety then
 			-- Reduce chance of identity being discovered
 			local currentSafety = state.Flags.identity_safety
-			if type(currentSafety) ~= "number" then currentSafety = 0 end
+			if type(currentSafety) ~= "number" then
+				currentSafety = 0
+			end
 			state.Flags.identity_safety = currentSafety + powEff.safety
 		end
 		
@@ -28547,7 +28829,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		-- CRITICAL FIX #48: Added type safety for power_progress and superhero_stage
 		if powEff.power_progress then
 			local currentProgress = state.Flags.power_progress
-			if type(currentProgress) ~= "number" then currentProgress = 0 end
+			if type(currentProgress) ~= "number" then
+				currentProgress = 0
+			end
 			local newProgress = currentProgress + powEff.power_progress
 			state.Flags.power_progress = math.min(100, newProgress) -- Cap at 100
 			state.Flags.superhero_progress = state.Flags.power_progress -- Keep in sync
@@ -28568,7 +28852,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			-- currentStage < 4 prevented "renowned" from ever firing after "rising" was reached.
 			-- Fix: rising=4, renowned=5, legendary=6
 			local currentStage = state.Flags.superhero_stage
-			if type(currentStage) ~= "number" then currentStage = 0 end
+			if type(currentStage) ~= "number" then
+				currentStage = 0
+			end
 			if newProgress >= 100 and currentStage < 6 then
 				state.Flags.superhero_stage = 6
 				state.Flags.superhero_current_stage = "legendary"
@@ -29271,9 +29557,15 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		result.resultTitle = activity.resultTitle
 		-- Build dynamic body with vehicle/property stats
 		local bodyParts = {}
-		if activity.resultBody then table.insert(bodyParts, activity.resultBody) end
-		if vehicleStatMsg then table.insert(bodyParts, vehicleStatMsg) end
-		if propertyStatMsg then table.insert(bodyParts, propertyStatMsg) end
+		if activity.resultBody then
+			table.insert(bodyParts, activity.resultBody)
+		end
+		if vehicleStatMsg then
+			table.insert(bodyParts, vehicleStatMsg)
+		end
+		if propertyStatMsg then
+			table.insert(bodyParts, propertyStatMsg)
+		end
 		result.resultBody = table.concat(bodyParts, "\n\n")
 		result.resultEmoji = activity.resultEmoji
 	end
@@ -31445,7 +31737,9 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 				gpaMessage = "Your poor GPA (%.1f) is a serious red flag. (-15%% penalty)"
 			end
 			-- Only apply GPA bonus for jobs that care about education (requirement field exists)
-			if not job.requirement then gpaBonus = 0 end
+			if not job.requirement then
+				gpaBonus = 0
+			end
 		end
 	end
 
@@ -31937,14 +32231,30 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	-- Special bonus for sports careers if player has relevant flags
 	if jobCategory == "sports" then
 		if state.Flags then
-			if state.Flags.varsity_athlete then careerHintBonus = careerHintBonus + 0.10 end
-			if state.Flags.state_champion then careerHintBonus = careerHintBonus + 0.15 end
-			if state.Flags.plays_basketball or state.Flags.plays_football then careerHintBonus = careerHintBonus + 0.10 end
-			if state.Flags.college_sports_interest then careerHintBonus = careerHintBonus + 0.10 end
-			if state.Flags.scholarship_likely then careerHintBonus = careerHintBonus + 0.15 end
-			if state.Flags.sports_legend then careerHintBonus = careerHintBonus + 0.20 end
-			if state.Flags.college_basketball or state.Flags.college_football then careerHintBonus = careerHintBonus + 0.20 end
-			if state.Flags.heisman_winner then careerHintBonus = careerHintBonus + 0.30 end
+			if state.Flags.varsity_athlete then
+				careerHintBonus = careerHintBonus + 0.10
+			end
+			if state.Flags.state_champion then
+				careerHintBonus = careerHintBonus + 0.15
+			end
+			if state.Flags.plays_basketball or state.Flags.plays_football then
+				careerHintBonus = careerHintBonus + 0.10
+			end
+			if state.Flags.college_sports_interest then
+				careerHintBonus = careerHintBonus + 0.10
+			end
+			if state.Flags.scholarship_likely then
+				careerHintBonus = careerHintBonus + 0.15
+			end
+			if state.Flags.sports_legend then
+				careerHintBonus = careerHintBonus + 0.20
+			end
+			if state.Flags.college_basketball or state.Flags.college_football then
+				careerHintBonus = careerHintBonus + 0.20
+			end
+			if state.Flags.heisman_winner then
+				careerHintBonus = careerHintBonus + 0.30
+			end
 		end
 		-- But cap at 50% total bonus for sports (still needs some luck!)
 		careerHintBonus = math.min(0.50, careerHintBonus)
@@ -35189,8 +35499,12 @@ function LifeBackend:handleAssetPurchase(player, assetType, catalog, assetId)
 	debugPrint("    state.Assets.Items:", state.Assets.Items and #state.Assets.Items or 0)
 
 	-- RETENTION: Track weekly challenge progress for purchases
-	if assetType == "Properties" then self:advanceWeeklyChallenge(state, "props_bought", 1) end
-	if assetType == "Vehicles" then self:advanceWeeklyChallenge(state, "cars_bought", 1) end
+	if assetType == "Properties" then
+		self:advanceWeeklyChallenge(state, "props_bought", 1)
+	end
+	if assetType == "Vehicles" then
+		self:advanceWeeklyChallenge(state, "cars_bought", 1)
+	end
 
 	-- Push state with optional popup for major purchases
 	if showPopup and popupData then
@@ -35621,7 +35935,9 @@ local InteractionEffects = {
 					{ text = "🥰 " .. familyName .. " held on extra long. They needed that.", delta = 8, happiness = 7 },
 				}
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -35672,8 +35988,12 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.smarts and state.ModifyStat then
+					state:ModifyStat("Smarts", outcome.smarts)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -35693,7 +36013,9 @@ local InteractionEffects = {
 					{ text = "💝 " .. familyName .. " was surprised! \"How did you know I wanted this?\"", delta = 10, happiness = 9 },
 				}
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -35749,7 +36071,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
 					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
@@ -35804,7 +36128,9 @@ local InteractionEffects = {
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				local actualAmount = outcome.amount or baseAmount
 				state.Money = (state.Money or 0) + actualAmount
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0-100, not -100-100
 					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
@@ -35857,7 +36183,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -36066,8 +36394,12 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.health and state.ModifyStat then
+					state:ModifyStat("Health", outcome.health)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -36119,7 +36451,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -36170,7 +36504,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -36323,8 +36659,12 @@ local InteractionEffects = {
 						-- CRITICAL FIX: Twins chance! (3% base, higher for older parents)
 						-- User feedback: better pacing for having kids
 						local twinsChance = 0.03 -- 3% base
-						if playerAge >= 35 then twinsChance = 0.06 end -- Higher for older parents (real life!)
-						if playerAge >= 40 then twinsChance = 0.10 end
+						if playerAge >= 35 then
+							twinsChance = 0.06
+						end -- Higher for older parents (real life!)
+						if playerAge >= 40 then
+							twinsChance = 0.10
+						end
 						local havingTwins = RANDOM:NextNumber() < twinsChance
 						
 						state.Flags.expecting_baby = true
@@ -36569,7 +36909,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
 					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, 0, 100)
@@ -36621,9 +36963,15 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
-				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.health and state.ModifyStat then
+					state:ModifyStat("Health", outcome.health)
+				end
+				if outcome.smarts and state.ModifyStat then
+					state:ModifyStat("Smarts", outcome.smarts)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0-100, not -100-100. Negative relationships show as 0% in UI
 					relationship.relationship = clamp((relationship.relationship or 50) + outcome.delta, 0, 100)
@@ -36891,10 +37239,18 @@ local InteractionEffects = {
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
 				-- Apply effects
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
-				if outcome.looks and state.ModifyStat then state:ModifyStat("Looks", outcome.looks) end
-				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.health and state.ModifyStat then
+					state:ModifyStat("Health", outcome.health)
+				end
+				if outcome.looks and state.ModifyStat then
+					state:ModifyStat("Looks", outcome.looks)
+				end
+				if outcome.smarts and state.ModifyStat then
+					state:ModifyStat("Smarts", outcome.smarts)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -36946,7 +37302,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -36997,8 +37355,12 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.smarts and state.ModifyStat then
+					state:ModifyStat("Smarts", outcome.smarts)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -37050,8 +37412,12 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.health and state.ModifyStat then
+					state:ModifyStat("Health", outcome.health)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -37102,7 +37468,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
 					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
@@ -37155,7 +37523,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				return outcome.text
 			end,
 		},
@@ -37331,8 +37701,12 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.smarts and state.ModifyStat then state:ModifyStat("Smarts", outcome.smarts) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.smarts and state.ModifyStat then
+					state:ModifyStat("Smarts", outcome.smarts)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -37379,7 +37753,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -37497,7 +37873,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
 					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
@@ -37547,8 +37925,12 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
-				if outcome.health and state.ModifyStat then state:ModifyStat("Health", outcome.health) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
+				if outcome.health and state.ModifyStat then
+					state:ModifyStat("Health", outcome.health)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
 					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
@@ -37598,7 +37980,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.min(100, (relationship.relationship or 50) + outcome.delta)
 				end
@@ -37645,7 +38029,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					-- CRITICAL FIX: Clamp to 0 minimum (not -100) for proper UI display
 					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
@@ -37773,7 +38159,9 @@ local InteractionEffects = {
 				end
 
 				local outcome = outcomes[RANDOM:NextInteger(1, #outcomes)]
-				if outcome.happiness and state.ModifyStat then state:ModifyStat("Happiness", outcome.happiness) end
+				if outcome.happiness and state.ModifyStat then
+					state:ModifyStat("Happiness", outcome.happiness)
+				end
 				if relationship and outcome.delta then 
 					relationship.relationship = math.max(0, math.min(100, (relationship.relationship or 50) + outcome.delta))
 				end
@@ -38462,7 +38850,9 @@ function LifeBackend:handleInteraction(player, payload)
 	if not relationship then
 		-- More helpful error message
 		local relCount = 0
-		for _ in pairs(state.Relationships) do relCount = relCount + 1 end
+		for _ in pairs(state.Relationships) do
+			relCount = relCount + 1
+		end
 		if relCount == 0 then
 			return { success = false, message = "You don't have any relationships yet. Try meeting people first!" }
 		else
@@ -38536,7 +38926,10 @@ function LifeBackend:handleInteraction(player, payload)
 				-- Don't double-add
 				local alreadyEnemy = false
 				for _, e in ipairs(state.Relationships.enemies) do
-					if type(e) == "table" and e.id == relationship.id then alreadyEnemy = true break end
+					if type(e) == "table" and e.id == relationship.id then
+						alreadyEnemy = true
+						break
+					end
 				end
 				if not alreadyEnemy then
 					table.insert(state.Relationships.enemies, relationship)
@@ -38630,7 +39023,9 @@ function LifeBackend:handleInteraction(player, payload)
 			-- Also split cash
 			local cashLoss = math.floor((state.Money or 0) * 0.5)
 			state.Money = (state.Money or 0) - cashLoss
-			if state.Money < 0 then state.Money = 0 end
+			if state.Money < 0 then
+				state.Money = 0
+			end
 
 			local totalLoss = assetLoss + cashLoss
 
@@ -39188,7 +39583,9 @@ function LifeBackend:startStoryPath(player, pathId)
 		-- ═══════════════════════════════════════════════════════════════════════════
 		self:cleanupPathState(state, oldPathId)
 		-- Clear the old path from Paths table
-		if state.Paths then state.Paths[oldPathId] = nil end
+		if state.Paths then
+			state.Paths[oldPathId] = nil
+		end
 		print("[StartPath] Cleaned up old path:", oldPathId, "-> switching to:", pathId)
 	end
 	
@@ -42084,10 +42481,15 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		-- Restore Health with a meaningful boost based on age
 		state.Stats = state.Stats or {}
 		local baseHealth = 80
-		if targetAge < 30 then baseHealth = 90
-		elseif targetAge < 50 then baseHealth = 75
-		elseif targetAge < 70 then baseHealth = 60
-		else baseHealth = 45 end
+		if targetAge < 30 then
+			baseHealth = 90
+		elseif targetAge < 50 then
+			baseHealth = 75
+		elseif targetAge < 70 then
+			baseHealth = 60
+		else
+			baseHealth = 45
+		end
 		state.Stats.Health = math.max(baseHealth, math.min(100, (state.Stats.Health or 30) + 30))
 		state.Health = state.Stats.Health -- CRITICAL: Sync both health fields!
 		
@@ -42095,10 +42497,15 @@ function LifeBackend:handleTimeMachine(player, yearsBack)
 		-- Bug: Player dies with 0 Happiness, time travels back, still has 0 Happiness forever
 		-- Must give player a reasonable Happiness value after time travel
 		local baseHappiness = 70
-		if targetAge < 18 then baseHappiness = 85
-		elseif targetAge < 30 then baseHappiness = 75
-		elseif targetAge < 50 then baseHappiness = 65
-		else baseHappiness = 55 end
+		if targetAge < 18 then
+			baseHappiness = 85
+		elseif targetAge < 30 then
+			baseHappiness = 75
+		elseif targetAge < 50 then
+			baseHappiness = 65
+		else
+			baseHappiness = 55
+		end
 		state.Stats.Happiness = math.max(baseHappiness, math.min(100, (state.Stats.Happiness or 0) + 50))
 		state.Happiness = state.Stats.Happiness -- CRITICAL: Sync both happiness fields!
 		
