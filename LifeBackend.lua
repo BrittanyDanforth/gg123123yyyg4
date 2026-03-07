@@ -4725,15 +4725,15 @@ end
 
 -- CRITICAL FIX #360: Set up ProcessReceipt for Developer Products
 function LifeBackend:setupProcessReceipt()
-	local self = self
+	local backend = self
 	MarketplaceService.ProcessReceipt = function(receiptInfo)
 		local result = GamepassSystem:processProductReceipt(
 			receiptInfo,
-			function(player) return self:getState(player) end,
-			function(player, years) return self:executeTimeMachineAction(player, years) end,
-			function(player) return self:executeJailRelease(player) end,
-			function(player) return self:executeStatBoost(player) end,  -- CRITICAL FIX #922: Stat boost handler
-			function(player, action) return self:executeExtraLife(player, action) end  -- CRITICAL FIX #923: Extra life handler
+			function(player) return backend:getState(player) end,
+			function(player, years) return backend:executeTimeMachineAction(player, years) end,
+			function(player) return backend:executeJailRelease(player) end,
+			function(player) return backend:executeStatBoost(player) end,  -- CRITICAL FIX #922: Stat boost handler
+			function(player, action) return backend:executeExtraLife(player, action) end  -- CRITICAL FIX #923: Extra life handler
 		)
 		return result
 	end
@@ -4742,7 +4742,7 @@ function LifeBackend:setupProcessReceipt()
 	-- CRITICAL FIX #705: Register GO_BACK handler in GamepassSystem
 	-- When player buys GO_BACK product, this undoes the last event choice and gives a new event
 	GamepassSystem._executeGoBack = function(player)
-		return self:executeGoBack(player)
+		return backend:executeGoBack(player)
 	end
 end
 
@@ -9555,7 +9555,7 @@ local ActivityCatalog = {
 		resultBody = "Your car is running better now!",
 		vehicleEffect = { condition = 15, reliability = 10 },
 		setFlags = { car_well_maintained = true },
-		choiceHandler = function(state, choiceId, RANDOM)
+		choiceHandler = function(state, choiceId, rng)
 			if choiceId == "oil_change" then
 				return { cost = 80, stats = { Happiness = 2 }, vehicleEffect = { condition = 5, reliability = 3 },
 					feed = "Quick oil change done! 🛢️",
@@ -9565,7 +9565,7 @@ local ActivityCatalog = {
 				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 					state.Assets.Vehicles[1].diagnosedAge = state.Age or 0
 				end
-				local foundIssue = RANDOM:NextInteger(1, 100) <= 40
+				local foundIssue = rng:NextInteger(1, 100) <= 40
 				if foundIssue then
 					return { cost = 150, stats = { Smarts = 3 }, vehicleEffect = { reliability = 8 },
 						feed = "Diagnostic found a hidden issue! Fixed before it became a breakdown! 🔍",
@@ -9594,7 +9594,7 @@ local ActivityCatalog = {
 		vehicleEffect = { performanceTier = 1, condition = -5 },
 		setFlags = { car_upgraded = true, car_modded = true },
 		-- CHOICE HANDLER: Vehicle-aware upgrade system with engine detail
-		choiceHandler = function(state, choiceId, RANDOM)
+		choiceHandler = function(state, choiceId, rng)
 			-- Get vehicle info for personalized messages
 			local vehicleName = "your car"
 			local isSupercar = false
@@ -9618,7 +9618,7 @@ local ActivityCatalog = {
 			
 			if choiceId == "cheap" then
 				-- Backyard mechanic: $2K, 30% chance to DAMAGE
-				local roll = RANDOM:NextInteger(1, 100)
+				local roll = rng:NextInteger(1, 100)
 				if roll <= 30 then
 					local failMsgs = {
 						"The ECU tune bricked your engine computer! Check engine light is on!",
@@ -9627,7 +9627,7 @@ local ActivityCatalog = {
 					}
 					return { cost = 2000, stats = { Happiness = -8 }, vehicleEffect = { condition = -20, reliability = -10 },
 						feed = "Backyard mechanic BOTCHED the tune! " .. vehicleName .. " is worse now! 😡",
-						resultTitle = "💥 Botched Job!", resultBody = failMsgs[RANDOM:NextInteger(1, #failMsgs)] }
+						resultTitle = "💥 Botched Job!", resultBody = failMsgs[rng:NextInteger(1, #failMsgs)] }
 				end
 				local successMsgs = {
 					"ECU tune flashed. " .. vehicleName .. " pulls noticeably harder now!",
@@ -9636,7 +9636,7 @@ local ActivityCatalog = {
 				}
 				return { cost = 2000, stats = { Happiness = 8 }, vehicleEffect = { performanceTier = 1, condition = -8 },
 					feed = "Budget tune on " .. vehicleName .. "! Noticeable power gain for $2K ⚡",
-					resultTitle = "⚡ Budget Tune Done!", resultBody = successMsgs[RANDOM:NextInteger(1, #successMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
+					resultTitle = "⚡ Budget Tune Done!", resultBody = successMsgs[rng:NextInteger(1, #successMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 			elseif choiceId == "premium" then
 				-- Full engine build: $10K, guaranteed + reliability
 				local premiumMsgs = isSupercar and {
@@ -9650,7 +9650,7 @@ local ActivityCatalog = {
 				}
 				return { cost = 10000, stats = { Happiness = 18 }, vehicleEffect = { performanceTier = 1, reliability = 10, condition = 5 },
 					feed = "Full engine build on " .. vehicleName .. "! Maximum power! ⚡⭐",
-					resultTitle = "⭐ Engine Built!", resultBody = premiumMsgs[RANDOM:NextInteger(1, #premiumMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
+					resultTitle = "⭐ Engine Built!", resultBody = premiumMsgs[rng:NextInteger(1, #premiumMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 			end
 			-- Normal turbo kit: $5K
 			local normalMsgs = {
@@ -9660,7 +9660,7 @@ local ActivityCatalog = {
 			}
 			return { cost = 5000, stats = { Happiness = 12 }, vehicleEffect = { performanceTier = 1, condition = -5 },
 				feed = "Turbo kit + exhaust on " .. vehicleName .. "! ⚡",
-				resultTitle = "⚡ Turbo Kit Installed!", resultBody = normalMsgs[RANDOM:NextInteger(1, #normalMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
+				resultTitle = "⚡ Turbo Kit Installed!", resultBody = normalMsgs[rng:NextInteger(1, #normalMsgs)] .. "\n\n🏎️ Performance: " .. tierName .. " → Stage " .. (currentPerfTier + 1) }
 		end,
 	},
 	car_customize = {
@@ -9675,7 +9675,7 @@ local ActivityCatalog = {
 		resultTitle = "🎨 Style Upgrade!",
 		vehicleEffect = { styleTier = 1 },
 		setFlags = { car_customized = true },
-		choiceHandler = function(state, choiceId, RANDOM)
+		choiceHandler = function(state, choiceId, rng)
 			-- Get vehicle info for personalized messages
 			local vehicleName = "your car"
 			local isSupercar = false
@@ -9687,7 +9687,7 @@ local ActivityCatalog = {
 			
 			if choiceId == "wrap" then
 				local wraps = { "Matte Black", "Satin Grey", "Racing Red", "Carbon Fiber", "Midnight Blue", "Pearl White", "Neon Green", "Chrome Delete", "Camo" }
-				local wrap = wraps[RANDOM:NextInteger(1, #wraps)]
+				local wrap = wraps[rng:NextInteger(1, #wraps)]
 				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 					state.Assets.Vehicles[1].styleTag = wrap
 				end
@@ -9698,7 +9698,7 @@ local ActivityCatalog = {
 				}
 				return { cost = 1500, stats = { Happiness = 8, Looks = 2 }, vehicleEffect = { styleTier = 1 },
 					feed = wrap .. " wrap on " .. vehicleName .. "! 🎨",
-					resultTitle = "🎨 " .. wrap .. "!", resultBody = wrapMsgs[RANDOM:NextInteger(1, #wrapMsgs)] }
+					resultTitle = "🎨 " .. wrap .. "!", resultBody = wrapMsgs[rng:NextInteger(1, #wrapMsgs)] }
 			elseif choiceId == "full_kit" then
 				if state.Assets and state.Assets.Vehicles and #state.Assets.Vehicles > 0 then
 					state.Assets.Vehicles[1].styleTag = "Widebody"
@@ -9713,7 +9713,7 @@ local ActivityCatalog = {
 				}
 				return { cost = 5000, stats = { Happiness = 15, Looks = 5 }, vehicleEffect = { styleTier = 2 },
 					feed = "Widebody kit on " .. vehicleName .. "! SHOW CAR! 🔥",
-					resultTitle = "🔥 Widebody " .. vehicleName .. "!", resultBody = kitMsgs[RANDOM:NextInteger(1, #kitMsgs)] }
+					resultTitle = "🔥 Widebody " .. vehicleName .. "!", resultBody = kitMsgs[rng:NextInteger(1, #kitMsgs)] }
 			end
 			-- Wheels + tint + LEDs
 			local wheelMsgs = {
@@ -9723,7 +9723,7 @@ local ActivityCatalog = {
 			}
 			return { cost = 2500, stats = { Happiness = 10, Looks = 3 }, vehicleEffect = { styleTier = 1 },
 				feed = "Wheels + tint + LEDs on " .. vehicleName .. "! 🛞",
-				resultTitle = "🛞 New Look!", resultBody = wheelMsgs[RANDOM:NextInteger(1, #wheelMsgs)] }
+				resultTitle = "🛞 New Look!", resultBody = wheelMsgs[rng:NextInteger(1, #wheelMsgs)] }
 		end,
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -14935,7 +14935,7 @@ function LifeBackend:setupRemotes()
 				warn("[LifeBackend] Remote handler error - player is nil!")
 				return { success = false, message = "An error occurred. Please try again." }
 			end
-			local success, result = pcall(handler, self, player, ...)
+			local success, result = pcall(handler, player, ...)
 			if success then
 				return result
 			else
@@ -14945,20 +14945,20 @@ function LifeBackend:setupRemotes()
 		end
 	end
 
-	self.remotes.DoActivity.OnServerInvoke = safeHandler(function(self, player, activityId, bonus)
+	self.remotes.DoActivity.OnServerInvoke = safeHandler(function(player, activityId, bonus)
 		return self:handleActivity(player, activityId, bonus)
 	end)
-	self.remotes.CommitCrime.OnServerInvoke = safeHandler(function(self, player, crimeId, minigameBonus)
+	self.remotes.CommitCrime.OnServerInvoke = safeHandler(function(player, crimeId, minigameBonus)
 		return self:handleCrime(player, crimeId, minigameBonus)
 	end)
-	self.remotes.DoPrisonAction.OnServerInvoke = safeHandler(function(self, player, actionId)
+	self.remotes.DoPrisonAction.OnServerInvoke = safeHandler(function(player, actionId)
 		return self:handlePrisonAction(player, actionId)
 	end)
-	self.remotes.ResolvePleaDeal.OnServerInvoke = safeHandler(function(self, player, response)
+	self.remotes.ResolvePleaDeal.OnServerInvoke = safeHandler(function(player, response)
 		return self:handlePleaDealResponse(player, response)
 	end)
 
-	self.remotes.ApplyForJob.OnServerInvoke = safeHandler(function(self, player, jobId, interviewScoreOrOptions)
+	self.remotes.ApplyForJob.OnServerInvoke = safeHandler(function(player, jobId, interviewScoreOrOptions)
 		-- Support both old format (interviewScore number) and new format (options table with pathUnlocked)
 		local interviewScore = nil
 		local options = nil
@@ -14976,83 +14976,83 @@ function LifeBackend:setupRemotes()
 	-- CRITICAL FIX #961: ALL remote handlers MUST use safeHandler to prevent crashes!
 	-- Unprotected handlers can crash the entire server if an error occurs
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.SubmitInterviewResult.OnServerInvoke = safeHandler(function(self, player, interviewData, choices)
+	self.remotes.SubmitInterviewResult.OnServerInvoke = safeHandler(function(player, interviewData, choices)
 		return self:handleInterviewResult(player, interviewData, choices)
 	end)
 
-	self.remotes.QuitJob.OnServerInvoke = safeHandler(function(self, player, quitStyle)
+	self.remotes.QuitJob.OnServerInvoke = safeHandler(function(player, quitStyle)
 		return self:handleQuitJob(player, quitStyle)
 	end)
-	self.remotes.DoWork.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.DoWork.OnServerInvoke = safeHandler(function(player)
 		return self:handleWork(player)
 	end)
-	self.remotes.RequestPromotion.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.RequestPromotion.OnServerInvoke = safeHandler(function(player)
 		return self:handlePromotion(player)
 	end)
-	self.remotes.RequestRaise.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.RequestRaise.OnServerInvoke = safeHandler(function(player)
 		return self:handleRaise(player)
 	end)
-	self.remotes.GetCareerInfo.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetCareerInfo.OnServerInvoke = safeHandler(function(player)
 		return self:getCareerInfo(player)
 	end)
 
 	-- CRITICAL FIX #338: Check job eligibility (education, experience, stats)
-	self.remotes.GetJobEligibility.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetJobEligibility.OnServerInvoke = safeHandler(function(player)
 		return self:getJobEligibility(player)
 	end)
 
-	self.remotes.GetEducationInfo.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetEducationInfo.OnServerInvoke = safeHandler(function(player)
 		return self:getEducationInfo(player)
 	end)
-	self.remotes.EnrollEducation.OnServerInvoke = safeHandler(function(self, player, programId)
+	self.remotes.EnrollEducation.OnServerInvoke = safeHandler(function(player, programId)
 		return self:enrollEducation(player, programId)
 	end)
-	self.remotes.GetEnrollmentOptions.OnServerInvoke = safeHandler(function(self, player, programId)
+	self.remotes.GetEnrollmentOptions.OnServerInvoke = safeHandler(function(player, programId)
 		return self:getEnrollmentOptions(player, programId)
 	end)
-	self.remotes.EnrollWithOptions.OnServerInvoke = safeHandler(function(self, player, options)
+	self.remotes.EnrollWithOptions.OnServerInvoke = safeHandler(function(player, options)
 		return self:enrollWithOptions(player, options)
 	end)
-	self.remotes.DropOutEducation.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.DropOutEducation.OnServerInvoke = safeHandler(function(player)
 		return self:dropOutEducation(player)
 	end)
 
-	self.remotes.BuyProperty.OnServerInvoke = safeHandler(function(self, player, assetId)
+	self.remotes.BuyProperty.OnServerInvoke = safeHandler(function(player, assetId)
 		return self:handleAssetPurchase(player, "Properties", Properties, assetId)
 	end)
-	self.remotes.BuyVehicle.OnServerInvoke = safeHandler(function(self, player, assetId)
+	self.remotes.BuyVehicle.OnServerInvoke = safeHandler(function(player, assetId)
 		return self:handleAssetPurchase(player, "Vehicles", Vehicles, assetId)
 	end)
-	self.remotes.BuyItem.OnServerInvoke = safeHandler(function(self, player, assetId)
+	self.remotes.BuyItem.OnServerInvoke = safeHandler(function(player, assetId)
 		return self:handleAssetPurchase(player, "Items", ShopItems, assetId)
 	end)
-	self.remotes.SellAsset.OnServerInvoke = safeHandler(function(self, player, assetId, assetType)
+	self.remotes.SellAsset.OnServerInvoke = safeHandler(function(player, assetId, assetType)
 		return self:handleAssetSale(player, assetId, assetType)
 	end)
 	-- REMOVED: Gambling handler (against Roblox TOS)
 	-- Gambling features have been removed to comply with Roblox Terms of Service
 
-	self.remotes.DoInteraction.OnServerInvoke = safeHandler(function(self, player, payload)
+	self.remotes.DoInteraction.OnServerInvoke = safeHandler(function(player, payload)
 		return self:handleInteraction(player, payload)
 	end)
 
 	-- CRITICAL FIX: Pet interaction handler!
 	-- User request: "have PET instead of TALK how humans have"
-	self.remotes.InteractWithPet.OnServerInvoke = safeHandler(function(self, player, petId, action)
+	self.remotes.InteractWithPet.OnServerInvoke = safeHandler(function(player, petId, action)
 		return self:handlePetInteraction(player, petId, action)
 	end)
 
-	self.remotes.StartPath.OnServerInvoke = safeHandler(function(self, player, pathId)
+	self.remotes.StartPath.OnServerInvoke = safeHandler(function(player, pathId)
 		return self:startStoryPath(player, pathId)
 	end)
-	self.remotes.DoPathAction.OnServerInvoke = safeHandler(function(self, player, pathId, actionId)
+	self.remotes.DoPathAction.OnServerInvoke = safeHandler(function(player, pathId, actionId)
 		return self:performPathAction(player, pathId, actionId)
 	end)
 	
 	-- CRITICAL FIX #701: LeavePath handler - Leave button in StoryPathsScreen
 	-- BUG: "THE LEAVE BUTTON FOR MAFIA STOPPED WORKING"
 	-- Root cause: LeavePath remote was never created or handled on server
-	self.remotes.LeavePath.OnServerInvoke = safeHandler(function(self, player, pathId)
+	self.remotes.LeavePath.OnServerInvoke = safeHandler(function(player, pathId)
 		return self:leaveStoryPath(player, pathId)
 	end)
 
@@ -15250,19 +15250,19 @@ function LifeBackend:setupRemotes()
 	-- CRITICAL FIX: All wrapped with safeHandler for crash protection!
 	-- BUG: These 20 handlers had zero pcall protection. If any threw an error,
 	-- it crashed the server thread instead of returning a friendly error message.
-	self.remotes.JoinMob.OnServerInvoke = safeHandler(function(self, player, familyId)
+	self.remotes.JoinMob.OnServerInvoke = safeHandler(function(player, familyId)
 		return self:handleJoinMob(player, familyId)
 	end)
 
-	self.remotes.LeaveMob.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.LeaveMob.OnServerInvoke = safeHandler(function(player)
 		return self:handleLeaveMob(player)
 	end)
 
-	self.remotes.DoMobOperation.OnServerInvoke = safeHandler(function(self, player, operationId, modifiers)
+	self.remotes.DoMobOperation.OnServerInvoke = safeHandler(function(player, operationId, modifiers)
 		return self:handleMobOperation(player, operationId, modifiers)
 	end)
 
-	self.remotes.CheckGamepass.OnServerInvoke = safeHandler(function(self, player, gamepassKey)
+	self.remotes.CheckGamepass.OnServerInvoke = safeHandler(function(player, gamepassKey)
 		return self:checkGamepassOwnership(player, gamepassKey)
 	end)
 
@@ -15332,12 +15332,12 @@ function LifeBackend:setupRemotes()
 		promptProductLastFire[player.UserId] = nil
 	end)
 
-	self.remotes.UseTimeMachine.OnServerInvoke = safeHandler(function(self, player, yearsBack)
+	self.remotes.UseTimeMachine.OnServerInvoke = safeHandler(function(player, yearsBack)
 		return self:handleTimeMachine(player, yearsBack)
 	end)
 
 	-- CRITICAL FEATURE: Extra Life - revive from death screen!
-	self.remotes.UseExtraLife.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.UseExtraLife.OnServerInvoke = safeHandler(function(player)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "State not found." }
@@ -15352,7 +15352,7 @@ function LifeBackend:setupRemotes()
 	end)
 
 	-- CRITICAL FEATURE: Continue as Your Kid handler
-	self.remotes.ContinueAsKid.OnServerInvoke = safeHandler(function(self, player, childData)
+	self.remotes.ContinueAsKid.OnServerInvoke = safeHandler(function(player, childData)
 		return self:handleContinueAsKid(player, childData)
 	end)
 
@@ -15362,25 +15362,25 @@ function LifeBackend:setupRemotes()
 	-- CRITICAL FIX #361: Set up gamepass purchase listener for UI refresh
 	self:setupGamepassPurchaseListener()
 
-	self.remotes.GodModeEdit.OnServerInvoke = safeHandler(function(self, player, payload)
+	self.remotes.GodModeEdit.OnServerInvoke = safeHandler(function(player, payload)
 		return self:handleGodModeEdit(player, payload)
 	end)
 
 	-- CRITICAL FIX #60: Handler to get God Mode configuration for client UI
-	self.remotes.GetGodModeInfo.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetGodModeInfo.OnServerInvoke = safeHandler(function(player)
 		return self:getGodModeInfo(player)
 	end)
 
 	-- CRITICAL FIX #13: PREMIUM FEATURES: Royalty handlers
-	self.remotes.DoRoyalDuty.OnServerInvoke = safeHandler(function(self, player, dutyId)
+	self.remotes.DoRoyalDuty.OnServerInvoke = safeHandler(function(player, dutyId)
 		return self:handleRoyalDuty(player, dutyId)
 	end)
 
-	self.remotes.Abdicate.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.Abdicate.OnServerInvoke = safeHandler(function(player)
 		return self:handleAbdication(player)
 	end)
 
-	self.remotes.GetRoyalInfo.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetRoyalInfo.OnServerInvoke = safeHandler(function(player)
 		return self:getRoyalInfo(player)
 	end)
 
@@ -15431,7 +15431,7 @@ function LifeBackend:setupRemotes()
 	local STREAK_RESET_TIME = 172800 -- 48 hours - if they wait longer than this, streak resets
 	
 	-- Get daily rewards status for a player
-	self.remotes.GetDailyRewards.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetDailyRewards.OnServerInvoke = safeHandler(function(player)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "Life data missing." }
@@ -15500,7 +15500,7 @@ function LifeBackend:setupRemotes()
 	end)
 	
 	-- Claim daily reward
-	self.remotes.ClaimDailyReward.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.ClaimDailyReward.OnServerInvoke = safeHandler(function(player)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "Life data missing." }
@@ -15753,7 +15753,7 @@ function LifeBackend:setupRemotes()
 	}
 
 	self.remotes.GetWeeklyChallenges = self:createRemote("GetWeeklyChallenges", "RemoteFunction")
-	self.remotes.GetWeeklyChallenges.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetWeeklyChallenges.OnServerInvoke = safeHandler(function(player)
 		local state = self:getState(player)
 		if not state then return { success = false } end
 
@@ -15784,7 +15784,7 @@ function LifeBackend:setupRemotes()
 	end)
 
 	self.remotes.ClaimWeeklyReward = self:createRemote("ClaimWeeklyReward", "RemoteFunction")
-	self.remotes.ClaimWeeklyReward.OnServerInvoke = safeHandler(function(self, player, challengeId)
+	self.remotes.ClaimWeeklyReward.OnServerInvoke = safeHandler(function(player, challengeId)
 		local state = self:getState(player)
 		if not state or not state.WeeklyChallenges or not state.WeeklyChallenges.challenges then
 			return { success = false, message = "No active challenges." }
@@ -15822,7 +15822,7 @@ function LifeBackend:setupRemotes()
 	}
 
 	self.remotes.GetLifeGoals = self:createRemote("GetLifeGoals", "RemoteFunction")
-	self.remotes.GetLifeGoals.OnServerInvoke = safeHandler(function(self, player)
+	self.remotes.GetLifeGoals.OnServerInvoke = safeHandler(function(player)
 		local state = self:getState(player)
 		if not state then return { success = false } end
 
@@ -15847,7 +15847,7 @@ function LifeBackend:setupRemotes()
 	end)
 
 	self.remotes.ClaimLifeGoal = self:createRemote("ClaimLifeGoal", "RemoteFunction")
-	self.remotes.ClaimLifeGoal.OnServerInvoke = safeHandler(function(self, player, goalId)
+	self.remotes.ClaimLifeGoal.OnServerInvoke = safeHandler(function(player, goalId)
 		local state = self:getState(player)
 		if not state or not state.LifeGoals or not state.LifeGoals.goals then
 			return { success = false, message = "No life goals." }
@@ -15869,7 +15869,7 @@ function LifeBackend:setupRemotes()
 	-- BABY NAMING HANDLER: Filter and apply baby names
 	-- User review: "we should be able to choose our children's names"
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.NameBaby.OnServerInvoke = safeHandler(function(self, player, babyId, proposedName)
+	self.remotes.NameBaby.OnServerInvoke = safeHandler(function(player, babyId, proposedName)
 		local state = self:getState(player)
 		if not state then
 			return { success = false, message = "Life data missing." }
@@ -18466,14 +18466,14 @@ function LifeBackend:tickCareer(state)
 	-- Entertainment/celebrity/talent-based careers get FASTER promotions (lower threshold)
 	-- These are careers where talent matters more than years of experience
 	local jobCategory = (state.CurrentJob.category or ""):lower()
-	local jobId = (state.CurrentJob.id or ""):lower()
+	local promoJobId = (state.CurrentJob.id or ""):lower()
 
 	local isTalentCareer = jobCategory == "entertainment" or jobCategory == "celebrity" or
 		jobCategory == "esports" or jobCategory == "racing" or jobCategory == "sports" or
 		jobCategory == "hacker" or jobCategory == "criminal" or
-		jobId:find("rapper") or jobId:find("streamer") or jobId:find("influencer") or
-		jobId:find("creator") or jobId:find("gamer") or jobId:find("racer") or
-		jobId:find("athlete") or jobId:find("musician") or jobId:find("actor")
+		promoJobId:find("rapper") or promoJobId:find("streamer") or promoJobId:find("influencer") or
+		promoJobId:find("creator") or promoJobId:find("gamer") or promoJobId:find("racer") or
+		promoJobId:find("athlete") or promoJobId:find("musician") or promoJobId:find("actor")
 
 	-- CRITICAL FIX: Promotion thresholds - talent careers need less progress but STILL need time
 	-- Talent careers: 65% progress, 55% performance, minimum 2 years at job
@@ -18575,14 +18575,14 @@ function LifeBackend:tickCareer(state)
 					local bestTrackIndex = -1
 					local bestTrackName = nil
 					
-					for _, trackName in ipairs(allowedTracks) do
-						local trackJobs = CareerTracks[trackName]
-						if trackJobs then
-							for i, jobId in ipairs(trackJobs) do
-								if jobId == currentJobId and i > bestTrackIndex then
-									bestTrackIndex = i
-									bestTrack = trackJobs
-									bestTrackName = trackName
+				for _, trackName in ipairs(allowedTracks) do
+					local trackJobs = CareerTracks[trackName]
+					if trackJobs then
+						for i, trackJobId in ipairs(trackJobs) do
+							if trackJobId == currentJobId and i > bestTrackIndex then
+								bestTrackIndex = i
+								bestTrack = trackJobs
+								bestTrackName = trackName
 								end
 							end
 						end
@@ -18750,11 +18750,11 @@ function LifeBackend:tickCareer(state)
 										-- BUG: Hacker/Celebrity/Criminal promotions didn't advance story path stage
 										-- Player got promoted but StoryPathsScreen still showed old stage
 										-- ═══════════════════════════════════════════════════════════════════════════════
-										local nextCategory = (nextJob.category or ""):lower()
-										local nextId = (nextJobId or ""):lower()
-										
-										-- Hacker path progression
-										if (nextCategory == "hacker" or nextCategory == "tech") and state.Paths and state.Paths.active == "hacker" then
+									local promotedCategory = (nextJob.category or ""):lower()
+									local nextId = (nextJobId or ""):lower()
+									
+									-- Hacker path progression
+									if (promotedCategory == "hacker" or promotedCategory == "tech") and state.Paths and state.Paths.active == "hacker" then
 											local hackerStages = {
 												script_kiddie = { progress = 0, stage = 1, name = "script_kiddie" },
 												freelance_hacker = { progress = 25, stage = 2, name = "hacker" },
@@ -18776,8 +18776,8 @@ function LifeBackend:tickCareer(state)
 											end
 										end
 										
-									-- Celebrity path progression from entertainment promotions
-									if nextCategory == "entertainment" and state.Paths and state.Paths.active == "celebrity" then
+								-- Celebrity path progression from entertainment promotions
+								if promotedCategory == "entertainment" and state.Paths and state.Paths.active == "celebrity" then
 										local celebrityStages = {
 											new_influencer = { progress = 5, stage = 1, name = "aspiring" },
 											micro_influencer = { progress = 20, stage = 2, name = "influencer" },
@@ -21276,7 +21276,7 @@ function LifeBackend:processAddictions(state)
 		spending_problem = {
 			healthCost = 0,
 			happinessCost = 3, -- Stress from finances
-			moneyCost = function(state) return math.floor((state.Money or 0) * 0.08) end, -- 8% of wealth
+			moneyCost = function(s) return math.floor((s.Money or 0) * 0.08) end, -- 8% of wealth
 			breakChance = 0.18, -- 18% chance to develop better habits
 			message = "💸 Your overspending habit is draining your savings.",
 		},
@@ -22612,8 +22612,8 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	end
 
 	-- Also check event tags for tone hints
-	local eventTags = eventDef.tags or {}
-	local tagStr = type(eventTags) == "table" and table.concat(eventTags, " ") or ""
+	local toneEventTags = eventDef.tags or {}
+	local tagStr = type(toneEventTags) == "table" and table.concat(toneEventTags, " ") or ""
 	local hasBadTags = tagStr:find("crisis") or tagStr:find("loss") or tagStr:find("conflict")
 		or tagStr:find("danger") or tagStr:find("negative") or tagStr:find("struggle")
 	local hasGoodTags = tagStr:find("achievement") or tagStr:find("success") or tagStr:find("milestone")
@@ -22813,8 +22813,8 @@ function LifeBackend:presentEvent(player, eventDef, feedText)
 
 			-- Also check additional flag requirements (e.g., must be in mob for mafia options)
 			if choice.requiresFlags and hasGamepass then
-				for flagName, requiredValue in pairs(choice.requiresFlags) do
-					if requiredValue == true and not flags[flagName] then
+				for reqFlagName, requiredValue in pairs(choice.requiresFlags) do
+					if requiredValue == true and not flags[reqFlagName] then
 						choiceData.hasGamepass = false
 						choiceData.missingRequirement = true
 						break
@@ -25874,20 +25874,20 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	-- CRITICAL FIX: Calculate child's actual age properly
 	-- The child's age should be their stored age, not reset to something weird
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local childAge = child.age or 18
-	if childAge < 18 then
-		childAge = 18 -- Minimum age to continue as child
+	local adjustedChildAge = child.age or 18
+	if adjustedChildAge < 18 then
+		adjustedChildAge = 18 -- Minimum age to continue as child
 	end
 
 	-- Set up child's identity
 	newState.Name = child.name or child.Name or "Child of " .. parentName
 	newState.Gender = child.gender or "male"
-	newState.Age = childAge
+	newState.Age = adjustedChildAge
 	newState.Year = (state.Year or 2025) -- Same year
 	
 	-- CRITICAL FIX #CHILD-BIRTHYEAR: Calculate correct birth year for the child!
 	-- Without this, age/year calculations could be wrong
-	newState.BirthYear = newState.Year - childAge
+	newState.BirthYear = newState.Year - adjustedChildAge
 	
 	-- CRITICAL FIX #CHILD-LOCATION: Inherit country/city from parent
 	-- Child was born in the same location as parent
@@ -26215,17 +26215,17 @@ function LifeBackend:handleContinueAsKid(player, childData)
 		}
 	else
 		-- Create generic other parent
-		local RANDOM = Random.new()
+		local localRandom = Random.new()
 		local nameList = (otherParentRole == "mother") and 
 			{"Sarah", "Jessica", "Emily", "Ashley", "Rachel"} or
 			{"Michael", "David", "James", "Robert", "William"}
 		newState.Relationships[otherParentRole] = {
 			id = otherParentRole,
-			name = nameList[RANDOM:NextInteger(1, #nameList)],
+			name = nameList[localRandom:NextInteger(1, #nameList)],
 			type = "family",
 			role = (otherParentRole == "mother") and "Mother" or "Father",
 			relationship = 50,
-			age = parentAge + RANDOM:NextInteger(-5, 5),
+			age = parentAge + localRandom:NextInteger(-5, 5),
 			gender = (otherParentRole == "mother") and "female" or "male",
 			alive = true,
 			isFamily = true,
@@ -28257,7 +28257,6 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 		state.ActivityCooldowns = state.ActivityCooldowns or {}
 		local cooldownKey = activity.cooldownKey or activityId
 		local lastUsedAge = state.ActivityCooldowns[cooldownKey]
-		local currentAge = state.Age or 0
 		if lastUsedAge and (currentAge - lastUsedAge) < cooldownPeriod then
 			local yearsLeft = cooldownPeriod - (currentAge - lastUsedAge)
 			local yearsToWait = math.ceil(yearsLeft)
@@ -28719,8 +28718,8 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 
 		-- Breakthrough chance (auditions can lead to big breaks)
 		if fameEff.breakthrough_chance and RANDOM:NextNumber() < fameEff.breakthrough_chance then
-			local bonus = RANDOM:NextInteger(5, 15)
-			state.Fame = math.clamp((state.Fame or 0) + bonus, 0, 100)
+			local fameBonus = RANDOM:NextInteger(5, 15)
+			state.Fame = math.clamp((state.Fame or 0) + fameBonus, 0, 100)
 			state.FameState.fame = state.Fame
 			state.FameState.followers = (state.FameState.followers or 0) + RANDOM:NextInteger(1000, 5000)
 			appendFeed(state, "⭐ BREAKTHROUGH! Your audition was a huge success!")
@@ -29420,9 +29419,7 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- CRITICAL FIX: INCREMENT PER-YEAR ACTIVITY COUNTER (spam prevention tracking)
 	-- This MUST happen AFTER successful activity completion
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local playerId = player.UserId
 	if self._activityRateLimits and self._activityRateLimits[playerId] then
-		local playerLimits = self._activityRateLimits[playerId]
 		playerLimits.activityCountsThisYear[activityId] = (playerLimits.activityCountsThisYear[activityId] or 0) + 1
 		playerLimits.activitiesThisYear = (playerLimits.activitiesThisYear or 0) + 1
 	end
@@ -29696,7 +29693,6 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 	local cooldownYears = majorCrimeCooldowns[crimeId]
 	if cooldownYears then
 		local lastAttemptAge = state.Flags["last_" .. crimeId .. "_age"]
-		local currentAge = state.Age or 0
 		if lastAttemptAge and (currentAge - lastAttemptAge) < cooldownYears then
 			local waitTime = cooldownYears - (currentAge - lastAttemptAge)
 			-- MINOR BUG FIX #18: Proper singular/plural and integer display
@@ -30299,9 +30295,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: INCREMENT CRIME COUNTER (even on failure - player attempted it)
 		-- ═══════════════════════════════════════════════════════════════════════════
-		local playerId = player.UserId
 		if self._crimeRateLimits and self._crimeRateLimits[playerId] then
-			local playerLimits = self._crimeRateLimits[playerId]
 			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
 			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
 		end
@@ -30360,9 +30354,7 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- ═══════════════════════════════════════════════════════════════════════════
 		-- CRITICAL FIX: INCREMENT CRIME COUNTER (spam prevention tracking)
 		-- ═══════════════════════════════════════════════════════════════════════════
-		local playerId = player.UserId
 		if self._crimeRateLimits and self._crimeRateLimits[playerId] then
-			local playerLimits = self._crimeRateLimits[playerId]
 			playerLimits.crimeCountsThisYear[crimeId] = (playerLimits.crimeCountsThisYear[crimeId] or 0) + 1
 			playerLimits.crimesThisYear = (playerLimits.crimesThisYear or 0) + 1
 		end
@@ -30833,13 +30825,13 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				},
 			},
 			-- Backup onComplete just to make absolutely sure
-			onComplete = function(state, _choice, _eventDef, _outcome)
-				-- Ensure flags are set (they should already be, but just in case)
-				state.InJail = false
-				state.JailYearsLeft = 0
-				state.Flags.in_prison = nil
-				state.Flags.incarcerated = nil
-			end,
+		onComplete = function(completedState, _choice, _eventDef, _outcome)
+			-- Ensure flags are set (they should already be, but just in case)
+			completedState.InJail = false
+			completedState.JailYearsLeft = 0
+			completedState.Flags.in_prison = nil
+			completedState.Flags.incarcerated = nil
+		end,
 		}
 
 		-- CRITICAL FIX: Changed feedText to show success
@@ -32327,7 +32319,6 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		-- CRITICAL FIX: Criminal jobs don't penalize criminal records - they REQUIRE them!
 		-- User bug: "Couldn't get street hustler even after escaping prison"
 		-- Being a fugitive should make criminal jobs EASIER, not harder!
-		local jobCategoryLower = job.category and job.category:lower() or ""
 		local isCriminalJob = jobCategoryLower == "criminal" or job.illegal == true or 
 			(job.id and (job.id:find("illegal") or job.id:find("hustler") or job.id:find("dealer") or 
 			job.id:find("enforcer") or job.id:find("crew") or job.id:find("crime")))
@@ -32560,7 +32551,6 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 	end
 
 	-- CRITICAL FIX #562: Set category-specific career flags
-	local jobCategory = (job.category or ""):lower()
 	local jobIdLower = (job.id or ""):lower()
 	local jobNameLower = (job.name or ""):lower()
 
@@ -36646,9 +36636,8 @@ local InteractionEffects = {
 					-- Partner agrees! Now check if pregnancy happens
 					local pregnancyChance = 0.6 -- 60% base chance
 
-					-- Age affects fertility
-					local playerAge = state.Age or 25
-					if playerAge > 40 then
+				-- Age affects fertility
+				if playerAge > 40 then
 						pregnancyChance = pregnancyChance - 0.25
 					elseif playerAge > 35 then
 						pregnancyChance = pregnancyChance - 0.1
