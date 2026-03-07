@@ -3325,6 +3325,11 @@ local function calculateEventWeight(event, state)
 		end
 	end
 	
+	-- Boost president events for sitting presidents
+	if flags.is_president and event.id and type(event.id) == "string" and event.id:find("^president_") then
+		weight = weight * 3
+	end
+	
 	-- CRITICAL FIX: Boost POWER-SPECIFIC superhero events over generic ones
 	-- User feedback: "speed powers are boring, only generic events fire"
 	-- Power-specific events (strength_power, speed_power, etc.) should be PREFERRED

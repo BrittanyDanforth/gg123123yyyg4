@@ -283,6 +283,45 @@ local AWARDS = {
 	
 	-- Story arc completion
 	{ id = "story_arc_completed", icon = "📖", name = "Story Writer", desc = "Complete a life story arc", check = function(state) return state and state.Flags and state.Flags.life_opportunity_completed end },
+
+	-- Family achievements
+	{ id = "grandparent", icon = "👴", name = "Grandparent", desc = "Have grandchildren", check = function(state) return state and state.Flags and state.Flags.grandparent end },
+	{ id = "great_grandparent", icon = "👵", name = "Great-Grandparent", desc = "Live to see great-grandchildren", check = function(state) return state and state.Flags and state.Flags.great_grandparent end },
+	{ id = "big_family", icon = "👨‍👩‍👧‍👦", name = "Big Family", desc = "Have 5+ children", check = function(state) 
+		if not state or not state.Relationships then return false end
+		local childCount = 0
+		for _, rel in pairs(state.Relationships) do
+			if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter") then
+				childCount = childCount + 1
+			end
+		end
+		return childCount >= 5
+	end },
+	{ id = "empty_nest", icon = "🪹", name = "Empty Nest", desc = "All your children have grown up", check = function(state) 
+		return state and state.Flags and state.Flags.parent and state.Flags.empty_nest
+	end },
+
+	-- Marriage milestones
+	{ id = "silver_anniversary", icon = "💍", name = "Silver Anniversary", desc = "Stay married for 25 years", check = function(state)
+		if not state or not state.Flags then return false end
+		local marriedAge = state.Flags.married_at_age
+		if type(marriedAge) ~= "number" then return false end
+		return state.Flags.married and (state.Age or 0) >= marriedAge + 25
+	end },
+	{ id = "golden_anniversary", icon = "💛", name = "Golden Anniversary", desc = "Stay married for 50 years", check = function(state)
+		if not state or not state.Flags then return false end
+		local marriedAge = state.Flags.married_at_age
+		if type(marriedAge) ~= "number" then return false end
+		return state.Flags.married and (state.Age or 0) >= marriedAge + 50
+	end },
+
+	-- Retirement & aging
+	{ id = "happy_retirement", icon = "🏖️", name = "Happy Retirement", desc = "Retire from your career", check = function(state) return state and state.Flags and (state.Flags.retired or state.Flags.happily_retired) end },
+	{ id = "octogenarian", icon = "🎂", name = "Octogenarian", desc = "Live to 80 years old", check = function(state) return state and (state.Age or 0) >= 80 end },
+	{ id = "nonagenarian", icon = "🎊", name = "Nonagenarian", desc = "Live to 90 years old", check = function(state) return state and (state.Age or 0) >= 90 end },
+
+	-- Property
+	{ id = "homeowner", icon = "🏠", name = "Homeowner", desc = "Buy a home", check = function(state) return state and state.Flags and (state.Flags.homeowner or state.Flags.owns_home or state.Flags.house_owner) end },
 }
 
 print("[ProgressScreen] About to define .new function")

@@ -142,6 +142,7 @@ local function grantPoliticalProgress(state, amount)
 	ensureFlags(state)
 	state.Flags.political_influence = safeNumFlag(state, "political_influence", 0) + amount
 	state.Flags.political_progress = safeNumFlag(state, "political_progress", 0) + amount
+	state.Flags.political_reputation = safeNumFlag(state, "political_reputation", 0) + math.floor(amount / 3)
 end
 
 local function clearPresidentJob(state)
@@ -492,25 +493,27 @@ PresidentEvents.events = {
 				text = "Sign it - you need results NOW",
 				effects = { Happiness = 5 },
 				feedText = "You signed the executive order...",
-				onResolve = function(state)
-					local flags = ensureFlags(state)
-					local roll = RANDOM:NextNumber()
-					if roll < 0.5 then
-						modifyApproval(state, RANDOM:NextInteger(3, 8))
-						modifyLegacy(state, 2)
-						flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
-						addFeed(state, "✍️ Executive order signed! Quick action impressed supporters. Approval: " .. getApproval(state) .. "%")
-					elseif roll < 0.8 then
-						modifyApproval(state, RANDOM:NextInteger(-5, -2))
-						flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
-						addFeed(state, "⚖️ The Supreme Court is reviewing your executive order. Legal scholars are divided. Approval: " .. getApproval(state) .. "%")
-					else
-						modifyApproval(state, RANDOM:NextInteger(-12, -6))
-						modifyLegacy(state, -3)
-						flags.executive_overreach = true
-						addFeed(state, "🚨 The Supreme Court STRUCK DOWN your executive order! 'Presidential overreach' headlines everywhere. Approval: " .. getApproval(state) .. "%")
-					end
-				end,
+			onResolve = function(state)
+				local flags = ensureFlags(state)
+				local roll = RANDOM:NextNumber()
+				if roll < 0.5 then
+					modifyApproval(state, RANDOM:NextInteger(3, 8))
+					modifyLegacy(state, 2)
+					flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
+					grantPoliticalProgress(state, 4)
+					addFeed(state, "✍️ Executive order signed! Quick action impressed supporters. Approval: " .. getApproval(state) .. "%")
+				elseif roll < 0.8 then
+					modifyApproval(state, RANDOM:NextInteger(-5, -2))
+					flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
+					grantPoliticalProgress(state, 2)
+					addFeed(state, "⚖️ The Supreme Court is reviewing your executive order. Legal scholars are divided. Approval: " .. getApproval(state) .. "%")
+				else
+					modifyApproval(state, RANDOM:NextInteger(-12, -6))
+					modifyLegacy(state, -3)
+					flags.executive_overreach = true
+					addFeed(state, "🚨 The Supreme Court STRUCK DOWN your executive order! 'Presidential overreach' headlines everywhere. Approval: " .. getApproval(state) .. "%")
+				end
+			end,
 			},
 			{
 				index = 2,
@@ -558,82 +561,85 @@ PresidentEvents.events = {
 				text = "Launch a military strike",
 				effects = { Happiness = -5 },
 				feedText = "You ordered the strike...",
-				onResolve = function(state)
-					local flags = ensureFlags(state)
-					local country = flags._crisis_country or "the hostile nation"
-					flags._crisis_country = nil
-					flags.president_military_ops = (flags.president_military_ops or 0) + 1
-					local roll = RANDOM:NextNumber()
-					if roll < 0.4 then
-						flags.president_wars_started = (flags.president_wars_started or 0) + 1
-						flags.at_war = true
-						flags.war_with = country
-						modifyApproval(state, RANDOM:NextInteger(5, 15))
-						modifyLegacy(state, -5)
-						addFeed(state, "💥 AMERICA IS AT WAR WITH " .. country:upper() .. "! The strike was successful but escalation followed. Rally-around-the-flag effect boosts approval to " .. getApproval(state) .. "%. But at what cost?")
-						modStatIfPossible(state, "Happiness", -15)
-					elseif roll < 0.75 then
-						modifyApproval(state, RANDOM:NextInteger(8, 15))
-						modifyLegacy(state, 3)
-						flags.military_victory = true
-						addFeed(state, "🎯 SURGICAL STRIKE SUCCESS! The threat was neutralized with zero civilian casualties. The world calls it decisive leadership. Approval: " .. getApproval(state) .. "%")
-						modStatIfPossible(state, "Happiness", 10)
-					else
-						modifyApproval(state, RANDOM:NextInteger(-15, -8))
-						modifyLegacy(state, -8)
-						flags.civilian_casualties = true
-						addFeed(state, "💔 DISASTER. The strike hit a civilian area. International condemnation. War crimes accusations. Approval PLUMMETS to " .. getApproval(state) .. "%")
-						modStatIfPossible(state, "Happiness", -25)
-					end
-				end,
+			onResolve = function(state)
+				local flags = ensureFlags(state)
+				local country = flags._crisis_country or "the hostile nation"
+				flags._crisis_country = nil
+				flags.president_military_ops = (flags.president_military_ops or 0) + 1
+				grantPoliticalProgress(state, 5)
+				local roll = RANDOM:NextNumber()
+				if roll < 0.4 then
+					flags.president_wars_started = (flags.president_wars_started or 0) + 1
+					flags.at_war = true
+					flags.war_with = country
+					modifyApproval(state, RANDOM:NextInteger(5, 15))
+					modifyLegacy(state, -5)
+					addFeed(state, "💥 AMERICA IS AT WAR WITH " .. country:upper() .. "! The strike was successful but escalation followed. Rally-around-the-flag effect boosts approval to " .. getApproval(state) .. "%. But at what cost?")
+					modStatIfPossible(state, "Happiness", -15)
+				elseif roll < 0.75 then
+					modifyApproval(state, RANDOM:NextInteger(8, 15))
+					modifyLegacy(state, 3)
+					flags.military_victory = true
+					addFeed(state, "🎯 SURGICAL STRIKE SUCCESS! The threat was neutralized with zero civilian casualties. The world calls it decisive leadership. Approval: " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", 10)
+				else
+					modifyApproval(state, RANDOM:NextInteger(-15, -8))
+					modifyLegacy(state, -8)
+					flags.civilian_casualties = true
+					addFeed(state, "💔 DISASTER. The strike hit a civilian area. International condemnation. War crimes accusations. Approval PLUMMETS to " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", -25)
+				end
+			end,
 			},
 			{
 				index = 2,
 				text = "Impose severe economic sanctions",
 				effects = { Happiness = 3 },
 				feedText = "You chose economic warfare...",
-				onResolve = function(state)
-					local flags = ensureFlags(state)
-					local country = flags._crisis_country or "the hostile nation"
-					flags._crisis_country = nil
-					local roll = RANDOM:NextNumber()
-					if roll < 0.5 then
-						modifyApproval(state, RANDOM:NextInteger(3, 8))
-						modifyLegacy(state, 3)
-						flags.president_enemies = (flags.president_enemies or 0) + 1
-						addFeed(state, "💰 Sanctions are crushing " .. country .. "'s economy. They're coming to the table. Approval: " .. getApproval(state) .. "%")
-					else
-						modifyApproval(state, RANDOM:NextInteger(-3, 2))
-						addFeed(state, "📉 Sanctions are hurting " .. country .. " but also raising gas prices at home. Mixed reaction. Approval: " .. getApproval(state) .. "%")
-					end
-				end,
+			onResolve = function(state)
+				local flags = ensureFlags(state)
+				local country = flags._crisis_country or "the hostile nation"
+				flags._crisis_country = nil
+				grantPoliticalProgress(state, 3)
+				local roll = RANDOM:NextNumber()
+				if roll < 0.5 then
+					modifyApproval(state, RANDOM:NextInteger(3, 8))
+					modifyLegacy(state, 3)
+					flags.president_enemies = (flags.president_enemies or 0) + 1
+					addFeed(state, "💰 Sanctions are crushing " .. country .. "'s economy. They're coming to the table. Approval: " .. getApproval(state) .. "%")
+				else
+					modifyApproval(state, RANDOM:NextInteger(-3, 2))
+					addFeed(state, "📉 Sanctions are hurting " .. country .. " but also raising gas prices at home. Mixed reaction. Approval: " .. getApproval(state) .. "%")
+				end
+			end,
 			},
 			{
 				index = 3,
 				text = "Seek diplomatic solution through the UN",
 				effects = { Happiness = 5, Smarts = 3 },
 				feedText = "You chose diplomacy...",
-				onResolve = function(state)
-					local flags = ensureFlags(state)
-					local country = flags._crisis_country or "the hostile nation"
-					flags._crisis_country = nil
-					local roll = RANDOM:NextNumber()
-					if roll < 0.4 then
-						modifyApproval(state, RANDOM:NextInteger(5, 12))
-						modifyLegacy(state, 8)
-						flags.president_allies = (flags.president_allies or 0) + 1
-						flags.peacemaker = true
-						addFeed(state, "🕊️ HISTORIC PEACE DEAL! " .. country .. " agreed to stand down. You're being compared to great diplomats of history. Approval: " .. getApproval(state) .. "%")
-						modStatIfPossible(state, "Happiness", 20)
-					elseif roll < 0.7 then
-						modifyApproval(state, RANDOM:NextInteger(-2, 3))
-						addFeed(state, "🤝 Negotiations are ongoing. Neither side blinked. The UN is mediating. Approval: " .. getApproval(state) .. "%")
-					else
-						modifyApproval(state, RANDOM:NextInteger(-10, -5))
-						modifyLegacy(state, -3)
-						addFeed(state, "😤 " .. country .. " rejected diplomacy and escalated! Hawks say you look weak. Approval: " .. getApproval(state) .. "%")
-					end
-				end,
+			onResolve = function(state)
+				local flags = ensureFlags(state)
+				local country = flags._crisis_country or "the hostile nation"
+				flags._crisis_country = nil
+				grantPoliticalProgress(state, 4)
+				local roll = RANDOM:NextNumber()
+				if roll < 0.4 then
+					modifyApproval(state, RANDOM:NextInteger(5, 12))
+					modifyLegacy(state, 8)
+					flags.president_allies = (flags.president_allies or 0) + 1
+					flags.peacemaker = true
+					addFeed(state, "🕊️ HISTORIC PEACE DEAL! " .. country .. " agreed to stand down. You're being compared to great diplomats of history. Approval: " .. getApproval(state) .. "%")
+					modStatIfPossible(state, "Happiness", 20)
+				elseif roll < 0.7 then
+					modifyApproval(state, RANDOM:NextInteger(-2, 3))
+					addFeed(state, "🤝 Negotiations are ongoing. Neither side blinked. The UN is mediating. Approval: " .. getApproval(state) .. "%")
+				else
+					modifyApproval(state, RANDOM:NextInteger(-10, -5))
+					modifyLegacy(state, -3)
+					addFeed(state, "😤 " .. country .. " rejected diplomacy and escalated! Hawks say you look weak. Approval: " .. getApproval(state) .. "%")
+				end
+			end,
 			},
 			{
 				index = 4,
@@ -1059,52 +1065,55 @@ PresidentEvents.events = {
 				text = "Full transparency - release everything, hold a press conference",
 				effects = { Happiness = -5 },
 				feedText = "You came clean...",
-				onResolve = function(state)
-					local flags = ensureFlags(state)
-					flags.president_scandals = (flags.president_scandals or 0) + 1
-					local roll = RANDOM:NextNumber()
-					if roll < 0.5 then
-						modifyApproval(state, RANDOM:NextInteger(-3, 3))
-						modifyLegacy(state, 3)
-						flags.honest_president = true
-						addFeed(state, "🎤 Your honesty defused the scandal. 'Refreshingly transparent' - NY Times. Approval holds at " .. getApproval(state) .. "%")
-					else
-						modifyApproval(state, RANDOM:NextInteger(-10, -5))
-						addFeed(state, "😬 The transparency revealed MORE problems. The scandal is growing. Approval: " .. getApproval(state) .. "%")
-					end
-				end,
-			},
-			{
-				index = 2,
-				text = "Deny everything and attack the media",
-				effects = { Happiness = -3 },
-				feedText = "You went on the attack...",
-				onResolve = function(state)
-					local flags = ensureFlags(state)
-					flags.president_scandals = (flags.president_scandals or 0) + 1
-					local roll = RANDOM:NextNumber()
-					if roll < 0.3 then
-						modifyApproval(state, RANDOM:NextInteger(2, 6))
-						addFeed(state, "💪 Your base rallied behind you! 'Fake news' narrative worked... for now. Approval: " .. getApproval(state) .. "%")
-					else
-						modifyApproval(state, RANDOM:NextInteger(-12, -6))
-						modifyLegacy(state, -5)
-						addFeed(state, "🚨 Your denials made it worse. Evidence contradicts your statements. 'Liar-in-Chief' trends. Approval: " .. getApproval(state) .. "%")
-					end
-				end,
-			},
-			{
-				index = 3,
-				text = "Fire the people responsible and distance yourself",
-				effects = { Happiness = -2 },
-				feedText = "You cleaned house...",
-				onResolve = function(state)
-					local flags = ensureFlags(state)
-					flags.president_scandals = (flags.president_scandals or 0) + 1
-					modifyApproval(state, RANDOM:NextInteger(-5, 0))
-					addFeed(state, "🔥 You fired half your staff. 'The buck stops... over there.' Mixed reviews. Approval: " .. getApproval(state) .. "%")
-				end,
-			},
+			onResolve = function(state)
+				local flags = ensureFlags(state)
+				flags.president_scandals = (flags.president_scandals or 0) + 1
+				grantPoliticalProgress(state, 3)
+				local roll = RANDOM:NextNumber()
+				if roll < 0.5 then
+					modifyApproval(state, RANDOM:NextInteger(-3, 3))
+					modifyLegacy(state, 3)
+					flags.honest_president = true
+					addFeed(state, "🎤 Your honesty defused the scandal. 'Refreshingly transparent' - NY Times. Approval holds at " .. getApproval(state) .. "%")
+				else
+					modifyApproval(state, RANDOM:NextInteger(-10, -5))
+					addFeed(state, "😬 The transparency revealed MORE problems. The scandal is growing. Approval: " .. getApproval(state) .. "%")
+				end
+			end,
+		},
+		{
+			index = 2,
+			text = "Deny everything and attack the media",
+			effects = { Happiness = -3 },
+			feedText = "You went on the attack...",
+			onResolve = function(state)
+				local flags = ensureFlags(state)
+				flags.president_scandals = (flags.president_scandals or 0) + 1
+				grantPoliticalProgress(state, 2)
+				local roll = RANDOM:NextNumber()
+				if roll < 0.3 then
+					modifyApproval(state, RANDOM:NextInteger(2, 6))
+					addFeed(state, "💪 Your base rallied behind you! 'Fake news' narrative worked... for now. Approval: " .. getApproval(state) .. "%")
+				else
+					modifyApproval(state, RANDOM:NextInteger(-12, -6))
+					modifyLegacy(state, -5)
+					addFeed(state, "🚨 Your denials made it worse. Evidence contradicts your statements. 'Liar-in-Chief' trends. Approval: " .. getApproval(state) .. "%")
+				end
+			end,
+		},
+		{
+			index = 3,
+			text = "Fire the people responsible and distance yourself",
+			effects = { Happiness = -2 },
+			feedText = "You cleaned house...",
+			onResolve = function(state)
+				local flags = ensureFlags(state)
+				flags.president_scandals = (flags.president_scandals or 0) + 1
+				grantPoliticalProgress(state, 2)
+				modifyApproval(state, RANDOM:NextInteger(-5, 0))
+				addFeed(state, "🔥 You fired half your staff. 'The buck stops... over there.' Mixed reviews. Approval: " .. getApproval(state) .. "%")
+			end,
+		},
 		},
 	},
 
@@ -1343,18 +1352,19 @@ PresidentEvents.events = {
 				text = "Fiery and combative - call out your enemies",
 				effects = { Happiness = 3 },
 				feedText = "You went on the attack...",
-				onResolve = function(state)
-					ensureFlags(state)
-					local roll = RANDOM:NextNumber()
-					if roll < 0.4 then
-						modifyApproval(state, RANDOM:NextInteger(2, 8))
-						addFeed(state, "🔥 Your base LOVED it! The opposition is seething. Great TV. Approval: " .. getApproval(state) .. "%")
-					else
-						modifyApproval(state, RANDOM:NextInteger(-8, -3))
-						modifyLegacy(state, -3)
-						addFeed(state, "😬 'Unpresidential' - even your allies are cringing. Not your best moment. Approval: " .. getApproval(state) .. "%")
-					end
-				end,
+			onResolve = function(state)
+				ensureFlags(state)
+				grantPoliticalProgress(state, 3)
+				local roll = RANDOM:NextNumber()
+				if roll < 0.4 then
+					modifyApproval(state, RANDOM:NextInteger(2, 8))
+					addFeed(state, "🔥 Your base LOVED it! The opposition is seething. Great TV. Approval: " .. getApproval(state) .. "%")
+				else
+					modifyApproval(state, RANDOM:NextInteger(-8, -3))
+					modifyLegacy(state, -3)
+					addFeed(state, "😬 'Unpresidential' - even your allies are cringing. Not your best moment. Approval: " .. getApproval(state) .. "%")
+				end
+			end,
 			},
 		},
 	},
