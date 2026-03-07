@@ -4,7 +4,6 @@ LifeBackend.__index = LifeBackend
 local MarketplaceService = game:GetService("MarketplaceService")
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 
 -- ════════════════════════════════════════════════════════════════════════════════
@@ -129,7 +128,7 @@ end
 -- Update global leaderboard for a player (LIVE - called on age-up AND death)
 -- Uses UserId as key so each player has exactly ONE entry (their current stats)
 -- Set forceWrite=true to bypass throttle (used on death for final score)
-local function updateGlobalLeaderboards(player, lifeName, age, netWorth, forceWrite)
+local function updateGlobalLeaderboards(player, _lifeName, age, netWorth, forceWrite)
 	if not player or not player.UserId then
 		return
 	end
@@ -643,7 +642,7 @@ local function serializeState(state)
 end
 
 -- Deserialize state from loaded data
-local function deserializeState(data, player)
+local function deserializeState(data, _player)
 	if not data then return nil end
 
 	-- Return the data as-is, the onPlayerAdded will merge it with fresh state
@@ -656,7 +655,7 @@ end
 -- These are PERMANENT achievements that persist forever once unlocked!
 -- ═══════════════════════════════════════════════════════════════════════════════
 local AWARD_DEFINITIONS = {
-	{ id = "first_life", check = function(state) return true end },
+	{ id = "first_life", check = function(_state) return true end },
 	{ id = "centenarian", check = function(state) return state and (state.Age or 0) >= 100 end },
 	{ id = "millionaire", check = function(state) return state and (state.Money or 0) >= 1000000 end },
 	{ id = "billionaire", check = function(state) return state and (state.Money or 0) >= 1000000000 end },
@@ -1018,7 +1017,7 @@ end
 -- Auto-save all players (for periodic saves and shutdown)
 function LifeBackend:saveAllPlayers()
 	local savedCount = 0
-	for player, state in pairs(self.playerStates) do
+	for player, _ in pairs(self.playerStates) do
 		if player and player.Parent then -- Player still in game
 			if self:savePlayerData(player) then
 				savedCount = savedCount + 1
@@ -1941,7 +1940,6 @@ function LifeBackend:validateStateConsistency(state)
 	-- ═══════════════════════════════════════════════════════════════════════
 	local married = flags.married
 	local engaged = flags.engaged
-	local single = flags.single
 	local widowed = flags.widowed
 	local hasPartner = flags.has_partner
 	local recentlySingle = flags.recently_single
@@ -3111,14 +3109,12 @@ function LifeBackend:enforceOneOccupation(state)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if #activeCareerTypes > 1 then
 		local primary = flags.primary_wish_type
-		local needsFix = false
 
 		-- Royalty is EXCLUSIVE of regular jobs (they don't work normal jobs)
 		if (primary == "royalty" or flags.is_royalty) and state.CurrentJob then
 			state.CurrentJob = nil
 			flags.employed = nil
 			flags.has_job = nil
-			needsFix = true
 			fixes = fixes + 1
 		end
 
@@ -3587,7 +3583,6 @@ end
 function LifeBackend:reconcileEventChains(state)
 	local fixes = 0
 	local flags = state.Flags or {}
-	local history = state.EventHistory or {}
 	local age = state.Age or 0
 
 	-- ═══════════════════════════════════════════════════════════════════════
@@ -4321,7 +4316,7 @@ function LifeBackend:validateAssets(state)
 	if state.Assets.Vehicles then
 		local validVehicles = {}
 
-		for i, vehicle in ipairs(state.Assets.Vehicles) do
+		for _, vehicle in ipairs(state.Assets.Vehicles) do
 			local isValid = true
 
 			-- Must have some identifier
@@ -4444,7 +4439,7 @@ function LifeBackend:validateAssets(state)
 	if state.Assets.Properties then
 		local validProperties = {}
 
-		for i, property in ipairs(state.Assets.Properties) do
+		for _, property in ipairs(state.Assets.Properties) do
 			local isValid = true
 
 			-- Must have some identifier
@@ -4542,7 +4537,7 @@ function LifeBackend:validateAssets(state)
 	if state.Assets.Investments then
 		local validInvestments = {}
 
-		for i, inv in ipairs(state.Assets.Investments) do
+		for _, inv in ipairs(state.Assets.Investments) do
 			local isValid = true
 
 			-- Value and shares must be numbers
@@ -4852,7 +4847,7 @@ function LifeBackend:performExtraLifeRevival(player, state)
 	local survivalStories = {
 		string.format("💖 MIRACLE! The doctors managed to revive you from %s. You're alive!", deathCause),
 		string.format("💖 SECOND CHANCE! You flatlined from %s but were brought back. Life goes on!", deathCause),
-		string.format("💖 SURVIVOR! Against all odds, you pulled through. Everything is exactly as you left it."),
+		"💖 SURVIVOR! Against all odds, you pulled through. Everything is exactly as you left it.",
 		string.format("💖 NOT TODAY! Death came knocking but you didn't answer. You continue your life at age %d.", currentAge),
 	}
 	local survivalMessage = survivalStories[RANDOM:NextInteger(1, #survivalStories)]
@@ -6417,7 +6412,7 @@ JobInterviewSystem.BEHAVIORAL_SCENARIOS = {
 	},
 }
 
-function JobInterviewSystem.generateInterview(job, state, baseChance)
+function JobInterviewSystem.generateInterview(job, _state, baseChance)
 	local category = (job.category or "general"):lower()
 	local questions = JobInterviewSystem.QUESTIONS[category] or JobInterviewSystem.QUESTIONS.general
 
@@ -6888,7 +6883,7 @@ end
 -- CRITICAL FIX D: CENTRALIZED LEGAL STATE CLEARING
 -- Only ONE function can clear legal state - prevents scattered/inconsistent cleanup
 -- ═══════════════════════════════════════════════════════════════════════════════
-local function clearLegalState(state)
+local function _clearLegalState(state)
 	if not state then return end
 	state.Flags = state.Flags or {}
 
@@ -6929,7 +6924,7 @@ end
 -- CRITICAL FIX F: CENTRALIZED RELATIONSHIP NORMALIZATION
 -- Only ONE function can mutate relationship values - prevents negative/invalid states
 -- ═══════════════════════════════════════════════════════════════════════════════
-local function normalizeRelationship(rel)
+local function _normalizeRelationship(rel)
 	if not rel or type(rel) ~= "table" then return rel end
 
 	-- Normalize relationship percentage to 0-100
@@ -7369,10 +7364,8 @@ local function generateObituary(state, deathInfo)
 	end
 
 	-- Relationships
-	local relationshipCount = countEntries(state.Relationships or {})
 	if state.Relationships and state.Relationships.partner then
 		local partner = state.Relationships.partner
-		local partnerRole = partner.role or "partner"
 		if flags.married then
 			table.insert(lines, string.format("%s was married to %s.", pronoun, partner.name or "their spouse"))
 		elseif flags.engaged then
@@ -7387,7 +7380,7 @@ local function generateObituary(state, deathInfo)
 	-- Family count
 	local familyCount = 0
 	local childCount = 0
-	for id, rel in pairs(state.Relationships or {}) do
+	for _, rel in pairs(state.Relationships or {}) do
 		if type(rel) == "table" then
 			if rel.type == "family" or rel.isFamily then
 				familyCount = familyCount + 1
@@ -9256,7 +9249,7 @@ local CareerTracks = {
 
 -- Direct promotion mapping for quick lookups (job -> next job)
 local PromotionMap = {}
-for trackName, trackJobs in pairs(CareerTracks) do
+for _, trackJobs in pairs(CareerTracks) do
 	for i = 1, #trackJobs - 1 do
 		PromotionMap[trackJobs[i]] = trackJobs[i + 1]
 	end
@@ -9627,7 +9620,7 @@ local ActivityCatalog = {
 		resultTitle = "🧹 Clean Complete!",
 		resultBody = "Your home feels fresh!",
 		propertyEffect = { cleanliness = 30 },
-		choiceHandler = function(state, choiceId, RANDOM)
+		choiceHandler = function(state, choiceId, _RANDOM)
 			if choiceId == "quick" then
 				return { cost = 0, stats = { Happiness = 2 }, propertyEffect = { cleanliness = 10 },
 					feed = "Quick tidy done! Looks decent enough. ⚡",
@@ -9659,7 +9652,7 @@ local ActivityCatalog = {
 		resultBody = "Your garden is growing!",
 		setFlags = { has_garden = true },
 		propertyEffect = { gardenProgress = true },
-		choiceHandler = function(state, choiceId, RANDOM)
+		choiceHandler = function(state, choiceId, _RANDOM)
 			-- Set plant type on property so harvest rewards differ
 			if state.Assets and state.Assets.Properties and #state.Assets.Properties > 0 then
 				local prop = state.Assets.Properties[1]
@@ -12653,7 +12646,7 @@ local UniversityMajors = {
 	{ id = "undeclared", name = "Undeclared", emoji = "🤷", description = "Explore your options first", statBonus = { Smarts = 2 }, grantsFlags = {} },
 }
 
-local PaymentMethods = {
+local _PaymentMethods = {
 	{ id = "pay_self", name = "Pay it yourself", emoji = "💰", description = "Use your own savings" },
 	{ id = "ask_parents", name = "Ask parents to help", emoji = "👨‍👩‍👧", description = "Family support (if they can afford it)" },
 	{ id = "student_loan", name = "Take out student loans", emoji = "🏦", description = "Borrow now, pay later with interest" },
@@ -14333,7 +14326,7 @@ function LifeBackend:buildCareerEvent(state)
 		-- Now handles BOTH array-style AND table-style blockedByFlags
 		if isEligible and template.blockedByFlags then
 			-- Try array-style first (most common)
-			for i, v in ipairs(template.blockedByFlags) do
+			for _, v in ipairs(template.blockedByFlags) do
 				local flagName = v
 				if state.Flags and state.Flags[flagName] then
 					isEligible = false
@@ -15035,7 +15028,7 @@ function LifeBackend:setupRemotes()
 				relationshipCount = relationshipCount + 1
 			end
 		end
-		print(string.format("[GiveUp-ContinueAsKid] ═══ GIVE UP CHILD DETECTION ═══"))
+		print("[GiveUp-ContinueAsKid] ═══ GIVE UP CHILD DETECTION ═══")
 		print(string.format("[GiveUp-ContinueAsKid] Player: %s, Age: %d", state.Name or "Unknown", state.Age or 0))
 		print(string.format("[GiveUp-ContinueAsKid] Total relationships: %d", relationshipCount))
 		print(string.format("[GiveUp-ContinueAsKid] ChildCount field: %s", tostring(state.ChildCount)))
@@ -15270,7 +15263,7 @@ function LifeBackend:setupRemotes()
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 	-- Supports force refresh to bypass cache when user clicks refresh button
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.GetGlobalLeaderboard.OnServerInvoke = safeHandler(function(self, player, leaderboardType, limit, forceRefresh)
+	self.remotes.GetGlobalLeaderboard.OnServerInvoke = safeHandler(function(_self, player, leaderboardType, limit, forceRefresh)
 		local safeLimit = math.clamp(limit or 50, 1, 100)
 		
 		if forceRefresh then
@@ -15782,7 +15775,7 @@ function LifeBackend:setupRemotes()
 
 		-- Check for duplicate names among existing children
 		state.Relationships = state.Relationships or {}
-		for id, rel in pairs(state.Relationships) do
+		for _, rel in pairs(state.Relationships) do
 			if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter") then
 				if rel.name and rel.name:lower() == filteredName:lower() then
 					return { success = false, message = "You already have a child named " .. rel.name .. "! Choose a different name." }
@@ -15796,7 +15789,7 @@ function LifeBackend:setupRemotes()
 			targetBaby = state.Relationships[babyId]
 		else
 			-- Find a baby with temporary/placeholder name
-			for id, rel in pairs(state.Relationships) do
+			for _, rel in pairs(state.Relationships) do
 				if type(rel) == "table" and (rel.role == "Son" or rel.role == "Daughter") then
 					if rel.pendingName or rel.age == 0 then
 						targetBaby = rel
@@ -15811,7 +15804,6 @@ function LifeBackend:setupRemotes()
 		end
 
 		-- Apply the name!
-		local oldName = targetBaby.name
 		targetBaby.name = filteredName
 		targetBaby.pendingName = nil -- Clear pending flag
 
@@ -16809,7 +16801,7 @@ function LifeBackend:onPlayerAdded(player)
 				-- Re-create family using same logic as createInitialState
 				local newMaleNames = { "James", "Michael", "David", "John", "Robert", "William", "Liam", "Noah", "Oliver", "Ethan" }
 				local newFemaleNames = { "Emma", "Olivia", "Sophia", "Mia", "Charlotte", "Ava", "Isabella", "Amelia", "Harper", "Evelyn" }
-				local newLastNames = { "Smith", "Johnson", "Williams", "Brown", "Jones", "Davis", "Miller", "Wilson", "Moore", "Taylor" }
+				local _newLastNames = { "Smith", "Johnson", "Williams", "Brown", "Jones", "Davis", "Miller", "Wilson", "Moore", "Taylor" }
 				local function newRandomName(gender)
 					local names = gender == "male" and newMaleNames or newFemaleNames
 					return names[RANDOM:NextInteger(1, #names)]
@@ -17727,7 +17719,6 @@ function LifeBackend:advanceRelationships(state)
 	-- Process jail breakups AFTER the iteration loop to avoid table mutation during pairs()
 	for _, breakup in ipairs(jailBreakups) do
 		local rel = breakup.rel
-		local relId = breakup.relId
 		state.Relationships.ex_partners = state.Relationships.ex_partners or {}
 		table.insert(state.Relationships.ex_partners, {
 			name = rel.name or "Your partner",
@@ -18838,7 +18829,6 @@ function LifeBackend:collectPropertyIncome(state)
 	end
 
 	local totalIncome = 0
-	local propertyDetails = {}
 
 	for _, prop in ipairs(properties) do
 		-- M-011: Skip income for the player's primary residence
@@ -19782,7 +19772,6 @@ function LifeBackend:collectSpouseIncome(state)
 	end
 
 	-- Check if spouse has a job
-	local spouseJob = partner.job or partner.occupation
 	local spouseSalary = partner.salary or 0
 
 	-- If no explicit job data, estimate based on spouse age and education
@@ -20765,7 +20754,7 @@ function LifeBackend:applyChildSupport(state)
 
 	-- Check if any children are still minors
 	local minorChildCount = 0
-	for relId, rel in pairs(state.Relationships or {}) do
+	for _, rel in pairs(state.Relationships or {}) do
 		if type(rel) == "table" then
 			local role = (rel.role or ""):lower()
 			if role:find("son") or role:find("daughter") or role:find("child") then
@@ -21205,7 +21194,7 @@ function LifeBackend:checkNaturalDeath(state)
 		if player and GamepassSystem and GamepassSystem:hasExtraLife(player) then
 			-- EXTRA LIFE SAVE!
 			state.DeathReason = state.DeathReason or "Health complications"
-			local saved, result = self:checkExtraLifeSave(player, state)
+			local saved, _ = self:checkExtraLifeSave(player, state)
 			if saved then
 				-- Don't die - extra life was used!
 				print("[checkNaturalDeath] Player saved by EXTRA_LIFE!")
@@ -21375,7 +21364,7 @@ function LifeBackend:checkNaturalDeath(state)
 
 			-- Check for extra life BEFORE dying!
 			if player and GamepassSystem and GamepassSystem:hasExtraLife(player) then
-				local saved, result = self:checkExtraLifeSave(player, state)
+				local saved, _ = self:checkExtraLifeSave(player, state)
 				if saved then
 					-- EXTRA LIFE USED! Player survives the age-related death!
 					print("[checkNaturalDeath] Player survived age-based death via EXTRA_LIFE!")
@@ -21514,7 +21503,7 @@ function LifeBackend:processDeathCleanup(state, player)
 		end
 
 		-- Children become orphaned if both parents dead
-		for relId, rel in pairs(state.Relationships) do
+		for _, rel in pairs(state.Relationships) do
 			if type(rel) == "table" and rel.type == "child" then
 				rel.orphaned = (not state.Flags.has_living_partner)
 			end
@@ -21595,7 +21584,7 @@ function LifeBackend:processDeathCleanup(state, player)
 	IntegritySystem.markMajorAction(state, "death")
 end
 
-function LifeBackend:generateEvent(player, state)
+function LifeBackend:generateEvent(_player, state)
 	local triggers = {}
 	if (state.Age or 0) < 13 then
 		table.insert(triggers, "childhood")
@@ -21750,7 +21739,7 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 	local resolvedFriendName = nil
 	if state.Relationships then
 		pcall(function()
-			for relId, rel in pairs(state.Relationships) do
+			for _, rel in pairs(state.Relationships) do
 				if type(rel) == "table" then
 					local relRole = type(rel.role) == "string" and rel.role:lower() or ""
 					local relType = type(rel.type) == "string" and rel.type:lower() or ""
@@ -21876,10 +21865,10 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 					resolvedSisterName = rel.name
 				end
 			end
-			for relId, rel in pairs(state.Relationships) do
-				checkSibling(rel)
-			end
-			-- Also check siblings array
+		for _, rel in pairs(state.Relationships) do
+			checkSibling(rel)
+		end
+		-- Also check siblings array
 			if state.Relationships.siblings then
 				for _, sib in ipairs(state.Relationships.siblings) do
 					checkSibling(sib)
@@ -22404,7 +22393,7 @@ function LifeBackend:personalizeEventText(processedText, state, eventDef)
 	if eventDef.choices and type(eventDef.choices) == "table" then
 		for _, choice in ipairs(eventDef.choices) do
 			if choice.effects and type(choice.effects) == "table" then
-				for stat, val in pairs(choice.effects) do
+				for _, val in pairs(choice.effects) do
 					if type(val) == "number" then
 						if val > 0 then totalPositive = totalPositive + val end
 						if val < 0 then totalNegative = totalNegative + math.abs(val) end
@@ -23055,7 +23044,6 @@ function LifeBackend:generateYearSummary(state)
 	if state.Relationships and state.Relationships.partner then
 		local partner = state.Relationships.partner
 		local partnerName = partner.name or "your partner"
-		local role = partner.role or "Partner"
 
 		if state.Flags and state.Flags.married then
 			local marriedLines = {
@@ -23700,7 +23688,7 @@ function LifeBackend:handleAgeUp(player)
 
 	-- CHILD MILESTONES — fire popups when children hit key ages
 	if state.Relationships then
-		for relId, rel in pairs(state.Relationships) do
+		for _, rel in pairs(state.Relationships) do
 			if type(rel) == "table" and rel.alive ~= false and not rel.deceased then
 				local role = rel.role or ""
 				local isChild = role == "Son" or role == "Daughter" or role == "Child"
@@ -25538,13 +25526,11 @@ function LifeBackend:handleContinueAsKid(player, childData)
 	end
 
 	local child = nil
-	local childRelId = nil
 	
 	if state.Relationships then
 		-- Method 1: Direct ID lookup
 		if childData.id and state.Relationships[childData.id] then
 			child = state.Relationships[childData.id]
-			childRelId = childData.id
 			debugPrint("[ContinueAsKid] Found child by direct ID:", childData.id)
 		end
 		
@@ -25554,7 +25540,6 @@ function LifeBackend:handleContinueAsKid(player, childData)
 				if type(rel) == "table" then
 					if rel.name == childData.name or rel.Name == childData.name then
 						child = rel
-						childRelId = relId
 						debugPrint("[ContinueAsKid] Found child by name:", childData.name, "id:", relId)
 						break
 					end
@@ -25584,7 +25569,6 @@ function LifeBackend:handleContinueAsKid(player, childData)
 					
 					if isChild and isAlive and isAdult then
 						child = rel
-						childRelId = relId
 						debugPrint("[ContinueAsKid] Found fallback child:", rel.name, "id:", relId)
 						break
 					end
@@ -26382,7 +26366,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 		-- The extra life check only ran for health/age deaths, not event deaths (combat, etc.)
 		if player and GamepassSystem and GamepassSystem:hasExtraLife(player) then
 			state.DeathReason = deathInfo.cause or "Unknown causes"
-			local saved, result = self:checkExtraLifeSave(player, state)
+			local saved, _ = self:checkExtraLifeSave(player, state)
 			if saved then
 				print("[LifeBackend] Player saved from EVENT DEATH by EXTRA_LIFE!")
 				-- Don't set dead flag - player survived!
@@ -26458,7 +26442,7 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 				relationshipCount = relationshipCount + 1
 			end
 		end
-		print(string.format("[ContinueAsKid] ═══ DEATH CHILD DETECTION ═══"))
+		print("[ContinueAsKid] ═══ DEATH CHILD DETECTION ═══")
 		print(string.format("[ContinueAsKid] Player: %s, Age: %d", state.Name or "Unknown", state.Age or 0))
 		print(string.format("[ContinueAsKid] Total relationships: %d", relationshipCount))
 		print(string.format("[ContinueAsKid] ChildCount field: %s", tostring(state.ChildCount)))
@@ -28179,12 +28163,9 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- User bug: "I CAN SPAM SURGERY AND IT GIVES +40 HEALTH?!??!! THATS WAY TO MUCH"
 	-- Surgery now has 35% chance of complications!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local surgeryFailed = false
 	if activity.hasRisk and activity.riskPercent then
 		local riskRoll = RANDOM:NextInteger(1, 100)
 		if riskRoll <= activity.riskPercent then
-			-- Surgery/activity went wrong!
-			surgeryFailed = true
 			-- Use risk stats instead of normal stats
 			local riskDeltas = shallowCopy(activity.riskStats or { Health = -20, Happiness = -15 })
 			self:applyStatChanges(state, riskDeltas)
@@ -28815,8 +28796,6 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	if activity.friendInteraction or activity.friendReconcile then
 		state.Relationships = state.Relationships or {}
-		local friendsFound = 0
-		local friendUpdated = nil
 
 		-- Find all friends
 		local friends = {}
@@ -28874,8 +28853,6 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 				if activity.relationshipBoostFriend then
 					rel.relationship = math.min(100, (rel.relationship or 50) + activity.relationshipBoostFriend)
 				end
-
-				friendUpdated = rel.name or "your friend"
 
 				-- Clear global angry friend flags if this was the angry one
 				if state.Flags and state.Flags.angry_friend_id == targetFriend.id then
@@ -29961,13 +29938,11 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- Generate chain popup data (charges, attorney, plea deal) for client
 		-- Like superhero crisis events - sequential popups before jail
 		-- ═══════════════════════════════════════════════════════════════════════
-		local pleaDealChain = nil
 		if PleaDealEvents then
 			local chainSuccess, chainResult = pcall(function()
 				return PleaDealEvents.generateChain(crimeId, state, totalYears)
 			end)
 			if chainSuccess and chainResult then
-				pleaDealChain = chainResult
 				-- Store pending plea deal data on state for later resolution
 				state.Flags._pending_plea_deal = {
 					crimeId = crimeId,
@@ -30566,7 +30541,7 @@ function LifeBackend:handlePrisonAction(player, actionId)
 				},
 			},
 			-- Backup onComplete just to make absolutely sure
-			onComplete = function(state, choice, eventDef, outcome)
+			onComplete = function(state, _choice, _eventDef, _outcome)
 				-- Ensure flags are set (they should already be, but just in case)
 				state.InJail = false
 				state.JailYearsLeft = 0
@@ -32765,7 +32740,7 @@ end
 -- Like the competition game, gives players choices that affect their chances
 -- ═══════════════════════════════════════════════════════════════════════════════
 
-local InterviewQuestions = {
+local _InterviewQuestions = {
 	tech = {
 		{
 			question = "The interviewer asks you to solve a coding problem on the whiteboard. How do you approach it?",
@@ -32864,7 +32839,7 @@ function LifeBackend:generateInterviewEvent(state, job, baseChance)
 			question = q.question,
 			choices = {},
 		})
-		for j, opt in ipairs(q.options) do
+		for _, opt in ipairs(q.options) do
 			table.insert(formattedQuestions[i].choices, {
 				text = opt.text,
 				modifier = opt.modifier, -- Hidden from player
@@ -33214,7 +33189,6 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 	-- Track total years worked for experience bonuses
 	state.CareerInfo.totalYearsWorked = (state.CareerInfo.totalYearsWorked or 0) + (state.CareerInfo.yearsAtJob or 0)
 
-	local jobName = (state.CurrentJob and state.CurrentJob.name) or "your job"
 	local companyName = (state.CurrentJob and state.CurrentJob.company) or "your employer"
 	state.CurrentJob = nil
 	state.CareerInfo.performance = 0
@@ -35638,9 +35612,8 @@ local InteractionEffects = {
 			delta = 6, 
 			cost = 0, 
 			showResult = true,
-			message = function(state, relationship, payload)
+			message = function(state, relationship, _payload)
 				local familyName = (relationship and relationship.name) or "your family member"
-				local role = (relationship and relationship.role) or "family"
 				local outcomes = {
 					{ text = "🤗 " .. familyName .. " hugged you back tightly. \"I love you!\"", delta = 10, happiness = 10 },
 					{ text = "💕 Warm hug with " .. familyName .. ". You feel safe and loved.", delta = 8, happiness = 8 },
@@ -35711,7 +35684,7 @@ local InteractionEffects = {
 			delta = 5, 
 			cost = 100, 
 			showResult = true,
-			message = function(state, relationship, payload)
+			message = function(state, relationship, _payload)
 				local familyName = (relationship and relationship.name) or "your family member"
 				local outcomes = {
 					{ text = "🎁 " .. familyName .. " loved the gift! \"You didn't have to do this!\" 💕", delta = 10, happiness = 10 },
@@ -36395,7 +36368,6 @@ local InteractionEffects = {
 						else
 							-- All names used - add a suffix
 							local baseName = namePool[RANDOM:NextInteger(1, #namePool)]
-							local suffix = RANDOM:NextInteger(2, 9)
 							babyName = baseName .. " Jr." -- Better than "James 3"
 						end
 
@@ -36541,7 +36513,7 @@ local InteractionEffects = {
 					return string.format("💔 %s said they need more time... Proposal rejected. 💔", partnerName)
 				end
 			end,
-			grant = function(state, relationship)
+			grant = function(state, _relationship)
 				-- Stats are applied based on the outcome
 				local wasAccepted = state.Flags and state.Flags.engaged
 				if wasAccepted then
@@ -37421,7 +37393,7 @@ local InteractionEffects = {
 			delta = 10,
 			showResult = true,
 			cost = 200,
-			message = function(state, relationship, payload)
+			message = function(_state, relationship, _payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local outcomes = {
 					{ text = "🚗 Epic road trip with " .. friendName .. "! Made incredible memories!", delta = 12, happiness = 10 },
@@ -37435,7 +37407,7 @@ local InteractionEffects = {
 		game_night = {
 			delta = 6,
 			showResult = true,
-			message = function(state, relationship, payload)
+			message = function(_state, relationship, _payload)
 				local friendName = (relationship and relationship.name) or "your friend"
 				local outcomes = {
 					{ text = "🎲 Game night with " .. friendName .. " was a blast! You totally won!", delta = 8, happiness = 8 },
@@ -37449,10 +37421,10 @@ local InteractionEffects = {
 		gossip = {
 			delta = -2,
 			showResult = true,
-			message = function(state, relationship, payload)
-				local friendName = (relationship and relationship.name) or "your friend"
-				local outcomes = {
-					{ text = "🗣️ You and " .. friendName .. " gossiped about everyone. Bonding over drama!", delta = 5, happiness = 5 },
+		message = function(_state, relationship, _payload)
+			local friendName = (relationship and relationship.name) or "your friend"
+			local outcomes = {
+				{ text = "🗣️ You and " .. friendName .. " gossiped about everyone. Bonding over drama!", delta = 5, happiness = 5 },
 					{ text = "🗣️ " .. friendName .. " told you a HUGE secret! This is juicy...", delta = 4, happiness = 3 },
 					{ text = "😬 " .. friendName .. " found out you gossiped about them! They're upset.", delta = -10, happiness = -5 },
 					{ text = "🤫 The gossip session got intense. You know too much now.", delta = 3, happiness = 2 },
@@ -37464,10 +37436,10 @@ local InteractionEffects = {
 			delta = 8,
 			showResult = true,
 			cost = 500,
-			message = function(state, relationship, payload)
-				local friendName = (relationship and relationship.name) or "your friend"
-				local outcomes = {
-					{ text = "💸 You lent $500 to " .. friendName .. ". They promised to pay it back. (They won't)", delta = 10, happiness = 3 },
+		message = function(_state, relationship, _payload)
+			local friendName = (relationship and relationship.name) or "your friend"
+			local outcomes = {
+				{ text = "💸 You lent $500 to " .. friendName .. ". They promised to pay it back. (They won't)", delta = 10, happiness = 3 },
 					{ text = "💸 " .. friendName .. " was SO grateful for the loan. True friend!", delta = 12, happiness = 5 },
 					{ text = "💸 You lent " .. friendName .. " money. They immediately bought something stupid with it.", delta = 4, happiness = -3 },
 					{ text = "💸 " .. friendName .. " actually paid you back the next month! Rare.", delta = 15, happiness = 8 },
@@ -37690,10 +37662,10 @@ local InteractionEffects = {
 		spread_rumor = {
 			delta = -10,
 			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				local outcomes = {
-					{ text = "🗣️ You spread a nasty rumor about " .. enemyName .. ". It's making the rounds...", delta = -12, happiness = 3 },
+		message = function(_state, relationship, _payload)
+			local enemyName = (relationship and relationship.name) or "your enemy"
+			local outcomes = {
+				{ text = "🗣️ You spread a nasty rumor about " .. enemyName .. ". It's making the rounds...", delta = -12, happiness = 3 },
 					{ text = "📱 You posted about " .. enemyName .. " online. It went viral! Their reputation is tanking.", delta = -15, happiness = 5 },
 					{ text = "💬 The rumor backfired! " .. enemyName .. " found out you started it. They're furious AND people think you're petty.", delta = -8, happiness = -5 },
 					{ text = "🤫 You whispered to mutual friends about " .. enemyName .. ". Some believed you, some didn't.", delta = -10, happiness = 2 },
@@ -37704,10 +37676,10 @@ local InteractionEffects = {
 		confront = {
 			delta = -5,
 			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				local outcomes = {
-					{ text = "😤 You confronted " .. enemyName .. " about everything. They actually apologized! Maybe there's hope.", delta = 15, happiness = 8 },
+		message = function(_state, relationship, _payload)
+			local enemyName = (relationship and relationship.name) or "your enemy"
+			local outcomes = {
+				{ text = "😤 You confronted " .. enemyName .. " about everything. They actually apologized! Maybe there's hope.", delta = 15, happiness = 8 },
 					{ text = "🗯️ The confrontation with " .. enemyName .. " turned into a screaming match. Made things worse.", delta = -15, happiness = -5 },
 					{ text = "🤝 You both aired your grievances. Agreed to stay out of each other's way.", delta = 5, happiness = 3 },
 					{ text = "😤 " .. enemyName .. " laughed in your face when you tried to talk it out. Infuriating!", delta = -10, happiness = -8 },
@@ -37718,10 +37690,10 @@ local InteractionEffects = {
 		sabotage = {
 			delta = -15,
 			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				local outcomes = {
-					{ text = "💣 You sabotaged " .. enemyName .. "'s project at work/school. They got in big trouble!", delta = -20, happiness = 8 },
+		message = function(_state, relationship, _payload)
+			local enemyName = (relationship and relationship.name) or "your enemy"
+			local outcomes = {
+				{ text = "💣 You sabotaged " .. enemyName .. "'s project at work/school. They got in big trouble!", delta = -20, happiness = 8 },
 					{ text = "🔧 You messed with " .. enemyName .. "'s car. They had to walk everywhere for a week!", delta = -18, happiness = 5 },
 					{ text = "🚨 Your sabotage plan backfired! " .. enemyName .. " has evidence and you're in deep trouble!", delta = -10, happiness = -15, health = -3 },
 					{ text = "💥 You caused " .. enemyName .. " major problems. They suspect it was you but can't prove it.", delta = -16, happiness = 6 },
@@ -37732,10 +37704,10 @@ local InteractionEffects = {
 		stalk = {
 			delta = -3,
 			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				local outcomes = {
-					{ text = "👁️ You've been watching " .. enemyName .. "'s social media obsessively. You know their schedule now.", delta = -2, happiness = -2, setFlags = { stalker_tendency = true } },
+		message = function(_state, relationship, _payload)
+			local enemyName = (relationship and relationship.name) or "your enemy"
+			local outcomes = {
+				{ text = "👁️ You've been watching " .. enemyName .. "'s social media obsessively. You know their schedule now.", delta = -2, happiness = -2, setFlags = { stalker_tendency = true } },
 					{ text = "📱 You checked " .. enemyName .. "'s posts. They seem to be doing really well. It made you angry.", delta = -5, happiness = -5 },
 					{ text = "🕵️ You followed " .. enemyName .. " discreetly. They went to a restaurant with YOUR ex-friend. RAGE.", delta = -8, happiness = -10 },
 					{ text = "⚠️ " .. enemyName .. " noticed you watching them! They called you a creep in front of everyone!", delta = -10, happiness = -8 },
@@ -37750,10 +37722,10 @@ local InteractionEffects = {
 		gossip = {
 			delta = -5,
 			showResult = true,
-			message = function(state, relationship, payload)
-				local enemyName = (relationship and relationship.name) or "your enemy"
-				return { text = "🗣️ You gossiped about " .. enemyName .. " to mutual friends. The drama spreads!", delta = -8, happiness = 2 }
-			end,
+		message = function(_state, relationship, _payload)
+			local enemyName = (relationship and relationship.name) or "your enemy"
+			return { text = "🗣️ You gossiped about " .. enemyName .. " to mutual friends. The drama spreads!", delta = -8, happiness = 2 }
+		end,
 		},
 		lend_money = nil, -- Not lending money to enemies!
 
@@ -37999,8 +37971,8 @@ function LifeBackend:ensureRelationship(state, relType, targetId, options)
 			end
 		end
 
-		-- Try to find by name match (user might send name instead of ID)
-		for relId, relationship in pairs(state.Relationships) do
+	-- Try to find by name match (user might send name instead of ID)
+	for _relId, relationship in pairs(state.Relationships) do
 			if type(relationship) == "table" and relationship.name then
 				if relationship.name:lower() == targetIdLower or
 					(relationship.id and relationship.id:lower() == targetIdLower) then
@@ -38023,13 +37995,13 @@ function LifeBackend:ensureRelationship(state, relType, targetId, options)
 			local targetLower = targetId:lower()
 			local familyRoles = {"mother", "father", "grandmother", "grandfather", "brother", "sister", "son", "daughter", "child", "spouse"}
 
-			for relId, relationship in pairs(state.Relationships) do
-				if type(relationship) == "table" then
-					-- Check if this relationship matches the target family member
-					local relRole = (relationship.role or ""):lower()
-					local relType2 = (relationship.type or ""):lower()
+		for _relId, relationship in pairs(state.Relationships) do
+			if type(relationship) == "table" then
+				-- Check if this relationship matches the target family member
+				local relRole = (relationship.role or ""):lower()
+				local relType2 = (relationship.type or ""):lower()
 
-					for _, familyRole in ipairs(familyRoles) do
+				for _, familyRole in ipairs(familyRoles) do
 						if targetLower:find(familyRole) and (relRole:find(familyRole) or relType2:find(familyRole)) then
 							return relationship
 						end
@@ -38338,7 +38310,7 @@ function LifeBackend:handleInteraction(player, payload)
 	local action = actionSet[actionId]
 	if not action then
 		-- CRITICAL FIX #134: Try to find action in other sets
-		for setName, otherSet in pairs(InteractionEffects) do
+		for _setName, otherSet in pairs(InteractionEffects) do
 			if otherSet[actionId] then
 				action = otherSet[actionId]
 				break
@@ -38537,6 +38509,7 @@ function LifeBackend:handleInteraction(player, payload)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local isHostileAction = actionId == "betray" or actionId == "fight" or actionId == "insult" or actionId == "steal"
 	local isNegativeAction = isHostileAction or actionId == "argue" or actionId == "ignore" or actionId == "ghost" or actionId == "prank"
+	local feed
 	
 	-- Track hostility for hostile actions specifically
 	if isHostileAction and relationship then
@@ -38671,9 +38644,9 @@ function LifeBackend:handleInteraction(player, payload)
 				})
 			end
 
-			-- CHILD SUPPORT - Check for children
-			local childCount = 0
-			for relId, rel in pairs(state.Relationships) do
+		-- CHILD SUPPORT - Check for children
+		local childCount = 0
+		for _relId, rel in pairs(state.Relationships) do
 				if type(rel) == "table" then
 					local role = (rel.role or ""):lower()
 					if role:find("son") or role:find("daughter") or role:find("child") then
@@ -38793,7 +38766,6 @@ function LifeBackend:handleInteraction(player, payload)
 	end
 
 	-- Feed message
-	local feed
 	if type(action.message) == "function" then
 		-- CRITICAL FIX: Pass payload DIRECTLY (not action), message functions expect (state, relationship, payload)
 		-- The subChoice is stored in payload.subChoice from RelationshipsScreen
@@ -40699,8 +40671,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- BUILD THE RESULT MESSAGE - Show what ACTUALLY happened!
 	-- ════════════════════════════════════════════════════════════════════════════════
-	local emoji = failed and "⚠️" or (promoted and "🎉" or "✅")
-	local title = failed and "Setback!" or (promoted and "PROMOTED!" or "Success!")
+	local _emoji = failed and "⚠️" or (promoted and "🎉" or "✅")
+	local _title = failed and "Setback!" or (promoted and "PROMOTED!" or "Success!")
 	local body = resultText
 
 	-- Add earned money to message
@@ -40717,16 +40689,16 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	-- Add promotion info
 	if promoted and newTitle then
 		body = body .. "\n\n🌟 YOU ARE NOW: " .. newTitle .. "!"
-		title = "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!"
-		emoji = "🎉"
+		_title = "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!"
+		_emoji = "🎉"
 	end
 
 	-- Path completion
 	if pathComplete then
 		local pathDisplayName = (path and path.name) or pathId or "Unknown"
 		body = body .. "\n\n👑 YOU COMPLETED THE " .. string.upper(pathDisplayName) .. " PATH!"
-		title = "🏆 PATH COMPLETE!"
-		emoji = "🏆"
+		_title = "🏆 PATH COMPLETE!"
+		_emoji = "🏆"
 		-- Only clear active path for one-and-done paths (criminal, political)
 		-- Celebrity/mafia/royal players continue living that life after max rank
 		local keepActivePaths = { celebrity = true, mafia = true, royal = true, royal_born = true, superhero = true }
@@ -41560,14 +41532,14 @@ function LifeBackend:handleGodModeEdit(player, payload)
 		end
 		local action = payload.quickAction
 		if GodModeSystem then
-			if action == "cure_diseases" then
-				local success, msg = GodModeSystem:cureDiseases(state)
+		if action == "cure_diseases" then
+			local _success, msg = GodModeSystem:cureDiseases(state)
 				table.insert(summaries, msg or "💊 All diseases cured!")
-			elseif action == "remove_addictions" then
-				local success, msg = GodModeSystem:removeAddictions(state)
+		elseif action == "remove_addictions" then
+			local _success, msg = GodModeSystem:removeAddictions(state)
 				table.insert(summaries, msg or "🚭 All addictions removed!")
-			elseif action == "clear_record" then
-				local success, msg = GodModeSystem:clearCriminalRecord(state)
+		elseif action == "clear_record" then
+			local _success, msg = GodModeSystem:clearCriminalRecord(state)
 				table.insert(summaries, msg or "📋 Criminal record cleared!")
 			elseif action == "max_stats" then
 				-- CRITICAL FIX #166: Max all stats to 100
@@ -41581,8 +41553,8 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				state.Smarts = 100
 				state.Looks = 100
 				table.insert(summaries, "⬆️ All stats maxed to 100%!")
-			elseif action == "clear_debt" then
-				local success, msg = GodModeSystem:clearDebt(state)
+		elseif action == "clear_debt" then
+			local _success, msg = GodModeSystem:clearDebt(state)
 				table.insert(summaries, msg or "💳 All debt cleared!")
 			elseif action == "full_heal" then
 				-- CRITICAL FIX #167: Full heal action
@@ -41596,20 +41568,20 @@ function LifeBackend:handleGodModeEdit(player, payload)
 				state.Flags.hospitalized = nil
 				table.insert(summaries, "❤️ Fully healed! Health restored to 100%")
 				-- CRITICAL FIX #182: Additional quick actions
-			elseif action == "max_relationships" then
-				local success, msg = GodModeSystem:maxAllRelationships(state)
+		elseif action == "max_relationships" then
+			local _success, msg = GodModeSystem:maxAllRelationships(state)
 				table.insert(summaries, msg or "💕 All relationships maxed!")
-			elseif action == "revive_family" then
-				local success, msg = GodModeSystem:reviveDeadRelatives(state)
+		elseif action == "revive_family" then
+			local _success, msg = GodModeSystem:reviveDeadRelatives(state)
 				table.insert(summaries, msg or "✨ Revived deceased family!")
-			elseif action == "fix_stats" then
-				local success, msg = GodModeSystem:fixNegativeStats(state)
+		elseif action == "fix_stats" then
+			local _success, msg = GodModeSystem:fixNegativeStats(state)
 				table.insert(summaries, msg or "🔧 Fixed stat values!")
-			elseif action == "jail_break" then
-				local success, msg = GodModeSystem:releaseFromJail(state)
+		elseif action == "jail_break" then
+			local _success, msg = GodModeSystem:releaseFromJail(state)
 				table.insert(summaries, msg or "🔓 Released from jail!")
-			elseif action == "fresh_start" then
-				local success, msg = GodModeSystem:clearAllNegativeFlags(state)
+		elseif action == "fresh_start" then
+			local _success, msg = GodModeSystem:clearAllNegativeFlags(state)
 				table.insert(summaries, msg or "🔄 Fresh start applied!")
 			end
 		end
