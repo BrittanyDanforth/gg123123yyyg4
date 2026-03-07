@@ -1091,14 +1091,12 @@ function MafiaSystem:checkRankUp(lifeState)
 		local rankIdLower = (nextRank.id or ""):lower()
 		if rankIdLower:find("boss") or rankIdLower:find("oyabun") or rankIdLower:find("pakhan") or rankIdLower:find("dragonhead") or rankIdLower:find("jefe") then
 			flags.mob_boss = true
-		elseif rankIdLower:find("underboss") or rankIdLower:find("wakagashira") or rankIdLower:find("brigadier") or rankIdLower:find("incense") or rankIdLower:find("segundo") then
+		elseif rankIdLower:find("underboss") or rankIdLower:find("wakagashira") or rankIdLower:find("brigadier") or rankIdLower:find("incense") or rankIdLower:find("segundo") or rankIdLower:find("avtoritet") then
 			flags.mob_underboss = true
 		elseif rankIdLower:find("capo") or rankIdLower:find("shateigashira") or rankIdLower:find("authority") or rankIdLower:find("vanguard") or rankIdLower:find("teniente") or rankIdLower:find("redpole") or rankIdLower:find("deputy") then
 			flags.mob_capo = true
 		elseif rankIdLower:find("soldier") or rankIdLower:find("wakashu") or rankIdLower:find("bratok") or rankIdLower:find("fortyniner") or rankIdLower:find("sicario") then
 			flags.mob_soldier = true
-		elseif rankIdLower:find("avtoritet") then
-			flags.mob_underboss = true
 		else
 			flags.mob_associate = true
 		end
@@ -1841,12 +1839,10 @@ function MafiaSystem:getCrewBonus(lifeState, operationType)
 			successBonus = successBonus + 0.02
 			
 			-- Specific skills help specific operations
-			if operationType == "heist" and member.skill == "tech" then
+			if (operationType == "heist" and member.skill == "tech") or (operationType == "smuggling" and member.skill == "driver") then
 				successBonus = successBonus + 0.05
 			elseif operationType == "protection" and member.skill == "muscle" then
 				rewardBonus = rewardBonus + 0.10
-			elseif operationType == "smuggling" and member.skill == "driver" then
-				successBonus = successBonus + 0.05
 			end
 		end
 	end

@@ -23877,6 +23877,45 @@ function LifeBackend:handleAgeUp(player)
 			})
 		end
 	end
+	-- ════════════════════════════════════════════════════════════════════════════
+	-- PRESIDENT YEARLY PROCESSING: Track term, approval decay, salary, years served
+	-- ════════════════════════════════════════════════════════════════════════════
+	if state.Flags and state.Flags.is_president == true and state.CurrentJob and state.CurrentJob.id == "president" then
+		local flags = state.Flags
+		-- Auto-increment years served
+		flags.president_years_served = (type(flags.president_years_served) == "number" and flags.president_years_served or 0) + 1
+		-- Natural approval drift: slight decay each year (harder to stay popular)
+		if type(flags.president_approval) == "number" then
+			local drift = RANDOM:NextInteger(-5, 2)
+			flags.president_approval = math.max(0, math.min(100, flags.president_approval + drift))
+		end
+		-- Presidential salary
+		state.Money = (state.Money or 0) + 400000
+		state.YearLog = state.YearLog or {}
+		table.insert(state.YearLog, {
+			type = "president_salary",
+			emoji = "🇺🇸",
+			text = "Presidential salary: $400,000",
+			amount = 400000,
+		})
+		-- Check term limits: after 4 years in a term without re-election decided, force the decision
+		local term = type(flags.president_term) == "number" and flags.president_term or 1
+		local years = type(flags.president_years_served) == "number" and flags.president_years_served or 0
+		if term >= 2 and years >= 4 and not flags.president_left_office then
+			flags.president_term_ended = true
+		end
+		-- After 8+ years total, force leaving office (two terms max)
+		if years >= 8 and not flags.president_left_office then
+			flags.president_term_ended = true
+			flags.president_left_office = true
+			flags.former_president = true
+			appendFeed(state, "🇺🇸 After 8 years, your presidency has ended. Term limits require you to step down.")
+		end
+		-- Log for tracking
+		appendFeed(state, string.format("🇺🇸 Year %d of Term %d as President. Approval: %d%%",
+			years, term, type(flags.president_approval) == "number" and flags.president_approval or 50))
+	end
+
 	self:checkNaturalDeath(state) -- CRITICAL FIX #35: Check for natural death
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -40475,11 +40514,22 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				-- ════════════════════════════════════════════════════════════════════════════════
 				local stageJobId = PathStageJobMap[pathId .. "." .. stageInfo.stage]
 				if stageJobId then
+					-- President job requires winning an election (handled by PresidentEvents)
+					-- Don't auto-assign - let the election event handle it
+					if pathId == "political" and stageInfo.stage == "president" then
+						state.Flags.president_election_eligible = true
+						state.Flags.ready_for_presidency = true
+					end
+
 					local jobData = JobCatalog[stageJobId]
 					if jobData then
 						local currentJobSalary = state.CurrentJob and state.CurrentJob.salary or 0
 						local stageJobSalary = jobData.salary or 0
 						
+						-- President job is special: requires winning an election first
+						-- Don't auto-assign if stageJobId is "president" and election hasn't been won
+						local skipForElection = (stageJobId == "president" and not state.Flags.president_election_won)
+
 						-- Only auto-assign if: no current job, OR stage job pays more, OR same path category
 						local shouldAutoAssign = false
 						if not state.CurrentJob then
@@ -40497,7 +40547,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 							end
 						end
 						
-						if shouldAutoAssign then
+						if shouldAutoAssign and not skipForElection then
 							-- Auto-assign the job, but PRESERVE higher salary!
 							local finalSalary = math.max(stageJobSalary, currentJobSalary)
 							state.CurrentJob = {

@@ -330,14 +330,6 @@ PetEvents.events = {
 			return true
 		end,
 		
-		eligibility = function(state)
-			local hasPet = state.Flags and (state.Flags.has_dog or state.Flags.has_cat or state.Flags.has_small_pet)
-			if not hasPet then
-				return false, "Need a pet to bond with"
-			end
-			return true
-		end,
-		
 		choices = {
 			{ text = "Cuddles on the couch", effects = { Happiness = 10, Health = 2 }, feedText = "💕 Pure love. Best stress relief. Pet therapy!" },
 			{ text = "Playtime", effects = { Happiness = 8, Health = 3 }, feedText = "💕 Running, playing, laughing! Joy for both of you!" },

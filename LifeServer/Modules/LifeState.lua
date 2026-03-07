@@ -2791,9 +2791,7 @@ function LifeState:TickAssets()
 				end
 				
 				-- Check for luxury tier
-				if vehicle.tier == "supercar" or vehicle.tier == "ultra" or vehicle.tier == "billionaire" then
-					hasLuxuryVehicle = true
-				elseif vehicle.tier == "luxury" or vehicle.tier == "premium" then
+				if vehicle.tier == "supercar" or vehicle.tier == "ultra" or vehicle.tier == "billionaire" or vehicle.tier == "luxury" or vehicle.tier == "premium" then
 					hasLuxuryVehicle = true
 				elseif not vehicle.tier then
 					-- Set tier based on value for legacy assets
@@ -2905,9 +2903,7 @@ function LifeState:TickAssets()
 				end
 				
 				-- Check for luxury tier
-				if property.tier == "elite" or property.tier == "ultra" or property.tier == "billionaire" then
-					hasLuxuryProperty = true
-				elseif property.tier == "luxury" then
+				if property.tier == "elite" or property.tier == "ultra" or property.tier == "billionaire" or property.tier == "luxury" then
 					hasLuxuryProperty = true
 				elseif not property.tier then
 					-- Set tier based on value for legacy assets

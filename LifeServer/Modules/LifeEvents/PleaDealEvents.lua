@@ -634,12 +634,10 @@ function PleaDealEvents.resolveTrialOutcome(chainData, attorneyChoice, state)
 		-- ACQUITTED!
 		result.acquitted = true
 		result.sentence = 0
-		result.verdictText = string.format(
-			"The jury has reached a verdict...\n\n" ..
+		result.verdictText = "The jury has reached a verdict...\n\n" ..
 			"NOT GUILTY! 🎉\n\n" ..
 			"After reviewing the evidence, the jury found you NOT GUILTY on all charges.\n\n" ..
 			"You are free to go!"
-		)
 		result.feedText = "NOT GUILTY! You were acquitted of all charges!"
 	else
 		-- FOUND GUILTY - Calculate actual sentence

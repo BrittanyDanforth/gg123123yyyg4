@@ -423,7 +423,7 @@ RelationshipsExpanded.events = {
 		baseChance = 0.45,
 		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
 		requiresPartner = true,
-		blockedByFlags = { engaged = true, married = true },
+		blockedByFlags = { engaged = true, married = true, in_prison = true, incarcerated = true },
 		stage = STAGE,
 		ageBand = "adult",
 		category = "milestone",
@@ -437,7 +437,6 @@ RelationshipsExpanded.events = {
 			end
 			return true
 		end,
-		blockedByFlags = { in_prison = true, incarcerated = true },
 		
 		-- CRITICAL: Random proposal outcome
 		choices = {
