@@ -3791,12 +3791,8 @@ function LifeBackend:reconcileEventChains(state)
 				flags.unexpected_pregnancy = nil
 				flags.pregnancy_announced = nil
 				fixes = fixes + 1
-			elseif state.InJail then
-				-- Can't be pregnant in prison
-				flags[pregFlag] = nil
-				fixes = fixes + 1
-			elseif age >= 55 then
-				-- Too old for pregnancy
+			elseif state.InJail or age >= 55 then
+				-- Can't be pregnant in prison or if too old
 				flags[pregFlag] = nil
 				fixes = fixes + 1
 			else
@@ -16558,11 +16554,8 @@ function LifeBackend:pushState(player, feedText, resultData)
 		local playerAge = state.Age or 0
 
 		-- Guard: don't attempt enrollment if player is too young, dead, or incarcerated
-		if playerAge < 17 then
-			-- Stale flags from a corrupted state – clear them silently
-			state.Flags.show_enrollment_popup = nil
-			state.Flags.enrollment_program = nil
-		elseif state.IsDead or (state.Flags and state.Flags.dead) then
+		if playerAge < 17 or state.IsDead or (state.Flags and state.Flags.dead) then
+			-- Stale flags from a corrupted state or dead player – clear them silently
 			state.Flags.show_enrollment_popup = nil
 			state.Flags.enrollment_program = nil
 		elseif state.InJail or (state.Flags and (state.Flags.in_prison or state.Flags.incarcerated)) then
@@ -19960,28 +19953,16 @@ function LifeBackend:applyDebtInterest(state)
 	local level = eduData.Level or ""
 
 	-- Check if player has earned this degree already
-	local hasCompletedDegree = false
-	if level == "bachelor" and (flags.has_bachelors or flags.college_graduate) then
-		hasCompletedDegree = true
-	elseif level == "master" and (flags.masters_degree or flags.has_masters) then
-		hasCompletedDegree = true
-	elseif level == "phd" and (flags.has_phd or flags.doctorate) then
-		hasCompletedDegree = true
-	elseif level == "law" and flags.law_degree then
-		hasCompletedDegree = true
-	elseif level == "medical" and flags.medical_degree then
-		hasCompletedDegree = true
-	elseif level == "business" and flags.has_mba then
-		hasCompletedDegree = true
-	elseif level == "trade" and (flags.trade_certified or flags.trade_school_graduate) then
-		hasCompletedDegree = true
-	elseif level == "community" and flags.has_associates then
-		hasCompletedDegree = true
-	elseif level == "bootcamp" and flags.bootcamp_graduate then
-		hasCompletedDegree = true
-	elseif level == "high_school" and (flags.graduated_high_school or flags.high_school_graduate) then
-		hasCompletedDegree = true
-	end
+	local hasCompletedDegree = (level == "bachelor" and (flags.has_bachelors or flags.college_graduate))
+		or (level == "master" and (flags.masters_degree or flags.has_masters))
+		or (level == "phd" and (flags.has_phd or flags.doctorate))
+		or (level == "law" and flags.law_degree)
+		or (level == "medical" and flags.medical_degree)
+		or (level == "business" and flags.has_mba)
+		or (level == "trade" and (flags.trade_certified or flags.trade_school_graduate))
+		or (level == "community" and flags.has_associates)
+		or (level == "bootcamp" and flags.bootcamp_graduate)
+		or (level == "high_school" and (flags.graduated_high_school or flags.high_school_graduate))
 
 	if hasCompletedDegree then
 		-- Player has degree flag - they've graduated, freeze debt
@@ -23953,9 +23934,7 @@ function LifeBackend:handleAgeUp(player)
 		local passiveGain = 3
 		if flags.is_president then
 			passiveGain = 0 -- President already has separate yearly processing
-		elseif flags.is_senator then
-			passiveGain = 4
-		elseif flags.is_governor then
+		elseif flags.is_senator or flags.is_governor then
 			passiveGain = 4
 		elseif flags.is_mayor then
 			passiveGain = 3
@@ -27515,27 +27494,13 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		local l = effectsSummary.Looks or 0
 
 		-- ─── RED: Bad things ─────────────────────────────────────────────────
-		-- Health loss is the strongest signal (injury, illness, attack, etc.)
-		-- Happiness loss indicates emotional harm (breakup, death in family, etc.)
-		if hp <= -5 then
-			-- Any noticeable health drop = injury/illness - red
-			computedWasSuccess = false
-		elseif h <= -8 then
-			-- Significant happiness crash = bad emotional event - red
-			computedWasSuccess = false
-		elseif (h + hp) <= -6 then
-			-- Combined health+happiness drop (e.g. -3 health, -4 happiness) - red
+		-- Health loss, happiness crash, or combined drop
+		if hp <= -5 or h <= -8 or (h + hp) <= -6 then
 			computedWasSuccess = false
 
 		-- ─── GREEN: Good things ──────────────────────────────────────────────
-		elseif hp >= 5 then
-			-- Health gain (recovery, treatment, etc.) - green
-			computedWasSuccess = true
-		elseif h >= 5 and hp >= 0 then
-			-- Happy outcome that doesn't hurt health - green
-			computedWasSuccess = true
-		elseif (h + hp + s + l) >= 8 then
-			-- Overall positive stat gains across multiple stats - green
+		-- Health gain, happy outcome without health loss, or overall positive stats
+		elseif hp >= 5 or (h >= 5 and hp >= 0) or (h + hp + s + l) >= 8 then
 			computedWasSuccess = true
 
 		-- ─── BLUE: Everything else ───────────────────────────────────────────
@@ -29624,12 +29589,8 @@ function LifeBackend:handleCrime(player, crimeId, minigameBonus)
 		-- Handle table format { won = true, success = true, isCombat = true, escaped = true }
 		if minigameBonus.won or minigameBonus.success then
 			minigameWon = true
-		elseif minigameBonus.escaped then
-			-- CRITICAL FIX: Escaped = crime FAILED! You ran away without completing the crime.
-			-- User bug: "WHEN I RAN AWAY FROM MUGGING SOMEBODY IT SAID CRIME SUCCESSFUL!"
-			-- Previously gave risk bonus which was WRONG - escaping is NOT success
-			minigameFailed = true
-		elseif minigameBonus.won == false or minigameBonus.success == false then
+		elseif minigameBonus.escaped or minigameBonus.won == false or minigameBonus.success == false then
+			-- Escaped = crime FAILED (ran away without completing), or explicitly lost
 			minigameFailed = true
 		end
 	elseif minigameBonus == false and crime.hasMinigame then
@@ -33832,12 +33793,7 @@ function LifeBackend:getEducationInfo(player)
 	end
 	
 	if edu.Status == "enrolled" or edu.Status == "suspended" or edu.Status == "pending_enrollment" then
-		if flags.in_college or flags.college_student then
-			if not educationLevel or educationLevel == "none" then
-				educationLevel = "high_school"
-				state.Education = "high_school"
-			end
-		elseif flags.in_trade_school or flags.trade_school_student then
+		if flags.in_college or flags.college_student or flags.in_trade_school or flags.trade_school_student then
 			if not educationLevel or educationLevel == "none" then
 				educationLevel = "high_school"
 				state.Education = "high_school"
@@ -34056,23 +34012,15 @@ function LifeBackend:enrollEducation(player, programId, options)
 	end
 
 	-- Also check specific flags for this program
-	if programId == "community" and flags.has_associates then
-		alreadyCompletedThisProgram = true
-	elseif programId == "bachelor" and flags.has_bachelors then
-		alreadyCompletedThisProgram = true
-	elseif programId == "trade" and flags.trade_certified then
-		alreadyCompletedThisProgram = true
-	elseif programId == "bootcamp" and flags.bootcamp_graduate then
-		alreadyCompletedThisProgram = true
-	elseif programId == "master" and flags.has_masters then
-		alreadyCompletedThisProgram = true
-	elseif programId == "business" and flags.has_mba then
-		alreadyCompletedThisProgram = true
-	elseif programId == "law" and flags.law_degree then
-		alreadyCompletedThisProgram = true
-	elseif programId == "medical" and flags.medical_degree then
-		alreadyCompletedThisProgram = true
-	elseif programId == "phd" and flags.has_phd then
+	if (programId == "community" and flags.has_associates)
+		or (programId == "bachelor" and flags.has_bachelors)
+		or (programId == "trade" and flags.trade_certified)
+		or (programId == "bootcamp" and flags.bootcamp_graduate)
+		or (programId == "master" and flags.has_masters)
+		or (programId == "business" and flags.has_mba)
+		or (programId == "law" and flags.law_degree)
+		or (programId == "medical" and flags.medical_degree)
+		or (programId == "phd" and flags.has_phd) then
 		alreadyCompletedThisProgram = true
 	end
 
@@ -34427,23 +34375,15 @@ function LifeBackend:enrollWithOptions(player, options)
 		end
 	end
 
-	if programId == "community" and flags.has_associates then
-		alreadyCompletedThisProgram = true
-	elseif programId == "bachelor" and flags.has_bachelors then
-		alreadyCompletedThisProgram = true
-	elseif programId == "trade" and flags.trade_certified then
-		alreadyCompletedThisProgram = true
-	elseif programId == "bootcamp" and flags.bootcamp_graduate then
-		alreadyCompletedThisProgram = true
-	elseif programId == "master" and flags.has_masters then
-		alreadyCompletedThisProgram = true
-	elseif programId == "business" and flags.has_mba then
-		alreadyCompletedThisProgram = true
-	elseif programId == "law" and flags.law_degree then
-		alreadyCompletedThisProgram = true
-	elseif programId == "medical" and flags.medical_degree then
-		alreadyCompletedThisProgram = true
-	elseif programId == "phd" and flags.has_phd then
+	if (programId == "community" and flags.has_associates)
+		or (programId == "bachelor" and flags.has_bachelors)
+		or (programId == "trade" and flags.trade_certified)
+		or (programId == "bootcamp" and flags.bootcamp_graduate)
+		or (programId == "master" and flags.has_masters)
+		or (programId == "business" and flags.has_mba)
+		or (programId == "law" and flags.law_degree)
+		or (programId == "medical" and flags.medical_degree)
+		or (programId == "phd" and flags.has_phd) then
 		alreadyCompletedThisProgram = true
 	end
 
@@ -38531,14 +38471,9 @@ function LifeBackend:handleInteraction(player, payload)
 			if type(rel) == "table" and rel.alive ~= false and not rel.deceased and not rel.dead 
 				and not rel.isEx and relId ~= "ex_partners" and not rel.estranged then
 				-- Match relationship type
-				local relTypeMatch = false
-				if relType == "family" and (rel.role == "mother" or rel.role == "father" or rel.role == "brother" or rel.role == "sister" or rel.role == "son" or rel.role == "daughter" or rel.role == "grandparent" or rel.type == "family") then
-					relTypeMatch = true
-				elseif relType == "romance" and (rel.role == "partner" or rel.role == "spouse" or rel.type == "romantic" or rel.type == "romance") then
-					relTypeMatch = true
-				elseif relType == "friend" and (rel.type == "friend" or rel.role == "friend") then
-					relTypeMatch = true
-				end
+				local relTypeMatch = (relType == "family" and (rel.role == "mother" or rel.role == "father" or rel.role == "brother" or rel.role == "sister" or rel.role == "son" or rel.role == "daughter" or rel.role == "grandparent" or rel.type == "family"))
+					or (relType == "romance" and (rel.role == "partner" or rel.role == "spouse" or rel.type == "romantic" or rel.type == "romance"))
+					or (relType == "friend" and (rel.type == "friend" or rel.role == "friend"))
 
 				if relTypeMatch then
 					targetId = relId
@@ -38611,14 +38546,9 @@ function LifeBackend:handleInteraction(player, payload)
 	-- Check for enemy conversion: ANY action that brings relationship to 0 should trigger
 	if relationship and relationship.relationship ~= nil and relationship.relationship <= 5 then
 		-- Immediate enemy conversion when relationship hits 0 from ANY negative action
-		local shouldConvert = false
-		if relationship.relationship == 0 then
-			shouldConvert = true -- At 0%, they hate you no matter what
-		elseif isHostileAction and (relationship.hostility or 0) >= 2 then
-			shouldConvert = true -- Repeated hostile actions at low relationship
-		elseif isNegativeAction and relationship.relationship <= 3 then
-			shouldConvert = true -- Any negative action when nearly at 0
-		end
+		local shouldConvert = relationship.relationship == 0
+			or (isHostileAction and (relationship.hostility or 0) >= 2)
+			or (isNegativeAction and relationship.relationship <= 3)
 		
 		if shouldConvert then
 			-- Convert to enemy if not already
@@ -40697,10 +40627,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 						-- Only auto-assign if: no current job, OR stage job pays more, OR same path category
 						local shouldAutoAssign = false
-						if not state.CurrentJob then
-							shouldAutoAssign = true -- No job at all, assign it
-						elseif stageJobSalary >= currentJobSalary then
-							shouldAutoAssign = true -- Stage job pays equal or more
+						if not state.CurrentJob or stageJobSalary >= currentJobSalary then
+							shouldAutoAssign = true -- No job, or stage job pays equal or more
 						else
 							-- Current job pays more - check if it's the same career path
 							local currentJobCategory = state.CurrentJob.category and state.CurrentJob.category:lower() or ""
