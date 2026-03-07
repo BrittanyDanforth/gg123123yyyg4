@@ -11161,13 +11161,13 @@ if MinigamesModule then
 		end
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
-		-- CRITICAL FIX: Enable rare auto Purge event (0.5% chance every 90 seconds)
-		-- The Purge is an ultra-rare survival event that can happen at any time!
+		-- Enable rare auto Purge event (0.15% chance every 4 minutes)
+		-- ~1.5% chance per hour of play - truly rare survival event
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		if mg.enableRareAutoPurge then
 			mg:enableRareAutoPurge({
-				chance = 0.005,      -- 0.5% chance
-				interval = 90,       -- Check every 90 seconds (1.5 min)
+				chance = 0.0015,     -- 0.15% chance per check
+				interval = 240,      -- Check every 240 seconds (4 min)
 				totalScenarios = 10, -- 10 survival scenarios
 				onComplete = function(won, stats)
 					print("[LifeClient] 😈 Purge event completed! Won:", won, "Stats:", stats and stats.died or "nil")
