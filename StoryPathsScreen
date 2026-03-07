@@ -230,11 +230,11 @@ local Paths = {
 		-- UNLOCKED: President update is live!
 		isLocked = false,
 		stages = {
-			{ id = "local_office", name = "Local Office", emoji = "🏫", description = "City Council or School Board" },
-			{ id = "mayor", name = "Mayor", emoji = "🏙️", description = "Lead your city" },
-			{ id = "governor", name = "Governor", emoji = "🗺️", description = "State leadership" },
-			{ id = "senator", name = "Senator", emoji = "🏛️", description = "National representation" },
-			{ id = "president", name = "President", emoji = "🇺🇸", description = "Leader of the free world!" },
+			{ id = "local_office", name = "Local Office", emoji = "🏫", description = "Serve on City Council and build your political base" },
+			{ id = "mayor", name = "Mayor", emoji = "🏙️", description = "Run the city, sign ordinances, build your reputation" },
+			{ id = "governor", name = "Governor", emoji = "🗺️", description = "Lead your state, manage budgets, gain national attention" },
+			{ id = "senator", name = "Senator", emoji = "🏛️", description = "Shape national policy, pass federal legislation" },
+			{ id = "president", name = "President", emoji = "🇺🇸", description = "Win the election and lead the free world!" },
 		},
 		actions = {
 			{ id = "campaign", name = "Campaign", emoji = "📢", effect = "+Votes", cost = 5000 },
@@ -830,7 +830,6 @@ local StageThresholds = {
 		{ stage = "training", threshold = 15, title = "In Training" },
 		{ stage = "rising", threshold = 35, title = "Rising Power" },
 		{ stage = "renowned", threshold = 60, title = "Renowned" },
-		{ stage = "legendary", threshold = 100, title = "Legendary" },
 		{ stage = "legendary", threshold = 100, title = "Legendary" },
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════

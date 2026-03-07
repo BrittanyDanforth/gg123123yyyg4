@@ -18339,6 +18339,13 @@ function LifeBackend:tickCareer(state)
 	local performanceThreshold = isTalentCareer and 55 or 70
 	local minYearsAtJob = isTalentCareer and 2 or 3  -- CRITICAL: Minimum years before promotion!
 
+	-- Block auto-promotion for political path players - they progress through political_progress
+	local isOnPoliticalPath = state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")
+	local isPoliticalJob = state.CurrentJob and (state.CurrentJob.id == "city_council" or state.CurrentJob.id == "mayor" or state.CurrentJob.id == "governor" or state.CurrentJob.id == "senator" or state.CurrentJob.id == "president")
+	if isOnPoliticalPath or isPoliticalJob then
+		info.promotionProgress = 0
+	end
+
 	if info.promotionProgress >= progressThreshold and info.performance >= performanceThreshold and (info.yearsAtJob or 0) >= minYearsAtJob then
 		-- Check if we already tried this year
 		local lastAutoPromoAge = info.lastAutoPromoAttemptAge or 0
@@ -23896,13 +23903,27 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 	-- ════════════════════════════════════════════════════════════════════════════
-	-- POLITICAL PATH: Yearly stage advancement check
-	-- Events grant political_progress but only performPathAction checks thresholds.
-	-- This ensures progress from events (scandal, legislation, etc.) actually
-	-- advances the player through stages (Mayor, Governor, Senator, President).
+	-- POLITICAL PATH: Passive yearly progress + stage advancement check
+	-- Politicians accumulate influence just by serving in office each year.
+	-- Events and activities give bonus progress on top of this baseline.
 	-- ════════════════════════════════════════════════════════════════════════════
 	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) then
 		local flags = state.Flags
+		-- Passive yearly progress: politicians gain influence by serving in office
+		local passiveGain = 3
+		if flags.is_president then
+			passiveGain = 0 -- President already has separate yearly processing
+		elseif flags.is_senator then
+			passiveGain = 4
+		elseif flags.is_governor then
+			passiveGain = 4
+		elseif flags.is_mayor then
+			passiveGain = 3
+		end
+		if passiveGain > 0 then
+			flags.political_progress = safeNumFlag(state, "political_progress", 0) + passiveGain
+			flags.political_influence = safeNumFlag(state, "political_influence", 0) + passiveGain
+		end
 		local currentProgress = safeNumFlag(state, "political_progress", 0)
 		local currentStageIndex = type(flags.political_stage) == "number" and flags.political_stage or 1
 		local politicalThresholds = StoryPathStageThresholds and StoryPathStageThresholds.political
@@ -23973,15 +23994,7 @@ function LifeBackend:handleAgeUp(player)
 			local drift = RANDOM:NextInteger(-5, 2)
 			flags.president_approval = math.max(0, math.min(100, flags.president_approval + drift))
 		end
-		-- Presidential salary
-		state.Money = (state.Money or 0) + 400000
-		state.YearLog = state.YearLog or {}
-		table.insert(state.YearLog, {
-			type = "president_salary",
-			emoji = "🇺🇸",
-			text = "Presidential salary: $400,000",
-			amount = 400000,
-		})
+		-- Presidential salary is already paid via tickCareer() through CurrentJob.salary
 		-- Check term limits: after 4 years in a term without re-election decided, force the decision
 		local term = type(flags.president_term) == "number" and flags.president_term or 1
 		local years = type(flags.president_years_served) == "number" and flags.president_years_served or 0
@@ -34490,6 +34503,9 @@ function LifeBackend:enrollWithOptions(player, options)
 	state.Flags.graduation_degree = nil
 	state.Flags.in_university = true
 	state.Flags.in_college = true
+	if majorId and majorId ~= "undeclared" then
+		state.Flags.declared_major = true
+	end
 
 	if loanNeeded > 0 then
 		state.Flags.has_student_loans = true
@@ -39888,7 +39904,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	if pathId == "political" and not isOnPath then
 		local flags = state.Flags or {}
 		local isActuallyPolitician = flags.politician or flags.elected_official or 
-			flags.political_career or flags.city_council or flags.mayor or flags.governor
+			flags.political_career or flags.city_council or flags.is_mayor or flags.is_governor or
+			flags.is_senator or flags.is_president or flags.pursuing_politics or flags.political_aspirant
 		if isActuallyPolitician then
 			isOnPath = true
 			state.Paths.active = "political"

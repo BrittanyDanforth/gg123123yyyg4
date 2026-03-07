@@ -57,6 +57,25 @@ local function hasFormalWorkplaceJob(state)
 	return true -- Player has a job and it's not entertainment
 end
 
+local function grantPoliticalProgress(state, amount)
+	if not state or not amount then return end
+	state.Flags = state.Flags or {}
+	local function safeNum(val)
+		return (type(val) == "number" and val) or 0
+	end
+	state.Flags.political_influence = safeNum(state.Flags.political_influence) + amount
+	state.Flags.political_progress = safeNum(state.Flags.political_progress) + amount
+	state.Flags.political_reputation = safeNum(state.Flags.political_reputation) + math.floor(amount / 3)
+end
+
+local function isOnPoliticalPath(state)
+	if not state.Flags then return false end
+	local flags = state.Flags
+	return flags.pursuing_politics or flags.political_aspirant
+		or flags.elected_official or flags.is_mayor or flags.is_governor
+		or flags.is_senator or flags.is_president
+end
+
 Career.events = {
 	-- ══════════════════════════════════════════════════════════════════════════════
 	-- GENERAL WORKPLACE EVENTS
@@ -2263,9 +2282,15 @@ Career.events = {
 					if state.AddFeed then
 						state:AddFeed("✅ Your report led to reforms. You're a quiet hero.")
 					end
+					if isOnPoliticalPath(state) then
+						grantPoliticalProgress(state, 5)
+					end
 				else
 					if state.AddFeed then
 						state:AddFeed("📝 Report filed. Nothing happened. Bureaucracy.")
+					end
+					if isOnPoliticalPath(state) then
+						grantPoliticalProgress(state, 1)
 					end
 				end
 			end,
@@ -2284,15 +2309,20 @@ Career.events = {
 					if state.AddFeed then
 						state:AddFeed("📰 You're a national hero! The truth came out!")
 					end
+					if isOnPoliticalPath(state) then
+						grantPoliticalProgress(state, 8)
+					end
 				else
 					state.CurrentJob = nil
-					-- CRITICAL FIX: Clear employment flags when fired!
 					state.Flags = state.Flags or {}
 					state.Flags.employed = nil
 					state.Flags.has_job = nil
 					state.Flags.blacklisted = true
 					if state.AddFeed then
 						state:AddFeed("🔥 Fired. Blacklisted. Nobody will hire you now.")
+					end
+					if isOnPoliticalPath(state) then
+						grantPoliticalProgress(state, -5)
 					end
 				end
 			end,
@@ -2339,9 +2369,15 @@ Career.events = {
 					if state.AddFeed then
 						state:AddFeed("🎉 You got the promotion! Merit won!")
 					end
+					if isOnPoliticalPath(state) then
+						grantPoliticalProgress(state, 5)
+					end
 				else
 					if state.AddFeed then
 						state:AddFeed("😤 The connected person got it. Politics wins again.")
+					end
+					if isOnPoliticalPath(state) then
+						grantPoliticalProgress(state, 1)
 					end
 				end
 			end,
@@ -2362,6 +2398,9 @@ Career.events = {
 					state.Flags.political_player = true
 					if state.AddFeed then
 						state:AddFeed("🎭 You played the game. And WON. Promoted!")
+					end
+					if isOnPoliticalPath(state) then
+						grantPoliticalProgress(state, 7)
 					end
 				else
 					if state.AddFeed then
@@ -3625,10 +3664,28 @@ Career.events = {
 		oneTime = true,
 		conditions = { requiresFlags = { pursuing_politics = true } },
 		blockedByFlags = { entered_local_politics = true },
-		category = "career",
+		stage = STAGE,
+		category = "career_government",
+		tags = { "political", "career", "opportunity" },
 		choices = {
-			{ text = "Attend and network 🤝", effects = { Happiness = 10, Smarts = 5 }, setFlags = { entered_local_politics = true, political_connections = true }, feedText = "You made valuable connections in local politics! Your journey begins." },
-			{ text = "Volunteer for the campaign 📋", effects = { Happiness = 8, Smarts = 3 }, setFlags = { entered_local_politics = true, campaign_experience = true }, feedText = "You spent months helping with the campaign. You learned a lot about how politics really works." },
+			{
+				text = "Attend and network 🤝",
+				effects = { Happiness = 10, Smarts = 5 },
+				setFlags = { entered_local_politics = true, political_connections = true },
+				feedText = "You made valuable connections in local politics! Your journey begins.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 5)
+				end,
+			},
+			{
+				text = "Volunteer for the campaign 📋",
+				effects = { Happiness = 8, Smarts = 3 },
+				setFlags = { entered_local_politics = true, campaign_experience = true },
+				feedText = "You spent months helping with the campaign. You learned a lot about how politics really works.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 5)
+				end,
+			},
 			{ text = "Decline - not ready yet", effects = { Happiness = -5 }, feedText = "You passed on the opportunity. Maybe next time." },
 		},
 	},
@@ -3640,14 +3697,47 @@ Career.events = {
 		question = "How do you approach your speech?",
 		minAge = 20, maxAge = 55,
 		baseChance = 0.4,
-		cooldown = 4, -- CRITICAL FIX: Increased from 2 to reduce spam
+		cooldown = 4,
 		conditions = { requiresFlags = { pursuing_politics = true, entered_local_politics = true } },
-		category = "career",
+		stage = STAGE,
+		category = "career_government",
+		tags = { "political", "speech", "career" },
 		choices = {
-			{ text = "Passionate and inspiring 🔥", effects = { Happiness = 15 }, setFlags = { political_reputation = true, charismatic_politician = true }, feedText = "The crowd loved it! You got a standing ovation!" },
-			{ text = "Calm and policy-focused 📊", effects = { Smarts = 8, Happiness = 5 }, setFlags = { policy_expert = true }, feedText = "You impressed the policy wonks. Respect increased." },
-			{ text = "Attack the opposition 👊", effects = { Happiness = 5 }, setFlags = { aggressive_politician = true }, feedText = "Controversial but it got people talking!" },
-			{ text = "Wing it - no preparation", effects = { Happiness = -10 }, feedText = "That was rough. You stumbled through and forgot your points." },
+			{
+				text = "Passionate and inspiring 🔥",
+				effects = { Happiness = 15 },
+				setFlags = { political_reputation = true, charismatic_politician = true },
+				feedText = "The crowd loved it! You got a standing ovation!",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 8)
+				end,
+			},
+			{
+				text = "Calm and policy-focused 📊",
+				effects = { Smarts = 8, Happiness = 5 },
+				setFlags = { policy_expert = true },
+				feedText = "You impressed the policy wonks. Respect increased.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 6)
+				end,
+			},
+			{
+				text = "Attack the opposition 👊",
+				effects = { Happiness = 5 },
+				setFlags = { aggressive_politician = true },
+				feedText = "Controversial but it got people talking!",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 4)
+				end,
+			},
+			{
+				text = "Wing it - no preparation",
+				effects = { Happiness = -10 },
+				feedText = "That was rough. You stumbled through and forgot your points.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, -2)
+				end,
+			},
 		},
 	},
 	{
@@ -3660,12 +3750,45 @@ Career.events = {
 		baseChance = 0.45,
 		cooldown = 4,
 		conditions = { requiresFlags = { pursuing_politics = true } },
-		category = "career",
+		stage = STAGE,
+		category = "career_government",
+		tags = { "political", "scandal", "career" },
 		choices = {
-			{ text = "Get ahead of it - make a statement 📺", effects = { Smarts = 5, Happiness = -3 }, setFlags = { survived_scandal = true }, feedText = "Your quick response controlled the narrative." },
-			{ text = "Stay silent - let it blow over 🤐", effects = { Happiness = -5 }, feedText = "The rumors eventually faded but some damage was done." },
-			{ text = "Attack the source 🔍", effects = { Happiness = 3 }, setFlags = { political_fighter = true }, feedText = "You went on the offensive. The source backed down." },
-			{ text = "Admit and apologize 🙏", effects = { Happiness = 8, Smarts = -3 }, setFlags = { humble_politician = true }, feedText = "Your honesty was refreshing to voters." },
+			{
+				text = "Get ahead of it - make a statement 📺",
+				effects = { Smarts = 5, Happiness = -3 },
+				setFlags = { survived_scandal = true },
+				feedText = "Your quick response controlled the narrative.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 5)
+				end,
+			},
+			{
+				text = "Stay silent - let it blow over 🤐",
+				effects = { Happiness = -5 },
+				feedText = "The rumors eventually faded but some damage was done.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 1)
+				end,
+			},
+			{
+				text = "Attack the source 🔍",
+				effects = { Happiness = 3 },
+				setFlags = { political_fighter = true },
+				feedText = "You went on the offensive. The source backed down.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 3)
+				end,
+			},
+			{
+				text = "Admit and apologize 🙏",
+				effects = { Happiness = 8, Smarts = -3 },
+				setFlags = { humble_politician = true },
+				feedText = "Your honesty was refreshing to voters.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 6)
+				end,
+			},
 		},
 	},
 	{
@@ -3678,11 +3801,37 @@ Career.events = {
 		baseChance = 0.35,
 		oneTime = true,
 		conditions = { requiresFlags = { pursuing_politics = true, entered_local_politics = true } },
-		category = "career",
+		stage = STAGE,
+		category = "career_government",
+		tags = { "political", "donation", "ethics", "career" },
 		choices = {
-			{ text = "Accept the donation 💵", effects = { Happiness = 10 }, setFlags = { dirty_politician = true, big_donor_backing = true }, feedText = "The money pours in. Your campaign coffers are full." },
-			{ text = "Accept but stay independent 🤝", effects = { Happiness = 5, Smarts = 5 }, setFlags = { pragmatic_politician = true }, feedText = "You took the money but made no promises." },
-			{ text = "Refuse - principles first ✊", effects = { Happiness = 15, Smarts = -5 }, setFlags = { ethical_politician = true, grassroots_funded = true }, feedText = "You stayed clean. Your integrity is intact!" },
+			{
+				text = "Accept the donation 💵",
+				effects = { Happiness = 10 },
+				setFlags = { dirty_politician = true, big_donor_backing = true },
+				feedText = "The money pours in. Your campaign coffers are full.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 8)
+				end,
+			},
+			{
+				text = "Accept but stay independent 🤝",
+				effects = { Happiness = 5, Smarts = 5 },
+				setFlags = { pragmatic_politician = true },
+				feedText = "You took the money but made no promises.",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 5)
+				end,
+			},
+			{
+				text = "Refuse - principles first ✊",
+				effects = { Happiness = 15, Smarts = -5 },
+				setFlags = { ethical_politician = true, grassroots_funded = true },
+				feedText = "You stayed clean. Your integrity is intact!",
+				onResolve = function(state)
+					grantPoliticalProgress(state, 7)
+				end,
+			},
 		},
 	},
 	

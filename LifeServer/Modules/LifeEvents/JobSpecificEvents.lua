@@ -2850,19 +2850,33 @@ JobSpecificEvents.events = {
 				feedText = "Following proper procedures...",
 				onResolve = function(state)
 					local roll = math.random()
+					local flags = state.Flags or {}
+					local isPolitical = flags.pursuing_politics or flags.political_aspirant or flags.elected_official
 					if roll < 0.40 then
 						state:ModifyStat("Happiness", 15)
 						state.Flags = state.Flags or {}
 						state.Flags.whistleblower_hero = true
 						state:AddFeed("🔔 Investigation launched! You're protected by whistleblower laws!")
+						if isPolitical then
+							state.Flags.political_progress = (type(state.Flags.political_progress) == "number" and state.Flags.political_progress or 0) + 5
+							state.Flags.political_influence = (type(state.Flags.political_influence) == "number" and state.Flags.political_influence or 0) + 5
+						end
 					elseif roll < 0.75 then
 						state:ModifyStat("Happiness", -8)
 						state.Flags = state.Flags or {}
 						state.Flags.whistleblower_retaliation = true
 						state:AddFeed("🔔 Report 'lost in the system'. Subtle retaliation begins.")
+						if isPolitical then
+							state.Flags.political_progress = (type(state.Flags.political_progress) == "number" and state.Flags.political_progress or 0) + 1
+							state.Flags.political_influence = (type(state.Flags.political_influence) == "number" and state.Flags.political_influence or 0) + 1
+						end
 					else
 						state:ModifyStat("Happiness", 3)
 						state:AddFeed("🔔 Problem quietly fixed. No credit given. At least it's fixed.")
+						if isPolitical then
+							state.Flags.political_progress = (type(state.Flags.political_progress) == "number" and state.Flags.political_progress or 0) + 2
+							state.Flags.political_influence = (type(state.Flags.political_influence) == "number" and state.Flags.political_influence or 0) + 2
+						end
 					end
 				end,
 			},
@@ -2872,16 +2886,26 @@ JobSpecificEvents.events = {
 				feedText = "Leaking the truth...",
 				onResolve = function(state)
 					local roll = math.random()
+					local flags = state.Flags or {}
+					local isPolitical = flags.pursuing_politics or flags.political_aspirant or flags.elected_official
 					if roll < 0.30 then
 						state:ModifyStat("Happiness", 12)
 						state.Flags = state.Flags or {}
 						state.Flags.anonymous_hero = true
 						state:AddFeed("🔔 Story breaks! Reform happens! You stay anonymous!")
+						if isPolitical then
+							state.Flags.political_progress = (type(state.Flags.political_progress) == "number" and state.Flags.political_progress or 0) + 8
+							state.Flags.political_influence = (type(state.Flags.political_influence) == "number" and state.Flags.political_influence or 0) + 8
+						end
 					else
 						state:ModifyStat("Happiness", -15)
 						state.Flags = state.Flags or {}
 						state.Flags.leak_traced = true
 						state:AddFeed("🔔 Leak traced back to you. Career in jeopardy.")
+						if isPolitical then
+							state.Flags.political_progress = (type(state.Flags.political_progress) == "number" and state.Flags.political_progress or 0) - 3
+							state.Flags.political_influence = (type(state.Flags.political_influence) == "number" and state.Flags.political_influence or 0) - 3
+						end
 					end
 				end,
 			},
@@ -2924,9 +2948,19 @@ JobSpecificEvents.events = {
 						state.Money = (state.Money or 0) + math.random(5000, 12000)
 						state:ModifyStat("Happiness", 15)
 						state:AddFeed("🏛️ Against all odds, YOU got it! Merit won!")
+						local flags = state.Flags or {}
+						if flags.pursuing_politics or flags.political_aspirant or flags.elected_official then
+							flags.political_progress = (type(flags.political_progress) == "number" and flags.political_progress or 0) + 5
+							flags.political_influence = (type(flags.political_influence) == "number" and flags.political_influence or 0) + 5
+						end
 					else
 						state:ModifyStat("Happiness", -8)
 						state:AddFeed("🏛️ Exactly as predicted. The friend got it. At least you tried.")
+						local flags = state.Flags or {}
+						if flags.pursuing_politics or flags.political_aspirant or flags.elected_official then
+							flags.political_progress = (type(flags.political_progress) == "number" and flags.political_progress or 0) + 1
+							flags.political_influence = (type(flags.political_influence) == "number" and flags.political_influence or 0) + 1
+						end
 					end
 				end,
 			},
@@ -2939,6 +2973,11 @@ JobSpecificEvents.events = {
 					if roll < 0.25 then
 						state:ModifyStat("Happiness", 12)
 						state:AddFeed("🏛️ Investigation found impropriety! Process restarted!")
+						local flags = state.Flags or {}
+						if flags.pursuing_politics or flags.political_aspirant or flags.elected_official then
+							flags.political_progress = (type(flags.political_progress) == "number" and flags.political_progress or 0) + 3
+							flags.political_influence = (type(flags.political_influence) == "number" and flags.political_influence or 0) + 3
+						end
 					else
 						state:ModifyStat("Happiness", -5)
 						state:AddFeed("🏛️ Complaint noted but nothing changed. Made some enemies.")

@@ -150,6 +150,14 @@ local function isPolitician(state)
 	return jobId == "city_council" or jobId == "mayor" or jobId == "governor" or jobId == "senator" or jobId == "president"
 end
 
+local function isPoliticianNotPresident(state)
+	if not state.CurrentJob then return false end
+	local jobId = state.CurrentJob.id or state.CurrentJob
+	if jobId == "president" then return false end
+	if state.Flags and state.Flags.is_president then return false end
+	return jobId == "city_council" or jobId == "mayor" or jobId == "governor" or jobId == "senator"
+end
+
 local function isPostalWorker(state)
 	if not state.CurrentJob then return false end
 	local jobId = state.CurrentJob.id or state.CurrentJob
@@ -747,7 +755,7 @@ GovernmentCareerEvents.events = {
 		maxAge = 80,
 		baseChance = 0.3,
 		cooldown = 6,
-		eligibility = isPolitician,
+		eligibility = isPoliticianNotPresident,
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -809,7 +817,17 @@ GovernmentCareerEvents.events = {
 		id = "politics_lobbyist_offer",
 		emoji = "💰",
 		title = "Lobbyist Proposition",
-		text = "A wealthy lobbyist offers significant campaign contributions in exchange for your vote on a controversial bill.",
+		text = function(state)
+			local jobId = state.CurrentJob and state.CurrentJob.id or ""
+			if jobId == "city_council" then
+				return "A wealthy developer offers significant campaign contributions in exchange for your vote on a controversial zoning proposal."
+			elseif jobId == "mayor" then
+				return "A powerful business group offers major campaign contributions in exchange for approving a controversial city contract."
+			elseif jobId == "governor" then
+				return "A wealthy lobbyist offers significant campaign contributions in exchange for your signature on a controversial state bill."
+			end
+			return "A wealthy lobbyist offers significant campaign contributions in exchange for your vote on a controversial bill."
+		end,
 		question = "What do you do?",
 		category = "career_government",
 		weight = 8,
@@ -817,7 +835,7 @@ GovernmentCareerEvents.events = {
 		maxAge = 80,
 		baseChance = 0.35,
 		cooldown = 5,
-		eligibility = isPolitician,
+		eligibility = isPoliticianNotPresident,
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -878,7 +896,10 @@ GovernmentCareerEvents.events = {
 		id = "politics_election_night",
 		emoji = "🗳️",
 		title = "Election Night",
-		text = "The votes are being counted. It's too close to call. Your entire political future hangs in the balance.",
+		text = function(state)
+			local jobName = state.CurrentJob and state.CurrentJob.name or "political"
+			return "The votes for " .. jobName .. " are being counted. It's too close to call. Your entire political future hangs in the balance."
+		end,
 		question = "How do you spend these tense hours?",
 		category = "career_government",
 		weight = 10,
@@ -886,7 +907,7 @@ GovernmentCareerEvents.events = {
 		maxAge = 80,
 		baseChance = 0.3,
 		cooldown = 8,
-		eligibility = isPolitician,
+		eligibility = isPoliticianNotPresident,
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -903,9 +924,11 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "🎉 VICTORY! You won by a razor-thin margin!")
 						flags.elections_won = (flags.elections_won or 0) + 1
 						modStatIfPossible(state, "Happiness", 30)
+						grantPoliticalProgress(state, 6)
 					else
 						addFeed(state, "😞 You lost by just 500 votes. So close...")
 						modStatIfPossible(state, "Happiness", -20)
+						grantPoliticalProgress(state, 2)
 					end
 				end,
 			},
@@ -920,8 +943,10 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "🎉 You won! Now you can finally breathe!")
 						flags.elections_won = (flags.elections_won or 0) + 1
 						modStatIfPossible(state, "Happiness", 25)
+						grantPoliticalProgress(state, 6)
 					else
 						addFeed(state, "😞 Defeat. At least no one saw you break down.")
+						grantPoliticalProgress(state, 2)
 					end
 				end,
 			},
@@ -932,7 +957,19 @@ GovernmentCareerEvents.events = {
 		id = "politics_major_legislation",
 		emoji = "📜",
 		title = "Landmark Bill",
-		text = "You have a chance to sponsor legislation that could define your legacy - but it's politically risky.",
+		text = function(state)
+			local jobId = state.CurrentJob and state.CurrentJob.id or ""
+			if jobId == "city_council" then
+				return "You have a chance to sponsor a groundbreaking city ordinance that could define your legacy - but it's politically risky."
+			elseif jobId == "mayor" then
+				return "You have a chance to push through a major city initiative that could define your legacy - but it's politically risky."
+			elseif jobId == "governor" then
+				return "You have a chance to sign a landmark state bill that could define your legacy - but it's politically risky."
+			elseif jobId == "senator" then
+				return "You have a chance to sponsor federal legislation that could define your legacy - but it's politically risky."
+			end
+			return "You have a chance to sponsor legislation that could define your legacy - but it's politically risky."
+		end,
 		question = "Do you take the risk?",
 		category = "career_government",
 		weight = 8,
@@ -940,7 +977,7 @@ GovernmentCareerEvents.events = {
 		maxAge = 80,
 		baseChance = 0.3,
 		cooldown = 6,
-		eligibility = isPolitician,
+		eligibility = isPoliticianNotPresident,
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -956,9 +993,11 @@ GovernmentCareerEvents.events = {
 						flags.legacy_legislation = true
 						flags.political_reputation = (flags.political_reputation or 0) + 5
 						modStatIfPossible(state, "Happiness", 25)
+						grantPoliticalProgress(state, 7)
 					else
 						addFeed(state, "📉 The bill failed. Opponents are running attack ads against you.")
 						flags.political_reputation = (flags.political_reputation or 0) - 2
+						grantPoliticalProgress(state, 2)
 					end
 				end,
 			},
@@ -1114,9 +1153,9 @@ GovernmentCareerEvents.events = {
 					if RANDOM:NextNumber() < 0.7 then
 						addFeed(state, "✅ Your job is safe! Management noticed your dedication.")
 						flags.govt_reputation = (flags.govt_reputation or 0) + 1
+						grantPoliticalProgress(state, 2)
 					else
 						addFeed(state, "😞 Despite your efforts, seniority rules. You're being let go.")
-						-- Job loss would be handled by main game
 					end
 				end,
 			},
@@ -1174,8 +1213,10 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "🎖️ Investigation confirmed the fraud! You're being recognized for integrity!")
 						flags.whistleblower_hero = true
 						modStatIfPossible(state, "Happiness", 20)
+						grantPoliticalProgress(state, 5)
 					elseif roll < 0.7 then
 						addFeed(state, "📋 Investigation ongoing. Things are tense at work.")
+						grantPoliticalProgress(state, 2)
 					else
 						addFeed(state, "😞 The report was buried. Your boss knows you're the source. Retaliation begins.")
 						flags.workplace_retaliation = true
@@ -1286,6 +1327,7 @@ GovernmentCareerEvents.events = {
 					flags.public_service_award = true
 					addFeed(state, "🏆 You received the award at a ceremony! Your family was so proud!")
 					modStatIfPossible(state, "Happiness", 20)
+					grantPoliticalProgress(state, 4)
 				end,
 			},
 			{
@@ -1297,6 +1339,7 @@ GovernmentCareerEvents.events = {
 					local flags = ensureFlags(state)
 					flags.team_player = true
 					addFeed(state, "🤝 Your team was moved by your humility. They respect you even more.")
+					grantPoliticalProgress(state, 3)
 					modStatIfPossible(state, "Happiness", 15)
 				end,
 			},
