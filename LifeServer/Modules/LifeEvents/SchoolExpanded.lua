@@ -729,6 +729,13 @@ SchoolExpanded.events = {
 			if eduData.MajorId and eduData.MajorId ~= "undeclared" then
 				return false, "Already declared a major"
 			end
+			local flags = state.Flags or {}
+			if flags.college_bound or flags.show_enrollment_popup or flags.enrollment_program then
+				return false, "Enrollment popup already handling major selection"
+			end
+			if eduData.EnrollmentAge and state.Age and state.Age <= (eduData.EnrollmentAge + 1) then
+				return false, "Just enrolled - give enrollment popup time to complete"
+			end
 			return true
 		end,
 		

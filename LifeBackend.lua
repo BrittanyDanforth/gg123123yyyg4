@@ -34503,6 +34503,9 @@ function LifeBackend:enrollWithOptions(player, options)
 	state.Flags.graduation_degree = nil
 	state.Flags.in_university = true
 	state.Flags.in_college = true
+	if majorId and majorId ~= "undeclared" then
+		state.Flags.declared_major = true
+	end
 
 	if loanNeeded > 0 then
 		state.Flags.has_student_loans = true
