@@ -3157,12 +3157,21 @@ function LifeBackend:enforceOneOccupation(state)
 		-- Can't work in prison (expected behavior - job cleared on incarceration)
 		if state.InJail and state.CurrentJob then
 			if not state.CurrentJob.isPrisonJob then
-				-- CRITICAL FIX: Reduced from warn - this is normal when going to jail
 				flags.was_employed_before_jail = true
 				flags.previous_job_id = state.CurrentJob.id
+				-- Clear political position flags to prevent orphaned state
+				if state.CurrentJob.id == "president" then
+					flags.is_president = nil
+					flags.commander_in_chief = nil
+					flags.world_leader = nil
+					flags.president_term_ended = true
+				end
+				if state.CurrentJob.id == "senator" then flags.is_senator = nil end
+				if state.CurrentJob.id == "governor" then flags.is_governor = nil end
+				if state.CurrentJob.id == "mayor" then flags.is_mayor = nil end
 				state.CurrentJob = nil
 				flags.employed = nil
-				flags.has_job = nil  -- CRITICAL FIX: Also clear has_job flag!
+				flags.has_job = nil
 				fixes = fixes + 1
 			end
 		end
@@ -23387,6 +23396,17 @@ function LifeBackend:handleAgeUp(player)
 				if state.CurrentJob then
 					state.Flags.was_employed_before_jail = true
 					state.Flags.previous_job_name = state.CurrentJob.name
+					-- Clear political position flags on conviction
+					local jobId = state.CurrentJob.id
+					if jobId == "president" then
+						state.Flags.is_president = nil
+						state.Flags.commander_in_chief = nil
+						state.Flags.world_leader = nil
+						state.Flags.president_term_ended = true
+					end
+					if jobId == "senator" then state.Flags.is_senator = nil end
+					if jobId == "governor" then state.Flags.is_governor = nil end
+					if jobId == "mayor" then state.Flags.is_mayor = nil end
 					state.CurrentJob = nil
 					state.Flags.employed = nil
 					state.Flags.has_job = nil
@@ -23565,6 +23585,17 @@ function LifeBackend:handleAgeUp(player)
 				if state.CurrentJob then
 					state.Flags.was_employed_before_jail = true
 					state.Flags.previous_job_name = state.CurrentJob.name
+					-- Clear political position flags on parole violation
+					local jobId = state.CurrentJob.id
+					if jobId == "president" then
+						state.Flags.is_president = nil
+						state.Flags.commander_in_chief = nil
+						state.Flags.world_leader = nil
+						state.Flags.president_term_ended = true
+					end
+					if jobId == "senator" then state.Flags.is_senator = nil end
+					if jobId == "governor" then state.Flags.is_governor = nil end
+					if jobId == "mayor" then state.Flags.is_mayor = nil end
 					state.CurrentJob = nil
 					state.Flags.employed = nil
 					state.Flags.has_job = nil
@@ -23911,7 +23942,7 @@ function LifeBackend:handleAgeUp(player)
 	-- Politicians accumulate influence just by serving in office each year.
 	-- Events and activities give bonus progress on top of this baseline.
 	-- ════════════════════════════════════════════════════════════════════════════
-	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) then
+	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) and not state.InJail then
 		local flags = state.Flags
 		-- Passive yearly progress: politicians gain influence by serving in office
 		local passiveGain = 3
@@ -23962,25 +23993,36 @@ function LifeBackend:handleAgeUp(player)
 						flags.president_election_eligible = true
 						flags.ready_for_presidency = true
 					end
-					-- Grant stage-specific flags
-					if stageInfo.stage == "mayor" then
-						flags.is_mayor = true
-						flags.executive_experience = true
-						flags.city_leadership = true
-					elseif stageInfo.stage == "governor" then
-						flags.is_governor = true
-						flags.executive_experience = true
-						flags.state_politics = true
-						flags.city_leadership = true
-					elseif stageInfo.stage == "senator" then
-						flags.is_senator = true
-						flags.senator_status = true
-						flags.national_politics = true
-						flags.legislative_experience = true
-						flags.state_politics = true
-						flags.executive_experience = true
-						flags.city_leadership = true
-					end
+				-- Grant stage-specific flags (must match performPathAction grants exactly)
+				if stageInfo.stage == "mayor" then
+					flags.is_mayor = true
+					flags.mayor = true
+					flags.executive_experience = true
+					flags.city_leadership = true
+					flags.political_experience = true
+					flags.elected_official = true
+					flags.local_politics = true
+					flags.public_service = true
+				elseif stageInfo.stage == "governor" then
+					flags.is_governor = true
+					flags.executive_experience = true
+					flags.state_politics = true
+					flags.city_leadership = true
+				elseif stageInfo.stage == "senator" then
+					flags.is_senator = true
+					flags.senator_status = true
+					flags.national_politics = true
+					flags.legislative_experience = true
+					flags.state_politics = true
+					flags.executive_experience = true
+					flags.city_leadership = true
+				elseif stageInfo.stage == "local_office" then
+					flags.political_experience = true
+					flags.elected_official = true
+					flags.local_politics = true
+					flags.public_service = true
+					flags.city_council = true
+				end
 				end
 			end
 		end
@@ -33332,11 +33374,13 @@ function LifeBackend:handlePromotion(player)
 	local info = state.CareerInfo
 	state.Flags = state.Flags or {}
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Promotions were happening every 1-2 years (way too fast!)
-	-- Now require: minimum years at job, good performance, AND random approval chance
-	-- This matches BitLife where promotions are rare and based on performance
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- Block promotion for political path players in gov_politics track
+	-- They progress through political_progress thresholds, not career track promotions
+	local isOnPoliticalPath = state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")
+	local isPoliticalJob = state.CurrentJob and (state.CurrentJob.id == "city_council" or state.CurrentJob.id == "mayor" or state.CurrentJob.id == "governor" or state.CurrentJob.id == "senator" or state.CurrentJob.id == "president")
+	if isOnPoliticalPath and isPoliticalJob then
+		return { success = false, message = "As a political path player, you advance through political influence - not promotions. Keep building your influence!" }
+	end
 
 	-- Minimum 3 years at current position before eligible for promotion
 	local yearsAtJob = info.yearsAtJob or 0
@@ -40159,7 +40203,9 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 				elseif actionId == "foreign_diplomacy" then
 					state.Flags.president_allies = safeNumFlag(state, "president_allies", 0) + 1
 				elseif actionId == "executive_order" then
-					state.Flags.president_laws_passed = safeNumFlag(state, "president_laws_passed", 0) + 1
+					state.Flags.executive_orders_signed = safeNumFlag(state, "executive_orders_signed", 0) + 1
+				elseif actionId == "address_nation" then
+					state.Flags.president_addresses = safeNumFlag(state, "president_addresses", 0) + 1
 				end
 			end
 		end

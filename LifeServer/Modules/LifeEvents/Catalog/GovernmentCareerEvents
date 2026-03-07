@@ -1139,7 +1139,11 @@ GovernmentCareerEvents.events = {
 		maxAge = 65,
 		baseChance = 0.3,
 		cooldown = 5,
-		eligibility = isGovernmentJob,
+		eligibility = function(state)
+			if not isGovernmentJob(state) then return false end
+			if isPolitician(state) then return false end
+			return true
+		end,
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
@@ -1265,7 +1269,11 @@ GovernmentCareerEvents.events = {
 		maxAge = 70,
 		baseChance = 0.4,
 		cooldown = 10,
-		eligibility = isGovernmentJob,
+		eligibility = function(state)
+			if not isGovernmentJob(state) then return false end
+			if isPolitician(state) then return false end
+			return true
+		end,
 		blockedByFlags = { in_prison = true },
 		
 		choices = {
