@@ -23896,6 +23896,72 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 	-- ════════════════════════════════════════════════════════════════════════════
+	-- POLITICAL PATH: Yearly stage advancement check
+	-- Events grant political_progress but only performPathAction checks thresholds.
+	-- This ensures progress from events (scandal, legislation, etc.) actually
+	-- advances the player through stages (Mayor, Governor, Senator, President).
+	-- ════════════════════════════════════════════════════════════════════════════
+	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) then
+		local flags = state.Flags
+		local currentProgress = safeNumFlag(state, "political_progress", 0)
+		local currentStageIndex = type(flags.political_stage) == "number" and flags.political_stage or 1
+		local politicalThresholds = StoryPathStageThresholds and StoryPathStageThresholds.political
+		if politicalThresholds then
+			for i, stageInfo in ipairs(politicalThresholds) do
+				if i > currentStageIndex and currentProgress >= stageInfo.threshold then
+					currentStageIndex = i
+					flags.political_stage = i
+					flags.political_current_stage = stageInfo.stage
+					flags[stageInfo.stage .. "_reached"] = true
+					appendFeed(state, "🏛️ PROMOTED to " .. (stageInfo.title or stageInfo.stage) .. "! Your political influence is growing.")
+					-- Auto-assign corresponding job (except president - needs election)
+					local stageJobId = PathStageJobMap and PathStageJobMap["political." .. stageInfo.stage]
+					if stageJobId and stageJobId ~= "president" then
+						local jobData = JobCatalog and JobCatalog[stageJobId]
+						if jobData then
+							local currentSalary = state.CurrentJob and state.CurrentJob.salary or 0
+							if jobData.salary >= currentSalary or (state.CurrentJob and state.CurrentJob.category == "government") then
+								state.CurrentJob = {
+									id = stageJobId, name = jobData.name, title = jobData.name,
+									company = jobData.company or "Government", salary = math.max(jobData.salary, currentSalary),
+									emoji = jobData.emoji or "🏛️", category = jobData.category or "government",
+									startAge = state.Age or 30, performance = 65, yearsEmployed = 0, pathUnlocked = true,
+								}
+								flags.employed = true
+								flags.has_job = true
+							end
+						end
+					elseif stageJobId == "president" then
+						flags.president_eligible = true
+						flags.ready_for_election = true
+						flags.president_election_eligible = true
+						flags.ready_for_presidency = true
+					end
+					-- Grant stage-specific flags
+					if stageInfo.stage == "mayor" then
+						flags.is_mayor = true
+						flags.executive_experience = true
+						flags.city_leadership = true
+					elseif stageInfo.stage == "governor" then
+						flags.is_governor = true
+						flags.executive_experience = true
+						flags.state_politics = true
+						flags.city_leadership = true
+					elseif stageInfo.stage == "senator" then
+						flags.is_senator = true
+						flags.senator_status = true
+						flags.national_politics = true
+						flags.legislative_experience = true
+						flags.state_politics = true
+						flags.executive_experience = true
+						flags.city_leadership = true
+					end
+				end
+			end
+		end
+	end
+
+	-- ════════════════════════════════════════════════════════════════════════════
 	-- PRESIDENT YEARLY PROCESSING: Track term, approval decay, salary, years served
 	-- ════════════════════════════════════════════════════════════════════════════
 	if state.Flags and state.Flags.is_president == true and state.CurrentJob and state.CurrentJob.id == "president" then
