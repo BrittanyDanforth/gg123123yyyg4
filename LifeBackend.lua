@@ -1770,6 +1770,24 @@ local function atomicJobTransition(state, newJob, source)
 			if type(state.Flags.president_scandals) ~= "number" then
 				state.Flags.president_scandals = 0
 			end
+			if type(state.Flags.president_laws_vetoed) ~= "number" then
+				state.Flags.president_laws_vetoed = 0
+			end
+			if type(state.Flags.president_wars_started) ~= "number" then
+				state.Flags.president_wars_started = 0
+			end
+			if type(state.Flags.president_wars_ended) ~= "number" then
+				state.Flags.president_wars_ended = 0
+			end
+			if type(state.Flags.president_allies) ~= "number" then
+				state.Flags.president_allies = 0
+			end
+			if type(state.Flags.president_enemies) ~= "number" then
+				state.Flags.president_enemies = 0
+			end
+			if type(state.Flags.president_military_ops) ~= "number" then
+				state.Flags.president_military_ops = 0
+			end
 		end
 	end
 	
@@ -23909,7 +23927,15 @@ function LifeBackend:handleAgeUp(player)
 			flags.president_term_ended = true
 			flags.president_left_office = true
 			flags.former_president = true
-			appendFeed(state, "🇺🇸 After 8 years, your presidency has ended. Term limits require you to step down.")
+			flags.is_president = nil
+			flags.commander_in_chief = nil
+			flags.world_leader = nil
+			state.CurrentJob = nil
+			flags.employed = nil
+			flags.has_job = nil
+			flags.unemployed = true
+			flags.between_jobs = true
+			appendFeed(state, "🇺🇸 After 8 years, your presidency has ended. Term limits require you to step down. You are now a private citizen.")
 		end
 		-- Log for tracking
 		appendFeed(state, string.format("🇺🇸 Year %d of Term %d as President. Approval: %d%%",
@@ -39272,10 +39298,10 @@ function LifeBackend:startStoryPath(player, pathId)
 		state.Flags.interested_in_politics = true
 		state.Flags.primary_wish_type = "political"
 		-- Initialize progress tracking for political path
-		state.Flags.political_progress = 0
+		state.Flags.political_progress = 5
 		state.Flags.political_stage = 1
-		state.Flags.political_current_stage = "local_office" -- CRITICAL FIX #10: Track current stage name
-		state.Flags.political_influence = 5 -- Start with some influence
+		state.Flags.political_current_stage = "local_office"
+		state.Flags.political_influence = 5
 		state.Flags.campaign_experience = true
 		state.Flags.entered_local_politics = true
 		-- CRITICAL FIX #10: Grant local_office stage flags IMMEDIATELY when starting path
@@ -40037,6 +40063,18 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 			currentProgress = currentProgress + progressGained
 			state.Flags[progressKey] = currentProgress
 			state.Flags.political_influence = safeNumFlag(state, "political_influence", 0) + progressGained
+			-- Update president-specific counters when player IS president
+			if state.Flags.is_president and not failed then
+				if actionId == "military_operation" then
+					state.Flags.president_military_ops = safeNumFlag(state, "president_military_ops", 0) + 1
+				elseif actionId == "pardon_prisoner" then
+					state.Flags.president_pardons = safeNumFlag(state, "president_pardons", 0) + 1
+				elseif actionId == "foreign_diplomacy" then
+					state.Flags.president_allies = safeNumFlag(state, "president_allies", 0) + 1
+				elseif actionId == "executive_order" then
+					state.Flags.president_laws_passed = safeNumFlag(state, "president_laws_passed", 0) + 1
+				end
+			end
 		end
 
 		-- Criminal path: Increase crime reputation
@@ -40323,27 +40361,14 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					-- CRITICAL FIX: Grant the flags needed to unlock political jobs!
 					-- Story path stages should unlock the corresponding job positions
 					if stageInfo.stage == "president" then
-						state.Flags.is_president = true
-						state.Flags.world_leader = true
-						state.Flags.commander_in_chief = true
-						-- Grant all required flags for president job
+						-- DO NOT set is_president here! The election event must fire first.
+						-- is_president is set by assignPresidentJob() when the election is WON.
+						-- Only grant the prerequisite flags needed to unlock the election.
 						state.Flags.senator_status = true
 						state.Flags.national_politics = true
 						state.Flags.legislative_experience = true
-						-- Initialize President-specific tracking systems
-						state.Flags.president_approval = 55
-						state.Flags.president_term = 1
-						state.Flags.president_years_served = 0
-						state.Flags.president_legacy_points = 0
-						state.Flags.president_laws_passed = 0
-						state.Flags.president_laws_vetoed = 0
-						state.Flags.president_pardons = 0
-						state.Flags.president_scandals = 0
-						state.Flags.president_wars_started = 0
-						state.Flags.president_wars_ended = 0
-						state.Flags.president_allies = 0
-						state.Flags.president_enemies = 0
-						state.Flags.president_military_ops = 0
+						state.Flags.president_eligible = true
+						state.Flags.ready_for_election = true
 					elseif stageInfo.stage == "senator" then
 						state.Flags.is_senator = true
 						state.Flags.senator_status = true
@@ -40519,6 +40544,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 					if pathId == "political" and stageInfo.stage == "president" then
 						state.Flags.president_election_eligible = true
 						state.Flags.ready_for_presidency = true
+						state.Flags.president_eligible = true
+						state.Flags.ready_for_election = true
 					end
 
 					local jobData = JobCatalog[stageJobId]

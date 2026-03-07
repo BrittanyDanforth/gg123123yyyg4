@@ -100,11 +100,19 @@ local function addMoney(state, amount)
 end
 
 local function isPresident(state)
-	if not state.CurrentJob then return false end
-	local jobId = state.CurrentJob.id or state.CurrentJob
+	if not state.CurrentJob then
+		if state.Flags and state.Flags.is_president == true then return true end
+		return false
+	end
+	local jobId
+	if type(state.CurrentJob) == "table" then
+		jobId = state.CurrentJob.id
+	elseif type(state.CurrentJob) == "string" then
+		jobId = state.CurrentJob
+	end
 	if jobId == "president" then return true end
-	if not state.Flags then return false end
-	return state.Flags.is_president == true
+	if state.Flags and state.Flags.is_president == true then return true end
+	return false
 end
 
 local function getApproval(state)
@@ -1424,16 +1432,15 @@ PresidentEvents.events = {
 		emoji = "📊",
 		title = "ANNUAL PERFORMANCE REVIEW",
 		text = function(state)
-			local flags = ensureFlags(state)
+			ensureFlags(state)
 			local approval = getApproval(state)
 			local legacy = getLegacy(state)
 			local lawsPassed = safeNumFlag(state, "president_laws_passed", 0)
 			local lawsVetoed = safeNumFlag(state, "president_laws_vetoed", 0)
 			local pardons = safeNumFlag(state, "president_pardons", 0)
 			local term = safeNumFlag(state, "president_term", 1)
-			local years = safeNumFlag(state, "president_years_served", 0) + 1
-			flags.president_years_served = years
-			return "📊 YEAR " .. years .. " OF TERM " .. term .. " COMPLETE\n\nApproval: " .. approval .. "% | Legacy: " .. legacy .. "\nLaws Signed: " .. lawsPassed .. " | Vetoed: " .. lawsVetoed .. "\nPardons: " .. pardons .. "\n\nThe pundits are ranking your presidency."
+			local years = safeNumFlag(state, "president_years_served", 0)
+			return "📊 YEAR " .. years .. " OF TERM " .. term .. "\n\nApproval: " .. approval .. "% | Legacy: " .. legacy .. "\nLaws Signed: " .. lawsPassed .. " | Vetoed: " .. lawsVetoed .. "\nPardons: " .. pardons .. "\n\nThe pundits are ranking your presidency."
 		end,
 		question = "How do you feel about your presidency so far?",
 		category = "career_government",
@@ -2162,7 +2169,7 @@ PresidentEvents.events = {
 			local flags = ensureFlags(state)
 			if flags.is_president then return false end
 			if flags.president_election_happened then return false end
-			if flags.president_election_eligible or flags.ready_for_presidency then
+			if flags.president_eligible or flags.ready_for_election or flags.president_election_eligible or flags.ready_for_presidency then
 				return true
 			end
 			local influence = safeNumFlag(state, "political_influence", 0)
