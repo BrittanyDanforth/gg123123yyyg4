@@ -2735,7 +2735,6 @@ function LifeBackend:clearGhostRelationships(state)
 			else
 			
 			local isValid = true
-			local reason = nil
 
 			-- ═══════════════════════════════════════════════════════════
 			-- Check for ghost entries
@@ -2752,13 +2751,11 @@ function LifeBackend:clearGhostRelationships(state)
 			-- Check for role as well before removing
 			if not rel.name and not rel.id and not rel.role then
 				isValid = false
-				reason = "No identifier"
 			end
 
 			-- Ghost: Impossible age (negative or very old for a child)
 			if rel.age and rel.age < -5 then
 				isValid = false
-				reason = "Impossible age"
 			end
 
 			-- Ghost: Child marked as spouse
@@ -2791,7 +2788,7 @@ function LifeBackend:clearGhostRelationships(state)
 			end
 
 			-- AAA FIX: Dead relationships should be in deceased_partners if romantic
-			if (rel.deceased or rel.dead) then
+			if rel.deceased or rel.dead then
 				if rel.Type == "Spouse" or rel.Type == "Partner" or rel.role == "Spouse" or rel.role == "Partner" or relId == "spouse" or relId == "partner" then
 					-- Move to deceased partners collection
 					state.DeceasedPartners = state.DeceasedPartners or {}
@@ -2809,7 +2806,6 @@ function LifeBackend:clearGhostRelationships(state)
 					end
 					-- Remove from active relationships
 					isValid = false
-					reason = "Moved to deceased partners"
 				end
 			end
 
@@ -2838,11 +2834,6 @@ function LifeBackend:clearGhostRelationships(state)
 			if isValid then
 				validRelationships[relId] = rel
 			else
-				-- Only log if it's an unusual removal (not just deceased partner migration)
-				if reason ~= "Moved to deceased partners" then
-					-- Debug only, no warn spam
-					-- print(string.format("[RVS] Removing ghost relationship: %s (%s)", tostring(relId), reason))
-				end
 				fixes = fixes + 1
 			end
 			end -- Close the 'else' block for non-array entries
@@ -5713,11 +5704,7 @@ local function shallowCopy(source)
 	if type(source) ~= "table" then
 		return source
 	end
-	local target = {}
-	for key, value in pairs(source) do
-		target[key] = value
-	end
-	return target
+	return table.clone(source)
 end
 
 local function deepCopy(source, seen)
@@ -15764,10 +15751,7 @@ function LifeBackend:setupRemotes()
 
 		local needsRefresh = not wc.challenges or not wc.refreshTimestamp or (now - (wc.refreshTimestamp or 0)) >= WEEK
 		if needsRefresh then
-			local pool = {}
-			for i, c in ipairs(WEEKLY_CHALLENGE_POOL) do
-				pool[i] = c
-			end
+			local pool = table.clone(WEEKLY_CHALLENGE_POOL)
 			local picked = {}
 			for _ = 1, math.min(3, #pool) do
 				local idx = RANDOM:NextInteger(1, #pool)
@@ -15830,10 +15814,7 @@ function LifeBackend:setupRemotes()
 		local lg = state.LifeGoals
 
 		if not lg.goals or #lg.goals == 0 then
-			local pool = {}
-			for i, g in ipairs(LIFE_GOALS_CATALOG) do
-				pool[i] = g
-			end
+			local pool = table.clone(LIFE_GOALS_CATALOG)
 			local picked = {}
 			for _ = 1, math.min(5, #pool) do
 				local idx = RANDOM:NextInteger(1, #pool)
@@ -19014,7 +18995,6 @@ function LifeBackend:collectPropertyIncome(state)
 
 		if income > 0 then
 			totalIncome = totalIncome + income
-			table.insert(propertyDetails, {name = prop.name or "Property", income = income})
 		end
 	end
 
@@ -20555,10 +20535,7 @@ function LifeBackend:applyRelationshipDecay(state)
 		if type(rel) == "table" and rel.alive ~= false then
 			-- Skip friends - already handled by RelationshipDecaySystem above
 			local isFriend = rel.type == "friend" or (type(relId) == "string" and relId:find("friend"))
-			if isFriend then
-				-- Skip - already processed
-			else
-				-- Relationships naturally decay 1-3 points per year without interaction
+			if not isFriend then
 				local decay = RANDOM:NextInteger(1, 3)
 
 				-- Treatment reduces decay - people are supportive
@@ -24956,18 +24933,7 @@ function LifeBackend:handleAgeUp(player)
 		-- These are PERFECT conversion moments when players feel invested in their character
 		-- ═══════════════════════════════════════════════════════════════════════════════
 
-		-- Age 18: Player becomes an adult - perfect time for premium features!
-		if (state.Age or 0) == 18 then
-			-- Show Mafia gamepass - they can now join organized crime
-			if not self:checkGamepassOwnership(player, "MAFIA") then
-				task.delay(2, function()
-					if player and player.Parent then
-						-- Don't force prompt, just make it available
-						-- Let the client know they can now use Mafia features
-					end
-				end)
-			end
-		end
+		-- Age 18 premium feature prompts removed (were no-ops)
 
 		-- Age 30: "The Big 3-0" - players often want to boost their character
 		-- CRITICAL FIX #703: Only prompt CELEBRITY ONCE per session, not every life!
@@ -27310,7 +27276,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			local gamepassType = choice.requiresGamepass
 			
 			-- CELEBRITY: Auto-activate celebrity path on first celebrity premium choice
-			if (gamepassType == "CELEBRITY" or gamepassType == "celebrity") then
+			if gamepassType == "CELEBRITY" or gamepassType == "celebrity" then
 				if not state.Paths.active or state.Paths.active == "" then
 					state.Paths.active = "celebrity"
 					state.Paths.celebrity = state.Paths.celebrity or 0
@@ -27334,7 +27300,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			end
 			
 			-- MAFIA: Auto-activate mafia path AND join the mob
-			if (gamepassType == "MAFIA" or gamepassType == "mafia") then
+			if gamepassType == "MAFIA" or gamepassType == "mafia" then
 				if not state.Flags.in_mob then
 					-- Auto-join the mafia since player has gamepass and is choosing mafia options
 					state.Flags.in_mob = true
@@ -27377,7 +27343,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			end
 			
 			-- ROYALTY: Auto-activate royal path
-			if (gamepassType == "ROYALTY" or gamepassType == "royalty") then
+			if gamepassType == "ROYALTY" or gamepassType == "royalty" then
 				if not state.Paths.active or state.Paths.active == "" then
 					state.Paths.active = "royal"
 					state.Paths.royal = state.Paths.royal or 0
@@ -27391,7 +27357,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			end
 
 			-- SUPERHERO: Auto-activate superhero path
-			if (gamepassType == "SUPERHERO" or gamepassType == "superhero") then
+			if gamepassType == "SUPERHERO" or gamepassType == "superhero" then
 				if not state.Paths.active or state.Paths.active == "" then
 					state.Paths.active = "superhero"
 					state.Paths.superhero = state.Paths.superhero or 0
@@ -27443,7 +27409,8 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		local gp = choice.requiresGamepass
 		
 		-- CELEBRITY path activation
-		if (gp == "CELEBRITY" or gp == "celebrity") and (not state.Paths.active or state.Paths.active == "") then
+		local isCelebrity = gp == "CELEBRITY" or gp == "celebrity"
+		if isCelebrity and (not state.Paths.active or state.Paths.active == "") then
 			state.Paths.active = "celebrity"
 			state.Paths.celebrity = state.Paths.celebrity or 0
 			state.ActivePath = "celebrity"
@@ -27459,7 +27426,7 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 			print("[PREMIUM->PATH] ⭐ Celebrity path auto-activated from EventEngine premium choice!")
 		end
 		-- Always boost fame/progress on celebrity choices
-		if (gp == "CELEBRITY" or gp == "celebrity") then
+		if gp == "CELEBRITY" or gp == "celebrity" then
 			state.Fame = math.min(100, (type(state.Fame) == "number" and state.Fame or 0) + 3)
 			state.Flags.celebrity_progress = math.min(120, (type(state.Flags.celebrity_progress) == "number" and state.Flags.celebrity_progress or 0) + 5)
 		end
@@ -27991,10 +27958,6 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			}
 		end
 		
-		-- Warning at diminished effectiveness
-		if diminishingMultiplier < 0.3 then
-			-- Still allow but with minimal effect
-		end
 	end
 	
 	local MAX_SAME_ACTIVITY_PER_YEAR = 3
