@@ -1737,7 +1737,7 @@ Milestones.events = {
 		priority = "high",
 		isMilestone = true,
 		requiresJob = true,
-		blockedByFlags = { fame_career = true, in_mob = true, is_royalty = true },
+		blockedByFlags = { fame_career = true, in_mob = true, is_royalty = true, pursuing_politics = true, is_president = true, is_senator = true, is_governor = true, is_mayor = true },
 
 		-- META
 		stage = "senior",

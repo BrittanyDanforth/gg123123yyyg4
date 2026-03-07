@@ -903,9 +903,11 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "🎉 VICTORY! You won by a razor-thin margin!")
 						flags.elections_won = (flags.elections_won or 0) + 1
 						modStatIfPossible(state, "Happiness", 30)
+						grantPoliticalProgress(state, 6)
 					else
 						addFeed(state, "😞 You lost by just 500 votes. So close...")
 						modStatIfPossible(state, "Happiness", -20)
+						grantPoliticalProgress(state, 2)
 					end
 				end,
 			},
@@ -920,8 +922,10 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "🎉 You won! Now you can finally breathe!")
 						flags.elections_won = (flags.elections_won or 0) + 1
 						modStatIfPossible(state, "Happiness", 25)
+						grantPoliticalProgress(state, 6)
 					else
 						addFeed(state, "😞 Defeat. At least no one saw you break down.")
+						grantPoliticalProgress(state, 2)
 					end
 				end,
 			},
@@ -956,9 +960,11 @@ GovernmentCareerEvents.events = {
 						flags.legacy_legislation = true
 						flags.political_reputation = (flags.political_reputation or 0) + 5
 						modStatIfPossible(state, "Happiness", 25)
+						grantPoliticalProgress(state, 7)
 					else
 						addFeed(state, "📉 The bill failed. Opponents are running attack ads against you.")
 						flags.political_reputation = (flags.political_reputation or 0) - 2
+						grantPoliticalProgress(state, 2)
 					end
 				end,
 			},
@@ -1114,9 +1120,9 @@ GovernmentCareerEvents.events = {
 					if RANDOM:NextNumber() < 0.7 then
 						addFeed(state, "✅ Your job is safe! Management noticed your dedication.")
 						flags.govt_reputation = (flags.govt_reputation or 0) + 1
+						grantPoliticalProgress(state, 2)
 					else
 						addFeed(state, "😞 Despite your efforts, seniority rules. You're being let go.")
-						-- Job loss would be handled by main game
 					end
 				end,
 			},
@@ -1174,8 +1180,10 @@ GovernmentCareerEvents.events = {
 						addFeed(state, "🎖️ Investigation confirmed the fraud! You're being recognized for integrity!")
 						flags.whistleblower_hero = true
 						modStatIfPossible(state, "Happiness", 20)
+						grantPoliticalProgress(state, 5)
 					elseif roll < 0.7 then
 						addFeed(state, "📋 Investigation ongoing. Things are tense at work.")
+						grantPoliticalProgress(state, 2)
 					else
 						addFeed(state, "😞 The report was buried. Your boss knows you're the source. Retaliation begins.")
 						flags.workplace_retaliation = true
@@ -1286,6 +1294,7 @@ GovernmentCareerEvents.events = {
 					flags.public_service_award = true
 					addFeed(state, "🏆 You received the award at a ceremony! Your family was so proud!")
 					modStatIfPossible(state, "Happiness", 20)
+					grantPoliticalProgress(state, 4)
 				end,
 			},
 			{
@@ -1297,6 +1306,7 @@ GovernmentCareerEvents.events = {
 					local flags = ensureFlags(state)
 					flags.team_player = true
 					addFeed(state, "🤝 Your team was moved by your humility. They respect you even more.")
+					grantPoliticalProgress(state, 3)
 					modStatIfPossible(state, "Happiness", 15)
 				end,
 			},

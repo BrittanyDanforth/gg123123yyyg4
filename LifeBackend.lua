@@ -23896,13 +23896,27 @@ function LifeBackend:handleAgeUp(player)
 		end
 	end
 	-- ════════════════════════════════════════════════════════════════════════════
-	-- POLITICAL PATH: Yearly stage advancement check
-	-- Events grant political_progress but only performPathAction checks thresholds.
-	-- This ensures progress from events (scandal, legislation, etc.) actually
-	-- advances the player through stages (Mayor, Governor, Senator, President).
+	-- POLITICAL PATH: Passive yearly progress + stage advancement check
+	-- Politicians accumulate influence just by serving in office each year.
+	-- Events and activities give bonus progress on top of this baseline.
 	-- ════════════════════════════════════════════════════════════════════════════
 	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) then
 		local flags = state.Flags
+		-- Passive yearly progress: politicians gain influence by serving in office
+		local passiveGain = 3
+		if flags.is_president then
+			passiveGain = 0 -- President already has separate yearly processing
+		elseif flags.is_senator then
+			passiveGain = 4
+		elseif flags.is_governor then
+			passiveGain = 4
+		elseif flags.is_mayor then
+			passiveGain = 3
+		end
+		if passiveGain > 0 then
+			flags.political_progress = safeNumFlag(state, "political_progress", 0) + passiveGain
+			flags.political_influence = safeNumFlag(state, "political_influence", 0) + passiveGain
+		end
 		local currentProgress = safeNumFlag(state, "political_progress", 0)
 		local currentStageIndex = type(flags.political_stage) == "number" and flags.political_stage or 1
 		local politicalThresholds = StoryPathStageThresholds and StoryPathStageThresholds.political

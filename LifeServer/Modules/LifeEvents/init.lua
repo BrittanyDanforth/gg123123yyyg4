@@ -6921,7 +6921,12 @@ function LifeEvents.buildYearQueue(state, options)
 	)
 	
 	-- Government jobs (excluding police which has its own events)
-	if isGovernmentJob and not isPoliceJob and RANDOM_LOCAL:NextNumber() < 0.45 then
+	-- Political path players get a higher chance (65%) for government career events
+	local govtChance = 0.45
+	if state.ActivePath == "political" or (state.Paths and state.Paths.active == "political") then
+		govtChance = 0.65
+	end
+	if isGovernmentJob and not isPoliceJob and RANDOM_LOCAL:NextNumber() < govtChance then
 		local govtEvents = EventsByCategory["career_government"] or {}
 		local eligibleGovtEvents = {}
 		
