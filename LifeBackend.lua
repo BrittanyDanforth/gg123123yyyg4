@@ -39902,7 +39902,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	if pathId == "political" and not isOnPath then
 		local flags = state.Flags or {}
 		local isActuallyPolitician = flags.politician or flags.elected_official or 
-			flags.political_career or flags.city_council or flags.mayor or flags.governor
+			flags.political_career or flags.city_council or flags.is_mayor or flags.is_governor or
+			flags.is_senator or flags.is_president or flags.pursuing_politics or flags.political_aspirant
 		if isActuallyPolitician then
 			isOnPath = true
 			state.Paths.active = "political"

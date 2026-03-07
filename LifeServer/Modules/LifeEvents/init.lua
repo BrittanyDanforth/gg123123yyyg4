@@ -6940,10 +6940,24 @@ function LifeEvents.buildYearQueue(state, options)
 		end
 		
 		if #eligibleGovtEvents > 0 then
-			local chosenEvent = eligibleGovtEvents[RANDOM_LOCAL:NextInteger(1, #eligibleGovtEvents)]
+			-- Weighted selection: events with higher weight are more likely to fire
+			local totalWeight = 0
+			for _, evt in ipairs(eligibleGovtEvents) do
+				totalWeight = totalWeight + (evt.weight or 5)
+			end
+			local roll = RANDOM_LOCAL:NextNumber() * totalWeight
+			local cumulative = 0
+			local chosenEvent = eligibleGovtEvents[1]
+			for _, evt in ipairs(eligibleGovtEvents) do
+				cumulative = cumulative + (evt.weight or 5)
+				if roll <= cumulative then
+					chosenEvent = evt
+					break
+				end
+			end
 			table.insert(selectedEvents, chosenEvent)
 			recordEventShown(state, chosenEvent)
-			return selectedEvents -- Government career events take priority for public servants!
+			return selectedEvents
 		end
 	end
 	
