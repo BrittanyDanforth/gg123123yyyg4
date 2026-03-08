@@ -228,6 +228,8 @@ end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 
+local FULL_EVENT_ACTIVITIES -- forward declaration; populated later in file
+
 local ActivitiesScreen = {}
 ActivitiesScreen.__index = ActivitiesScreen
 
@@ -1156,10 +1158,10 @@ function ActivitiesScreen:createUI()
 
 	closeButton.MouseButton1Click:Connect(function() self:hide() end)
 	closeButton.MouseEnter:Connect(function()
-		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(239, 68, 68), BackgroundTransparency = 0 })
 	end)
 	closeButton.MouseLeave:Connect(function()
-		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundColor3 = C.Gray200, BackgroundTransparency = 0 })
 	end)
 
 	-- Content root (prevents UI cutoff issues)
@@ -5094,7 +5096,12 @@ function ActivitiesScreen:createCrimeCard(parent, item, order)
 
 	if canDo then
 		-- CRITICAL FIX: Show minigame indicator for crimes that have minigames (e.g., bank robbery)
-		actionBtn.Text = item.hasMinigame and "🎮 Heist" or "🔓 Commit"
+		local crimeButtonLabels = {
+			pickpocket = "🎮 Steal", assault = "🎮 Fight", arson = "🎮 Burn",
+			bank_robbery = "🎮 Heist", grand_theft_auto = "🎮 Steal",
+			burglary = "🎮 Break In", mugging = "🎮 Rob",
+		}
+		actionBtn.Text = item.hasMinigame and (crimeButtonLabels[item.id] or "🎮 Play") or "🔓 Commit"
 		local isLoading = false
 		
 		actionBtn.MouseEnter:Connect(function()
@@ -5135,7 +5142,12 @@ function ActivitiesScreen:createCrimeCard(parent, item, order)
 				task.wait(0.5)
 				if actionBtn and actionBtn.Parent then
 					isLoading = false
-					actionBtn.Text = item.hasMinigame and "🎮 Heist" or "🔓 Commit"
+					local resetLabels = {
+						pickpocket = "🎮 Steal", assault = "🎮 Fight", arson = "🎮 Burn",
+						bank_robbery = "🎮 Heist", grand_theft_auto = "🎮 Steal",
+						burglary = "🎮 Break In", mugging = "🎮 Rob",
+					}
+					actionBtn.Text = item.hasMinigame and (resetLabels[item.id] or "🎮 Play") or "🔓 Commit"
 					actionBtn.BackgroundColor3 = C.Red
 				end
 			end)
@@ -7060,7 +7072,7 @@ end
 -- Activities without templates will show simple result popups instead
 -- This prevents "generic" boring event cards that look half-baked
 -- ═══════════════════════════════════════════════════════════════════════════════
-local FULL_EVENT_ACTIVITIES = {
+FULL_EVENT_ACTIVITIES = {
 	-- These ALL have matching templates in ActivityEventTemplates
 	gym = true,
 	meditate = true,
@@ -9401,13 +9413,30 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 	-- Combined disabled state
 	local isDisabled = isLocked or isOnCooldown
 	
+	local cardContainer = Instance.new("Frame")
+	cardContainer.Name = activity.id .. "_container"
+	cardContainer.Size = UDim2.new(1, 0, 0, isLocked and 97 or 87)
+	cardContainer.BackgroundTransparency = 1
+	cardContainer.LayoutOrder = isLocked and (order + 100) or order
+	cardContainer.ZIndex = 82
+	cardContainer.Parent = parent
+
+	local cardShadow = Instance.new("Frame")
+	cardShadow.Name = "shadow"
+	cardShadow.Size = UDim2.new(1, 2, 0, isLocked and 95 or 85)
+	cardShadow.Position = UDim2.new(0, 1, 0, 2)
+	cardShadow.BackgroundColor3 = isDisabled and C.Gray300 or pathColor
+	cardShadow.BackgroundTransparency = 0.92
+	cardShadow.ZIndex = 82
+	cardShadow.Parent = cardContainer
+	UI.corner(cardShadow, 16)
+
 	local card = Instance.new("Frame")
 	card.Name = activity.id
-	card.Size = UDim2.new(1, 0, 0, isLocked and 95 or 85) -- Taller if locked to show reason
+	card.Size = UDim2.new(1, 0, 0, isLocked and 95 or 85)
 	card.BackgroundColor3 = isDisabled and Color3.fromRGB(245, 245, 250) or C.White
-	card.LayoutOrder = isLocked and (order + 100) or order -- Push locked items to bottom
 	card.ZIndex = 83
-	card.Parent = parent
+	card.Parent = cardContainer
 	UI.corner(card, 14)
 	UI.stroke(card, 1, isDisabled and 0.7 or 0.85, isDisabled and C.Gray400 or pathColor)
 	
@@ -9567,12 +9596,16 @@ function ActivitiesScreen:createStoryPathActivityCard(parent, activity, order, p
 				BackgroundColor3 = pathInfo.colorDark,
 				Size = UDim2.new(0, 74, 0, 54)
 			})
+			UI.tween(card, TweenInfo.new(0.12), { Position = UDim2.new(0, 0, 0, -1) })
+			UI.tween(cardShadow, TweenInfo.new(0.12), { BackgroundTransparency = 0.85 })
 		end)
 		actionBtn.MouseLeave:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), { 
 				BackgroundColor3 = pathInfo.color,
 				Size = UDim2.new(0, 70, 0, 50)
 			})
+			UI.tween(card, TweenInfo.new(0.12), { Position = UDim2.new(0, 0, 0, 0) })
+			UI.tween(cardShadow, TweenInfo.new(0.12), { BackgroundTransparency = 0.92 })
 		end)
 	end
 	

@@ -314,7 +314,7 @@ local Paths = {
 		colorPale = C.AmberPale,
 		colorDark = C.AmberDark,
 		minAge = 14,
-		requirements = { looks = 50 },
+		requirements = { looks = 30 },
 		-- CRITICAL FIX #3: Premium path requires gamepass
 		isPremium = true,
 		gamepassKey = "CELEBRITY",

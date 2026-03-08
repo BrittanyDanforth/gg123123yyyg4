@@ -12848,8 +12848,7 @@ local StoryPaths = {
 		description = "Charm your way into royalty.",
 		color = C and C.Purple or Color3.fromRGB(147, 51, 234),
 		minAge = 18,
-		-- FIXED: Synced looks requirement with StoryPathsScreen (was 75, now 80)
-		requirements = { looks = 80, happiness = 60 },
+		requirements = { looks = 50, happiness = 50 },
 		stages = { "commoner", "courtier", "noble", "consort", "monarch_consort" },
 	},
 	-- CRITICAL FIX: Add royal_born path for players born into royalty
@@ -39578,8 +39577,10 @@ function LifeBackend:leaveStoryPath(player, pathId)
 				flags.is_senator or flags.is_president or flags.pursuing_politics or flags.political_aspirant
 		elseif pathId == "celebrity" then
 			isOnPath = flags.is_celebrity or flags.famous or flags.celebrity_status or
-				flags.content_creator or flags.pursuing_fame or
-				(state.Fame and state.Fame >= 20)
+				flags.content_creator or flags.pursuing_fame or flags.fame_career or
+				flags.is_famous or flags.chose_celebrity_path or
+				(state.Fame and state.Fame >= 20) or
+				(state.FameState and state.FameState.careerPath)
 		elseif pathId == "royal" then
 			isOnPath = flags.is_royalty or flags.born_royal or flags.royal_birth or
 				flags.is_royal or flags.royal_by_marriage or flags.married_to_royalty or
