@@ -3178,20 +3178,20 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 			if isLoading then return end
 			UI.tween(interactBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
 				BackgroundColor3 = accentDark,
-				Size = UDim2.new(0, 90, 0, 56)
+				Size = UDim2.new(0, INTERACT_BTN_WIDTH + 5, 0, INTERACT_BTN_HEIGHT + 4)
 			})
 			if btnShadow then
-				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, 94, 0, 60) })
+				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, INTERACT_BTN_WIDTH + 9, 0, INTERACT_BTN_HEIGHT + 8) })
 			end
 		end)
 		interactBtn.MouseLeave:Connect(function()
 			if isLoading then return end
 			UI.tween(interactBtn, TweenInfo.new(0.12), {
 				BackgroundColor3 = accentColor,
-				Size = UDim2.new(0, 85, 0, 52)
+				Size = UDim2.new(0, INTERACT_BTN_WIDTH, 0, INTERACT_BTN_HEIGHT)
 			})
 			if btnShadow then
-				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, 89, 0, 56) })
+				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, INTERACT_BTN_WIDTH + 4, 0, INTERACT_BTN_HEIGHT + 4) })
 			end
 		end)
 		interactBtn.MouseButton1Click:Connect(function()
@@ -3645,13 +3645,24 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 	local cost      = action.cost or 0
 	local canAfford = (cost == 0) or (money >= cost)
 
+	local cardShadow = Instance.new("Frame")
+	cardShadow.Name = action.id .. "_shadow"
+	cardShadow.Size = UDim2.new(1, 2, 0, 64)
+	cardShadow.Position = UDim2.new(0, 1, 0, 2)
+	cardShadow.BackgroundColor3 = accentColor
+	cardShadow.BackgroundTransparency = 0.92
+	cardShadow.LayoutOrder = order
+	cardShadow.ZIndex = 96
+	cardShadow.Parent = self.actionsScroll
+	UI.corner(cardShadow, 16)
+
 	local card = Instance.new("Frame")
 	card.Name = action.id
 	card.Size = UDim2.new(1, 0, 0, 62)
 	card.BackgroundColor3 = C.White
 	card.LayoutOrder = order
 	card.ZIndex = 97
-	card.Parent = self.actionsScroll
+	card.Parent = cardShadow
 	UI.corner(card, 14)
 	UI.stroke(card, 1, canAfford and 0.7 or 0.88, canAfford and accentColor or C.Gray200)
 
@@ -3715,11 +3726,21 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 			UI.tween(card, TweenInfo.new(0.12), {
 				BackgroundColor3 = paleColor:Lerp(hoverBase, 0.4),
 			})
+			UI.tween(cardShadow, TweenInfo.new(0.12), { BackgroundTransparency = 0.85 })
 		end)
 		clickArea.MouseLeave:Connect(function()
 			UI.tween(card, TweenInfo.new(0.12), {
 				BackgroundColor3 = self.isDarkMode and DarkColors.Card or C.White,
 			})
+			UI.tween(cardShadow, TweenInfo.new(0.12), { BackgroundTransparency = 0.92 })
+		end)
+		clickArea.MouseButton1Down:Connect(function()
+			UI.tween(card, TweenInfo.new(0.08), { Position = UDim2.new(0, 0, 0, 2) })
+			UI.tween(cardShadow, TweenInfo.new(0.08), { BackgroundTransparency = 0.95 })
+		end)
+		clickArea.MouseButton1Up:Connect(function()
+			UI.tween(card, TweenInfo.new(0.08), { Position = UDim2.new(0, 0, 0, 0) })
+			UI.tween(cardShadow, TweenInfo.new(0.08), { BackgroundTransparency = 0.85 })
 		end)
 
 		clickArea.MouseButton1Click:Connect(function()

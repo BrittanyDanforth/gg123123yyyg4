@@ -10340,7 +10340,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	if isRetired then reqText = "Retired"
 	elseif tooOld then reqText = "Max age " .. maxAge
 	elseif not meetsAge then reqText = "Requires age " .. minAge
-	elseif not meetsEdu then reqText = "Need " .. (eduNeeded or "education")
+	elseif not meetsEdu then reqText = "📚 Requires " .. (eduNeeded or "a degree")
 	elseif not meetsExperience and experienceNeeded then
 		local shortExp = experienceNeeded
 		if #shortExp > 35 then shortExp = shortExp:sub(1, 32) .. "..." end
@@ -11255,7 +11255,7 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	elseif not meetsAge then
 		reqText = "Age " .. edu.minAge .. "+"
 	elseif not meetsReq then
-		reqText = "Need " .. self:getEducationDisplayName(edu.requirement)
+		reqText = "📚 Complete " .. self:getEducationDisplayName(edu.requirement) .. " first"
 	elseif not meetsMoney then
 		reqText = IS_TINY_PHONE and "Needs loans" or "Will take student loans"
 	else
