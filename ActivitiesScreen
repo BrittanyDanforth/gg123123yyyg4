@@ -3829,6 +3829,10 @@ function ActivitiesScreen:populatePolitics()
 		local approval = type(flags.president_approval) == "number" and flags.president_approval or 50
 		local term = type(flags.president_term) == "number" and flags.president_term or 1
 		subtitleText = "Term " .. term .. " | Approval: " .. approval .. "% | Influence: " .. tostring(progress)
+	elseif flags.president_eligible and not flags.president_election_won then
+		subtitleText = "🗳️ Eligible to run for President! | Influence: " .. tostring(progress)
+	elseif flags.former_president then
+		subtitleText = "Former President | Influence: " .. tostring(progress)
 	end
 	
 	local headerCard = Instance.new("Frame")
@@ -9793,10 +9797,18 @@ function ActivitiesScreen:simulateStoryPathActivity(activity, pathInfo)
 				-- Promotion!
 				if newStage > oldStage then
 					local newTitle = pathStages[newStage]
-					-- CRITICAL FIX: Apply gender-aware title conversion
-					newTitle = self:getGenderAwareTitle(newTitle)
-					self:updateInfoBar()
-					self:showActivityResult(true, "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!\n\nYou've advanced on your path!", activity, "🎉")
+					-- President stage requires election - don't say "PROMOTED"
+					local flags = self.playerState and self.playerState.Flags or {}
+					if pathInfo.id == "political" and newTitle == "President" and not flags.is_president then
+						newTitle = "Presidential Candidate"
+						self:updateInfoBar()
+						self:showActivityResult(true, "🗳️ YOU'RE ELIGIBLE TO RUN FOR PRESIDENT!\n\nYou've built enough influence. A presidential election event will appear soon!", activity, "🗳️")
+					else
+						-- CRITICAL FIX: Apply gender-aware title conversion
+						newTitle = self:getGenderAwareTitle(newTitle)
+						self:updateInfoBar()
+						self:showActivityResult(true, "🎉 PROMOTED TO " .. string.upper(newTitle) .. "!\n\nYou've advanced on your path!", activity, "🎉")
+					end
 					
 					-- Refresh the current tab to show updated progress
 					task.delay(0.5, function()

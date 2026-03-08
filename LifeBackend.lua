@@ -24152,7 +24152,12 @@ function LifeBackend:handleAgeUp(player)
 					flags.political_stage = i
 					flags.political_current_stage = stageInfo.stage
 					flags[stageInfo.stage .. "_reached"] = true
-					appendFeed(state, "🏛️ PROMOTED to " .. (stageInfo.title or stageInfo.stage) .. "! Your political influence is growing.")
+					-- President stage requires winning an election - show different feed text
+					if stageInfo.stage == "president" then
+						appendFeed(state, "🗳️ You've built enough political influence to run for PRESIDENT! A presidential election event will appear soon — your moment is coming!")
+					else
+						appendFeed(state, "🏛️ PROMOTED to " .. (stageInfo.title or stageInfo.stage) .. "! Your political influence is growing.")
+					end
 					-- Auto-assign corresponding job (except president - needs election)
 					local stageJobId = PathStageJobMap and PathStageJobMap["political." .. stageInfo.stage]
 					if stageJobId and stageJobId ~= "president" then
@@ -24209,6 +24214,38 @@ function LifeBackend:handleAgeUp(player)
 				end
 			end
 		end
+		-- Retroactive flag recovery for political path players
+		-- Ensures is_senator/is_governor flags are set based on CurrentJob
+		-- even if they were missed during initial stage advancement
+		if state.CurrentJob and type(state.CurrentJob) == "table" then
+			local jobId = state.CurrentJob.id or ""
+			if jobId == "senator" and not flags.is_senator then
+				flags.is_senator = true
+				flags.senator_status = true
+				flags.national_politics = true
+				flags.legislative_experience = true
+				flags.executive_experience = true
+				flags.city_leadership = true
+			elseif jobId == "governor" and not flags.is_governor then
+				flags.is_governor = true
+				flags.executive_experience = true
+				flags.state_politics = true
+				flags.city_leadership = true
+			elseif jobId == "mayor" and not flags.is_mayor then
+				flags.is_mayor = true
+				flags.mayor = true
+				flags.executive_experience = true
+				flags.city_leadership = true
+			end
+		end
+		-- Retroactive election eligibility for players who reached threshold
+		-- but may have missed the flag setting
+		if currentProgress >= 140 and not flags.president_eligible and not flags.president_election_won then
+			flags.president_eligible = true
+			flags.ready_for_election = true
+			flags.president_election_eligible = true
+			flags.ready_for_presidency = true
+		end
 	end
 
 	-- ════════════════════════════════════════════════════════════════════════════
@@ -24232,12 +24269,15 @@ function LifeBackend:handleAgeUp(player)
 		end
 		-- After 8+ years total, force leaving office (two terms max)
 		if years >= 8 and not flags.president_left_office then
-			flags.president_term_ended = true
 			flags.president_left_office = true
 			flags.former_president = true
+			flags.was_president = true
+			flags.president_term_ended = true
 			flags.is_president = nil
 			flags.commander_in_chief = nil
 			flags.world_leader = nil
+			flags.job_president = nil
+			flags.president_initialized = nil
 			state.CurrentJob = nil
 			flags.employed = nil
 			flags.has_job = nil
@@ -40758,6 +40798,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.legislative_experience = true
 						state.Flags.president_eligible = true
 						state.Flags.ready_for_election = true
+						state.Flags.president_election_eligible = true
+						state.Flags.ready_for_presidency = true
 					elseif stageInfo.stage == "senator" then
 						state.Flags.is_senator = true
 						state.Flags.senator_status = true
@@ -41061,7 +41103,12 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	local feedEmoji = failed and "⚠️" or (promoted and "🎉" or "✅")
 	local feedText = feedEmoji .. " " .. resultText
 	if promoted and newTitle then
-		feedText = "🎉 PROMOTED to " .. newTitle .. "! " .. resultText
+		-- President stage requires election - don't say "PROMOTED to President"
+		if pathId == "political" and state.Flags and state.Flags.political_current_stage == "president" and not state.Flags.is_president then
+			feedText = "🗳️ You've reached the threshold to run for PRESIDENT! A presidential election event will appear soon! " .. resultText
+		else
+			feedText = "🎉 PROMOTED to " .. newTitle .. "! " .. resultText
+		end
 	end
 	state:AddFeed(feedText)
 
@@ -41130,17 +41177,31 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	newFlags[pathId .. "_stage"] = currentStageIndex
 	if pathId == "political" then
 		newFlags.political_influence = state.Flags.political_influence
+		newFlags.is_president = state.Flags.is_president
+		newFlags.president_eligible = state.Flags.president_eligible
+		newFlags.president_election_eligible = state.Flags.president_election_eligible
+		newFlags.ready_for_election = state.Flags.ready_for_election
+		newFlags.ready_for_presidency = state.Flags.ready_for_presidency
+		newFlags.is_senator = state.Flags.is_senator
+		newFlags.is_governor = state.Flags.is_governor
+		newFlags.is_mayor = state.Flags.is_mayor
 	elseif pathId == "criminal" then
 		newFlags.crime_reputation = state.Flags.crime_reputation
 	elseif pathId == "celebrity" then
 		newFlags.celebrity_progress = state.Fame
 	end
 	
+	-- President stage shows "Presidential Candidate" until election is won
+	local displayTitle = newTitle
+	if pathId == "political" and promoted and newTitle == "President" and not state.Flags.is_president then
+		displayTitle = "Presidential Candidate"
+	end
+
 	return { 
 		success = not failed, 
 		message = body,
 		promoted = promoted,
-		newTitle = newTitle,
+		newTitle = displayTitle,
 		pathComplete = pathComplete,
 		earnedMoney = earnedMoney,
 		progressGained = progressGained,
