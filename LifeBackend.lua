@@ -18273,11 +18273,11 @@ function LifeBackend:updateEducationProgress(state)
 					if type(gpa) == "number" then
 						gradBody = gradBody .. string.format("\n\nFinal GPA: %.1f/4.0", gpa)
 						if gpa >= 3.8 then
-							gradBody = gradBody .. " - Summa Cum Laude! 🌟"
+							gradBody = gradBody .. " - Top of your class! 🌟"
 						elseif gpa >= 3.5 then
-							gradBody = gradBody .. " - Magna Cum Laude! ⭐"
+							gradBody = gradBody .. " - Outstanding student! ⭐"
 						elseif gpa >= 3.0 then
-							gradBody = gradBody .. " - Cum Laude"
+							gradBody = gradBody .. " - Great job!"
 						end
 					end
 				end
@@ -27382,6 +27382,21 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		if choice.setFlags then
 			for flagName, flagValue in pairs(choice.setFlags) do
 				state.Flags[flagName] = flagValue
+			end
+			if state.EducationData and state.EducationData.Status == "enrolled" then
+				local majorMap = {
+					stem_major = "Computer Science", business_major = "Business Administration",
+					premed = "Biology", prelaw = "Criminal Justice",
+					arts_major = "Fine Arts", education_major = "Education",
+				}
+				for flagName, majorName in pairs(majorMap) do
+					if choice.setFlags[flagName] then
+						state.EducationData.Major = majorName
+						state.EducationData.MajorId = flagName:gsub("_major", ""):gsub("pre", "")
+						state.Flags.major_declared = true
+						break
+					end
+				end
 			end
 		end
 

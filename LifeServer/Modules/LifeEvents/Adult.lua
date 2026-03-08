@@ -421,7 +421,11 @@ Adult.events = {
 		-- CRITICAL FIX #703: Accept multiple college flags
 		eligibility = function(state)
 			local flags = state.Flags or {}
-			return flags.college_bound or flags.in_college or flags.college_student
+			if not (flags.college_bound or flags.in_college or flags.college_student) then return false end
+			if flags.stem_major or flags.business_major or flags.premed or flags.prelaw or flags.arts_major or flags.education_major then return false end
+			if state.EducationData and state.EducationData.Major and state.EducationData.Major ~= "Undeclared" and state.EducationData.Major ~= "" then return false end
+			if flags.major_declared then return false end
+			return true
 		end,
 
 		-- META
