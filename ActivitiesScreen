@@ -10870,25 +10870,38 @@ function ActivitiesScreen:showActivityResult(success, message, item, emoji, wasC
 	local isLockedActivity = (emoji == "🔒")
 	
 	-- Determine appropriate title based on the type of activity
+	local isCrimeActivity = item and item.isCrime == true
+	if not isCrimeActivity and item and item.stat then
+		local statId = item.stat or ""
+		if statId == "political_influence" or statId == "royal_favor" or statId == "fame" 
+			or statId == "power_progress" or statId == "double_lives_progress"
+			or statId == "mob_respect" or statId == "mafia_progress" then
+			isCrimeActivity = false
+		end
+	end
+	if not isCrimeActivity and item and item.risk then
+		local itemId = item.id or ""
+		local crimeIds = {pickpocket=1, shoplifting=1, vandalism=1, assault=1, burglary=1, 
+			robbery=1, bank_robbery=1, grand_theft_auto=1, arson=1, mugging=1, 
+			drug_dealing=1, fraud=1, hacking_crime=1, identity_theft=1, counterfeiting=1}
+		isCrimeActivity = crimeIds[itemId] ~= nil
+	end
+
 	if isLockedActivity then
-		-- CRITICAL FIX: Show "Locked" title for locked activities, NOT "Activity Failed"
 		title = "🔒 Not Available Yet"
 	elseif wasCaught then
 		title = "🚔 Busted!"
 	elseif item then
-		-- Check what kind of activity this was
-		if item.risk then
-			-- It's a crime
+		if isCrimeActivity then
 			title = isActualSuccess and "Crime Successful!" or "Crime Failed!"
 		elseif item.id and (item.id:find("prison") or item.id:find("jail")) then
-			-- Prison activity
 			title = isActualSuccess and "Prison Activity" or "That Backfired!"
 		elseif item.id and (item.id:find("mischief") or item.id:find("prank") or item.id:find("sneak") or item.id:find("trouble")) then
-			-- Mischief
 			title = isActualSuccess and "Mischief Managed! 😈" or "Caught in the Act!"
+		elseif item.risk and not isActualSuccess then
+			title = "Activity Failed"
 		elseif item.effect then
-			-- Regular activity with stat effects
-			title = isActualSuccess and itemName or "Activity Failed"
+			title = isActualSuccess and (itemName or "Activity Complete!") or "Activity Failed"
 		else
 			title = isActualSuccess and "Done!" or "Uh oh..."
 		end

@@ -24220,10 +24220,19 @@ function LifeBackend:handleAgeUp(player)
 	-- ════════════════════════════════════════════════════════════════════════════
 	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) and not state.InJail then
 		local flags = state.Flags
+		-- Check if player still has a political job - clear path if fired/quit
+		local currentJobId = state.CurrentJob and state.CurrentJob.id or ""
+		local hasPoliticalJob = currentJobId == "city_council" or currentJobId == "mayor" or currentJobId == "governor" or currentJobId == "senator" or currentJobId == "president"
+		if not hasPoliticalJob and not flags.is_president and not flags.former_president then
+			state.ActivePath = nil
+			if state.Paths then
+				state.Paths.active = nil
+			end
+		end
 		-- Passive yearly progress: politicians gain influence by serving in office
 		local passiveGain = 3
-		if flags.is_president then
-			passiveGain = 0 -- President already has separate yearly processing
+		if not hasPoliticalJob or flags.is_president then
+			passiveGain = 0
 		elseif flags.is_senator or flags.is_governor then
 			passiveGain = 4
 		elseif flags.is_mayor then
@@ -33565,10 +33574,9 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Save job to career history before clearing
-	-- This populates the Career Info screen's career history section
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	local jobId = state.CurrentJob and state.CurrentJob.id or ""
+	local wasPoliticalJob = jobId == "city_council" or jobId == "mayor" or jobId == "governor" or jobId == "senator" or jobId == "president"
+
 	state.CareerInfo.careerHistory = state.CareerInfo.careerHistory or {}
 
 	-- Determine quit reason based on style
@@ -33610,7 +33618,18 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 	state.Flags.employed = nil
 	state.Flags.has_job = nil
 	state.Flags.between_jobs = true
-	state.Flags.just_quit = true  -- CRITICAL FIX: Set just_quit flag to prevent job events immediately after quitting
+	state.Flags.just_quit = true
+
+	-- Clear political path if player quit a political job
+	if wasPoliticalJob and not state.Flags.is_president and not state.Flags.former_president then
+		state.ActivePath = nil
+		if state.Paths then
+			state.Paths.active = nil
+		end
+		state.Flags.is_senator = nil
+		state.Flags.is_governor = nil
+		state.Flags.is_mayor = nil
+	end
 
 	-- BITLIFE-STYLE: Different messages and effects based on quit style
 	local feed
