@@ -8573,7 +8573,7 @@ function OccupationScreen:showJobInfoModal(job)
 	-- Education requirement
 	local eduText = "📚 Requires: "
 	if job.requirement then
-		eduText = eduText .. job.requirement:gsub("_", " "):gsub("^%l", string.upper)
+		eduText = eduText .. self:getEducationDisplayName(job.requirement)
 	else
 		eduText = eduText .. "No specific education"
 	end
@@ -8583,7 +8583,7 @@ function OccupationScreen:showJobInfoModal(job)
 	self.jobInfoAge.Text = "🎂 Minimum Age: " .. (job.minAge or 14)
 
 	-- Description
-	self.jobInfoDesc.Text = job.desc or ("You work here as a " .. (job.name or "employee") .. ".")
+	self.jobInfoDesc.Text = job.description or job.desc or ("You work here as a " .. (job.name or "employee") .. ".")
 
 	-- Show modal with premium animation
 	self.jobInfoOverlay.Visible = true
@@ -10340,7 +10340,7 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 	if isRetired then reqText = "Retired"
 	elseif tooOld then reqText = "Max age " .. maxAge
 	elseif not meetsAge then reqText = "Requires age " .. minAge
-	elseif not meetsEdu then reqText = "Need " .. (eduNeeded or "education")
+	elseif not meetsEdu then reqText = "📚 Requires " .. (eduNeeded or "a degree")
 	elseif not meetsExperience and experienceNeeded then
 		local shortExp = experienceNeeded
 		if #shortExp > 35 then shortExp = shortExp:sub(1, 32) .. "..." end
@@ -10373,8 +10373,10 @@ function OccupationScreen:createJobCard(parent, job, order, age, eduLevel)
 		if inJail then btnText = "Jailed"
 		elseif isRetired then btnText = "Retired"
 		elseif tooOld then btnText = "Too Old"
-		elseif not meetsExperience then btnText = "Exp"
-		else btnText = "🔒" end
+		elseif not meetsExperience then btnText = "Need Exp"
+		elseif not meetsEdu then btnText = "Need Edu"
+		elseif not meetsAge then btnText = "Too Young"
+		else btnText = "🔒 Locked" end
 	end
 
 	local applyBtnColor = C.Gray200
@@ -11255,7 +11257,7 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 	elseif not meetsAge then
 		reqText = "Age " .. edu.minAge .. "+"
 	elseif not meetsReq then
-		reqText = "Need " .. self:getEducationDisplayName(edu.requirement)
+		reqText = "📚 Complete " .. self:getEducationDisplayName(edu.requirement) .. " first"
 	elseif not meetsMoney then
 		reqText = IS_TINY_PHONE and "Needs loans" or "Will take student loans"
 	else
@@ -11336,9 +11338,10 @@ function OccupationScreen:createEducationCard(parent, edu, order, age, money, ed
 		elseif not meetsAge then
 			enrollBtn.Text = "Age " .. edu.minAge
 		elseif not meetsReq then
-			enrollBtn.Text = "Need Prereq"
+			local reqName = self:getEducationDisplayName(edu.requirement)
+			enrollBtn.Text = "Need " .. (reqName or "Degree")
 		else
-			enrollBtn.Text = "Locked"
+			enrollBtn.Text = "Not Available"
 		end
 	end
 end

@@ -2323,6 +2323,15 @@ Career.events = {
 					end
 					if isOnPoliticalPath(state) then
 						grantPoliticalProgress(state, -5)
+						if not state.Flags.is_president and not state.Flags.former_president then
+							state.ActivePath = nil
+							if state.Paths then
+								state.Paths.active = nil
+							end
+							state.Flags.is_senator = nil
+							state.Flags.is_governor = nil
+							state.Flags.is_mayor = nil
+						end
 					end
 				end
 			end,

@@ -244,11 +244,11 @@ local Paths = {
 			{ id = "tv_ad", name = "Run TV Ads", emoji = "📺", effect = "+Recognition", cost = 50000 },
 			{ id = "fundraiser", name = "Host Fundraiser", emoji = "💰", effect = "+Money" },
 			{ id = "town_hall", name = "Town Hall Meeting", emoji = "🏫", effect = "+Approval" },
-			{ id = "executive_order", name = "Executive Order", emoji = "✍️", effect = "+Power" },
-			{ id = "address_nation", name = "Address the Nation", emoji = "🇺🇸", effect = "+Approval" },
-			{ id = "military_operation", name = "Military Operation", emoji = "⚔️", effect = "+Influence", cost = 100000 },
-			{ id = "foreign_diplomacy", name = "Foreign Diplomacy", emoji = "🌍", effect = "+Allies" },
-			{ id = "pardon_prisoner", name = "Pardon a Prisoner", emoji = "⚖️", effect = "+Legacy" },
+			{ id = "executive_order", name = "Executive Order", emoji = "✍️", effect = "+Power", requiresFlag = "is_president" },
+			{ id = "address_nation", name = "Address the Nation", emoji = "🇺🇸", effect = "+Approval", requiresFlag = "is_president" },
+			{ id = "military_operation", name = "Military Operation", emoji = "⚔️", effect = "+Influence", cost = 100000, requiresFlag = "is_president" },
+			{ id = "foreign_diplomacy", name = "Foreign Diplomacy", emoji = "🌍", effect = "+Allies", requiresFlag = "is_president" },
+			{ id = "pardon_prisoner", name = "Pardon a Prisoner", emoji = "⚖️", effect = "+Legacy", requiresFlag = "is_president" },
 		}
 	},
 	criminal = {
@@ -314,7 +314,7 @@ local Paths = {
 		colorPale = C.AmberPale,
 		colorDark = C.AmberDark,
 		minAge = 14,
-		requirements = { looks = 50 },
+		requirements = { looks = 30 },
 		-- CRITICAL FIX #3: Premium path requires gamepass
 		isPremium = true,
 		gamepassKey = "CELEBRITY",
@@ -1361,6 +1361,11 @@ function StoryPathsScreen:createActivePathView(path)
 	-- Show current stage title from thresholds
 	-- CRITICAL FIX: Apply gender-aware title conversion
 	local stageTitleText = (currentThreshold and currentThreshold.title) or (currentStage and currentStage.name) or "Starting..."
+	-- President stage: show "Presidential Candidate" until election is won
+	local flags = self.playerState and self.playerState.Flags or {}
+	if path.id == "political" and currentStage and currentStage.id == "president" and not flags.is_president then
+		stageTitleText = "Presidential Candidate"
+	end
 	stageTitleText = self:getGenderAwareTitle(stageTitleText)
 	stageLabel.Text = (currentStage and currentStage.emoji or "📜") .. " " .. stageTitleText
 	stageLabel.ZIndex = 83

@@ -12848,8 +12848,7 @@ local StoryPaths = {
 		description = "Charm your way into royalty.",
 		color = C and C.Purple or Color3.fromRGB(147, 51, 234),
 		minAge = 18,
-		-- FIXED: Synced looks requirement with StoryPathsScreen (was 75, now 80)
-		requirements = { looks = 80, happiness = 60 },
+		requirements = { looks = 50, happiness = 50 },
 		stages = { "commoner", "courtier", "noble", "consort", "monarch_consort" },
 	},
 	-- CRITICAL FIX: Add royal_born path for players born into royalty
@@ -12920,67 +12919,96 @@ local StoryPathActions = {
 		campaign = { 
 			cost = 5000, 
 			stats = { Happiness = -5 }, 
-			political_influence = 3, -- REDUCED from 8
-			successText = "Your door-to-door campaign paid off! Voters are starting to recognize your name.",
-			failText = "The campaign was exhausting and didn't gain much traction.",
+			political_influence = 3,
+			successText = function()
+				local texts = {
+					"📢 CAMPAIGN SUCCESS!\n\nYou knocked on 200 doors today. Your shoes are worn out but your spirit is high! A grandmother told you 'You're the first politician who actually listened.' Local news covered your grassroots effort. Yard signs are popping up all over the district!",
+					"📢 MOMENTUM BUILDING!\n\nYour campaign stop at the local diner turned into a 2-hour conversation with voters. Someone recorded it and posted it online — it got 50,000 views! 'Finally, a real person in politics,' the comments say. Donations are flowing in.",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
+			failText = "📢 TOUGH DAY ON THE TRAIL\n\nThe campaign was exhausting. Most doors went unanswered, and one voter told you to 'get a real job.' A light rain started during your speech at the park. Only 12 people showed up. Your campaign manager says 'tomorrow will be better.'",
 			setFlags = { campaign_experience = true },
 			maxUsesPerYear = 2,
 		},
 		debate = { 
 			stats = { Smarts = 3, Happiness = 5 }, 
-			political_influence = 4, -- REDUCED from 12
+			political_influence = 4,
 			risk = 25,
-			successText = "You dominated the debate! Your opponent was left speechless.",
-			failText = "You fumbled a key question. The press is having a field day.",
+			successText = function()
+				local texts = {
+					"🎤 DEBATE VICTORY!\n\nYou crushed it! When your opponent attacked your record, you fired back with facts that left them stammering. The audience erupted in applause. Post-debate polls show you won by 30 points. Campaign donations doubled overnight!",
+					"🎤 KNOCKOUT PERFORMANCE!\n\n'That's the best debate performance I've seen in 20 years,' said the moderator off-camera. You delivered your closing statement with such passion that even your opponent's supporters were clapping. Clip of your mic-drop moment is going viral.",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
+			failText = "🎤 DEBATE STUMBLE\n\nYou froze when asked about your tax plan. The silence lasted 8 agonizing seconds on live TV. Your opponent pounced: 'My opponent clearly hasn't done the homework.' Memes are already flooding social media. Your team is in damage control mode.",
 			setFlags = { debater = true },
 			maxUsesPerYear = 1,
 		},
 		rally = { 
 			cost = 10000, 
 			stats = { Happiness = 8 }, 
-			political_influence = 5, -- REDUCED from 15
-			successText = "The rally was a massive success! Thousands chanted your name.",
+			political_influence = 5,
+			successText = function()
+				local texts = {
+					"👥 MASSIVE RALLY!\n\nThousands packed the convention center! The line wrapped around the block. When you took the stage, the chanting was deafening. 'Four more years! Four more years!' Confetti cannons fired. Even the news helicopters couldn't capture the full crowd!",
+					"👥 RALLY ROCKS THE CITY!\n\nThe energy was electric! 5,000 supporters showed up, and you delivered the speech of your life. Baby-kissing, selfies with fans, and your campaign song blasting through the speakers. Tonight, you felt like a rockstar.",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
 			setFlags = { rally_master = true, public_speaker = true },
 			maxUsesPerYear = 2,
 		},
 		ad = { 
 			cost = 50000, 
-			political_influence = 6, -- REDUCED from 25
-			fame = 2, -- REDUCED from 5
-			successText = "Your TV ad went viral! Name recognition is through the roof.",
+			political_influence = 6,
+			fame = 2,
+			successText = "📺 AD GOES VIRAL!\n\nYour TV ad hit the airwaves during primetime and instantly became the most-talked-about political ad of the season. 10 million views on social media in 24 hours! Pollsters are reporting a significant bump in name recognition. Money well spent!",
 			setFlags = { media_presence = true },
 			maxUsesPerYear = 1,
 		},
-		-- ALIAS: Client sends "tv_ad", server accepts both
 		tv_ad = { 
 			cost = 50000, 
-			political_influence = 6, -- REDUCED from 25
-			fame = 2, -- REDUCED from 5
-			successText = "Your TV ad went viral! Name recognition is through the roof.",
+			political_influence = 6,
+			fame = 2,
+			successText = "📺 AD GOES VIRAL!\n\nYour TV ad hit the airwaves during primetime and instantly became the most-talked-about political ad of the season. 10 million views on social media in 24 hours! Pollsters are reporting a significant bump in name recognition. Money well spent!",
 			setFlags = { media_presence = true },
 			maxUsesPerYear = 1,
 		},
 		fundraiser = {
 			stats = { Happiness = 5 },
-			political_influence = 5, -- REDUCED from 18
+			political_influence = 5,
 			reward = { 10000, 50000 },
-			successText = "The fundraiser was a huge success! War chest is full.",
+			successText = function()
+				local texts = {
+					"💰 FUNDRAISER SMASH!\n\nThe $500-a-plate dinner was a sell-out! Tech billionaires, Hollywood actors, and business moguls all wrote big checks. You raised more tonight than your opponent raised all month. Your campaign war chest is overflowing!",
+					"💰 RECORD FUNDRAISER!\n\nThe charity gala exceeded all expectations. Donors lined up to take selfies with you. By the end of the night, your campaign manager was grinning ear to ear. 'We hit our quarterly goal in one evening!'",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
 			setFlags = { fundraiser_experience = true },
 			maxUsesPerYear = 2,
 		},
 		town_hall = {
 			stats = { Happiness = 8, Smarts = 2 },
-			political_influence = 3, -- REDUCED from 12
-			successText = "Town hall was productive! Constituents feel heard.",
+			political_influence = 3,
+			successText = function()
+				local texts = {
+					"🏫 TOWN HALL SUCCESS!\n\nYou took questions for 90 minutes straight — no notes, no teleprompter. A tearful mother thanked you for your stance on healthcare. A veteran shook your hand and said 'You've got my vote.' The local paper called it 'refreshingly honest.'",
+					"🏫 CONNECTING WITH VOTERS!\n\nThe community center was packed. You listened to every concern — schools, jobs, roads, safety. 'You're the first politician who didn't dodge my question,' said one voter. The crowd gave you a standing ovation as you left.",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
 			setFlags = { constituent_connection = true },
 			maxUsesPerYear = 2,
 		},
 		scandal = { 
 			risk = 40, 
 			stats = { Happiness = -10 }, 
-			political_influence = -5, -- REDUCED from -15
-			successText = "You managed to spin the scandal in your favor. Your base loves a fighter.",
-			failText = "The scandal blew up. Your approval ratings are tanking.",
+			political_influence = -5,
+			successText = "🤫 SCANDAL CONTAINED!\n\nThe story broke at midnight. Your crisis team was ready. By morning, you had spun it into a narrative of redemption. 'Everyone makes mistakes — what matters is how you handle them.' Your base rallied behind you. Even some opponents admitted you handled it well.",
+			failText = "🤫 SCANDAL EXPLODES!\n\nThe cover-up was worse than the crime. Leaked emails contradicted your public statements. Every news channel is running the story 24/7. Your approval rating crashed 15 points overnight. Key allies are distancing themselves. This might be the beginning of the end.",
 			setFlags = { survived_scandal = true },
 			maxUsesPerYear = 1,
 		},
@@ -12989,8 +13017,21 @@ local StoryPathActions = {
 			political_influence = 5,
 			risk = 20,
 			requiresFlags = { is_president = true },
-			successText = "Your executive order made waves! The policy is now in effect nationwide.",
-			failText = "The Supreme Court struck down your executive order. A legal setback.",
+			successText = function()
+				local orders = {
+					"✍️ EXECUTIVE ORDER SIGNED!\n\nYou sat at the Resolute Desk, cameras flashing, and signed the order into law. The pen strokes echoed across the nation. Policy experts are already calling it 'transformative.' Your approval rating ticks up as millions cheer.",
+					"✍️ EXECUTIVE ORDER SIGNED!\n\nIn a ceremony at the Rose Garden, you signed the executive order surrounded by supporters. 'Today we take action!' you declared. Cable news can't stop talking about it. Social media is buzzing with reactions.",
+					"✍️ EXECUTIVE ORDER SIGNED!\n\nYour executive order went into effect at midnight. By morning, it was the top story on every news channel. Supporters rallied outside the White House with signs reading 'Thank you, Mr. President!' Congress is scrambling to respond.",
+				}
+				return orders[RANDOM:NextInteger(1, #orders)]
+			end,
+			failText = function()
+				local fails = {
+					"⚖️ ORDER STRUCK DOWN!\n\nThe Supreme Court ruled 5-4 against your executive order, calling it 'an overreach of executive power.' Legal scholars are debating on every channel. Your opponents are celebrating. Back to the drawing board.",
+					"⚖️ ORDER BLOCKED!\n\nA federal judge issued an emergency injunction blocking your executive order within hours. The legal challenge will take months. The opposition is calling it 'a constitutional crisis.' Your lawyers are working overtime.",
+				}
+				return fails[RANDOM:NextInteger(1, #fails)]
+			end,
 			setFlags = { executive_orders_signed = true },
 			maxUsesPerYear = 2,
 		},
@@ -12998,8 +13039,21 @@ local StoryPathActions = {
 			stats = { Happiness = 8, Smarts = 2 },
 			political_influence = 4,
 			requiresFlags = { is_president = true },
-			successText = "Your address inspired the nation. Standing ovations from both parties.",
-			failText = "The speech fell flat. Pundits are already writing their takedowns.",
+			successText = function()
+				local speeches = {
+					"🇺🇸 ADDRESS TO THE NATION!\n\nYou stepped up to the podium in the East Room. 50 million Americans tuned in. Your words about unity and hope brought tears to veterans' eyes. Standing ovation from both parties. #PresidentialAddress trends worldwide.",
+					"🇺🇸 PRIMETIME ADDRESS!\n\nThe cameras went live at 9 PM. You spoke for 22 minutes about the future of America. By the end, even your critics admitted it was powerful. Your speechwriter high-fived your Chief of Staff. Approval bumps 3 points overnight.",
+					"🇺🇸 STATE OF THE UNION!\n\nYou walked down the center aisle of the House chamber, shaking hands with lawmakers from both parties. Your speech outlined a bold vision. The response was electric — viral clips flooded social media within minutes.",
+				}
+				return speeches[RANDOM:NextInteger(1, #speeches)]
+			end,
+			failText = function()
+				local fails = {
+					"📺 SPEECH FALLS FLAT!\n\nYou fumbled a key line about the economy. The teleprompter glitched mid-sentence. Late night hosts are already writing jokes. The opposition released a supercut of your worst moments. Pundits are calling it 'a disaster.'",
+					"📺 AWKWARD ADDRESS!\n\nYour speech ran 15 minutes too long. Cameras caught several Congress members checking their phones. The hashtag #BoringPresident started trending. Your Communications Director offered their resignation.",
+				}
+				return fails[RANDOM:NextInteger(1, #fails)]
+			end,
 			risk = 15,
 			setFlags = { national_address = true },
 			maxUsesPerYear = 2,
@@ -13010,8 +13064,21 @@ local StoryPathActions = {
 			political_influence = 7,
 			risk = 35,
 			requiresFlags = { is_president = true },
-			successText = "The operation was a success! The threat has been neutralized. America is safer.",
-			failText = "The operation failed with casualties. The nation mourns. Your judgment is questioned.",
+			successText = function()
+				local ops = {
+					"⚔️ OPERATION SUCCESS!\n\nThe Situation Room erupted in cheers as the special forces team radioed 'Target neutralized.' You watched the live feed with your national security team. The threat has been eliminated. CNN is calling it 'the most decisive military action in a decade.' Troops are coming home as heroes.",
+					"⚔️ MISSION ACCOMPLISHED!\n\nAfter months of intelligence gathering, you gave the green light. The Navy SEALs executed flawlessly. The enemy compound was secured in under 30 minutes. You addressed the nation: 'Justice has been served.' Your approval rating surges.",
+					"⚔️ SURGICAL STRIKE!\n\nPrecision drone strikes took out the terrorist cell without civilian casualties. The Pentagon briefing showed the remarkable accuracy. Allied nations praised your restraint and precision. This will be in the history books.",
+				}
+				return ops[RANDOM:NextInteger(1, #ops)]
+			end,
+			failText = function()
+				local fails = {
+					"💀 OPERATION FAILED!\n\nThe mission went sideways. Intelligence was wrong — the target wasn't there. Three soldiers were wounded in the extraction. The Pentagon is in damage control mode. Congressional hearings are being demanded. The weight of the Oval Office has never felt heavier.",
+					"💀 CASUALTIES REPORTED!\n\nThe operation achieved its objective but at a terrible cost. Six service members gave their lives. You wrote letters to every family. Protesters gathered outside the White House. 'Was it worth it?' the nation asks.",
+				}
+				return fails[RANDOM:NextInteger(1, #fails)]
+			end,
 			setFlags = { military_commander = true },
 			maxUsesPerYear = 1,
 		},
@@ -13020,8 +13087,21 @@ local StoryPathActions = {
 			political_influence = 5,
 			risk = 15,
 			requiresFlags = { is_president = true },
-			successText = "Historic diplomatic breakthrough! A new alliance is formed.",
-			failText = "Negotiations collapsed. The foreign leader walked out.",
+			successText = function()
+				local countries = {"China", "Japan", "France", "Germany", "Brazil", "India", "United Kingdom", "South Korea", "Canada", "Australia"}
+				local country = countries[RANDOM:NextInteger(1, #countries)]
+				local deals = {
+					"🌍 DIPLOMATIC BREAKTHROUGH!\n\nAfter 3 days of intense negotiations with " .. country .. ", you emerged from the summit with a historic agreement. Trade barriers will drop, cultural exchanges will begin, and a new era of cooperation is born. The world press calls you 'a master negotiator.'",
+					"🌍 ALLIANCE FORMED!\n\nYou and the leader of " .. country .. " shook hands on the White House lawn. The bilateral agreement covers defense, trade, and climate change. Photographers captured the moment. It's already being compared to the greatest diplomatic achievements in presidential history.",
+					"🌍 PEACE DEAL!\n\nMonths of back-channel negotiations with " .. country .. " culminated in a Rose Garden ceremony. 'This agreement makes the world safer,' you declared. Both leaders signed the accord as cameras flashed. Nobel Prize speculation begins.",
+				}
+				return deals[RANDOM:NextInteger(1, #deals)]
+			end,
+			failText = function()
+				local countries = {"Russia", "North Korea", "Iran", "China"}
+				local country = countries[RANDOM:NextInteger(1, #countries)]
+				return "🌍 TALKS COLLAPSE!\n\nThe summit with " .. country .. " ended in disaster. The foreign leader stormed out after you refused their demands. Press photos show an empty chair across from you. 'A diplomatic embarrassment,' analysts say. Relations have hit a new low."
+			end,
 			setFlags = { diplomat_president = true },
 			maxUsesPerYear = 2,
 		},
@@ -13030,8 +13110,16 @@ local StoryPathActions = {
 			political_influence = 3,
 			risk = 25,
 			requiresFlags = { is_president = true },
-			successText = "The pardon was well-received. Justice tempered with mercy.",
-			failText = "The controversial pardon sparked massive backlash. Approval takes a hit.",
+			successText = function()
+				local names = {"Marcus", "Elena", "James", "Sarah", "David", "Maria"}
+				local crimes = {"nonviolent drug offense", "whistleblowing", "wrongful conviction", "minor fraud", "civil disobedience"}
+				local name = names[RANDOM:NextInteger(1, #names)]
+				local crime = crimes[RANDOM:NextInteger(1, #crimes)]
+				return "⚖️ PRESIDENTIAL PARDON!\n\nYou signed the pardon for " .. name .. ", who was serving time for " .. crime .. ". They walked out of federal prison today, embracing their family for the first time in years. 'Thank you, Mr. President,' they said through tears. Legal experts are calling it 'justice tempered with mercy.' Your legacy grows."
+			end,
+			failText = function()
+				return "⚖️ PARDON BACKLASH!\n\nYour pardon sparked outrage. Victims' families held a press conference calling it 'a slap in the face.' Social media exploded with criticism. Opposition lawmakers are calling for an investigation into your motives. Cable news ran segments titled 'Pardon for a Price?' Your approval drops."
+			end,
 			setFlags = { issued_pardon = true },
 			maxUsesPerYear = 1,
 		},
@@ -15376,8 +15464,8 @@ function LifeBackend:setupRemotes()
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 	-- Supports force refresh to bypass cache when user clicks refresh button
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.GetGlobalLeaderboard.OnServerInvoke = safeHandler(function(_self, player, leaderboardType, limit, forceRefresh)
-		local safeLimit = math.clamp(limit or 50, 1, 100)
+	self.remotes.GetGlobalLeaderboard.OnServerInvoke = safeHandler(function(player, leaderboardType, limit, forceRefresh)
+		local safeLimit = math.clamp(tonumber(limit) or 50, 1, 100)
 		
 		if forceRefresh then
 			print("[LifeBackend] 🔄 Force refresh requested by", player.Name, "for", leaderboardType)
@@ -18168,15 +18256,14 @@ function LifeBackend:updateEducationProgress(state)
 					end
 				end
 
-				local majorText = ""
-				if eduData.Major and eduData.Major ~= "Undeclared" then
-					majorText = " (Major: " .. eduData.Major .. ")"
-				end
+				local hasMajor = eduData.Major and eduData.Major ~= "Undeclared" and eduData.Major ~= ""
 				local gradFeedText
-				if degreeName then
-					gradFeedText = string.format("🎓 You graduated from %s! Earned: %s%s", institutionName, degreeName, majorText)
+				if degreeName and hasMajor then
+					gradFeedText = string.format("🎓 You graduated from %s with a %s in %s!", institutionName, degreeName, eduData.Major)
+				elseif degreeName then
+					gradFeedText = string.format("🎓 You graduated from %s! Earned your %s!", institutionName, degreeName)
 				else
-					gradFeedText = string.format("🎓 You graduated from %s!%s", institutionName, majorText)
+					gradFeedText = string.format("🎓 You graduated from %s!", institutionName)
 				end
 				state.PendingFeed = gradFeedText
 
@@ -18186,18 +18273,22 @@ function LifeBackend:updateEducationProgress(state)
 					if type(gpa) == "number" then
 						gradBody = gradBody .. string.format("\n\nFinal GPA: %.1f/4.0", gpa)
 						if gpa >= 3.8 then
-							gradBody = gradBody .. " - Top Honors!"
+							gradBody = gradBody .. " - Top of your class! 🌟"
 						elseif gpa >= 3.5 then
-							gradBody = gradBody .. " - High Honors!"
+							gradBody = gradBody .. " - Outstanding student! ⭐"
 						elseif gpa >= 3.0 then
-							gradBody = gradBody .. " - Honors"
+							gradBody = gradBody .. " - Great job!"
 						end
 					end
+				end
+				local gradTitle = "Graduation Day!"
+				if hasMajor then
+					gradTitle = "🎓 " .. eduData.Major .. " Graduate!"
 				end
 				state._graduationResultData = {
 					showPopup = true,
 					emoji = "🎓",
-					title = "Graduation Day!",
+					title = gradTitle,
 					body = gradBody,
 					wasSuccess = true,
 				}
@@ -24129,10 +24220,19 @@ function LifeBackend:handleAgeUp(player)
 	-- ════════════════════════════════════════════════════════════════════════════
 	if state.Flags and (state.ActivePath == "political" or (state.Paths and state.Paths.active == "political")) and not state.InJail then
 		local flags = state.Flags
+		-- Check if player still has a political job - clear path if fired/quit
+		local currentJobId = state.CurrentJob and state.CurrentJob.id or ""
+		local hasPoliticalJob = currentJobId == "city_council" or currentJobId == "mayor" or currentJobId == "governor" or currentJobId == "senator" or currentJobId == "president"
+		if not hasPoliticalJob and not flags.is_president and not flags.former_president then
+			state.ActivePath = nil
+			if state.Paths then
+				state.Paths.active = nil
+			end
+		end
 		-- Passive yearly progress: politicians gain influence by serving in office
 		local passiveGain = 3
-		if flags.is_president then
-			passiveGain = 0 -- President already has separate yearly processing
+		if not hasPoliticalJob or flags.is_president then
+			passiveGain = 0
 		elseif flags.is_senator or flags.is_governor then
 			passiveGain = 4
 		elseif flags.is_mayor then
@@ -24152,7 +24252,12 @@ function LifeBackend:handleAgeUp(player)
 					flags.political_stage = i
 					flags.political_current_stage = stageInfo.stage
 					flags[stageInfo.stage .. "_reached"] = true
-					appendFeed(state, "🏛️ PROMOTED to " .. (stageInfo.title or stageInfo.stage) .. "! Your political influence is growing.")
+					-- President stage requires winning an election - show different feed text
+					if stageInfo.stage == "president" then
+						appendFeed(state, "🗳️ You've built enough political influence to run for PRESIDENT! A presidential election event will appear soon — your moment is coming!")
+					else
+						appendFeed(state, "🏛️ PROMOTED to " .. (stageInfo.title or stageInfo.stage) .. "! Your political influence is growing.")
+					end
 					-- Auto-assign corresponding job (except president - needs election)
 					local stageJobId = PathStageJobMap and PathStageJobMap["political." .. stageInfo.stage]
 					if stageJobId and stageJobId ~= "president" then
@@ -24209,6 +24314,38 @@ function LifeBackend:handleAgeUp(player)
 				end
 			end
 		end
+		-- Retroactive flag recovery for political path players
+		-- Ensures is_senator/is_governor flags are set based on CurrentJob
+		-- even if they were missed during initial stage advancement
+		if state.CurrentJob and type(state.CurrentJob) == "table" then
+			local jobId = state.CurrentJob.id or ""
+			if jobId == "senator" and not flags.is_senator then
+				flags.is_senator = true
+				flags.senator_status = true
+				flags.national_politics = true
+				flags.legislative_experience = true
+				flags.executive_experience = true
+				flags.city_leadership = true
+			elseif jobId == "governor" and not flags.is_governor then
+				flags.is_governor = true
+				flags.executive_experience = true
+				flags.state_politics = true
+				flags.city_leadership = true
+			elseif jobId == "mayor" and not flags.is_mayor then
+				flags.is_mayor = true
+				flags.mayor = true
+				flags.executive_experience = true
+				flags.city_leadership = true
+			end
+		end
+		-- Retroactive election eligibility for players who reached threshold
+		-- but may have missed the flag setting
+		if currentProgress >= 140 and not flags.president_eligible and not flags.president_election_won then
+			flags.president_eligible = true
+			flags.ready_for_election = true
+			flags.president_election_eligible = true
+			flags.ready_for_presidency = true
+		end
 	end
 
 	-- ════════════════════════════════════════════════════════════════════════════
@@ -24232,12 +24369,15 @@ function LifeBackend:handleAgeUp(player)
 		end
 		-- After 8+ years total, force leaving office (two terms max)
 		if years >= 8 and not flags.president_left_office then
-			flags.president_term_ended = true
 			flags.president_left_office = true
 			flags.former_president = true
+			flags.was_president = true
+			flags.president_term_ended = true
 			flags.is_president = nil
 			flags.commander_in_chief = nil
 			flags.world_leader = nil
+			flags.job_president = nil
+			flags.president_initialized = nil
 			state.CurrentJob = nil
 			flags.employed = nil
 			flags.has_job = nil
@@ -27251,6 +27391,21 @@ function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
 		if choice.setFlags then
 			for flagName, flagValue in pairs(choice.setFlags) do
 				state.Flags[flagName] = flagValue
+			end
+			if state.EducationData and state.EducationData.Status == "enrolled" then
+				local majorMap = {
+					stem_major = "Computer Science", business_major = "Business Administration",
+					premed = "Biology", prelaw = "Criminal Justice",
+					arts_major = "Fine Arts", education_major = "Education",
+				}
+				for flagName, majorName in pairs(majorMap) do
+					if choice.setFlags[flagName] then
+						state.EducationData.Major = majorName
+						state.EducationData.MajorId = flagName:gsub("_major", ""):gsub("pre", "")
+						state.Flags.major_declared = true
+						break
+					end
+				end
 			end
 		end
 
@@ -33419,10 +33574,9 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 	state.CareerInfo = state.CareerInfo or {}
 	state.Career = state.Career or {}
 
-	-- ═══════════════════════════════════════════════════════════════════════════════
-	-- CRITICAL FIX: Save job to career history before clearing
-	-- This populates the Career Info screen's career history section
-	-- ═══════════════════════════════════════════════════════════════════════════════
+	local jobId = state.CurrentJob and state.CurrentJob.id or ""
+	local wasPoliticalJob = jobId == "city_council" or jobId == "mayor" or jobId == "governor" or jobId == "senator" or jobId == "president"
+
 	state.CareerInfo.careerHistory = state.CareerInfo.careerHistory or {}
 
 	-- Determine quit reason based on style
@@ -33464,7 +33618,18 @@ function LifeBackend:handleQuitJob(player, quitStyle)
 	state.Flags.employed = nil
 	state.Flags.has_job = nil
 	state.Flags.between_jobs = true
-	state.Flags.just_quit = true  -- CRITICAL FIX: Set just_quit flag to prevent job events immediately after quitting
+	state.Flags.just_quit = true
+
+	-- Clear political path if player quit a political job
+	if wasPoliticalJob and not state.Flags.is_president and not state.Flags.former_president then
+		state.ActivePath = nil
+		if state.Paths then
+			state.Paths.active = nil
+		end
+		state.Flags.is_senator = nil
+		state.Flags.is_governor = nil
+		state.Flags.is_mayor = nil
+	end
 
 	-- BITLIFE-STYLE: Different messages and effects based on quit style
 	local feed
@@ -34286,9 +34451,9 @@ function LifeBackend:enrollEducation(player, programId, options)
 	end
 
 	if not self:meetsEducationRequirement(state, program.requirement) then
-		-- MINOR FIX: More helpful error message with specific requirement
-		local requiredText = program.requirement or "a prerequisite degree"
-		return { success = false, message = string.format("You need %s to enroll in %s.", tostring(requiredText or "prerequisites"), tostring(program.name or "this program")) }
+		local requiredDisplay = formatEducation(program.requirement)
+		local programName = program.name or "this program"
+		return { success = false, message = string.format("You need a %s before you can enroll in %s.", requiredDisplay, programName) }
 	end
 
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -39428,9 +39593,54 @@ function LifeBackend:leaveStoryPath(player, pathId)
 		return { success = false, message = "No path specified." }
 	end
 	
-	-- Check if this path is actually active
+	-- Check if this path is actually active (with fallback detection matching performPathAction)
 	local activePath = state.ActivePath or (state.Paths and state.Paths.active)
-	if activePath ~= pathId then
+	local isOnPath = activePath == pathId
+	
+	if not isOnPath then
+		local flags = state.Flags or {}
+		if pathId == "mafia" then
+			isOnPath = flags.in_mob or flags.mafia_member or flags.mafia_path_active or
+				(state.MobState and state.MobState.inMob)
+		elseif pathId == "criminal" then
+			isOnPath = flags.criminal or flags.street_hustler or flags.criminal_path or
+				flags.crime_reputation or flags.committed_crime
+		elseif pathId == "political" then
+			isOnPath = flags.politician or flags.elected_official or flags.political_career or
+				flags.city_council or flags.is_mayor or flags.is_governor or
+				flags.is_senator or flags.is_president or flags.pursuing_politics or flags.political_aspirant
+		elseif pathId == "celebrity" then
+			isOnPath = flags.is_celebrity or flags.famous or flags.celebrity_status or
+				flags.content_creator or flags.pursuing_fame or flags.fame_career or
+				flags.is_famous or flags.chose_celebrity_path or
+				(state.Fame and state.Fame >= 20) or
+				(state.FameState and state.FameState.careerPath)
+		elseif pathId == "royal" then
+			isOnPath = flags.is_royalty or flags.born_royal or flags.royal_birth or
+				flags.is_royal or flags.royal_by_marriage or flags.married_to_royalty or
+				(state.RoyalState and state.RoyalState.isRoyal)
+		elseif pathId == "royal_born" then
+			isOnPath = flags.born_royal or flags.royal_birth or
+				(state.RoyalState and state.RoyalState.isRoyal)
+		elseif pathId == "superhero" then
+			isOnPath = flags.has_powers or flags.pursuing_powers or flags.superhero_path_started or
+				flags.power_discovered or flags.superhero_aspirant or flags.superhero_awakened
+		elseif pathId == "double_lives" then
+			isOnPath = flags.double_lives_path_started or flags.pursuing_secret_life or
+				flags.has_secret_identity or flags.corporate_spy or flags.underground_informant or
+				flags.vigilante or flags.fixer or flags.whistleblower or flags.double_agent
+		elseif pathId == "hacker" then
+			isOnPath = flags.hacker_path_started or flags.pursuing_hacking or flags.is_hacker or
+				flags.hacker_skills or flags.dark_web_access
+		end
+		if isOnPath then
+			state.ActivePath = pathId
+			state.Paths = state.Paths or {}
+			state.Paths.active = pathId
+		end
+	end
+	
+	if not isOnPath then
 		return { success = false, message = "You're not on this path." }
 	end
 	
@@ -40405,7 +40615,11 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	if failed then
 		-- Failed action - negative consequences
-		resultText = action.failText or "Your action backfired!"
+		local failTxt = action.failText
+		if type(failTxt) == "function" then
+			failTxt = failTxt()
+		end
+		resultText = failTxt or "Your action backfired!"
 		
 		-- Apply negative stat changes (doubled if there's a failure)
 		if action.stats then
@@ -40427,7 +40641,11 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 
 	else
 		-- Successful action - apply all benefits!
-		resultText = action.successText or "Your action was successful!"
+		local successTxt = action.successText
+		if type(successTxt) == "function" then
+			successTxt = successTxt()
+		end
+		resultText = successTxt or "Your action was successful!"
 
 		-- Apply stat changes
 		if action.stats then
@@ -40758,6 +40976,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 						state.Flags.legislative_experience = true
 						state.Flags.president_eligible = true
 						state.Flags.ready_for_election = true
+						state.Flags.president_election_eligible = true
+						state.Flags.ready_for_presidency = true
 					elseif stageInfo.stage == "senator" then
 						state.Flags.is_senator = true
 						state.Flags.senator_status = true
@@ -41061,7 +41281,12 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	local feedEmoji = failed and "⚠️" or (promoted and "🎉" or "✅")
 	local feedText = feedEmoji .. " " .. resultText
 	if promoted and newTitle then
-		feedText = "🎉 PROMOTED to " .. newTitle .. "! " .. resultText
+		-- President stage requires election - don't say "PROMOTED to President"
+		if pathId == "political" and state.Flags and state.Flags.political_current_stage == "president" and not state.Flags.is_president then
+			feedText = "🗳️ You've reached the threshold to run for PRESIDENT! A presidential election event will appear soon! " .. resultText
+		else
+			feedText = "🎉 PROMOTED to " .. newTitle .. "! " .. resultText
+		end
 	end
 	state:AddFeed(feedText)
 
@@ -41130,17 +41355,31 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	newFlags[pathId .. "_stage"] = currentStageIndex
 	if pathId == "political" then
 		newFlags.political_influence = state.Flags.political_influence
+		newFlags.is_president = state.Flags.is_president
+		newFlags.president_eligible = state.Flags.president_eligible
+		newFlags.president_election_eligible = state.Flags.president_election_eligible
+		newFlags.ready_for_election = state.Flags.ready_for_election
+		newFlags.ready_for_presidency = state.Flags.ready_for_presidency
+		newFlags.is_senator = state.Flags.is_senator
+		newFlags.is_governor = state.Flags.is_governor
+		newFlags.is_mayor = state.Flags.is_mayor
 	elseif pathId == "criminal" then
 		newFlags.crime_reputation = state.Flags.crime_reputation
 	elseif pathId == "celebrity" then
 		newFlags.celebrity_progress = state.Fame
 	end
 	
+	-- President stage shows "Presidential Candidate" until election is won
+	local displayTitle = newTitle
+	if pathId == "political" and promoted and newTitle == "President" and not state.Flags.is_president then
+		displayTitle = "Presidential Candidate"
+	end
+
 	return { 
 		success = not failed, 
 		message = body,
 		promoted = promoted,
-		newTitle = newTitle,
+		newTitle = displayTitle,
 		pathComplete = pathComplete,
 		earnedMoney = earnedMoney,
 		progressGained = progressGained,

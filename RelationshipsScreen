@@ -2,7 +2,6 @@
 -- Premium BitLife-style Relationships screen
 -- Triple AAA polished UI for family, friends, and romantic connections
 
-local TweenService       = game:GetService("TweenService")
 local ReplicatedStorage  = game:GetService("ReplicatedStorage")
 
 local UI = require(ReplicatedStorage:WaitForChild("UIComponents"))
@@ -15,16 +14,6 @@ local F  = UI.Fonts or {}
 -- Error was: "Unable to assign property Font. EnumItem, number, or string expected, got nil"
 -- ═══════════════════════════════════════════════════════════════════════════════
 local DEFAULT_FONT = Enum.Font.SourceSans
-
--- CRITICAL FIX: Create a safe font getter function
--- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
--- type() returns "userdata" inconsistently for Roblox types, typeof() is more reliable
-local function safeFont(fontEnum)
-	if fontEnum and typeof(fontEnum) == "EnumItem" then
-		return fontEnum
-	end
-	return DEFAULT_FONT
-end
 
 -- UTILITY: Safe string conversion (prevents "attempt to call method of table" errors)
 local function safeStr(val, fallback)
@@ -79,16 +68,6 @@ F.Medium = F.Medium or DEFAULT_FONT
 F.Body = F.Body or DEFAULT_FONT
 F.Title = F.Title or DEFAULT_FONT
 F.Button = F.Button or DEFAULT_FONT
-
--- BUG FIX: Create wrapper function to always return valid font
--- Use typeof() == "EnumItem" instead of type() == "userdata"
-local function getFont(fontKey)
-	local font = F[fontKey]
-	if font and typeof(font) == "EnumItem" then
-		return font
-	end
-	return DEFAULT_FONT
-end
 
 -- Apply safe fonts to F table (ensures all access is safe)
 -- BUG FIX: Use typeof() == "EnumItem" instead of type() == "userdata"
@@ -208,38 +187,11 @@ end
 
 local function px(baseValue) return math.floor(baseValue * getScale()) end
 
--- CRITICAL FIX: Better text sizing for tiny phones - more readable
-local function textSize(baseSize) 
-	local minSize = IS_TINY_PHONE and 10 or (IS_SMALL_PHONE and 11 or 12)
-	return math.max(minSize, math.floor(baseSize * getScale())) 
-end
-
 -- CRITICAL FIX: More padding/spacing on small screens to reduce bunching
 local function padSize(base) 
 	if IS_TINY_PHONE then return math.max(4, math.floor(base * 0.6)) end
 	if IS_SMALL_PHONE then return math.max(5, math.floor(base * 0.75)) end
 	return math.floor(base * getScale())
-end
-
--- CRITICAL FIX: Card heights that scale properly
-local function cardHeight(baseHeight)
-	if IS_TINY_PHONE then return math.max(70, math.floor(baseHeight * 0.7)) end
-	if IS_SMALL_PHONE then return math.max(80, math.floor(baseHeight * 0.85)) end
-	return baseHeight
-end
-
--- CRITICAL FIX: Proper minimum touch target for tiny phones
-local function btnHeight(baseHeight)
-	local scaled = math.floor(baseHeight * getScale())
-	local minTarget = IS_TINY_PHONE and 36 or (IS_SMALL_PHONE and 40 or 44)
-	return IS_MOBILE and math.max(minTarget, scaled) or scaled
-end
-
-local function cardWidth()
-	if IS_TINY_PHONE then return ViewportSize.X - 8 end
-	if IS_SMALL_PHONE then return ViewportSize.X - 12 end
-	if IS_MOBILE then return math.min(ViewportSize.X - 24, 350) end
-	return 350
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -355,13 +307,35 @@ local function createPremiumEmptyCard(parent, options)
 		actionBtn.Parent = card
 		UI.corner(actionBtn, 8)
 
+		local emptyBtnGrad = Instance.new("UIGradient")
+		emptyBtnGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(1, accentColor:Lerp(C.Black, 0.15)),
+		})
+		emptyBtnGrad.Rotation = 180
+		emptyBtnGrad.Parent = actionBtn
+
 		actionBtn.MouseEnter:Connect(function()
 			UI.tween(actionBtn, TweenInfo.new(0.12), {
-				BackgroundColor3 = accentColor:Lerp(C.Black, 0.15)
+				BackgroundColor3 = accentColor:Lerp(C.Black, 0.15),
+				Size = UDim2.new(0.62, 0, 0, 34),
 			})
 		end)
 		actionBtn.MouseLeave:Connect(function()
-			UI.tween(actionBtn, TweenInfo.new(0.12), { BackgroundColor3 = accentColor })
+			UI.tween(actionBtn, TweenInfo.new(0.12), {
+				BackgroundColor3 = accentColor,
+				Size = UDim2.new(0.6, 0, 0, 32),
+			})
+		end)
+		actionBtn.MouseButton1Down:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.06), {
+				Size = UDim2.new(0.58, 0, 0, 30),
+			})
+		end)
+		actionBtn.MouseButton1Up:Connect(function()
+			UI.tween(actionBtn, TweenInfo.new(0.06), {
+				Size = UDim2.new(0.62, 0, 0, 34),
+			})
 		end)
 		actionBtn.MouseButton1Click:Connect(actionCallback)
 	end
@@ -507,7 +481,7 @@ local ACTIONS_BLOCKED_IN_JAIL = {
 
 -- Robust categorizer so new backend shapes don't break UI
 -- CRITICAL FIX: Friend was showing in Romance tab because flags-based detection was too aggressive
-local function categorizeRelationship(rel, flags)
+local function categorizeRelationship(rel, _flags)
 	if type(rel) ~= "table" then
 		return nil
 	end
@@ -1072,7 +1046,7 @@ end
 
 -- Constructor ------------------------------------------------------------------
 
-function RelationshipsScreen.new(screenGui, blurOverlay, showBlurFunc, hideBlurFunc, playerState, onShowEventCardCallback)
+function RelationshipsScreen.new(screenGui, _blurOverlay, showBlurFunc, hideBlurFunc, playerState, onShowEventCardCallback)
 	log("=== CREATING RelationshipsScreen ===")
 	local self = setmetatable({}, RelationshipsScreen)
 
@@ -1312,10 +1286,16 @@ function RelationshipsScreen:createUI()
 		self:hide()
 	end)
 	closeButton.MouseEnter:Connect(function()
-		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+		UI.tween(closeButton, TweenInfo.new(0.12), {
+			BackgroundColor3 = C.Red:Lerp(C.White, 0.85),
+			TextColor3 = C.Red,
+		})
 	end)
 	closeButton.MouseLeave:Connect(function()
-		UI.tween(closeButton, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+		UI.tween(closeButton, TweenInfo.new(0.12), {
+			BackgroundColor3 = C.White,
+			TextColor3 = C.Gray700,
+		})
 	end)
 
 	----------------------------------------------------------------
@@ -1460,6 +1440,24 @@ function RelationshipsScreen:createUI()
 		UI.corner(btn, 10)
 
 		self.tabBtns[tab.id] = { btn = btn, color = tab.color }
+
+		btn.MouseEnter:Connect(function()
+			if self.currentTab ~= tab.id then
+				UI.tween(btn, TweenInfo.new(0.12), {
+					BackgroundColor3 = tab.color:Lerp(C.White, 0.7),
+					TextColor3 = tab.color,
+				})
+			end
+		end)
+		btn.MouseLeave:Connect(function()
+			if self.currentTab ~= tab.id then
+				local cardBg = self.isDarkMode and DarkColors.CardAlt or C.White
+				UI.tween(btn, TweenInfo.new(0.12), {
+					BackgroundColor3 = cardBg,
+					TextColor3 = self.isDarkMode and DarkColors.TextSecondary or C.Gray600,
+				})
+			end
+		end)
 		btn.MouseButton1Click:Connect(function()
 			self:switchTab(tab.id)
 		end)
@@ -1524,7 +1522,7 @@ function RelationshipsScreen:switchTab(tabId)
 
 	-- Clear content and reset scroll
 	for _, child in ipairs(self.contentScroll:GetChildren()) do
-		if child:IsA("Frame") then
+		if child:IsA("Frame") or child:IsA("TextButton") or child:IsA("TextLabel") then
 			child:Destroy()
 		end
 	end
@@ -1545,21 +1543,6 @@ function RelationshipsScreen:switchTab(tabId)
 end
 
 -- FAMILY -----------------------------------------------------------------------
-
-local FamilyEmojis = {
-	mother      = "👩",
-	father      = "👨",
-	grandmother = "👵",
-	grandfather = "👴",
-	brother     = "👦",
-	sister      = "👧",
-	son         = "👦",
-	daughter    = "👧",
-	baby        = "👶",
-	spouse      = "💑",
-	wife        = "👩",
-	husband     = "👨",
-}
 
 function RelationshipsScreen:getFamilyEmoji(role, gender, age)
 	local lowerRole = safeLower(role or "")
@@ -2194,16 +2177,37 @@ function RelationshipsScreen:createPetCard(parent, pet, index)
 	petBtn.Parent = card
 	UI.corner(petBtn, 10)
 
-	-- Pet button hover effect
+	local petBtnGrad = Instance.new("UIGradient")
+	petBtnGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 180, 100):Lerp(C.Black, 0.15)),
+	})
+	petBtnGrad.Rotation = 180
+	petBtnGrad.Parent = petBtn
+
 	petBtn.MouseEnter:Connect(function()
 		UI.tween(petBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
-			BackgroundColor3 = Color3.fromRGB(255, 150, 50)
+			BackgroundColor3 = Color3.fromRGB(255, 150, 50),
+			Size = UDim2.new(0, (IS_TINY_PHONE and 50 or 70) + 4, 0, 35),
 		})
 	end)
 
 	petBtn.MouseLeave:Connect(function()
 		UI.tween(petBtn, TweenInfo.new(0.12), {
-			BackgroundColor3 = Color3.fromRGB(255, 180, 100)
+			BackgroundColor3 = Color3.fromRGB(255, 180, 100),
+			Size = UDim2.new(0, IS_TINY_PHONE and 50 or 70, 0, 32),
+		})
+	end)
+
+	petBtn.MouseButton1Down:Connect(function()
+		UI.tween(petBtn, TweenInfo.new(0.06), {
+			Size = UDim2.new(0, (IS_TINY_PHONE and 50 or 70) - 2, 0, 30),
+		})
+	end)
+
+	petBtn.MouseButton1Up:Connect(function()
+		UI.tween(petBtn, TweenInfo.new(0.06), {
+			Size = UDim2.new(0, (IS_TINY_PHONE and 50 or 70) + 4, 0, 35),
 		})
 	end)
 
@@ -2368,12 +2372,23 @@ function RelationshipsScreen:populateRomance()
 
 	-- Meet someone card
 	if not inJail then
+		local meetShadow = Instance.new("Frame")
+		meetShadow.Name = "MeetShadow"
+		meetShadow.Size = UDim2.new(1, 4, 0, 79)
+		meetShadow.Position = UDim2.new(0, 2, 0, 2)
+		meetShadow.BackgroundColor3 = C.Pink
+		meetShadow.BackgroundTransparency = 0.88
+		meetShadow.LayoutOrder = 0
+		meetShadow.ZIndex = 81
+		meetShadow.Parent = self.contentScroll
+		UI.corner(meetShadow, 18)
+
 		local meetCard = Instance.new("Frame")
-		meetCard.Size = UDim2.new(1, 0, 0, 75)
+		meetCard.Name = "MeetCard"
+		meetCard.Size = UDim2.fromScale(1, 1)
 		meetCard.BackgroundColor3 = C.PinkPale
-		meetCard.LayoutOrder = 0
 		meetCard.ZIndex = 82
-		meetCard.Parent = self.contentScroll
+		meetCard.Parent = meetShadow
 		UI.corner(meetCard, 16)
 		UI.stroke(meetCard, 1, 0.7, C.Pink)
 
@@ -2414,11 +2429,35 @@ function RelationshipsScreen:populateRomance()
 		meetBtn.Parent = meetCard
 		UI.corner(meetBtn, 12)
 
+		local meetBtnGrad = Instance.new("UIGradient")
+		meetBtnGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(1, C.Pink:Lerp(C.Black, 0.15)),
+		})
+		meetBtnGrad.Rotation = 180
+		meetBtnGrad.Parent = meetBtn
+
 		meetBtn.MouseEnter:Connect(function()
-			UI.tween(meetBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.PinkDark })
+			UI.tween(meetBtn, TweenInfo.new(0.12), {
+				BackgroundColor3 = C.PinkDark,
+				Size = UDim2.new(0, 85, 0, 43),
+			})
 		end)
 		meetBtn.MouseLeave:Connect(function()
-			UI.tween(meetBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Pink })
+			UI.tween(meetBtn, TweenInfo.new(0.12), {
+				BackgroundColor3 = C.Pink,
+				Size = UDim2.new(0, 80, 0, 40),
+			})
+		end)
+		meetBtn.MouseButton1Down:Connect(function()
+			UI.tween(meetBtn, TweenInfo.new(0.06), {
+				Size = UDim2.new(0, 78, 0, 38),
+			})
+		end)
+		meetBtn.MouseButton1Up:Connect(function()
+			UI.tween(meetBtn, TweenInfo.new(0.06), {
+				Size = UDim2.new(0, 85, 0, 43),
+			})
 		end)
 		meetBtn.MouseButton1Click:Connect(function()
 			-- CRITICAL FIX: Pass explicit empty table {} to indicate "create new person"
@@ -2545,12 +2584,23 @@ function RelationshipsScreen:populateFriends()
 	log("populateFriends() - Total relationships:", totalRels, "Friends found (unique):", #friends)
 
 	-- Make friend card
+	local makeShadow = Instance.new("Frame")
+	makeShadow.Name = "MakeShadow"
+	makeShadow.Size = UDim2.new(1, 4, 0, 79)
+	makeShadow.Position = UDim2.new(0, 2, 0, 2)
+	makeShadow.BackgroundColor3 = C.Purple
+	makeShadow.BackgroundTransparency = 0.88
+	makeShadow.LayoutOrder = 0
+	makeShadow.ZIndex = 81
+	makeShadow.Parent = self.contentScroll
+	UI.corner(makeShadow, 18)
+
 	local makeCard = Instance.new("Frame")
-	makeCard.Size = UDim2.new(1, 0, 0, 75)
+	makeCard.Name = "MakeCard"
+	makeCard.Size = UDim2.fromScale(1, 1)
 	makeCard.BackgroundColor3 = C.PurplePale
-	makeCard.LayoutOrder = 0
 	makeCard.ZIndex = 82
-	makeCard.Parent = self.contentScroll
+	makeCard.Parent = makeShadow
 	UI.corner(makeCard, 16)
 	UI.stroke(makeCard, 1, 0.7, C.Purple)
 
@@ -2591,11 +2641,35 @@ function RelationshipsScreen:populateFriends()
 	makeBtn.Parent = makeCard
 	UI.corner(makeBtn, 12)
 
+	local makeBtnGrad = Instance.new("UIGradient")
+	makeBtnGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, C.Purple:Lerp(C.Black, 0.15)),
+	})
+	makeBtnGrad.Rotation = 180
+	makeBtnGrad.Parent = makeBtn
+
 	makeBtn.MouseEnter:Connect(function()
-		UI.tween(makeBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.PurpleDark })
+		UI.tween(makeBtn, TweenInfo.new(0.12), {
+			BackgroundColor3 = C.PurpleDark,
+			Size = UDim2.new(0, 85, 0, 43),
+		})
 	end)
 	makeBtn.MouseLeave:Connect(function()
-		UI.tween(makeBtn, TweenInfo.new(0.12), { BackgroundColor3 = C.Purple })
+		UI.tween(makeBtn, TweenInfo.new(0.12), {
+			BackgroundColor3 = C.Purple,
+			Size = UDim2.new(0, 80, 0, 40),
+		})
+	end)
+	makeBtn.MouseButton1Down:Connect(function()
+		UI.tween(makeBtn, TweenInfo.new(0.06), {
+			Size = UDim2.new(0, 78, 0, 38),
+		})
+	end)
+	makeBtn.MouseButton1Up:Connect(function()
+		UI.tween(makeBtn, TweenInfo.new(0.06), {
+			Size = UDim2.new(0, 85, 0, 43),
+		})
 	end)
 	makeBtn.MouseButton1Click:Connect(function()
 		-- CRITICAL FIX: Pass explicit empty table {} to indicate "create new person"
@@ -3172,26 +3246,56 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 	UI.corner(interactBtn, 14)
 
 	if isAlive then
+		local btnGrad = Instance.new("UIGradient")
+		btnGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(1, accentColor:Lerp(C.Black, 0.15)),
+		})
+		btnGrad.Rotation = 180
+		btnGrad.Parent = interactBtn
+	end
+
+	if isAlive then
 		local isLoading = false
 
 		interactBtn.MouseEnter:Connect(function()
 			if isLoading then return end
 			UI.tween(interactBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
 				BackgroundColor3 = accentDark,
-				Size = UDim2.new(0, 90, 0, 56)
+				Size = UDim2.new(0, INTERACT_BTN_WIDTH + 5, 0, INTERACT_BTN_HEIGHT + 4)
 			})
 			if btnShadow then
-				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, 94, 0, 60) })
+				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, INTERACT_BTN_WIDTH + 9, 0, INTERACT_BTN_HEIGHT + 8) })
 			end
 		end)
 		interactBtn.MouseLeave:Connect(function()
 			if isLoading then return end
 			UI.tween(interactBtn, TweenInfo.new(0.12), {
 				BackgroundColor3 = accentColor,
-				Size = UDim2.new(0, 85, 0, 52)
+				Size = UDim2.new(0, INTERACT_BTN_WIDTH, 0, INTERACT_BTN_HEIGHT)
 			})
 			if btnShadow then
-				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, 89, 0, 56) })
+				UI.tween(btnShadow, TweenInfo.new(0.12), { Size = UDim2.new(0, INTERACT_BTN_WIDTH + 4, 0, INTERACT_BTN_HEIGHT + 4) })
+			end
+		end)
+		interactBtn.MouseButton1Down:Connect(function()
+			if isLoading then return end
+			UI.tween(interactBtn, TweenInfo.new(0.06), {
+				Size = UDim2.new(0, INTERACT_BTN_WIDTH - 2, 0, INTERACT_BTN_HEIGHT - 2),
+				BackgroundColor3 = accentDark:Lerp(C.Black, 0.1),
+			})
+			if btnShadow then
+				UI.tween(btnShadow, TweenInfo.new(0.06), { BackgroundTransparency = 0.85 })
+			end
+		end)
+		interactBtn.MouseButton1Up:Connect(function()
+			if isLoading then return end
+			UI.tween(interactBtn, TweenInfo.new(0.06), {
+				Size = UDim2.new(0, INTERACT_BTN_WIDTH + 5, 0, INTERACT_BTN_HEIGHT + 4),
+				BackgroundColor3 = accentDark,
+			})
+			if btnShadow then
+				UI.tween(btnShadow, TweenInfo.new(0.06), { BackgroundTransparency = 0.6 })
 			end
 		end)
 		interactBtn.MouseButton1Click:Connect(function()
@@ -3210,7 +3314,7 @@ function RelationshipsScreen:createPersonCard(parent, person, order, accentColor
 				task.wait(0.3)
 				if interactBtn and interactBtn.Parent then
 					isLoading = false
-					interactBtn.Text = "💬 Chat"
+					interactBtn.Text = IS_TINY_PHONE and "💬" or "💬 Chat"
 					interactBtn.BackgroundColor3 = accentColor
 				end
 			end)
@@ -3373,10 +3477,18 @@ function RelationshipsScreen:createInteractionModal()
 	self.interactCloseBtn = closeBtn
 
 	closeBtn.MouseEnter:Connect(function()
-		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 })
+		UI.tween(closeBtn, TweenInfo.new(0.12), {
+			BackgroundColor3 = C.Red:Lerp(C.White, 0.85),
+			TextColor3 = C.Red,
+			BackgroundTransparency = 0,
+		})
 	end)
 	closeBtn.MouseLeave:Connect(function()
-		UI.tween(closeBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.1 })
+		UI.tween(closeBtn, TweenInfo.new(0.12), {
+			BackgroundColor3 = C.White,
+			TextColor3 = C.Pink,
+			BackgroundTransparency = 0.1,
+		})
 	end)
 	closeBtn.MouseButton1Click:Connect(function()
 		self:hideInteractionModal()
@@ -3524,12 +3636,12 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 	-- Some actions (like "Get Married") require specific conditions
 	-- Also filter by age (8 year olds shouldn't party!)
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local flags = (self.playerState and self.playerState.Flags) or {}
+	local playerFlags = (self.playerState and self.playerState.Flags) or {}
 	local playerAge = (self.playerState and self.playerState.Age) or 0
 	local targetAge = person.age or 0  -- CRITICAL FIX: Get target person's age for family checks
 	local actionIndex = 0
 
-	for i, action in ipairs(actions) do
+	for _, action in ipairs(actions) do
 		local shouldShow = true
 
 		-- ═══════════════════════════════════════════════════════════════════════════════
@@ -3563,23 +3675,23 @@ function RelationshipsScreen:showInteractionModal(person, relType, accentColor, 
 		end
 
 		-- Check requiresEngaged
-		if action.requiresEngaged and not flags.engaged then
+		if action.requiresEngaged and not playerFlags.engaged then
 			shouldShow = false
 		end
 
 		-- Check requiresMarried
-		if action.requiresMarried and not flags.married then
+		if action.requiresMarried and not playerFlags.married then
 			shouldShow = false
 		end
 
 		-- Check requiresSingle
-		if action.requiresSingle and (flags.married or flags.engaged or flags.has_partner or flags.has_spouse or flags.dating) then
+		if action.requiresSingle and (playerFlags.married or playerFlags.engaged or playerFlags.has_partner or playerFlags.has_spouse or playerFlags.dating) then
 			shouldShow = false
 		end
 
 		-- Only show Apologize when relationship is actually damaged
 		if action.requiresLowRelationship then
-			local relValue = relationship and (relationship.relationship or relationship.level or relationship.value) or 100
+			local relValue = person and (person.relationship or person.level or person.value) or 100
 			if relValue >= 80 then
 				shouldShow = false
 			end
@@ -3645,13 +3757,24 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 	local cost      = action.cost or 0
 	local canAfford = (cost == 0) or (money >= cost)
 
+	local cardShadow = Instance.new("Frame")
+	cardShadow.Name = action.id .. "_shadow"
+	cardShadow.Size = UDim2.new(1, 2, 0, 64)
+	cardShadow.Position = UDim2.new(0, 1, 0, 2)
+	cardShadow.BackgroundColor3 = accentColor
+	cardShadow.BackgroundTransparency = 0.92
+	cardShadow.LayoutOrder = order
+	cardShadow.ZIndex = 96
+	cardShadow.Parent = self.actionsScroll
+	UI.corner(cardShadow, 16)
+
 	local card = Instance.new("Frame")
 	card.Name = action.id
 	card.Size = UDim2.new(1, 0, 0, 62)
 	card.BackgroundColor3 = C.White
 	card.LayoutOrder = order
 	card.ZIndex = 97
-	card.Parent = self.actionsScroll
+	card.Parent = cardShadow
 	UI.corner(card, 14)
 	UI.stroke(card, 1, canAfford and 0.7 or 0.88, canAfford and accentColor or C.Gray200)
 
@@ -3715,17 +3838,26 @@ function RelationshipsScreen:createActionButton(action, order, accentColor, pale
 			UI.tween(card, TweenInfo.new(0.12), {
 				BackgroundColor3 = paleColor:Lerp(hoverBase, 0.4),
 			})
+			UI.tween(cardShadow, TweenInfo.new(0.12), { BackgroundTransparency = 0.85 })
 		end)
 		clickArea.MouseLeave:Connect(function()
 			UI.tween(card, TweenInfo.new(0.12), {
 				BackgroundColor3 = self.isDarkMode and DarkColors.Card or C.White,
 			})
+			UI.tween(cardShadow, TweenInfo.new(0.12), { BackgroundTransparency = 0.92 })
+		end)
+		clickArea.MouseButton1Down:Connect(function()
+			UI.tween(card, TweenInfo.new(0.08), { Position = UDim2.new(0, 0, 0, 2) })
+			UI.tween(cardShadow, TweenInfo.new(0.08), { BackgroundTransparency = 0.95 })
+		end)
+		clickArea.MouseButton1Up:Connect(function()
+			UI.tween(card, TweenInfo.new(0.08), { Position = UDim2.new(0, 0, 0, 0) })
+			UI.tween(cardShadow, TweenInfo.new(0.08), { BackgroundTransparency = 0.85 })
 		end)
 
 		clickArea.MouseButton1Click:Connect(function()
 			local relType        = self.currentInteractType
 			local explicitPerson = person or self.currentInteractPerson
-			local accentColor    = getAccentForType(relType)
 
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX: BitLife-style activity choices via LifeClient's event cards!
@@ -3908,7 +4040,14 @@ function RelationshipsScreen:createResultModal()
 	UI.corner(okBtn, 14)
 	self.resultModal.okButton = okBtn
 
-	-- Button hover (CRITICAL FIX: Also animate shadow)
+	local okBtnGrad = Instance.new("UIGradient")
+	okBtnGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, C.Pink:Lerp(C.Black, 0.15)),
+	})
+	okBtnGrad.Rotation = 180
+	okBtnGrad.Parent = okBtn
+
 	okBtn.MouseEnter:Connect(function()
 		UI.tween(okBtn, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
 			Size = UDim2.new(0.72, 0, 0, 56),
@@ -3925,6 +4064,24 @@ function RelationshipsScreen:createResultModal()
 		})
 		UI.tween(btnShadow, TweenInfo.new(0.12), {
 			Size = UDim2.new(0.7, 4, 0, 56)
+		})
+	end)
+	okBtn.MouseButton1Down:Connect(function()
+		UI.tween(okBtn, TweenInfo.new(0.06), {
+			Size = UDim2.new(0.68, 0, 0, 50),
+		})
+		UI.tween(btnShadow, TweenInfo.new(0.06), {
+			Size = UDim2.new(0.68, 4, 0, 54),
+			BackgroundTransparency = 0.7,
+		})
+	end)
+	okBtn.MouseButton1Up:Connect(function()
+		UI.tween(okBtn, TweenInfo.new(0.06), {
+			Size = UDim2.new(0.72, 0, 0, 56),
+		})
+		UI.tween(btnShadow, TweenInfo.new(0.06), {
+			Size = UDim2.new(0.72, 4, 0, 60),
+			BackgroundTransparency = 0.5,
 		})
 	end)
 
@@ -3946,7 +4103,7 @@ function RelationshipsScreen:createResultModal()
 		UI.tween(closeArea, TweenInfo.new(0.15), { BackgroundTransparency = 1 })
 		UI.tween(container, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 			Position = UDim2.new(0.5, 0, 0.5, 25),
-			Size = UDim2.new(0, 320, 0, 300)
+			Size = UDim2.new(0, IS_TINY_PHONE and 260 or 320, 0, IS_TINY_PHONE and 240 or 300)
 		})
 		task.delay(0.15, function()
 			closeArea.Visible = false
@@ -4018,15 +4175,9 @@ function RelationshipsScreen:showResultModal(title, message, accentColor)
 		end
 	end
 
-	-- CRITICAL FIX: Force RED colors for crime/eliminate scenarios
 	local shellColor, shellDark, paleColor
 
-	if isCrime then
-		-- Crime/eliminate always uses RED/dark colors
-		shellColor = C.Red or Color3.fromRGB(239, 68, 68)
-		shellDark = C.RedDark or Color3.fromRGB(185, 28, 28)
-		paleColor = C.RedPale or Color3.fromRGB(254, 226, 226)
-	elseif isPositive then
+	if isPositive and not isCrime then
 		shellColor = accentColor or C.Green or Color3.fromRGB(34, 197, 94)
 		shellDark = C.GreenDark or Color3.fromRGB(22, 163, 74)
 		paleColor = C.GreenPale or Color3.fromRGB(220, 252, 231)
@@ -4138,7 +4289,7 @@ end
 -- This shows BitLife-style event cards using the same UI as main life events
 -- User feedback: "copy the LifeClient code how cards are created"
 -- ═══════════════════════════════════════════════════════════════════════════════
-function RelationshipsScreen:showRelationshipChoiceEvent(actionId, person, relType, onChoiceSelected)
+function RelationshipsScreen:showRelationshipChoiceEvent(actionId, person, _relType, onChoiceSelected)
 	local activityData = ActivityChoices[actionId]
 	if not activityData then
 		-- No choices defined, just do the interaction directly
@@ -4162,8 +4313,6 @@ function RelationshipsScreen:showRelationshipChoiceEvent(actionId, person, relTy
 	-- User bug: "How did I ask my 3 year old daughter for life advice"
 	local targetAge = (person and person.age) or 0
 	local playerAge = (self.playerState and self.playerState.Age) or 0
-	local currentRelType = self.currentInteractType or "family"
-
 	-- Convert our choices to LifeClient's event choice format
 	-- CRITICAL FIX: Filter sub-choices based on target age, player age, and relationship type
 	local eventChoices = {}
@@ -4480,7 +4629,7 @@ end
 -- CRITICAL FIX: Show relationship result using LifeClient's proper event card!
 -- User feedback: "use same resultCard as LifeClient when picking a choice"
 -- ═══════════════════════════════════════════════════════════════════════════════
-function RelationshipsScreen:showRelationshipResultCard(actionId, title, message, success, relType, person)
+function RelationshipsScreen:showRelationshipResultCard(actionId, title, message, success, relType, _person)
 	-- CRITICAL FIX: Ensure title and message are strings (server can send tables)
 	title = safeStr(title, "Result")
 	message = safeStr(message, nil)
@@ -4594,8 +4743,7 @@ function RelationshipsScreen:showRelationshipResultCard(actionId, title, message
 	}
 
 	-- Show via LifeClient's event card system!
-	self.onShowEventCard(eventCard, function(choiceIndex, choiceData)
-		-- Result acknowledged, nothing more to do
+	self.onShowEventCard(eventCard, function(_choiceIndex, _choiceData)
 		log("Relationship result acknowledged")
 	end)
 end
@@ -4613,6 +4761,11 @@ function RelationshipsScreen:show(tabId)
 	UI.slideInScreen(self.overlay, "right")
 
 	self:updateInfoBar()
+
+	if self._needsRefreshOnShow then
+		self._needsRefreshOnShow = false
+	end
+
 	self:switchTab(tabId or self.currentTab or "family")
 
 	self:applyTheme()
@@ -4706,7 +4859,7 @@ end
 -- Helper: Auto-apply theme to newly created elements
 function RelationshipsScreen:bindThemeAutoApply()
 	if self._themeConn then self._themeConn:Disconnect() end
-	self._themeConn = self.overlay.DescendantAdded:Connect(function(child)
+	self._themeConn = self.overlay.DescendantAdded:Connect(function(_child)
 		if self.isDarkMode then
 			task.defer(function()
 				self:setDarkMode(true)
