@@ -15464,8 +15464,8 @@ function LifeBackend:setupRemotes()
 	-- User complaint: "leaderboard... ITS FOR EVERYBODY WHO PLAYS GAME"
 	-- Supports force refresh to bypass cache when user clicks refresh button
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	self.remotes.GetGlobalLeaderboard.OnServerInvoke = safeHandler(function(_self, player, leaderboardType, limit, forceRefresh)
-		local safeLimit = math.clamp(limit or 50, 1, 100)
+	self.remotes.GetGlobalLeaderboard.OnServerInvoke = safeHandler(function(player, leaderboardType, limit, forceRefresh)
+		local safeLimit = math.clamp(tonumber(limit) or 50, 1, 100)
 		
 		if forceRefresh then
 			print("[LifeBackend] 🔄 Force refresh requested by", player.Name, "for", leaderboardType)

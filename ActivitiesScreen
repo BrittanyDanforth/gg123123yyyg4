@@ -229,6 +229,8 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 local FULL_EVENT_ACTIVITIES -- forward declaration; populated later in file
+local ActivityEventTemplates -- forward declaration; populated later in file
+local CombatEventTemplates -- forward declaration; populated later in file
 
 local ActivitiesScreen = {}
 ActivitiesScreen.__index = ActivitiesScreen
@@ -7144,7 +7146,7 @@ FULL_EVENT_ACTIVITIES = {
 }
 
 -- Combat event templates for fight activities
-local CombatEventTemplates = {
+CombatEventTemplates = {
 	pick_fight = {
 		{
 			title = "👊 Looking for Trouble",
@@ -9869,7 +9871,7 @@ end
 -- COMPREHENSIVE Activity Event Templates for FULL BitLife-Style Experiences
 -- Expanded with 50+ unique event types with multiple variations, choices, and outcomes
 -- ═══════════════════════════════════════════════════════════════════════════════
-local ActivityEventTemplates = {
+ActivityEventTemplates = {
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- FITNESS & HEALTH ACTIVITIES
 	-- ═══════════════════════════════════════════════════════════════════════════════
