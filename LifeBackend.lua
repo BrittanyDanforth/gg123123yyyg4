@@ -34248,7 +34248,6 @@ function LifeBackend:handlePromotion(player)
 	categoryToTracks.creative[#categoryToTracks.creative + 1] = "architecture"
 	categoryToTracks.science[#categoryToTracks.science + 1] = "science_aerospace"
 	categoryToTracks.entry[#categoryToTracks.entry + 1] = "agriculture"
-	categoryToTracks.education[#categoryToTracks.education + 1] = "education"
 
 	local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
 

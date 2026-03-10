@@ -5765,23 +5765,33 @@ function LifeEvents.buildYearQueue(state, options)
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- ORGANIC DISCOVERY: POLITICAL PATH
-	-- Players interested in politics should discover the path through gameplay,
-	-- not only through StoryPathsScreen.
+	-- BitLife-style: players with education + smarts discover politics organically.
+	-- Chance scales with Smarts and increases with higher education.
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local hasPoliticalInterest = flags.pursuing_politics or flags.political_aspirant or
-		flags.interested_in_politics or flags.political_debate_won or flags.student_council or
-		flags.class_president or flags.political_volunteer or
+		flags.interested_in_politics or flags.community_leader or
 		(state.Paths and state.Paths.active == "political") or state.ActivePath == "political"
 	local hasPoliticalJob = state.CurrentJob and
 		((state.CurrentJob.category or ""):lower() == "government" or
 		 (state.CurrentJob.id or ""):lower():find("city_council") or
 		 (state.CurrentJob.id or ""):lower():find("mayor"))
 
-	if not hasPoliticalInterest and not hasPoliticalJob and age >= 18 and age <= 35
+	local playerSmarts = (state.Stats and state.Stats.Smarts) or 0
+	local playerEducation = state.Education or "none"
+	local hasHigherEd = playerEducation == "bachelor" or playerEducation == "master"
+		or playerEducation == "law" or playerEducation == "phd"
+		or playerEducation == "community"
+	local politicalChance = 0
+	if hasHigherEd and playerSmarts >= 40 then
+		politicalChance = 0.12 + (playerSmarts - 40) * 0.002
+	elseif flags.campaign_experience or flags.community_leader then
+		politicalChance = 0.10
+	end
+
+	if not hasPoliticalInterest and not hasPoliticalJob and age >= 20 and age <= 45
 		and not flags.political_discovery_seen
-		and (flags.student_council or flags.class_president or flags.debate_club
-			or flags.campaign_experience or flags.community_leader or (state.Education == "law" or state.Education == "bachelor"))
-		and RANDOM_LOCAL:NextNumber() < 0.20 then
+		and politicalChance > 0
+		and RANDOM_LOCAL:NextNumber() < politicalChance then
 		local discoveryEvent = {
 			id = "political_path_discovery",
 			title = "🏛️ Political Opportunity",
