@@ -5308,6 +5308,132 @@ for _, event in ipairs(ExclusivePremiumCelebrityEvents) do
 	table.insert(CelebrityEvents.events, event)
 end
 
+-- ════════════════════════════════════════════════════════════════════════════
+-- EXPANDED CELEBRITY EVENTS
+-- ════════════════════════════════════════════════════════════════════════════
+local ExpandedCelebrityEvents = {
+	{
+		id = "celebrity_empire_decision",
+		title = "⭐ Build Your Empire",
+		emoji = "🏢",
+		text = "Your agent calls with exciting news: investors want to back your very own business empire. You could launch a product line, open restaurants, or start a media company. This could be your legacy beyond entertainment.",
+		question = "What kind of empire do you want to build?",
+		category = "celebrity",
+		minAge = 25,
+		isCelebrityOnly = true,
+		oneTime = true,
+		weight = 8,
+		choices = {
+			{ index = 1, text = "👔 Fashion & beauty brand", effects = { Happiness = 15, Money = 500000 }, feedText = "Your fashion line launched to critical acclaim! Vogue declared it 'the most exciting celebrity brand in years.' Pre-orders sold out instantly.", setFlags = { brand_mogul = true, fashion_empire = true } },
+			{ index = 2, text = "🍔 Restaurant chain", effects = { Happiness = 12, Money = 300000 }, feedText = "Your first restaurant opened to 3-hour waits! Food critics called it 'surprisingly excellent.' Franchise inquiries are pouring in.", setFlags = { brand_mogul = true, restaurant_owner = true } },
+			{ index = 3, text = "🎬 Production company", effects = { Happiness = 10, Smarts = 5, Money = 200000 }, feedText = "Your production company's first project is already generating Oscar buzz. Hollywood is taking you seriously as a creative force.", setFlags = { brand_mogul = true, production_mogul = true } },
+			{ index = 4, text = "📱 Tech startup", effects = { Smarts = 8, Happiness = 8, Money = 400000 }, feedText = "Your social media app hit 10 million downloads in its first month. Silicon Valley investors are fighting to get in on the next round.", setFlags = { brand_mogul = true, tech_mogul = true } },
+		},
+	},
+	{
+		id = "celebrity_documentary_offer",
+		title = "🎬 Documentary About Your Life",
+		emoji = "🎬",
+		text = function(state)
+			local name = state.Name or "You"
+			return "A renowned documentary filmmaker approaches you: 'I want to make a documentary about " .. name .. " — the real person behind the fame. No scripts, no filters. The world deserves to see who you truly are.' Netflix has already expressed interest."
+		end,
+		question = "Do you agree to the documentary?",
+		category = "celebrity",
+		minAge = 25,
+		isCelebrityOnly = true,
+		cooldown = 8,
+		weight = 7,
+		choices = {
+			{ index = 1, text = "📹 Yes — full access, no restrictions", effects = { Happiness = 10 }, feedText = "The documentary premiered to rave reviews. Critics called it 'raw, honest, and deeply moving.' It humanized you in ways no interview ever could. Trending #1 worldwide.", setFlags = { documentary_subject = true } },
+			{ index = 2, text = "📹 Yes — but I approve the final cut", effects = { Happiness = 8 }, feedText = "The documentary was well-received, though some critics noted it felt 'carefully curated.' Still, it boosted your image and won a Sundance award.", setFlags = { documentary_subject = true } },
+			{ index = 3, text = "🚫 No — my private life stays private", effects = { Happiness = 5 }, feedText = "You declined the documentary, citing privacy. Some fans were disappointed, but your inner circle respected the boundary." },
+		},
+	},
+	{
+		id = "celebrity_social_media_milestone",
+		title = "📱 Social Media Milestone!",
+		emoji = "📱",
+		text = function(state)
+			local followers = (state.FameState and state.FameState.followers) or 1000000
+			local milestone = followers >= 50000000 and "100 MILLION" or followers >= 10000000 and "50 MILLION" or followers >= 1000000 and "10 MILLION" or "1 MILLION"
+			return "Your phone explodes with notifications! You just hit " .. milestone .. " followers across all platforms! Your team wants to celebrate this milestone in a big way."
+		end,
+		question = "How do you celebrate?",
+		category = "celebrity",
+		minAge = 16,
+		isCelebrityOnly = true,
+		cooldown = 4,
+		weight = 7,
+		choices = {
+			{ index = 1, text = "🎉 Throw a massive party and livestream it", effects = { Happiness = 15 }, feedText = "The livestreamed party broke viewership records! Celebrities showed up, memes were born, and you gained another 500K followers from the event alone." },
+			{ index = 2, text = "🎁 Give back — massive fan giveaway", effects = { Happiness = 20 }, feedText = "Your fan giveaway went viral! You gave away cars, vacations, and scholarships. The gratitude from fans made you cry on camera — and THAT clip went even more viral." },
+			{ index = 3, text = "💝 Donate to charity in your followers' honor", effects = { Happiness = 18 }, feedText = "You donated $1 million to charity and challenged your followers to match it. They raised $5 million more. The world saw a different side of fame." },
+		},
+	},
+	{
+		id = "celebrity_rivalry_escalation",
+		title = "😤 Celebrity Rivalry Heats Up",
+		emoji = "😤",
+		text = function(state)
+			local rivals = {"another A-lister", "your former collaborator", "a rising star half your age", "a social media personality", "a controversial influencer"}
+			local rival = rivals[math.random(#rivals)]
+			return "Your rivalry with " .. rival .. " has escalated. They just released a diss track / shady interview targeting you directly. It's the #1 trending topic. Your publicist is on line one, your agent on line two."
+		end,
+		question = "How do you respond to the rivalry?",
+		category = "celebrity",
+		minAge = 18,
+		isCelebrityOnly = true,
+		cooldown = 3,
+		weight = 7,
+		choices = {
+			{ index = 1, text = "🔥 Fire back publicly — game on!", effects = { Happiness = 5 }, feedText = "Your clap-back was legendary! The internet declared you the winner. Memes of your response dominated social media for weeks. Your streams and views skyrocketed.", setFlags = { celebrity_warrior = true } },
+			{ index = 2, text = "🤝 Take the high road and extend an olive branch", effects = { Happiness = 10 }, feedText = "Your gracious response shocked everyone. 'Life's too short for feuds,' you posted. The public overwhelmingly sided with you, and even your rival's fans respected the maturity." },
+			{ index = 3, text = "🎵 Channel it into your art", effects = { Happiness = 12, Smarts = 3 }, feedText = "You poured the emotion into your next project. The result was your most critically acclaimed work yet. 'Pain makes the best art,' reviewers wrote." },
+		},
+	},
+	{
+		id = "celebrity_burnout_crisis",
+		title = "😰 Fame Burnout",
+		emoji = "😰",
+		text = "You wake up and can't bring yourself to get out of bed. The constant pressure of fame — the scrutiny, the expectations, the loss of privacy — has finally caught up with you. Your therapist says you're on the edge of burnout.",
+		question = "What do you do about the burnout?",
+		category = "celebrity",
+		minAge = 21,
+		isCelebrityOnly = true,
+		cooldown = 5,
+		weight = 6,
+		choices = {
+			{ index = 1, text = "🏝️ Take a 6-month break from everything", effects = { Happiness = 20, Health = 10 }, feedText = "You disappeared from the spotlight for six months. When you returned, you felt like a new person. The break actually increased public interest — your comeback was massive." },
+			{ index = 2, text = "🧠 Start therapy and be open about it publicly", effects = { Happiness = 15, Health = 5, Smarts = 3 }, feedText = "You went public about your mental health journey. The vulnerability resonated with millions. You became an advocate for mental health awareness in the entertainment industry.", setFlags = { mental_health_advocate = true } },
+			{ index = 3, text = "💪 Push through it — the show must go on", effects = { Happiness = -10, Health = -5, Money = 200000 }, feedText = "You pushed through the burnout, fulfilling every commitment. The money kept flowing, but your health suffered. Close friends worry about you." },
+		},
+	},
+	{
+		id = "celebrity_legacy_moment",
+		title = "🌟 Lifetime Achievement",
+		emoji = "🏆",
+		text = function(state)
+			local name = state.Name or "You"
+			return "The Academy / Recording Academy / Television Academy has announced that " .. name .. " will receive a Lifetime Achievement Award. Your entire career will be honored at a star-studded ceremony broadcast to billions worldwide."
+		end,
+		question = "How do you accept this honor?",
+		category = "celebrity",
+		minAge = 40,
+		isCelebrityOnly = true,
+		oneTime = true,
+		weight = 9,
+		choices = {
+			{ index = 1, text = "🎤 Give a legendary speech that makes everyone cry", effects = { Happiness = 25 }, feedText = "Your acceptance speech was called 'the greatest in award show history.' You thanked everyone from your first-grade teacher to the fans who believed in you from day one. There wasn't a dry eye in the house.", setFlags = { lifetime_achievement = true } },
+			{ index = 2, text = "🙏 Dedicate it to all the people who helped you along the way", effects = { Happiness = 22, Smarts = 3 }, feedText = "You used every second of your speech to spotlight the unsung heroes behind your success. Your humility made the moment even more powerful.", setFlags = { lifetime_achievement = true } },
+		},
+	},
+}
+
+for _, event in ipairs(ExpandedCelebrityEvents) do
+	table.insert(CelebrityEvents.events, event)
+end
+
 -- Also expose as LifeEvents for backwards compatibility
 CelebrityEvents.LifeEvents = CelebrityEvents.events
 

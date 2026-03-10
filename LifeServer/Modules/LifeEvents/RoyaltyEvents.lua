@@ -7700,6 +7700,365 @@ function RoyaltyEvents.shouldBlockNormalSchool(state)
 end
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- EXPANDED ROYAL EVENTS
+-- ════════════════════════════════════════════════════════════════════════════
+
+local ExpandedRoyalEvents = {
+	{
+		id = "royal_treasury_decision",
+		title = "👑 The Royal Treasury",
+		text = function(state)
+			local name = state.Name or "Your Majesty"
+			return "The Chancellor of the Exchequer has brought a report to your attention. The royal treasury has a surplus this year. The Prime Minister suggests several ways to use the funds, but your advisors are divided."
+		end,
+		emoji = "💰",
+		category = "royalty",
+		minAge = 21,
+		isRoyalOnly = true,
+		requiresGamepass = "ROYALTY",
+		eligibility = function(state)
+			return state.RoyalState and state.RoyalState.isMonarch
+		end,
+		cooldown = 3,
+		weight = 7,
+		choices = {
+			{
+				text = "🏥 Fund a new hospital wing",
+				effects = { Happiness = 10 },
+				feedText = "You funded a new hospital wing. The people praise your generosity!",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 500000
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 8) end
+				end,
+			},
+			{
+				text = "🎨 Commission a grand palace renovation",
+				effects = { Happiness = 15 },
+				feedText = "The palace renovation is underway! Marble floors and golden chandeliers — fit for a monarch.",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 2000000
+				end,
+			},
+			{
+				text = "💵 Lower taxes for the people",
+				effects = { Happiness = 5 },
+				feedText = "You lowered taxes! Your popularity soared across the kingdom.",
+				onResolve = function(state)
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 15) end
+				end,
+			},
+			{
+				text = "🏦 Save it for the kingdom's future",
+				effects = { Smarts = 3 },
+				feedText = "A wise and measured decision. The treasury grows stronger.",
+			},
+		},
+	},
+	{
+		id = "royal_foreign_dignitary",
+		title = "🌍 Foreign Dignitary Visit",
+		text = function(state)
+			local countries = {"France", "Japan", "the United States", "Germany", "India", "Brazil", "South Korea", "Australia"}
+			local country = countries[math.random(#countries)]
+			return "The head of state from " .. country .. " is visiting your palace for a diplomatic meeting. Cameras are rolling and the world is watching how you handle this crucial meeting."
+		end,
+		emoji = "🤝",
+		category = "royalty",
+		minAge = 18,
+		isRoyalOnly = true,
+		requiresGamepass = "ROYALTY",
+		cooldown = 2,
+		weight = 8,
+		choices = {
+			{
+				text = "🎭 Host a grand state banquet",
+				effects = { Happiness = 10, Smarts = 2 },
+				feedText = "The state banquet was magnificent! International press praised your hospitality.",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 100000
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 5) end
+				end,
+			},
+			{
+				text = "📝 Focus on trade negotiations",
+				effects = { Smarts = 5, Happiness = 3 },
+				feedText = "You secured a beneficial trade deal! The economy will benefit for years.",
+			},
+			{
+				text = "🪖 Discuss military alliance",
+				effects = { Smarts = 3 },
+				feedText = "A new defense pact was signed. Your kingdom is better protected.",
+			},
+		},
+	},
+	{
+		id = "royal_charity_foundation",
+		title = "💝 Start a Royal Foundation",
+		text = "Your advisors suggest you could create a lasting legacy by establishing a royal charitable foundation. It would bear your name and support causes close to your heart. The question is: what should it focus on?",
+		emoji = "🏛️",
+		category = "royalty",
+		minAge = 21,
+		isRoyalOnly = true,
+		requiresGamepass = "ROYALTY",
+		oneTime = true,
+		weight = 6,
+		choices = {
+			{
+				text = "🏥 Healthcare for underprivileged children",
+				effects = { Happiness = 15 },
+				feedText = "The Royal Foundation for Children's Health was established! Millions will benefit.",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 1000000
+					state.Flags = state.Flags or {}
+					state.Flags.royal_foundation = true
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 10) end
+				end,
+			},
+			{
+				text = "🌿 Environmental conservation",
+				effects = { Happiness = 12, Smarts = 2 },
+				feedText = "Your environmental foundation launched to worldwide acclaim!",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 800000
+					state.Flags = state.Flags or {}
+					state.Flags.royal_foundation = true
+					state.Flags.environmentalist = true
+				end,
+			},
+			{
+				text = "🎓 Education scholarships",
+				effects = { Happiness = 10, Smarts = 3 },
+				feedText = "Thousands of students will attend university thanks to your foundation!",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 600000
+					state.Flags = state.Flags or {}
+					state.Flags.royal_foundation = true
+				end,
+			},
+			{
+				text = "🙅 Not right now",
+				effects = { Happiness = -2 },
+				feedText = "You decided to wait. Perhaps another time.",
+			},
+		},
+	},
+	{
+		id = "royal_coronation_anniversary",
+		title = "👑 Coronation Anniversary",
+		text = function(state)
+			local years = state.RoyalState and state.RoyalState.reignYears or 1
+			return "It's the " .. years .. "-year anniversary of your coronation! The nation is celebrating. How do you want to mark this historic milestone?"
+		end,
+		emoji = "🎉",
+		category = "royalty",
+		minAge = 25,
+		isRoyalOnly = true,
+		requiresGamepass = "ROYALTY",
+		eligibility = function(state)
+			return state.RoyalState and state.RoyalState.isMonarch
+		end,
+		cooldown = 5,
+		weight = 7,
+		choices = {
+			{
+				text = "🎆 Grand national celebration with fireworks",
+				effects = { Happiness = 20 },
+				feedText = "The entire nation celebrated your coronation anniversary! Fireworks lit up every city!",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 5000000
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 10) end
+				end,
+			},
+			{
+				text = "📺 Televised address reflecting on your reign",
+				effects = { Happiness = 10, Smarts = 3 },
+				feedText = "Your heartfelt address moved the nation to tears. Commentators called it 'historic.'",
+				onResolve = function(state)
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 7) end
+				end,
+			},
+			{
+				text = "🎁 Pardon prisoners and give to charity",
+				effects = { Happiness = 12 },
+				feedText = "Your acts of mercy and generosity on your anniversary won hearts across the world.",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 500000
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 12) end
+				end,
+			},
+		},
+	},
+	{
+		id = "royal_heir_education",
+		title = "📚 Heir's Education",
+		text = "Your heir is approaching school age. The decision of where to educate a future monarch is one of the most important you'll make. Every option has its advocates and critics.",
+		emoji = "🎓",
+		category = "royalty",
+		minAge = 25,
+		isRoyalOnly = true,
+		requiresGamepass = "ROYALTY",
+		eligibility = function(state)
+			return state.Flags and state.Flags.has_heir
+		end,
+		oneTime = true,
+		weight = 8,
+		choices = {
+			{
+				text = "🏰 Private royal tutors at the palace",
+				effects = { Happiness = 5 },
+				feedText = "The heir will be educated by the finest tutors in the kingdom, just as monarchs have been for centuries.",
+			},
+			{
+				text = "🏫 Elite boarding school (Eton / Le Rosey)",
+				effects = { Happiness = 3, Smarts = 3 },
+				feedText = "Your heir was accepted to one of the world's most prestigious boarding schools!",
+				onResolve = function(state)
+					state.Money = (state.Money or 0) - 200000
+				end,
+			},
+			{
+				text = "🏫 Normal public school (like the commoners)",
+				effects = { Happiness = 8 },
+				feedText = "A bold, modern choice! The press calls you 'the People's Monarch.' Some traditionalists are horrified.",
+				onResolve = function(state)
+					if state.RoyalState then state.RoyalState.popularity = math.min(100, (state.RoyalState.popularity or 50) + 8) end
+				end,
+			},
+		},
+	},
+}
+
+for _, event in ipairs(ExpandedRoyalEvents) do
+	table.insert(RoyaltyEvents.LifeEvents, event)
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- EXPANDED ROYAL EVENTS
+-- ════════════════════════════════════════════════════════════════════════════
+local ExpandedRoyalEvents = {
+	{
+		id = "royal_treasury_crisis",
+		title = "👑 Royal Treasury Crisis",
+		emoji = "💰",
+		text = function(state)
+			local country = (state.RoyalState and state.RoyalState.country) or "the Kingdom"
+			return "The Royal Treasurer has urgent news: " .. country .. "'s finances are in trouble. The crown estates are losing money, and public pressure is mounting to cut the royal budget. Parliament is demanding answers."
+		end,
+		question = "How do you respond to the treasury crisis?",
+		category = "royalty",
+		minAge = 21,
+		isRoyalOnly = true,
+		cooldown = 5,
+		weight = 7,
+		choices = {
+			{ index = 1, text = "💸 Open the palaces to tourism to raise revenue", effects = { Happiness = 5, Money = 250000 }, feedText = "You opened the royal palaces to tourism. Revenue poured in and the public loved the transparency!", setFlags = { royal_entrepreneur = true } },
+			{ index = 2, text = "✂️ Voluntarily cut the royal budget by 30%", effects = { Happiness = -5 }, feedText = "You voluntarily cut the royal budget. The austerity was painful but earned enormous public respect.", setFlags = { fiscally_responsible_royal = true } },
+			{ index = 3, text = "🗣️ Address the nation about the royal family's value", effects = { Happiness = 3 }, feedText = "Your speech about duty, service, and the crown's charitable work swayed public opinion back in your favor." },
+		},
+	},
+	{
+		id = "royal_diplomatic_crisis",
+		title = "🌍 International Diplomatic Crisis",
+		emoji = "🌍",
+		text = function(_state)
+			local countries = {"France", "Spain", "Germany", "Japan", "China", "Russia", "the United States", "India", "Brazil", "Australia"}
+			local country = countries[math.random(#countries)]
+			return "A diplomatic incident with " .. country .. " threatens to escalate into a serious international crisis. The ambassador has been recalled. As a royal figure, you have unique soft power to help resolve this."
+		end,
+		question = "What's your approach to the crisis?",
+		category = "royalty",
+		minAge = 25,
+		isRoyalOnly = true,
+		cooldown = 4,
+		weight = 6,
+		choices = {
+			{ index = 1, text = "🤝 Arrange a private meeting with their head of state", effects = { Happiness = 8, Smarts = 3 }, feedText = "Your personal diplomacy worked! The private meeting defused tensions and a new agreement was reached.", setFlags = { royal_peacemaker = true } },
+			{ index = 2, text = "📺 Make a public statement calling for peace", effects = { Happiness = 5 }, feedText = "Your televised appeal for peace resonated worldwide. The crisis de-escalated as both nations stepped back from the brink." },
+			{ index = 3, text = "🏰 Stay out of it — politics is not the crown's business", effects = { Happiness = -3 }, feedText = "You stayed neutral, but some criticized the crown for silence during a time of crisis." },
+		},
+	},
+	{
+		id = "royal_coronation_day",
+		title = "👑 Your Coronation Day",
+		emoji = "👑",
+		text = "The day has finally arrived. The ancient cathedral is filled with heads of state, dignitaries, and millions are watching on television. The Archbishop holds the crown aloft. This is the moment your entire life has led to.",
+		question = "How do you feel as the crown is placed upon your head?",
+		category = "royalty",
+		minAge = 18,
+		isRoyalOnly = true,
+		oneTime = true,
+		weight = 10,
+		requiresFlags = { coronation_complete = true },
+		blockedByFlags = { coronation_event_seen = true },
+		choices = {
+			{ index = 1, text = "👑 Embrace the weight of the crown with pride", effects = { Happiness = 25 }, feedText = "The crown settled on your head and the cathedral erupted in cheers. 'God save the King!' echoed through the halls. You are now the sovereign.", setFlags = { coronation_event_seen = true, proud_monarch = true } },
+			{ index = 2, text = "🙏 Bow in humility and pray for wisdom to rule well", effects = { Happiness = 20, Smarts = 5 }, feedText = "You knelt in silent prayer before rising as monarch. The humility of the moment touched the entire nation. Commentators called it 'the most moving coronation in centuries.'", setFlags = { coronation_event_seen = true, humble_monarch = true } },
+		},
+	},
+	{
+		id = "royal_palace_intrigue_deep",
+		title = "🏰 Palace Conspiracy",
+		emoji = "🗡️",
+		text = function(state)
+			local title = (state.RoyalState and state.RoyalState.title) or "Your Highness"
+			return "A trusted advisor pulls you aside in the palace corridor. '" .. title .. ", I've discovered a plot among the courtiers. Several senior members of the household are conspiring to undermine your authority and leak damaging stories to the press.'"
+		end,
+		question = "How do you handle the palace conspiracy?",
+		category = "royalty",
+		minAge = 21,
+		isRoyalOnly = true,
+		cooldown = 6,
+		weight = 7,
+		choices = {
+			{ index = 1, text = "🔍 Launch a discreet investigation", effects = { Smarts = 5, Happiness = -3 }, feedText = "Your investigation uncovered the conspirators. They were quietly dismissed. The palace runs smoother now, and your authority is unquestioned.", setFlags = { palace_investigator = true } },
+			{ index = 2, text = "👥 Call a meeting and confront them directly", effects = { Happiness = 5 }, feedText = "You confronted the conspirators in the throne room. Some denied it, but your evidence was irrefutable. The message was clear: loyalty to the crown is non-negotiable." },
+			{ index = 3, text = "🕊️ Forgive them and offer a fresh start", effects = { Happiness = 8 }, feedText = "You chose mercy over punishment. The conspirators were moved but given a chance to prove their loyalty. Some became your most devoted supporters." },
+			{ index = 4, text = "📰 Leak the story yourself to control the narrative", effects = { Happiness = -5 }, feedText = "You preemptively leaked the story, framing yourself as the victim. The press sympathized, but the palace became a more paranoid place." },
+		},
+	},
+	{
+		id = "royal_charity_foundation",
+		title = "💝 Royal Foundation Launch",
+		emoji = "💝",
+		text = "Your advisors propose launching a major royal charity foundation. With your platform, you could make a real difference in the world. Several causes compete for your patronage.",
+		question = "What cause will your foundation champion?",
+		category = "royalty",
+		minAge = 21,
+		isRoyalOnly = true,
+		oneTime = true,
+		weight = 8,
+		choices = {
+			{ index = 1, text = "🧠 Mental health awareness and support", effects = { Happiness = 15 }, feedText = "Your mental health foundation launched to overwhelming support. By speaking openly about mental health, you shattered stigma and helped millions seek help.", setFlags = { royal_foundation = true, mental_health_champion = true } },
+			{ index = 2, text = "🌍 Environmental conservation and climate action", effects = { Happiness = 12 }, feedText = "Your environmental foundation planted millions of trees and protected endangered habitats. You were hailed as 'the Green Monarch' by the press.", setFlags = { royal_foundation = true, environmental_champion = true } },
+			{ index = 3, text = "👶 Children's welfare and education", effects = { Happiness = 15 }, feedText = "Your children's foundation built schools and funded scholarships in underprivileged communities. The gratitude of the families you helped made it all worthwhile.", setFlags = { royal_foundation = true, childrens_champion = true } },
+			{ index = 4, text = "🎖️ Veterans' support and rehabilitation", effects = { Happiness = 10, Health = 3 }, feedText = "Your veterans' foundation provided housing, therapy, and job training for service members. The military community embraced you as one of their own.", setFlags = { royal_foundation = true, veterans_champion = true } },
+		},
+	},
+	{
+		id = "royal_engagement_announcement",
+		title = "💍 Royal Engagement Announcement",
+		emoji = "💍",
+		text = "The palace has drafted the official announcement of your engagement. The entire world is about to learn that you're getting married. The press office is ready to send it out.",
+		question = "How do you announce your engagement?",
+		category = "royalty",
+		minAge = 18,
+		isRoyalOnly = true,
+		oneTime = true,
+		weight = 9,
+		requiresFlags = { engaged = true },
+		blockedByFlags = { engagement_announced = true },
+		choices = {
+			{ index = 1, text = "📺 Grand televised announcement from the palace", effects = { Happiness = 20 }, feedText = "You appeared on the palace balcony together, showing the ring to the world. The crowd below roared with joy. Trending worldwide within seconds!", setFlags = { engagement_announced = true } },
+			{ index = 2, text = "📸 Intimate photoshoot and quiet press release", effects = { Happiness = 15 }, feedText = "A beautiful engagement photo was released along with a heartfelt statement. The understated elegance charmed the public and the photos went viral.", setFlags = { engagement_announced = true } },
+		},
+	},
+}
+
+for _, event in ipairs(ExpandedRoyalEvents) do
+	table.insert(RoyaltyEvents.LifeEvents, event)
+end
+
+-- ════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX #43: Export events in standard format for LifeEvents loader
 -- The init.lua module loader expects .events, .Events, or .LifeEvents array
 -- ════════════════════════════════════════════════════════════════════════════

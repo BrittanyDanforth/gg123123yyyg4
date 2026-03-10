@@ -2471,6 +2471,14 @@ function LifeBackend:validatePremiumFlags(state)
 			hasValidMobSource = true
 		end
 
+		-- Check: Active mafia story path or pursuit flags
+		if flags.pursuing_mafia or flags.mafia_aspirant or flags.mafia_path_active
+			or flags.power_wish
+			or (state.Paths and state.Paths.active == "mafia")
+			or state.ActivePath == "mafia" then
+			hasValidMobSource = true
+		end
+
 		if not hasValidMobSource then
 			warn("[RVS] Ghost mafia flag: No valid mob source - clearing")
 			flags.in_mob = nil
@@ -9085,6 +9093,22 @@ local PromotionOnlyJobs = {
 	-- Hacker career chain (promotion from script_kiddie -> ... -> ciso/ransomware_kingpin)
 	["freelance_hacker"] = true, ["pen_tester"] = true, ["security_consultant"] = true, ["ciso"] = true,
 	["black_hat_hacker"] = true, ["elite_hacker"] = true, ["cyber_crime_boss"] = true, ["ransomware_kingpin"] = true,
+	-- Aviation career chain (promotion from flight_student -> commercial_pilot -> airline_captain)
+	["airline_captain"] = true,
+	-- Culinary career chain (line_cook -> sous_chef -> head_chef -> celebrity_chef)
+	["sous_chef"] = true, ["head_chef"] = true, ["celebrity_chef"] = true,
+	-- Real estate chain (agent -> broker -> developer)
+	["real_estate_broker"] = true, ["real_estate_developer"] = true,
+	-- Consulting chain (management_consultant -> senior_consultant)
+	["senior_consultant"] = true,
+	-- Space chain (aerospace_engineer -> astronaut)
+	["astronaut"] = true,
+	-- Agriculture chain (farmhand -> farm_manager)
+	["farm_manager"] = true,
+	-- Model career chain (already have supermodel, add in-between)
+	["catalog_model"] = true, ["fashion_model"] = true, ["top_model"] = true, ["supermodel"] = true, ["modeling_legend"] = true,
+	-- Sports general chain
+	["pro_prospect"] = true, ["pro_athlete_fame"] = true, ["star_player"] = true,
 }
 
 function LifeBackend:findJobByInput(query)
@@ -9428,6 +9452,9 @@ local CareerTracks = {
 
 	-- Agriculture path
 	agriculture = { "farmhand", "farm_manager" },
+
+	-- Space/Aerospace path
+	science_aerospace = { "aerospace_engineer", "astronaut" },
 }
 
 -- Direct promotion mapping for quick lookups (job -> next job)
@@ -13724,6 +13751,13 @@ local StoryPathActions = {
 			maxUsesPerYear = 3,
 		},
 		meditation = {
+			stats = { Happiness = 8, Smarts = 2 },
+			power_progress = 2,
+			successText = "Deep meditation helped you control your powers better.",
+			setFlags = { power_controlled = true },
+			maxUsesPerYear = 3,
+		},
+		power_meditation = {
 			stats = { Happiness = 8, Smarts = 2 },
 			power_progress = 2,
 			successText = "Deep meditation helped you control your powers better.",
@@ -34203,10 +34237,18 @@ function LifeBackend:handlePromotion(player)
 		-- Without these mappings, entertainment/celebrity careers get wrong promotions
 		entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 		celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
-		trades = { "trades_electric", "trades_plumb", "trades_construct" },
+		trades = { "trades_electric", "trades_plumb", "trades_construct", "trades_mechanic", "trades_hvac", "aviation", "agriculture" },
 		-- Mafia path
 		mafia = { "mafia_family" },
 	}
+	-- Wire new career tracks into existing categories
+	categoryToTracks.service[#categoryToTracks.service + 1] = "culinary"
+	categoryToTracks.finance[#categoryToTracks.finance + 1] = "real_estate"
+	categoryToTracks.office[#categoryToTracks.office + 1] = "consulting"
+	categoryToTracks.creative[#categoryToTracks.creative + 1] = "architecture"
+	categoryToTracks.science[#categoryToTracks.science + 1] = "science_aerospace"
+	categoryToTracks.entry[#categoryToTracks.entry + 1] = "agriculture"
+	categoryToTracks.education[#categoryToTracks.education + 1] = "education"
 
 	local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
 
@@ -34432,9 +34474,15 @@ function LifeBackend:getCareerInfo(player)
 			criminal = { "criminal_street", "criminal_crew", "mafia_family" },
 			entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 			celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
-			trades = { "trades_electric", "trades_plumb", "trades_construct" },
+			trades = { "trades_electric", "trades_plumb", "trades_construct", "trades_mechanic", "trades_hvac", "aviation", "agriculture" },
 			mafia = { "mafia_family" },
 		}
+		categoryToTracks.service[#categoryToTracks.service + 1] = "culinary"
+		categoryToTracks.finance[#categoryToTracks.finance + 1] = "real_estate"
+		categoryToTracks.office[#categoryToTracks.office + 1] = "consulting"
+		categoryToTracks.creative[#categoryToTracks.creative + 1] = "architecture"
+		categoryToTracks.science[#categoryToTracks.science + 1] = "science_aerospace"
+		categoryToTracks.entry[#categoryToTracks.entry + 1] = "agriculture"
 		local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
 		local bestTrackIndex = -1
 		local bestNextJobId = nil

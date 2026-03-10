@@ -691,8 +691,9 @@ function ActivitiesScreen:healUIState(state)
 		end
 	end
 	
-	-- Fame tab requires actual fame career
-	local hasFameCareer = flags.fame_career or (state.FameState and state.FameState.careerPath)
+	-- Fame tab requires actual fame career or famous status
+	local hasFameCareer = flags.fame_career or flags.is_famous
+		or (state.FameState and state.FameState.careerPath)
 	
 	if not hasFameCareer then
 		if self.currentTab == "fame" then
@@ -1450,7 +1451,8 @@ function ActivitiesScreen:rebuildTabs()
 			(royalState and royalState.isRoyal)
 		local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 		local isInMob = flags.in_mob or (mobState and mobState.inMob)
-		local hasFameCareer = flags.fame_career or (fameState and fameState.careerPath)
+		local hasFameCareer = flags.fame_career or flags.is_famous
+			or (fameState and fameState.careerPath)
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- GOD MODE: Show ALL premium tabs the player has access to!
@@ -1536,9 +1538,12 @@ function ActivitiesScreen:rebuildTabs()
 		btn.MouseButton1Click:Connect(function() self:switchTab(tab.id) end)
 	end
 	
-	-- If current tab doesn't exist, switch to first available
+	-- If current tab doesn't exist, switch to first available and refresh content
 	if not self.tabBtns[self.currentTab] then
 		self.currentTab = tabs[1].id
+		if self.isVisible then
+			self:switchTab(self.currentTab)
+		end
 	end
 end
 
