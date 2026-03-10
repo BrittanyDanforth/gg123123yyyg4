@@ -40994,6 +40994,23 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	local progressKey = pathId .. "_progress"
 	local currentProgress = state.Flags[progressKey] or 0
 
+	-- Sync mafia progress from MobState.respect (canonical source)
+	if pathId == "mafia" and state.MobState and type(state.MobState.respect) == "number" then
+		if state.MobState.respect > currentProgress then
+			currentProgress = state.MobState.respect
+			state.Flags[progressKey] = currentProgress
+		end
+	end
+
+	-- Sync double_lives progress from mission_xp (events may update only mission_xp)
+	if pathId == "double_lives" then
+		local missionXp = type(state.Flags.mission_xp) == "number" and state.Flags.mission_xp or 0
+		if missionXp > currentProgress then
+			currentProgress = missionXp
+			state.Flags[progressKey] = currentProgress
+		end
+	end
+
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- APPLY REAL EFFECTS based on success/failure
 	-- ════════════════════════════════════════════════════════════════════════════════
@@ -41023,7 +41040,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		end
 		
 		-- Lose some progress on failure
-		local progressLoss = math.floor((action.crime_reputation or action.political_influence or action.fame or action.mob_respect or action.royal_favor or 5) * 0.3)
+		local progressLoss = math.floor((action.crime_reputation or action.political_influence or action.fame or action.mob_respect or action.royal_favor or action.power_progress or action.double_lives_progress or action.hacker_progress or 5) * 0.3)
 		currentProgress = math.max(0, currentProgress - progressLoss)
 		state.Flags[progressKey] = currentProgress
 
@@ -41754,7 +41771,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	elseif pathId == "criminal" then
 		newFlags.crime_reputation = state.Flags.crime_reputation
 	elseif pathId == "celebrity" then
-		newFlags.celebrity_progress = state.Fame
+		newFlags.celebrity_progress = state.Flags.celebrity_progress or currentProgress
+		newFlags.fame = state.Fame
 	end
 	
 	-- President stage shows "Presidential Candidate" until election is won

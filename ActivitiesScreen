@@ -1515,6 +1515,11 @@ function ActivitiesScreen:rebuildTabs()
 		if currentActive == "political" then
 			table.insert(tabs, 2, { id = "politics", text = "🏛️ Politics", color = Color3.fromRGB(59, 130, 246) })
 		end
+
+		-- Hacker path gets its own dedicated tab
+		if currentActive == "hacker" then
+			table.insert(tabs, 2, { id = "hacker", text = "💻 Hacker", color = Color3.fromRGB(16, 185, 129) })
+		end
 	end
 
 	local tabWidth = 0.95 / #tabs
@@ -1819,6 +1824,22 @@ local StoryPathData = {
 			{ id = "public_appearance", name = "Public Appearance", emoji = "📸", desc = "Show yourself to the public", effect = "+Fame", stat = "power_progress" },
 		}
 	},
+	hacker = {
+		id = "hacker",
+		name = "Hacker",
+		shortName = "Hacker",
+		emoji = "💻",
+		color = Color3.fromRGB(16, 185, 129),
+		colorPale = Color3.fromRGB(209, 250, 229),
+		colorDark = Color3.fromRGB(6, 95, 70),
+		activities = {
+			{ id = "practice_hacking", name = "Practice Hacking", emoji = "⌨️", desc = "Sharpen your skills on test systems", effect = "+Skill", stat = "hacker_progress" },
+			{ id = "bug_bounty", name = "Bug Bounty", emoji = "🐛", desc = "Find vulnerabilities for a reward", effect = "+Money +Skill", stat = "hacker_progress" },
+			{ id = "pen_test", name = "Penetration Test", emoji = "🔓", desc = "Break into systems legally", effect = "+Reputation", stat = "hacker_progress" },
+			{ id = "dark_web_job", name = "Dark Web Job", emoji = "🌐", desc = "Take a job on the dark web", effect = "+Money", risk = 35, stat = "hacker_progress" },
+			{ id = "crypto_heist", name = "Crypto Heist", emoji = "₿", desc = "Steal cryptocurrency from a target", effect = "+Big Money", risk = 50, stat = "hacker_progress" },
+		}
+	},
 }
 
 function ActivitiesScreen:getActiveStoryPath()
@@ -1945,6 +1966,7 @@ function ActivitiesScreen:switchTab(tabId)
 	-- BUG: "Double lives legit does absolutely nothing" - no tab or populate function
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif tabId == "secrets" then self:populateSecrets()
+	elseif tabId == "hacker" then self:populateHacker()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -8959,10 +8981,31 @@ function ActivitiesScreen:populateSecrets()
 	end
 end
 
+function ActivitiesScreen:populateHacker()
+	self:updateInfoBar()
+	
+	local activePath = self:getActiveStoryPath()
+	
+	if activePath == "hacker" then
+		self:createPathActivitiesSection("hacker", 0)
+	else
+		local msg = Instance.new("TextLabel")
+		msg.Size = UDim2.new(1, 0, 0, 80)
+		msg.BackgroundTransparency = 1
+		msg.Font = Enum.Font.GothamMedium
+		msg.TextSize = 14
+		msg.TextColor3 = Color3.fromRGB(107, 114, 128)
+		msg.TextWrapped = true
+		msg.Text = "💻 Start the Hacker story path to unlock hacking activities!"
+		msg.ZIndex = 83
+		msg.Parent = self.contentScroll
+	end
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Path Activities Section for existing tabs
 -- Adds story path progress and activities as a section within existing tabs
--- (Crime, Fame, Mafia, Royal, Superhero, Double Lives) 
+-- (Crime, Fame, Mafia, Royal, Superhero, Double Lives, Hacker) 
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
@@ -8994,6 +9037,7 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		superhero = { {0, "Awakening"}, {15, "In Training"}, {35, "Rising Power"}, {60, "Renowned"}, {100, "Legendary"} },
 		-- DOUBLE LIVES/SECRET IDENTITY PATH THRESHOLDS
 		double_lives = { {0, "Recruited"}, {20, "Operative"}, {50, "Professional"}, {80, "Elite"}, {120, "Master"} },
+		hacker = { {0, "Script Kiddie"}, {25, "Hacker"}, {60, "Elite Hacker"}, {100, "Cyber Boss"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
@@ -9214,6 +9258,9 @@ function ActivitiesScreen:populateStoryPath()
 		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-12: Kid-friendly stage names
 		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
+		superhero = { {0, "Awakening"}, {15, "In Training"}, {35, "Rising Power"}, {60, "Renowned"}, {100, "Legendary"} },
+		double_lives = { {0, "Recruited"}, {20, "Operative"}, {50, "Professional"}, {80, "Elite"}, {120, "Master"} },
+		hacker = { {0, "Script Kiddie"}, {25, "Hacker"}, {60, "Elite Hacker"}, {100, "Cyber Boss"} },
 	}
 	
 	local thresholds = pathThresholds[activePath] or {}
