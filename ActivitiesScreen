@@ -853,21 +853,44 @@ function ActivitiesScreen:updateState(newState)
 		log("  JailYearsLeft:", self:getJailYearsLeft())
 		log("  wasInJail:", wasInJail, "nowInJail:", nowInJail)
 
+		local needsRebuild = false
+
 		if wasInJail ~= nowInJail then
 			log("🔄 JAIL STATUS CHANGED! Was:", wasInJail, "Now:", nowInJail)
-			-- Always rebuild tabs when jail status changes
-			log("Rebuilding tabs due to jail status change")
-			self:rebuildTabs()
-			self:updateInfoBar()
+			needsRebuild = true
 
-			-- Switch to appropriate tab
 			if nowInJail then
 				self.currentTab = "prison"
 			elseif self.currentTab == "prison" then
-				self.currentTab = "mindbody" -- Switch away from prison tab
+				self.currentTab = "mindbody"
 			end
+		end
 
-			-- Only switch tab content if visible
+		-- Detect premium path state changes (royalty/mafia/fame gained or lost)
+		local wasRoyal = oldFlags.is_royalty or oldFlags.royal_birth or oldFlags.born_royal
+		local nowRoyal = newFlags.is_royalty or newFlags.royal_birth or newFlags.born_royal
+			or (newState.RoyalState and newState.RoyalState.isRoyal)
+		local wasDatingRoyal = oldFlags.dating_royalty or oldFlags.royal_romance
+		local nowDatingRoyal = newFlags.dating_royalty or newFlags.royal_romance
+		local wasInMob = oldFlags.in_mob
+		local nowInMob = newFlags.in_mob or (newState.MobState and newState.MobState.inMob)
+		local wasFamous = oldFlags.fame_career or oldFlags.is_famous
+		local nowFamous = newFlags.fame_career or newFlags.is_famous
+			or (newState.FameState and newState.FameState.careerPath)
+
+		if (wasRoyal ~= nil) ~= (nowRoyal ~= nil)
+			or (wasDatingRoyal ~= nil) ~= (nowDatingRoyal ~= nil)
+			or (wasInMob ~= nil) ~= (nowInMob ~= nil)
+			or (wasFamous ~= nil) ~= (nowFamous ~= nil) then
+			log("🔄 PREMIUM PATH STATE CHANGED! Rebuilding tabs")
+			needsRebuild = true
+		end
+
+		if needsRebuild then
+			log("Rebuilding tabs due to state change")
+			self:rebuildTabs()
+			self:updateInfoBar()
+
 			if self.isVisible then
 				self:switchTab(self.currentTab)
 			end
@@ -4246,7 +4269,7 @@ function ActivitiesScreen:showMischiefEventCard(item)
 		return
 	end
 	
-	local templates = ActivityEventTemplates[item.id]
+	local templates = ActivityEventTemplates and ActivityEventTemplates[item.id]
 	local template = templates and templates[math.random(#templates)]
 	
 	if not template then
@@ -7651,7 +7674,7 @@ function ActivitiesScreen:doActivity(item, bonus)
 		
 		-- CRITICAL FIX: Use full BitLife-style event cards for supported activities
 		-- These show as proper popups in the main UI like real BitLife events
-		if result.success and FULL_EVENT_ACTIVITIES[item.id] and self.onShowEventCard then
+		if result.success and FULL_EVENT_ACTIVITIES and FULL_EVENT_ACTIVITIES[item.id] and self.onShowEventCard then
 			self:showActivityEventCard(item.id, result.success, result.message, item)
 		else
 			-- Fall back to in-screen result modal for other activities
@@ -10753,7 +10776,7 @@ function ActivitiesScreen:showActivityEventCard(activityId, success, serverMessa
 	end
 	
 	-- Check for combat event templates first
-	local templates = CombatEventTemplates[activityId] or ActivityEventTemplates[activityId]
+	local templates = (CombatEventTemplates and CombatEventTemplates[activityId]) or (ActivityEventTemplates and ActivityEventTemplates[activityId])
 	local template = templates and templates[math.random(#templates)]
 	
 	-- If no specific template, create a generic one

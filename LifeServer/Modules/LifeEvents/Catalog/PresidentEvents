@@ -511,12 +511,12 @@ PresidentEvents.events = {
 				if roll < 0.5 then
 					modifyApproval(state, RANDOM:NextInteger(3, 8))
 					modifyLegacy(state, 2)
-					flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
+					flags.executive_orders_signed = safeNumFlag(state, "executive_orders_signed", 0) + 1
 					grantPoliticalProgress(state, 4)
 					addFeed(state, "✍️ Executive order signed! Quick action impressed supporters. Approval: " .. getApproval(state) .. "%")
 				elseif roll < 0.8 then
 					modifyApproval(state, RANDOM:NextInteger(-5, -2))
-					flags.executive_orders_signed = (flags.executive_orders_signed or 0) + 1
+					flags.executive_orders_signed = safeNumFlag(state, "executive_orders_signed", 0) + 1
 					grantPoliticalProgress(state, 2)
 					addFeed(state, "⚖️ The Supreme Court is reviewing your executive order. Legal scholars are divided. Approval: " .. getApproval(state) .. "%")
 				else

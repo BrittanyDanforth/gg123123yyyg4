@@ -2398,12 +2398,13 @@ function LifeBackend:validatePremiumFlags(state)
 	-- 1. Player was born royal (royal_birth flag)
 	-- 2. Player married royalty (married + married_to_royalty flags)
 	-- 3. Player has valid RoyalState
+	-- 4. Player has an active royal story path
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.is_royalty then
 		local hasValidRoyalSource = false
 
 		-- Check: Born royal
-		if flags.royal_birth then
+		if flags.royal_birth or flags.born_royal then
 			hasValidRoyalSource = true
 		end
 
@@ -2417,29 +2418,27 @@ function LifeBackend:validatePremiumFlags(state)
 			hasValidRoyalSource = true
 		end
 
-		-- Check: Dating royalty (engaged, not married yet) - NOT full royalty
-		if flags.dating_royalty and not flags.married_to_royalty then
-			hasValidRoyalSource = false -- Dating ≠ Being royalty
-			if not flags.married_to_royalty then
-				warn("[RVS] Ghost royalty flag: is_royalty without marriage - clearing")
-				flags.is_royalty = nil
-				flags.royal_by_marriage = nil
-				if state.RoyalState then
-					state.RoyalState.isRoyal = false
-				end
-				fixes = fixes + 1
-			end
+		-- Check: Active royal story path
+		if (state.Paths and (state.Paths.active == "royal" or state.Paths.active == "royal_born"))
+			or state.ActivePath == "royal" or state.ActivePath == "royal_born" then
+			hasValidRoyalSource = true
+		end
+
+		-- royal_by_marriage specifically requires actual marriage
+		if flags.royal_by_marriage and not flags.married_to_royalty then
+			flags.royal_by_marriage = nil
+			fixes = fixes + 1
 		end
 
 		if not hasValidRoyalSource then
 			warn("[RVS] Ghost royalty flag: No valid royal source - clearing")
 			flags.is_royalty = nil
 			flags.royal_birth = nil
+			flags.born_royal = nil
 			flags.royal_by_marriage = nil
 			if state.RoyalState then
 				state.RoyalState = nil
 			end
-			-- Reset housing if it was set to palace
 			if state.HousingState and state.HousingState.status == "royal_palace" then
 				state.HousingState.status = "with_parents"
 				state.HousingState.type = "family_home"
@@ -13032,7 +13031,7 @@ local StoryPathActions = {
 				}
 				return fails[RANDOM:NextInteger(1, #fails)]
 			end,
-			setFlags = { executive_orders_signed = true },
+			setFlags = { executive_orders_signed = 1 },
 			maxUsesPerYear = 2,
 		},
 		address_nation = {
@@ -17416,10 +17415,24 @@ end
 function LifeBackend:onPlayerRemoving(player)
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL: SAVE PLAYER DATA BEFORE THEY LEAVE
-	-- This ensures progress is not lost when leaving/rejoining
+	-- Retry up to 3 times on failure to prevent data loss from transient errors
 	-- ════════════════════════════════════════════════════════════════════════════════
 	print("[LifeBackend] 💾 Saving data for", player.Name, "before they leave...")
-	self:savePlayerData(player)
+	local MAX_SAVE_RETRIES = 3
+	local saved = false
+	for attempt = 1, MAX_SAVE_RETRIES do
+		if self:savePlayerData(player) then
+			saved = true
+			break
+		end
+		if attempt < MAX_SAVE_RETRIES then
+			warn("[LifeBackend] Save attempt", attempt, "failed for", player.Name, "- retrying...")
+			task.wait(0.5)
+		end
+	end
+	if not saved then
+		warn("[LifeBackend] ❌ ALL save attempts failed for", player.Name, "- DATA MAY BE LOST!")
+	end
 
 	-- Now clear the state
 	self.playerStates[player] = nil
@@ -23504,25 +23517,48 @@ function LifeBackend:handleAgeUp(player)
 			local stuckEventTitle = "unknown"
 
 			if pending then
-				-- Try to get event from queue at current cursor position
-				local currentEvent = pending.queue and pending.queue[pending.cursor or 1]
-				if currentEvent then
-					stuckEventId = currentEvent.id or currentEvent.eventId or "no_id"
-					stuckEventTitle = currentEvent.title or currentEvent.name or "no_title"
+				-- Try activeEventId first (set by presentEvent)
+				if pending.activeEventId then
+					stuckEventId = pending.activeEventId
 				end
-				-- Fallback to direct event field if available
-				if stuckEventId == "unknown" and pending.eventId then
-					stuckEventId = pending.eventId
-				end
-				if stuckEventTitle == "unknown" and pending.event and pending.event.title then
-					-- CRITICAL FIX #DYNAMIC-7: Handle function-based title
-					local rawTitle = pending.event.title
+
+				-- Try definition (set by presentEvent)
+				local def = pending.definition
+				if def then
+					if stuckEventId == "unknown" then
+						stuckEventId = def.id or def.eventId or stuckEventId
+					end
+					local rawTitle = def.title
 					if type(rawTitle) == "function" then
-						local success, result = pcall(rawTitle, state)
-						stuckEventTitle = (success and type(result) == "string") and result or "dynamic_event"
-					else
+						local s, r = pcall(rawTitle, state)
+						stuckEventTitle = (s and type(r) == "string") and r or "dynamic_event"
+					elseif type(rawTitle) == "string" then
 						stuckEventTitle = rawTitle
 					end
+				end
+
+				-- Fallback: queue at current cursor position
+				if stuckEventId == "unknown" or stuckEventTitle == "unknown" then
+					local currentEvent = pending.queue and pending.queue[pending.cursor or 1]
+					if currentEvent then
+						if stuckEventId == "unknown" then
+							stuckEventId = currentEvent.id or currentEvent.eventId or stuckEventId
+						end
+						if stuckEventTitle == "unknown" then
+							local rawTitle = currentEvent.title or currentEvent.name
+							if type(rawTitle) == "function" then
+								local s, r = pcall(rawTitle, state)
+								stuckEventTitle = (s and type(r) == "string") and r or "dynamic_event"
+							elseif type(rawTitle) == "string" then
+								stuckEventTitle = rawTitle
+							end
+						end
+					end
+				end
+
+				-- Last resort: legacy fields
+				if stuckEventId == "unknown" and pending.eventId then
+					stuckEventId = pending.eventId
 				end
 			end
 
@@ -26985,6 +27021,18 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	self:pushState(player, feedText, resultData)
+
+	-- Save after every age-up to prevent data loss on disconnect.
+	-- Uses a background thread so it never blocks the age cycle.
+	-- Throttled: only actually writes every 3rd year to avoid DataStore rate limits.
+	local age = state.Age or 0
+	if age % 3 == 0 or (deathInfo and deathInfo.died) then
+		task.spawn(function()
+			pcall(function()
+				self:savePlayerData(player)
+			end)
+		end)
+	end
 end
 
 function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
@@ -42873,7 +42921,7 @@ function LifeBackend:start()
 	-- PERIODIC AUTO-SAVE - Save all players every 5 minutes as backup
 	-- This provides additional protection against data loss
 	-- ════════════════════════════════════════════════════════════════════════════════
-	local AUTO_SAVE_INTERVAL = 300 -- 5 minutes in seconds
+	local AUTO_SAVE_INTERVAL = 120 -- 2 minutes in seconds
 	task.spawn(function()
 		while true do
 			task.wait(AUTO_SAVE_INTERVAL)
@@ -42882,7 +42930,7 @@ function LifeBackend:start()
 		end
 	end)
 
-	print("[LifeBackend] ✅ Data persistence system initialized (auto-save every 5 min)")
+	print("[LifeBackend] ✅ Data persistence system initialized (auto-save every 2 min)")
 end
 
 local backendSingleton
