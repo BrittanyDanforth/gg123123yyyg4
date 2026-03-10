@@ -4074,6 +4074,27 @@ local PromotionOnlyJobs = {
 	-- MAFIA-SPECIFIC PROMOTIONS - Accessed via Mafia story path only!
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	"mafia_soldier", "mafia_capo", "mafia_underboss", "mafia_don",
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEW CAREER PROMOTIONS (aviation, culinary, real estate, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	"airline_captain",       -- Promoted from commercial_pilot
+	"sous_chef",             -- Promoted from line_cook
+	"head_chef",             -- Promoted from sous_chef
+	"celebrity_chef",        -- Promoted from head_chef
+	"real_estate_broker",    -- Promoted from real_estate_agent
+	"real_estate_developer", -- Promoted from real_estate_broker
+	"senior_consultant",     -- Promoted from management_consultant
+	"architect",             -- Promoted from architect_jr
+	"farm_manager",          -- Promoted from farmhand
+	"astronaut",             -- Promoted from aerospace_engineer
+	"museum_curator",        -- Promoted from librarian
+	-- Model chain
+	"catalog_model", "fashion_model", "top_model", "supermodel", "modeling_legend",
+	-- MLB promotions
+	"aaa_player", "mlb_player", "mlb_starter", "mlb_allstar", "mlb_superstar",
+	-- Music career chain
+	"local_artist", "indie_artist", "signed_artist", "touring_artist", "platinum_artist", "music_superstar", "music_icon",
 }
 
 -- Convert to lookup table for O(1) access
@@ -4382,6 +4403,42 @@ local CareerPaths = {
 	content_creator = "pro_gamer",        -- ENTRY: Gaming Content Creator -> Pro Gamer
 	pro_gamer = "esports_champion",
 	esports_champion = "gaming_legend",   -- THE TOP for esports
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- NEW CAREER PATHS (aviation, culinary, architecture, real estate, etc.)
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	flight_student = "commercial_pilot",
+	commercial_pilot = "airline_captain",
+	line_cook = "sous_chef",
+	sous_chef = "head_chef",
+	head_chef = "celebrity_chef",
+	architect_jr = "architect",
+	real_estate_agent = "real_estate_broker",
+	real_estate_broker = "real_estate_developer",
+	management_consultant = "senior_consultant",
+	farmhand = "farm_manager",
+	aerospace_engineer = "astronaut",
+	librarian = "museum_curator",
+	-- Model career path
+	amateur_model = "catalog_model",
+	catalog_model = "fashion_model",
+	fashion_model = "top_model",
+	top_model = "supermodel",
+	supermodel = "modeling_legend",
+	-- Music career path
+	street_performer = "local_artist",
+	local_artist = "indie_artist",
+	indie_artist = "signed_artist",
+	signed_artist = "touring_artist",
+	touring_artist = "platinum_artist",
+	platinum_artist = "music_superstar",
+	music_superstar = "music_icon",
+	-- MLB career path
+	minor_league_baseball = "aaa_player",
+	aaa_player = "mlb_player",
+	mlb_player = "mlb_starter",
+	mlb_starter = "mlb_allstar",
+	mlb_allstar = "mlb_superstar",
 }
 
 -- Helper function to check if a job is entry-level (can be applied to directly)
