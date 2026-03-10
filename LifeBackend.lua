@@ -8650,7 +8650,7 @@ local JobCatalogList = {
 
 	-- Black Hat Path (Criminal Hacker)
 	-- CRITICAL FIX: Hacker jobs now require prior coding/tech experience!
-	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true,
+	{ id = "black_hat_hacker", name = "Rogue Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true,
 		minStats = { Smarts = 75 }, difficulty = 5,
 		requiresFlags = { "coder", "tech_experience", "hacker_interest", "script_kiddie", "hacker_experience" },
 		grantsFlags = { "black_hat", "hacker_experience", "cybercriminal" },
@@ -8664,7 +8664,7 @@ local JobCatalogList = {
 		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
 		-- CRITICAL FIX #BUG-15: Added missing difficulty = 5 for OR logic consistency
 		minStats = { Smarts = 80 }, difficulty = 5, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
-	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
+	{ id = "ransomware_kingpin", name = "Data Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
 		minStats = { Smarts = 85 }, difficulty = 5,
 		requiresFlags = { "cyber_crime_history", "elite_hacker_rep" }, 
@@ -31762,7 +31762,7 @@ function LifeBackend:getJobEligibility(player)
 				expMessages.security_expert = "Security expert status"
 				expMessages.security_consultant = "Security consultant experience"
 				expMessages.pen_tester = "Penetration testing experience"
-				expMessages.black_hat = "Black hat hacker experience"
+				expMessages.black_hat = "Underground hacker experience"
 				expMessages.cybersecurity = "Cybersecurity background"
 				expMessages.tech_savvy = "Tech skills (try tech activities!)"
 				expMessages.coding_prodigy = "Coding talent"

@@ -5764,6 +5764,119 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ORGANIC DISCOVERY: POLITICAL PATH
+	-- Players interested in politics should discover the path through gameplay,
+	-- not only through StoryPathsScreen.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasPoliticalInterest = flags.pursuing_politics or flags.political_aspirant or
+		flags.interested_in_politics or flags.political_debate_won or flags.student_council or
+		flags.class_president or flags.political_volunteer or
+		(state.Paths and state.Paths.active == "political") or state.ActivePath == "political"
+	local hasPoliticalJob = state.CurrentJob and
+		((state.CurrentJob.category or ""):lower() == "government" or
+		 (state.CurrentJob.id or ""):lower():find("city_council") or
+		 (state.CurrentJob.id or ""):lower():find("mayor"))
+
+	if not hasPoliticalInterest and not hasPoliticalJob and age >= 18 and age <= 35
+		and not flags.political_discovery_seen
+		and (flags.student_council or flags.class_president or flags.debate_club
+			or flags.campaign_experience or flags.community_leader or (state.Education == "law" or state.Education == "bachelor"))
+		and RANDOM_LOCAL:NextNumber() < 0.20 then
+		local discoveryEvent = {
+			id = "political_path_discovery",
+			title = "🏛️ Political Opportunity",
+			emoji = "🏛️",
+			text = function(st)
+				local name = st.Name or "You"
+				return "A local community organizer notices your leadership skills. '" .. name .. ", you have a real gift for bringing people together. Have you ever thought about running for office? The city council election is coming up and we need fresh voices.'"
+			end,
+			question = "Do you have political ambitions?",
+			category = "career",
+			oneTime = true,
+			weight = 10,
+			choices = {
+				{ index = 1, text = "🏛️ Yes! I want to make a difference!", effects = { Happiness = 10, Smarts = 3 },
+					feedText = "You decided to pursue a career in politics! Your journey to change the world begins now.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.pursuing_politics = true
+						st.Flags.political_aspirant = true
+						st.Flags.political_discovery_seen = true
+						st.Paths = st.Paths or {}
+						if not st.Paths.active or st.Paths.active == "" then
+							st.Paths.active = "political"
+							st.ActivePath = "political"
+							st.Flags.primary_wish_type = st.Flags.primary_wish_type or "political"
+						end
+					end },
+				{ index = 2, text = "🤔 Maybe someday, but not now", effects = { Happiness = 3 },
+					feedText = "You appreciated the encouragement but aren't ready for politics yet.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.political_discovery_seen = true
+					end },
+				{ index = 3, text = "🙅 Politics isn't for me", effects = { Happiness = 2 },
+					feedText = "You politely declined. Politics isn't your calling.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.political_discovery_seen = true
+					end },
+			},
+		}
+		table.insert(selectedEvents, discoveryEvent)
+		recordEventShown(state, discoveryEvent)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ORGANIC DISCOVERY: DOUBLE LIVES PATH
+	-- Players should discover the secret agent path through gameplay.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not hasDoubleLives and age >= 21 and age <= 40
+		and not flags.double_lives_discovery_seen
+		and not flags.double_lives_path_started
+		and (flags.employed or state.CurrentJob)
+		and ((state.Stats and state.Stats.Smarts or 0) >= 45)
+		and RANDOM_LOCAL:NextNumber() < 0.12 then
+		local dlDiscoveryEvent = {
+			id = "double_lives_path_discovery",
+			title = "🕵️ A Mysterious Proposition",
+			emoji = "🕵️",
+			text = function(st)
+				local job = st.CurrentJob and st.CurrentJob.name or "your job"
+				return "After leaving " .. job .. " one evening, a woman in a dark coat approaches you. 'I've been watching you for some time. You have skills that could be... useful. What if I told you there's a world beneath the surface that most people never see? Would you be interested in learning more?'"
+			end,
+			question = "Do you follow the mysterious stranger?",
+			category = "career",
+			oneTime = true,
+			weight = 8,
+			choices = {
+				{ index = 1, text = "🕵️ I'm intrigued... tell me more", effects = { Happiness = 8, Smarts = 3 },
+					feedText = "You followed the stranger into a new world of secrets and double identities. Your double life begins.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.double_lives_path_started = true
+						st.Flags.pursuing_secret_life = true
+						st.Flags.double_lives_aspirant = true
+						st.Flags.double_lives_discovery_seen = true
+						st.Paths = st.Paths or {}
+						if not st.Paths.active or st.Paths.active == "" then
+							st.Paths.active = "double_lives"
+							st.ActivePath = "double_lives"
+						end
+					end },
+				{ index = 2, text = "🚶 That sounds dangerous. No thanks.", effects = { Happiness = 2 },
+					feedText = "You walked away from the mysterious offer. Some doors are better left closed.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.double_lives_discovery_seen = true
+					end },
+			},
+		}
+		table.insert(selectedEvents, dlDiscoveryEvent)
+		recordEventShown(state, dlDiscoveryEvent)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #RACING-PATH: RACING PATH EVENT INJECTION
 	-- Racing career events were getting drowned out by regular events.
 	-- Players who are in racing need to get racing progression events!

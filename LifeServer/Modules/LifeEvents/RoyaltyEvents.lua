@@ -8017,7 +8017,7 @@ local ExpandedRoyalEvents = {
 		},
 	},
 	{
-		id = "royal_charity_foundation",
+		id = "royal_foundation_launch",
 		title = "💝 Royal Foundation Launch",
 		emoji = "💝",
 		text = "Your advisors propose launching a major royal charity foundation. With your platform, you could make a real difference in the world. Several causes compete for your patronage.",
