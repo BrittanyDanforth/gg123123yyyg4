@@ -7540,7 +7540,7 @@ IntroUI.genderTitle.BackgroundTransparency = 1
 IntroUI.genderTitle.Font = F.Title or Enum.Font.GothamBold
 IntroUI.genderTitle.TextSize = 18 -- Reduced from 22
 IntroUI.genderTitle.TextScaled = true -- Scale for mobile
-IntroUI.genderTitle.TextColor3 = C.Gray900
+IntroUI.genderTitle.TextColor3 = C.White
 IntroUI.genderTitle.Text = "Start by picking a gender"
 IntroUI.genderTitle.TextYAlignment = Enum.TextYAlignment.Center
 IntroUI.genderTitle.LayoutOrder = 1
@@ -8469,49 +8469,117 @@ IntroUI.updateWealthButtons = function()
 	end
 end
 
-local NameData = {
-	maleFirstNames = {
-		"James", "Michael", "Daniel", "Alexander", "Liam", "Noah",
-		"Jackson", "Elijah", "Logan", "Wyatt", "Kai", "Rowan",
+local CountryNames = {
+	usa = {
+		male = { "James", "Michael", "Liam", "Noah", "Mason", "Ethan", "Logan", "Aiden", "Lucas", "Jackson", "Caleb", "Ryan", "Tyler", "Brandon", "Dylan" },
+		female = { "Emma", "Sophia", "Olivia", "Isabella", "Mia", "Charlotte", "Avery", "Scarlett", "Chloe", "Riley", "Zoey", "Lily", "Hannah", "Addison", "Grace" },
+		last = { "Smith", "Johnson", "Williams", "Brown", "Jones", "Davis", "Miller", "Wilson", "Moore", "Taylor", "Anderson", "Thomas", "Jackson", "White", "Harris" },
 	},
-	femaleFirstNames = {
-		"Emma", "Sophia", "Olivia", "Isabella", "Mia", "Charlotte",
-		"Avery", "Camila", "Scarlett", "Chloe", "Hazel", "Naomi",
+	uk = {
+		male = { "Oliver", "George", "Arthur", "Harry", "Jack", "Charlie", "Thomas", "Oscar", "William", "Henry", "Archie", "Alfie", "Leo", "Freddie", "Edward" },
+		female = { "Olivia", "Amelia", "Isla", "Ava", "Ivy", "Florence", "Mia", "Willow", "Rosie", "Sophia", "Poppy", "Emily", "Grace", "Daisy", "Freya" },
+		last = { "Smith", "Jones", "Williams", "Taylor", "Brown", "Davies", "Evans", "Wilson", "Thomas", "Roberts", "Walker", "Wright", "Thompson", "White", "Hughes" },
 	},
-	lastNames = {
-		"Wilson", "Brown", "Johnson", "Williams", "Taylor", "Clark",
-		"Walker", "King", "Adams", "Carter", "Parker", "Reed",
+	canada = {
+		male = { "Liam", "Noah", "Jack", "Benjamin", "Oliver", "Lucas", "Ethan", "James", "Logan", "Owen", "William", "Nathan", "Theo", "Leo", "Samuel" },
+		female = { "Olivia", "Emma", "Charlotte", "Sophia", "Amelia", "Ava", "Mia", "Chloe", "Ella", "Emily", "Abigail", "Harper", "Aria", "Lily", "Zoe" },
+		last = { "Smith", "Brown", "Tremblay", "Martin", "Roy", "Wilson", "MacDonald", "Taylor", "Campbell", "Anderson", "Lee", "Thompson", "Gagnon", "White", "Stewart" },
 	},
+	australia = {
+		male = { "Oliver", "Noah", "Jack", "William", "Leo", "Lucas", "Henry", "Charlie", "Liam", "Theodore", "Archie", "Thomas", "Ethan", "James", "Cooper" },
+		female = { "Charlotte", "Olivia", "Amelia", "Isla", "Mia", "Ava", "Grace", "Willow", "Harper", "Chloe", "Ella", "Sophia", "Ruby", "Ivy", "Zoe" },
+		last = { "Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Johnson", "White", "Martin", "Anderson", "Thompson", "Walker", "Harris", "Lee", "Ryan" },
+	},
+	japan = {
+		male = { "Haruto", "Yuto", "Sota", "Riku", "Hinata", "Minato", "Kaito", "Ren", "Yuki", "Takumi", "Sora", "Haru", "Kenta", "Kenji", "Daiki" },
+		female = { "Hina", "Yui", "Sakura", "Aoi", "Mei", "Mio", "Yuna", "Rin", "Koharu", "Akari", "Saki", "Riko", "Hana", "Miyu", "Nanami" },
+		last = { "Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Matsumoto", "Inoue" },
+	},
+	brazil = {
+		male = { "Miguel", "Arthur", "Gael", "Theo", "Heitor", "Ravi", "Davi", "Bernardo", "Noah", "Gabriel", "Samuel", "Pedro", "Lorenzo", "Lucas", "Rafael" },
+		female = { "Helena", "Alice", "Laura", "Maria", "Valentina", "Heloisa", "Sophia", "Isabella", "Manuela", "Cecilia", "Julia", "Ana", "Beatriz", "Clara", "Camila" },
+		last = { "Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", "Alves", "Pereira", "Lima", "Gomes", "Costa", "Ribeiro", "Martins", "Carvalho", "Araujo" },
+	},
+	mexico = {
+		male = { "Santiago", "Mateo", "Sebastian", "Leonardo", "Matias", "Emiliano", "Diego", "Miguel", "Daniel", "Alejandro", "Nicolas", "Samuel", "Carlos", "Adrian", "Luis" },
+		female = { "Sofia", "Valentina", "Regina", "Camila", "Maria", "Renata", "Victoria", "Isabella", "Natalia", "Ximena", "Fernanda", "Alejandra", "Lucia", "Daniela", "Andrea" },
+		last = { "Garcia", "Rodriguez", "Martinez", "Lopez", "Hernandez", "Gonzalez", "Perez", "Sanchez", "Ramirez", "Torres", "Flores", "Rivera", "Gomez", "Diaz", "Cruz" },
+	},
+	germany = {
+		male = { "Noah", "Ben", "Finn", "Leon", "Elias", "Paul", "Luca", "Felix", "Lukas", "Maximilian", "Jonas", "Emil", "Moritz", "Oskar", "Anton" },
+		female = { "Emilia", "Hannah", "Mia", "Sophia", "Emma", "Lina", "Ella", "Mila", "Clara", "Lea", "Marie", "Lena", "Anna", "Ida", "Frieda" },
+		last = { "Mueller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Schulz", "Hoffmann", "Koch", "Richter", "Wolf", "Klein", "Braun" },
+	},
+	france = {
+		male = { "Gabriel", "Leo", "Raphael", "Arthur", "Louis", "Jules", "Adam", "Lucas", "Hugo", "Liam", "Noah", "Ethan", "Nathan", "Paul", "Victor" },
+		female = { "Jade", "Louise", "Emma", "Ambre", "Alice", "Rose", "Lea", "Anna", "Lina", "Mia", "Chloe", "Manon", "Camille", "Juliette", "Ines" },
+		last = { "Martin", "Bernard", "Dubois", "Thomas", "Robert", "Richard", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefebvre", "Michel", "Garcia" },
+	},
+	italy = {
+		male = { "Leonardo", "Francesco", "Alessandro", "Lorenzo", "Mattia", "Andrea", "Gabriele", "Riccardo", "Tommaso", "Edoardo", "Luca", "Marco", "Davide", "Federico", "Diego" },
+		female = { "Sofia", "Giulia", "Aurora", "Ginevra", "Alice", "Beatrice", "Emma", "Vittoria", "Francesca", "Chiara", "Martina", "Sara", "Elisa", "Anna", "Greta" },
+		last = { "Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "Costa", "Mancini" },
+	},
+	spain = {
+		male = { "Hugo", "Mateo", "Martin", "Lucas", "Leo", "Daniel", "Alejandro", "Pablo", "Manuel", "Alvaro", "Adrian", "David", "Mario", "Diego", "Carlos" },
+		female = { "Lucia", "Sofia", "Maria", "Martina", "Julia", "Paula", "Valeria", "Emma", "Daniela", "Carla", "Alba", "Claudia", "Sara", "Noa", "Irene" },
+		last = { "Garcia", "Rodriguez", "Martinez", "Lopez", "Gonzalez", "Hernandez", "Perez", "Sanchez", "Romero", "Torres", "Alvarez", "Ruiz", "Jimenez", "Diaz", "Moreno" },
+	},
+	india = {
+		male = { "Aarav", "Vihaan", "Aditya", "Vivaan", "Arjun", "Reyansh", "Sai", "Arnav", "Dhruv", "Kabir", "Ansh", "Rishi", "Krishna", "Ishaan", "Rohan" },
+		female = { "Aanya", "Saanvi", "Aadhya", "Aaradhya", "Ananya", "Pari", "Diya", "Myra", "Sara", "Ira", "Prisha", "Navya", "Kavya", "Avni", "Aarohi" },
+		last = { "Sharma", "Patel", "Singh", "Kumar", "Gupta", "Reddy", "Verma", "Joshi", "Rao", "Mehta", "Shah", "Nair", "Das", "Pillai", "Mishra" },
+	},
+	china = {
+		male = { "Wei", "Hao", "Jun", "Ming", "Chen", "Jian", "Liang", "Tao", "Feng", "Lei", "Kai", "Bo", "Yi", "Xiang", "Rui" },
+		female = { "Mei", "Lin", "Xia", "Yan", "Jing", "Yue", "Hua", "Fang", "Ling", "Xin", "Na", "Li", "Rui", "Qi", "Lan" },
+		last = { "Wang", "Li", "Zhang", "Liu", "Chen", "Yang", "Huang", "Zhao", "Wu", "Zhou", "Xu", "Sun", "Ma", "Zhu", "Lin" },
+	},
+	russia = {
+		male = { "Alexander", "Dmitry", "Maxim", "Artem", "Ivan", "Mikhail", "Nikita", "Kirill", "Andrei", "Sergei", "Anton", "Vladimir", "Pavel", "Ilya", "Roman" },
+		female = { "Sofia", "Maria", "Anna", "Anastasia", "Victoria", "Polina", "Elizaveta", "Daria", "Alisa", "Veronika", "Ksenia", "Ekaterina", "Valeria", "Kira", "Eva" },
+		last = { "Ivanov", "Smirnov", "Kuznetsov", "Popov", "Vasiliev", "Petrov", "Sokolov", "Mikhailov", "Novikov", "Fedorov", "Volkov", "Pavlov", "Kozlov", "Lebedev", "Morozov" },
+	},
+	south_korea = {
+		male = { "Minjun", "Seo-jun", "Jiwon", "Junho", "Hyunwoo", "Jimin", "Taeyang", "Siwoo", "Yejun", "Dohyun", "Junwoo", "Woojin", "Jihoon", "Hajun", "Sungmin" },
+		female = { "Seo-yeon", "Jiwon", "Seo-yun", "Hana", "Yuna", "Jieun", "Hayoon", "Somin", "Chaewon", "Yeonwoo", "Jiyeon", "Minji", "Eunbi", "Yerin", "Subin" },
+		last = { "Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang" },
+	},
+}
 
+local NameData = {
 	currentMaleNames = {},
 	currentFemaleNames = {},
 	nameColors = { C.Green, Color3.fromRGB(234, 179, 8), C.Orange }
 }
 
--- Function to generate random names
 local function generateRandomNames()
 	NameData.currentMaleNames = {}
 	NameData.currentFemaleNames = {}
 
-	-- Shuffle and pick 3 unique male names
+	local country = selectedCountry or "usa"
+	local pool = CountryNames[country] or CountryNames.usa
+	local malePool = pool.male
+	local femalePool = pool.female
+	local lastPool = pool.last
+
 	local usedMale = {}
-	for i = 1, 3 do
+	for _ = 1, 3 do
 		local firstName, lastName
 		repeat
-			firstName = NameData.maleFirstNames[math.random(#NameData.maleFirstNames)]
-			lastName = NameData.lastNames[math.random(#NameData.lastNames)]
+			firstName = malePool[math.random(#malePool)]
+			lastName = lastPool[math.random(#lastPool)]
 		until not usedMale[firstName .. lastName]
 		usedMale[firstName .. lastName] = true
 		table.insert(NameData.currentMaleNames, firstName .. " " .. lastName)
 	end
 
-	-- Shuffle and pick 3 unique female names
 	local usedFemale = {}
-	for i = 1, 3 do
+	for _ = 1, 3 do
 		local firstName, lastName
 		repeat
-			firstName = NameData.femaleFirstNames[math.random(#NameData.femaleFirstNames)]
-			lastName = NameData.lastNames[math.random(#NameData.lastNames)]
+			firstName = femalePool[math.random(#femalePool)]
+			lastName = lastPool[math.random(#lastPool)]
 		until not usedFemale[firstName .. lastName]
 		usedFemale[firstName .. lastName] = true
 		table.insert(NameData.currentFemaleNames, firstName .. " " .. lastName)
@@ -8576,6 +8644,7 @@ end
 -- REMOVED: Duplicate Customize button - now only on gender selection screen
 
 updateNameButtons = function()
+	generateRandomNames()
 	local names = selectedGender == "Male" and NameData.currentMaleNames or NameData.currentFemaleNames
 	-- CRITICAL FIX: For nonbinary display, use a neutral emoji
 	local displayGender = currentState.DisplayGender or selectedGender

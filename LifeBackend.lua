@@ -15813,18 +15813,18 @@ function LifeBackend:setupRemotes()
 	-- Day 5: Gives a free rewind (time machine use without gamepass)
 	-- Day 5 group: Gives 2x free rewinds
 	local DAILY_REWARDS = {
-		[1] = { cash = 2500 },
-		[2] = { cash = 5000 },
-		[3] = { cash = 7500, special = "house" },
-		[4] = { cash = 12000 },
-		[5] = { cash = 15000, special = "rewind" },
-		[6] = { cash = 25000 },
-		[7] = { cash = 75000, special = "astronaut", achievement = "dedicated_player" },
+		[1] = { cash = 5000 },
+		[2] = { cash = 10000 },
+		[3] = { cash = 15000, special = "house" },
+		[4] = { cash = 25000 },
+		[5] = { cash = 35000, special = "rewind" },
+		[6] = { cash = 50000 },
+		[7] = { cash = 150000, special = "supercar", achievement = "dedicated_player" },
 	}
 	
 	-- Group member bonus multiplier (extra cash on top of daily reward)
-	local GROUP_BONUS_MULTIPLIER = 0.5 -- 50% extra cash for group members
-	local GROUP_BONUS_DAY7_EXTRA = 25000 -- Extra $25,000 on day 7 for group members
+	local GROUP_BONUS_MULTIPLIER = 0.75 -- 75% extra cash for group members
+	local GROUP_BONUS_DAY7_EXTRA = 50000 -- Extra $50,000 on day 7 for group members
 	
 	-- Constants for daily rewards timing
 	local DAILY_COOLDOWN = 86400 -- 24 hours in seconds
@@ -16015,19 +16015,19 @@ function LifeBackend:setupRemotes()
 			end
 			
 			if not alreadyHasRewardHouse then
-				-- Group members get a Mega Mansion, regular players get a Dream Condo
+				-- Group members get a Luxury Penthouse, regular players get a Modern Apartment
 				local houseName, houseEmoji, houseValue, houseIncome, houseId
 				if isInGroup then
-					houseName = "Mega Mansion"
-					houseEmoji = "🏰"
-					houseValue = 2500000
-					houseIncome = 15000
+					houseName = "Luxury Penthouse"
+					houseEmoji = "🏙️"
+					houseValue = 3500000
+					houseIncome = 20000
 					houseId = "daily_reward_mansion"
 				else
-					houseName = "Dream Condo"
-					houseEmoji = "🏠"
-					houseValue = 450000
-					houseIncome = 3000
+					houseName = "Modern Apartment"
+					houseEmoji = "🏢"
+					houseValue = 750000
+					houseIncome = 5000
 					houseId = "daily_reward_home"
 				end
 				
@@ -16041,9 +16041,9 @@ function LifeBackend:setupRemotes()
 					acquiredAge = state.Age or 0,
 					acquiredYear = state.Year or 0,
 					tier = isInGroup and "luxury" or "mid",
-					happinessBonus = isInGroup and 15 or 8,
-					statusBonus = isInGroup and 10 or 3,
-					maintenanceCost = isInGroup and 25000 or 5000,
+					happinessBonus = isInGroup and 18 or 10,
+					statusBonus = isInGroup and 12 or 5,
+					maintenanceCost = isInGroup and 35000 or 8000,
 					resaleModifier = 0.85,
 					depreciationRate = 0.0, -- Reward houses don't depreciate
 					appreciates = true,
@@ -16089,6 +16089,39 @@ function LifeBackend:setupRemotes()
 			end
 		end
 		
+		-- Day 7: Give a supercar as a special weekly completion reward
+		if reward.special == "supercar" then
+			state.Assets = state.Assets or {}
+			state.Assets.Vehicles = state.Assets.Vehicles or {}
+			local carName, carEmoji, carValue
+			if isInGroup then
+				carName = "Lamborghini Aventador"
+				carEmoji = "🏎️"
+				carValue = 4500000
+			else
+				carName = "BMW M4"
+				carEmoji = "🚗"
+				carValue = 850000
+			end
+			table.insert(state.Assets.Vehicles, {
+				id = "daily_reward_car_" .. (state.DailyRewards.completedWeeks or 0),
+				name = carName,
+				emoji = carEmoji,
+				value = carValue,
+				price = carValue,
+				acquiredAge = state.Age or 0,
+				condition = 100,
+				tier = isInGroup and "supercar" or "luxury",
+				isDailyReward = true,
+				description = "🎁 Weekly Reward - Day 7",
+			})
+			state.Flags = state.Flags or {}
+			state.Flags.owns_vehicle = true
+			state.Flags.has_land_vehicle = true
+			specialRewardGiven = isInGroup and "lamborghini" or "bmw"
+			print("[LifeBackend] 🏎️ Daily reward car given:", carName, "Value:", carValue)
+		end
+
 		-- Special Day 7 rewards - Achievement unlock!
 		local unlockedAchievement = nil
 		
