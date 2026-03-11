@@ -8645,8 +8645,24 @@ end
 
 updateNameButtons = function()
 	generateRandomNames()
-	local names = selectedGender == "Male" and NameData.currentMaleNames or NameData.currentFemaleNames
-	-- CRITICAL FIX: For nonbinary display, use a neutral emoji
+	local names
+	if selectedGender == "Male" then
+		names = NameData.currentMaleNames
+	elseif selectedGender == "Female" then
+		names = NameData.currentFemaleNames
+	else
+		-- Nonbinary: mix male and female names randomly
+		names = {}
+		local maleNames = NameData.currentMaleNames
+		local femaleNames = NameData.currentFemaleNames
+		for i = 1, 3 do
+			if math.random() < 0.5 then
+				names[i] = maleNames[i] or femaleNames[i]
+			else
+				names[i] = femaleNames[i] or maleNames[i]
+			end
+		end
+	end
 	local displayGender = currentState.DisplayGender or selectedGender
 	local emoji = displayGender == "Nonbinary" and "🧑" or (selectedGender == "Male" and "👨" or "👩")
 	for _, child in ipairs(IntroUI.nameBtns:GetChildren()) do
@@ -8664,6 +8680,7 @@ end
 local genderData = {
 	{ gender = "Male",   icon = "♂", color = C.Male   },
 	{ gender = "Female", icon = "♀", color = C.Female },
+	{ gender = "Nonbinary", icon = "⚧", color = Color3.fromRGB(168, 85, 247) },
 }
 
 for _, g in ipairs(genderData) do
@@ -10157,7 +10174,7 @@ SyncState.OnClientEvent:Connect(function(state, lastFeedText, resultData)
 			end
 			ageYearLabel.Text = string.format("Age %d • %d", GamepassCache._n(state.Age, 18), getCurrentYear(state.Age))
 			moneyLabel.Text = formatMoney(GamepassCache._n(state.Money, 0))
-			avatarEmoji.Text = state.Gender == "Female" and "👩" or "👨"
+			avatarEmoji.Text = state.Gender == "Nonbinary" and "🧑" or (state.Gender == "Female" and "👩" or "👨")
 			
 			-- ═══════════════════════════════════════════════════════════════════════════════
 			-- CRITICAL FIX #CONTINUE-CLIENT-4: Update ALL screen instances with new state!

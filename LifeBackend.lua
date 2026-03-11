@@ -3052,13 +3052,15 @@ function LifeBackend:syncHousingAndTitles(state)
 	if state.RoyalState and state.RoyalState.isRoyal then
 		-- Ensure title is set
 		if not state.RoyalState.title then
-			state.RoyalState.title = state.Gender == "Female" and "Princess" or "Prince"
+			local g = (state.Gender or ""):lower()
+			state.RoyalState.title = g == "nonbinary" and "Royal" or (g == "female" and "Princess" or "Prince")
 			fixes = fixes + 1
 		end
 
 		-- Married royalty gets consort title
 		if flags.married_to_royalty and not flags.royal_birth then
-			local expectedTitle = state.Gender == "Female" and "Princess Consort" or "Prince Consort"
+			local g = (state.Gender or ""):lower()
+			local expectedTitle = g == "nonbinary" and "Royal Consort" or (g == "female" and "Princess Consort" or "Prince Consort")
 			if state.RoyalState.title ~= expectedTitle then
 				state.RoyalState.title = expectedTitle
 				fixes = fixes + 1
@@ -22313,7 +22315,8 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 
 	-- Player name replacement  
 	local playerName = state.Name or "You"
-	local honorific = (state.Gender == "female") and "Ms." or "Mr."
+	local genderLower = (state.Gender or ""):lower()
+	local honorific = genderLower == "nonbinary" and "Mx." or (genderLower == "female" and "Ms." or "Mr.")
 
 	-- CRITICAL FIX: Replace combined patterns FIRST before individual replacements
 	result = result:gsub("Mr%./Ms%. %[YOUR NAME%]", honorific .. " " .. playerName)
@@ -29697,10 +29700,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Relationships = state.Relationships or {}
 			state.Flags = state.Flags or {}
 
-			-- CRITICAL FIX: Partner should be OPPOSITE gender by default!
-			-- User bug: "As a girl it only lets me romance girls"
+			-- Partner gender: opposite by default, nonbinary gets random
 			local playerGender = (state.Gender or "male"):lower()
-			local partnerIsMale = (playerGender == "female") -- If player is female, partner is male
+			local partnerIsMale
+			if playerGender == "nonbinary" then
+				partnerIsMale = RANDOM:NextNumber() < 0.5
+			else
+				partnerIsMale = (playerGender == "female")
+			end
 			-- CRITICAL FIX: EXPANDED name lists to prevent repetition!
 			-- User bug: "when dating somebody it always is Grace for some reason"
 			local maleNames = {
@@ -36336,17 +36343,18 @@ function LifeBackend:createBasicRelationship(state, relType)
 	local gender
 	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency with rest of codebase
 	if relType == "romance" or relType == "partner" then
-		-- Romance: opposite gender by default, ~15% same-gender
-		local playerGender = state.Gender or "Male"
-		if playerGender == "Female" or playerGender == "female" then
-			gender = "male" -- Female player gets male partner by default
+		local playerGender = (state.Gender or "Male"):lower()
+		if playerGender == "nonbinary" then
+			gender = RANDOM:NextNumber() < 0.5 and "male" or "female"
+		elseif playerGender == "female" then
+			gender = "male"
 			if RANDOM:NextNumber() < 0.15 then
-				gender = "female" -- Same-gender
+				gender = "female"
 			end
 		else
-			gender = "female" -- Male player gets female partner by default
+			gender = "female"
 			if RANDOM:NextNumber() < 0.15 then
-				gender = "male" -- Same-gender
+				gender = "male"
 			end
 		end
 	else

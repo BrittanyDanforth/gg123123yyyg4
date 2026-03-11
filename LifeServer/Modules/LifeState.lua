@@ -668,14 +668,16 @@ function LifeState:AddRelationship(id, typeOrData, strength)
 		local relationshipType = typeOrData or "romance"
 		local relationshipStrength = strength or 0.5
 		
-		-- Determine gender based on player's gender and relationship type
-		local partnerGender = "female"
-		if self.Gender == "Female" then
+		local selfGender = (self.Gender or "Male"):lower()
+		local partnerGender
+		if selfGender == "nonbinary" then
+			partnerGender = RANDOM:NextNumber() < 0.5 and "male" or "female"
+		elseif selfGender == "female" then
 			partnerGender = "male"
-		end
-		-- Allow same-gender relationships randomly (~15% of the time for variety)
-		if RANDOM:NextNumber() < 0.15 then
-			partnerGender = self.Gender == "Male" and "male" or "female"
+			if RANDOM:NextNumber() < 0.15 then partnerGender = "female" end
+		else
+			partnerGender = "female"
+			if RANDOM:NextNumber() < 0.15 then partnerGender = "male" end
 		end
 		
 		local nameList = partnerGender == "male" and maleNames or femaleNames
@@ -1675,7 +1677,14 @@ function LifeState:BecomeMonarch()
 	
 	-- Get the appropriate title
 	local countryTitles = monarchTitles[countryId] or monarchTitles.uk
-	local newTitle = (gender == "male" or gender == "Male") and countryTitles.male or countryTitles.female
+	local newTitle
+	if gender == "nonbinary" then
+		newTitle = "Monarch"
+	elseif gender == "male" then
+		newTitle = countryTitles.male
+	else
+		newTitle = countryTitles.female
+	end
 	
 	-- Store both the generic and display titles
 	self.RoyalState.title = newTitle

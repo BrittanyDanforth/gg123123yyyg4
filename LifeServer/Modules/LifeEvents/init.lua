@@ -8297,8 +8297,13 @@ function LifeEvents.replaceTemplateVariables(text, state)
 	result = result:gsub("{{COUNTRY}}", tostring(state.Country or state.BirthCountry or "your country"))
 	
 	-- Pronouns based on gender
-	local gender = state.Gender or "male"
-	if gender == "female" then
+	local gender = (state.Gender or "male"):lower()
+	if gender == "nonbinary" then
+		result = result:gsub("{{HE_SHE}}", "they")
+		result = result:gsub("{{HIM_HER}}", "them")
+		result = result:gsub("{{HIS_HER}}", "their")
+		result = result:gsub("{{HIMSELF_HERSELF}}", "themself")
+	elseif gender == "female" then
 		result = result:gsub("{{HE_SHE}}", "she")
 		result = result:gsub("{{HIM_HER}}", "her")
 		result = result:gsub("{{HIS_HER}}", "her")
@@ -8683,6 +8688,9 @@ end
 
 local function getOppositeGender(playerGender)
 	local g = (playerGender or "male"):lower()
+	if g == "nonbinary" then
+		return math.random() < 0.5 and "male" or "female"
+	end
 	return g == "male" and "female" or "male"
 end
 
