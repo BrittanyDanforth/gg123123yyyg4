@@ -18311,17 +18311,23 @@ function LifeBackend:advanceRelationships(state)
 		})
 		state.Flags.recently_single = true
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.dating = nil
 		state.Flags.committed_relationship = nil
 		state.Flags.engaged = nil
+		state.Flags.in_relationship = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.lives_with_partner = nil
 		if state.Flags.married then
 			state.Flags.divorced = true
 			state.Flags.married = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
 		end
-		local partner = state.Relationships.partner
-		if partner and type(partner) == "table" and partner.id == rel.id then
-			state.Relationships.partner = nil
-		end
+		-- Clear both partner AND spouse references
+		state.Relationships.partner = nil
+		state.Relationships.spouse = nil
 		if rel.id and state.Relationships[rel.id] then
 			state.Relationships[rel.id] = nil
 		end
@@ -18333,12 +18339,12 @@ function LifeBackend:advanceRelationships(state)
 	-- Partner death needs to clear partner data and relationship flags
 	-- This was missing, causing deceased partners to still show in relationships!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local partner = state.Relationships.partner
-	if partner and type(partner) == "table" and partner.alive ~= false then
-		local partnerAge = partner.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
+	-- Check BOTH partner AND spouse for death (married players store under spouse)
+	local partnerOrSpouse = state.Relationships.partner or state.Relationships.spouse
+	if partnerOrSpouse and type(partnerOrSpouse) == "table" and partnerOrSpouse.alive ~= false then
+		local partnerAge = partnerOrSpouse.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
 		local partnerDeathChance = 0
 
-		-- CRITICAL FIX #23: Relationship aging respecting death age limits
 		if partnerAge >= 100 then
 			partnerDeathChance = 0.40
 		elseif partnerAge >= 95 then
@@ -18354,16 +18360,13 @@ function LifeBackend:advanceRelationships(state)
 		end
 
 		if partnerDeathChance > 0 and RANDOM:NextNumber() < partnerDeathChance then
-			-- CRITICAL FIX #4: FULLY handle partner death
-			local partnerName = partner.name or partner.Name or "Your spouse"
-			local partnerRole = partner.role or "partner"
+			local partnerName = partnerOrSpouse.name or partnerOrSpouse.Name or "Your spouse"
+			local partnerRole = partnerOrSpouse.role or "partner"
 
-			-- Mark partner as deceased
-			partner.alive = false
-			partner.deceased = true
-			partner.deathAge = partnerAge
+			partnerOrSpouse.alive = false
+			partnerOrSpouse.deceased = true
+			partnerOrSpouse.deathAge = partnerAge
 
-			-- CRITICAL FIX #4: Move to deceased partners list and CLEAR active partner
 			state.Relationships.deceased_partners = state.Relationships.deceased_partners or {}
 			table.insert(state.Relationships.deceased_partners, {
 				name = partnerName,
@@ -18372,25 +18375,74 @@ function LifeBackend:advanceRelationships(state)
 				deathYear = state.Year,
 			})
 
-			-- CRITICAL FIX #4: CLEAR the partner reference and all related flags!
 			state.Relationships.partner = nil
+			state.Relationships.spouse = nil
 			state.Flags = state.Flags or {}
 			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
 			state.Flags.married = nil
 			state.Flags.engaged = nil
 			state.Flags.dating = nil
+			state.Flags.in_relationship = nil
 			state.Flags.lives_with_partner = nil
+			state.Flags.dating_royalty = nil
+			state.Flags.royal_romance = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
 			state.Flags.widowed = true
 			state.Flags.recently_bereaved = true
 			state.Flags.lost_spouse = true
 
-			-- Significant happiness impact for losing a spouse
 			state.Stats = state.Stats or {}
 			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 35, 0, 100)
 
-			-- CRITICAL FIX: Ensure all values are safe for string.format
 			state.PendingFeed = string.format("💔 Your %s, %s, passed away at age %d. You are now widowed.", 
 				tostring(partnerRole or "partner"), tostring(partnerName or "spouse"), tonumber(partnerAge) or 0)
+		end
+	end
+
+	-- Handle SPOUSE death (when married, active partner is in Relationships.spouse)
+	local spouse = state.Relationships and state.Relationships.spouse
+	if spouse and type(spouse) == "table" and spouse.alive ~= false then
+		local spouseAge = spouse.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
+		local spouseDeathChance = 0
+		if spouseAge >= 100 then spouseDeathChance = 0.40
+		elseif spouseAge >= 95 then spouseDeathChance = 0.20
+		elseif spouseAge >= 90 then spouseDeathChance = 0.10
+		elseif spouseAge >= 85 then spouseDeathChance = 0.05
+		elseif spouseAge >= 80 then spouseDeathChance = 0.025
+		elseif spouseAge >= 75 then spouseDeathChance = 0.01
+		end
+
+		if spouseDeathChance > 0 and RANDOM:NextNumber() < spouseDeathChance then
+			local spouseName = spouse.name or "Your spouse"
+			spouse.alive = false
+			spouse.deceased = true
+			spouse.deathAge = spouseAge
+			state.Relationships.deceased_partners = state.Relationships.deceased_partners or {}
+			table.insert(state.Relationships.deceased_partners, {
+				name = spouseName, role = spouse.role or "Spouse",
+				deathAge = spouseAge, deathYear = state.Year,
+			})
+			state.Relationships.spouse = nil
+			state.Relationships.partner = nil
+			state.Flags = state.Flags or {}
+			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
+			state.Flags.married = nil
+			state.Flags.in_relationship = nil
+			state.Flags.lives_with_partner = nil
+			state.Flags.dating_royalty = nil
+			state.Flags.royal_romance = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
+			state.Flags.widowed = true
+			state.Flags.recently_bereaved = true
+			state.Flags.lost_spouse = true
+			state.Stats = state.Stats or {}
+			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 35, 0, 100)
+			state.PendingFeed = string.format("💔 Your spouse, %s, passed away at age %d. You are now widowed.",
+				tostring(spouseName), tonumber(spouseAge) or 0)
 		end
 	end
 
@@ -21038,7 +21090,7 @@ function LifeBackend:applyRelationshipDecay(state)
 	-- Process breakups AFTER iteration to avoid table mutation during pairs()
 	for _, breakup in ipairs(decayBreakups) do
 		local rel = breakup.rel
-		local relId = breakup.relId
+		local _relId = breakup.relId
 		state.Relationships.ex_partners = state.Relationships.ex_partners or {}
 		table.insert(state.Relationships.ex_partners, {
 			name = rel.name or "Your partner",
@@ -21056,17 +21108,23 @@ function LifeBackend:applyRelationshipDecay(state)
 		})
 		state.Flags = state.Flags or {}
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.dating = nil
 		state.Flags.engaged = nil
 		state.Flags.committed_relationship = nil
+		state.Flags.in_relationship = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.lives_with_partner = nil
 		state.Flags.recently_single = true
 		if state.Flags.married then
 			state.Flags.divorced = true
 			state.Flags.married = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
 		end
-		if relId == "partner" and state.Relationships then
-			state.Relationships.partner = nil
-		end
+		state.Relationships.partner = nil
+		state.Relationships.spouse = nil
 		if rel.id and state.Relationships[rel.id] then
 			state.Relationships[rel.id] = nil
 		end
@@ -32200,17 +32258,22 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		end
 	end
 
-	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs
-	-- Allow forced-retired athletes to apply for non-sports jobs (career transition)
+	-- Retirement check: forced-retired players (athletes, term-limited) can get new jobs
+	-- Only truly voluntary retirees (age 65+ who chose to retire) are blocked
 	if state.Flags and state.Flags.retired then
 		local jobCat = (job.category or ""):lower()
 		local isSportsJob = jobCat == "sports" or jobCat == "athletics" or (job.id or ""):lower():find("nba") or (job.id or ""):lower():find("nfl") or (job.id or ""):lower():find("mlb")
-		local isForcedRetired = state.Flags.forced_retirement or state.Flags.retired_athlete
-		if not isForcedRetired or isSportsJob then
-			return { success = false, message = isSportsJob and "You're retired from sports. Those days are behind you." or "You're retired! Enjoy your golden years instead of job hunting." }
+		local wasForcedOut = state.Flags.forced_retirement or state.Flags.retired_athlete
+			or state.Flags.term_ended or state.Flags.between_jobs
+		if isSportsJob and wasForcedOut then
+			return { success = false, message = "You're retired from sports. Those days are behind you." }
 		end
-		state.Flags.retired = nil
-		state.Flags.semi_retired = nil
+		if wasForcedOut or (state.Age or 0) < 65 then
+			state.Flags.retired = nil
+			state.Flags.semi_retired = nil
+		else
+			return { success = false, message = "You're retired! Enjoy your golden years." }
+		end
 	end
 
 	if (state.Age or 0) < job.minAge then
