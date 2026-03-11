@@ -1620,21 +1620,15 @@ function EventEngine.createRelationship(state, relType, options)
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	local newGender = options.gender
 	if not newGender and (relType == "romance" or relType == "partner") then
-		-- Romance partners: opposite gender by default
-		-- BUG FIX: Normalize gender to lowercase for comparison, reduce same-gender chance to 5%
 		local playerGender = (state.Gender or "male"):lower()
-		if playerGender == "female" then
-			-- Female player: default to male partner
+		if playerGender == "nonbinary" then
+			newGender = math.random() < 0.5 and "male" or "female"
+		elseif playerGender == "female" then
 			newGender = "male"
-			if math.random() < 0.05 then
-				newGender = "female" -- Rare same-gender relationship
-			end
+			if math.random() < 0.05 then newGender = "female" end
 		else
-			-- Male player: default to female partner
 			newGender = "female"
-			if math.random() < 0.05 then
-				newGender = "male" -- Rare same-gender relationship
-			end
+			if math.random() < 0.05 then newGender = "male" end
 		end
 	elseif not newGender then
 		-- Friends/enemies: random gender

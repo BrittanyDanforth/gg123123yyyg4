@@ -2398,12 +2398,13 @@ function LifeBackend:validatePremiumFlags(state)
 	-- 1. Player was born royal (royal_birth flag)
 	-- 2. Player married royalty (married + married_to_royalty flags)
 	-- 3. Player has valid RoyalState
+	-- 4. Player has an active royal story path
 	-- ═══════════════════════════════════════════════════════════════════════
 	if flags.is_royalty then
 		local hasValidRoyalSource = false
 
 		-- Check: Born royal
-		if flags.royal_birth then
+		if flags.royal_birth or flags.born_royal then
 			hasValidRoyalSource = true
 		end
 
@@ -2417,29 +2418,27 @@ function LifeBackend:validatePremiumFlags(state)
 			hasValidRoyalSource = true
 		end
 
-		-- Check: Dating royalty (engaged, not married yet) - NOT full royalty
-		if flags.dating_royalty and not flags.married_to_royalty then
-			hasValidRoyalSource = false -- Dating ≠ Being royalty
-			if not flags.married_to_royalty then
-				warn("[RVS] Ghost royalty flag: is_royalty without marriage - clearing")
-				flags.is_royalty = nil
-				flags.royal_by_marriage = nil
-				if state.RoyalState then
-					state.RoyalState.isRoyal = false
-				end
-				fixes = fixes + 1
-			end
+		-- Check: Active royal story path
+		if (state.Paths and (state.Paths.active == "royal" or state.Paths.active == "royal_born"))
+			or state.ActivePath == "royal" or state.ActivePath == "royal_born" then
+			hasValidRoyalSource = true
+		end
+
+		-- royal_by_marriage specifically requires actual marriage
+		if flags.royal_by_marriage and not flags.married_to_royalty then
+			flags.royal_by_marriage = nil
+			fixes = fixes + 1
 		end
 
 		if not hasValidRoyalSource then
 			warn("[RVS] Ghost royalty flag: No valid royal source - clearing")
 			flags.is_royalty = nil
 			flags.royal_birth = nil
+			flags.born_royal = nil
 			flags.royal_by_marriage = nil
 			if state.RoyalState then
 				state.RoyalState = nil
 			end
-			-- Reset housing if it was set to palace
 			if state.HousingState and state.HousingState.status == "royal_palace" then
 				state.HousingState.status = "with_parents"
 				state.HousingState.type = "family_home"
@@ -2469,6 +2468,14 @@ function LifeBackend:validatePremiumFlags(state)
 			(occurrences["premium_wish_mafia_approach"] or 0) > 0
 
 		if mobEventCompleted then
+			hasValidMobSource = true
+		end
+
+		-- Check: Active mafia story path or pursuit flags
+		if flags.pursuing_mafia or flags.mafia_aspirant or flags.mafia_path_active
+			or flags.power_wish
+			or (state.Paths and state.Paths.active == "mafia")
+			or state.ActivePath == "mafia" then
 			hasValidMobSource = true
 		end
 
@@ -3045,13 +3052,15 @@ function LifeBackend:syncHousingAndTitles(state)
 	if state.RoyalState and state.RoyalState.isRoyal then
 		-- Ensure title is set
 		if not state.RoyalState.title then
-			state.RoyalState.title = state.Gender == "Female" and "Princess" or "Prince"
+			local g = (state.Gender or ""):lower()
+			state.RoyalState.title = g == "nonbinary" and "Royal" or (g == "female" and "Princess" or "Prince")
 			fixes = fixes + 1
 		end
 
 		-- Married royalty gets consort title
 		if flags.married_to_royalty and not flags.royal_birth then
-			local expectedTitle = state.Gender == "Female" and "Princess Consort" or "Prince Consort"
+			local g = (state.Gender or ""):lower()
+			local expectedTitle = g == "nonbinary" and "Royal Consort" or (g == "female" and "Princess Consort" or "Prince Consort")
 			if state.RoyalState.title ~= expectedTitle then
 				state.RoyalState.title = expectedTitle
 				fixes = fixes + 1
@@ -8643,7 +8652,7 @@ local JobCatalogList = {
 
 	-- Black Hat Path (Criminal Hacker)
 	-- CRITICAL FIX: Hacker jobs now require prior coding/tech experience!
-	{ id = "black_hat_hacker", name = "Black Hat Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true,
+	{ id = "black_hat_hacker", name = "Rogue Hacker", company = "Underground", emoji = "🎭", salary = 200000, minAge = 22, requirement = nil, category = "hacker", illegal = true,
 		minStats = { Smarts = 75 }, difficulty = 5,
 		requiresFlags = { "coder", "tech_experience", "hacker_interest", "script_kiddie", "hacker_experience" },
 		grantsFlags = { "black_hat", "hacker_experience", "cybercriminal" },
@@ -8657,7 +8666,7 @@ local JobCatalogList = {
 		-- CRITICAL FIX: Smarts 90 was nearly impossible - lowered to 80 to be achievable
 		-- CRITICAL FIX #BUG-15: Added missing difficulty = 5 for OR logic consistency
 		minStats = { Smarts = 80 }, difficulty = 5, requiresFlags = { "elite_hacker_rep" }, grantsFlags = { "cyber_crime_history" }, description = "Must be a known elite hacker" },
-	{ id = "ransomware_kingpin", name = "Ransomware Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
+	{ id = "ransomware_kingpin", name = "Data Kingpin", company = "Shadow Network", emoji = "☠️", salary = 10000000, minAge = 30, requirement = nil, category = "hacker", illegal = true,
 		-- CRITICAL FIX: Smarts 95 was nearly impossible - lowered to 85 to be achievable
 		minStats = { Smarts = 85 }, difficulty = 5,
 		requiresFlags = { "cyber_crime_history", "elite_hacker_rep" }, 
@@ -8971,9 +8980,68 @@ local JobCatalogList = {
 		requiresFlags = { "top_model", "magazine_covers", "runway_ready" }, grantsFlags = { "supermodel", "fashion_icon" }, isFameCareer = true,
 		description = "International supermodel" },
 	{ id = "modeling_legend", name = "Modeling Legend", company = "Hall of Fame", emoji = "👑", salary = 20000000, minAge = 28, requirement = nil, category = "entertainment",
-		difficulty = 5, minStats = { Looks = 80 }, -- CRITICAL FIX: Reduced from 10 to 5 for OR logic
+		difficulty = 5, minStats = { Looks = 80 },
 		requiresFlags = { "supermodel", "fashion_icon", "top_model" }, grantsFlags = { "modeling_legend", "beauty_icon" }, isFameCareer = true,
 		description = "A legend of the fashion world" },
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ADDITIONAL CAREERS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+
+	-- Aviation
+	{ id = "flight_student", name = "Flight Student", company = "Aviation Academy", emoji = "🛩️", salary = 0, minAge = 18, requirement = "high_school", category = "trades", difficulty = 3, grantsFlags = { "flight_training" }, description = "Learning to fly" },
+	{ id = "commercial_pilot", name = "Commercial Pilot", company = "SkyWay Airlines", emoji = "✈️", salary = 95000, minAge = 23, requirement = "bachelor", category = "trades", difficulty = 4, minStats = { Health = 50 }, requiresFlags = { "flight_training" }, grantsFlags = { "licensed_pilot", "aviation" }, description = "Fly commercial aircraft" },
+	{ id = "airline_captain", name = "Airline Captain", company = "Global Airways", emoji = "👨‍✈️", salary = 200000, minAge = 30, requirement = "bachelor", category = "trades", difficulty = 5, requiresFlags = { "licensed_pilot", "aviation" }, grantsFlags = { "airline_captain" }, description = "Captain of a commercial airliner" },
+
+	-- Architecture & Engineering
+	{ id = "architect_jr", name = "Junior Architect", company = "Design Studio", emoji = "📐", salary = 55000, minAge = 24, requirement = "bachelor", category = "creative", difficulty = 3, grantsFlags = { "architecture_training" }, description = "Design buildings and spaces" },
+	{ id = "architect", name = "Architect", company = "Skyline Architecture", emoji = "🏗️", salary = 95000, minAge = 28, requirement = "bachelor", category = "creative", difficulty = 4, requiresFlags = { "architecture_training" }, grantsFlags = { "licensed_architect" }, description = "Licensed architect designing landmarks" },
+	{ id = "civil_engineer", name = "Civil Engineer", company = "Infrastructure Corp", emoji = "🌉", salary = 85000, minAge = 24, requirement = "bachelor", category = "tech", difficulty = 3, minStats = { Smarts = 50 }, grantsFlags = { "engineering_degree", "civil_engineer" }, description = "Design bridges, roads, and infrastructure" },
+
+	-- Hospitality & Culinary
+	{ id = "line_cook", name = "Line Cook", company = "Restaurant", emoji = "🍳", salary = 30000, minAge = 16, requirement = nil, category = "service", difficulty = 1, grantsFlags = { "kitchen_experience" }, description = "Cook in a restaurant kitchen" },
+	{ id = "sous_chef", name = "Sous Chef", company = "Fine Dining", emoji = "👨‍🍳", salary = 55000, minAge = 22, requirement = nil, category = "service", difficulty = 3, requiresFlags = { "kitchen_experience" }, grantsFlags = { "sous_chef", "culinary_training" }, description = "Second in command of the kitchen" },
+	{ id = "head_chef", name = "Head Chef", company = "Michelin Restaurant", emoji = "⭐", salary = 95000, minAge = 28, requirement = nil, category = "service", difficulty = 4, requiresFlags = { "sous_chef", "culinary_training" }, grantsFlags = { "head_chef", "culinary_master" }, description = "Run a top-tier kitchen" },
+	{ id = "celebrity_chef", name = "Celebrity Chef", company = "TV Kitchen", emoji = "📺", salary = 500000, minAge = 32, requirement = nil, category = "service", difficulty = 5, requiresFlags = { "head_chef", "culinary_master" }, grantsFlags = { "celebrity_chef", "tv_personality" }, isFameCareer = true, description = "Famous chef with TV shows and restaurants" },
+
+	-- Real Estate
+	{ id = "real_estate_agent", name = "Real Estate Agent", company = "Hometown Realty", emoji = "🏠", salary = 48000, minAge = 20, requirement = "high_school", category = "finance", difficulty = 2, grantsFlags = { "real_estate_license" }, description = "Help people buy and sell homes" },
+	{ id = "real_estate_broker", name = "Real Estate Broker", company = "Luxury Estates", emoji = "🏢", salary = 125000, minAge = 28, requirement = "high_school", category = "finance", difficulty = 3, requiresFlags = { "real_estate_license" }, grantsFlags = { "broker_license" }, description = "Manage agents and close big deals" },
+	{ id = "real_estate_developer", name = "Real Estate Developer", company = "Skyrise Development", emoji = "🏙️", salary = 350000, minAge = 35, requirement = "bachelor", category = "finance", difficulty = 4, requiresFlags = { "broker_license" }, grantsFlags = { "property_developer" }, description = "Develop major real estate projects" },
+
+	-- Consulting
+	{ id = "management_consultant", name = "Management Consultant", company = "McKinley & Co", emoji = "📊", salary = 105000, minAge = 24, requirement = "bachelor", category = "office", difficulty = 4, minStats = { Smarts = 55 }, grantsFlags = { "consulting_experience" }, description = "Advise companies on strategy" },
+	{ id = "senior_consultant", name = "Senior Consultant", company = "Bane & Company", emoji = "💼", salary = 185000, minAge = 30, requirement = "master", category = "office", difficulty = 4, requiresFlags = { "consulting_experience" }, grantsFlags = { "senior_consulting" }, description = "Lead consulting engagements" },
+
+	-- Veterinary (expanded)
+	{ id = "vet_tech", name = "Veterinary Technician", company = "Animal Clinic", emoji = "🐾", salary = 38000, minAge = 20, requirement = "high_school", category = "medical", difficulty = 2, grantsFlags = { "vet_experience" }, description = "Assist veterinarians with animal care" },
+
+	-- Space
+	{ id = "aerospace_engineer", name = "Aerospace Engineer", company = "SpaceX Labs", emoji = "🚀", salary = 115000, minAge = 26, requirement = "bachelor", category = "science", difficulty = 4, minStats = { Smarts = 60 }, grantsFlags = { "aerospace_career" }, description = "Design rockets and spacecraft" },
+	{ id = "astronaut", name = "Astronaut", company = "NASA", emoji = "🧑‍🚀", salary = 165000, minAge = 30, requirement = "master", category = "science", difficulty = 5, minStats = { Health = 70, Smarts = 70 }, requiresFlags = { "aerospace_career" }, grantsFlags = { "astronaut", "space_traveler" }, description = "Explore space for humanity" },
+
+	-- Trades (expanded)
+	{ id = "diesel_mechanic", name = "Diesel Mechanic", company = "Heavy Equipment Co", emoji = "🔧", salary = 52000, minAge = 20, requirement = nil, category = "trades", difficulty = 2, grantsFlags = { "diesel_certified" }, description = "Repair heavy-duty diesel engines" },
+	{ id = "ironworker", name = "Ironworker", company = "Steel Works Inc", emoji = "🏗️", salary = 55000, minAge = 18, requirement = nil, category = "trades", difficulty = 2, grantsFlags = { "ironworker" }, description = "Build steel structures at dizzying heights" },
+	{ id = "wind_turbine_tech", name = "Wind Turbine Technician", company = "Green Energy Co", emoji = "💨", salary = 58000, minAge = 20, requirement = nil, category = "trades", difficulty = 3, grantsFlags = { "green_energy_tech" }, description = "Maintain wind turbines high above the ground" },
+
+	-- Librarian / Museum
+	{ id = "librarian", name = "Librarian", company = "Public Library", emoji = "📚", salary = 52000, minAge = 24, requirement = "bachelor", category = "education", difficulty = 2, grantsFlags = { "librarian" }, description = "Manage library collections and help patrons" },
+	{ id = "museum_curator", name = "Museum Curator", company = "National Museum", emoji = "🏛️", salary = 72000, minAge = 28, requirement = "master", category = "education", difficulty = 3, minStats = { Smarts = 55 }, grantsFlags = { "museum_curator" }, description = "Curate exhibitions and preserve history" },
+
+	-- Agriculture
+	{ id = "farmhand", name = "Farmhand", company = "Local Farm", emoji = "🌾", salary = 25000, minAge = 14, requirement = nil, category = "entry", difficulty = 1, grantsFlags = { "farm_experience" }, description = "Work the land and tend livestock" },
+	{ id = "farm_manager", name = "Farm Manager", company = "Harvest Fields", emoji = "🚜", salary = 65000, minAge = 24, requirement = nil, category = "trades", difficulty = 3, requiresFlags = { "farm_experience" }, grantsFlags = { "farm_manager" }, description = "Run an agricultural operation" },
+
+	-- Insurance / Actuary
+	{ id = "insurance_agent", name = "Insurance Agent", company = "SecureLife Insurance", emoji = "🛡️", salary = 55000, minAge = 22, requirement = "high_school", category = "finance", difficulty = 2, grantsFlags = { "insurance_license" }, description = "Sell insurance policies" },
+	{ id = "actuary", name = "Actuary", company = "RiskCalc Analytics", emoji = "📈", salary = 125000, minAge = 26, requirement = "bachelor", category = "finance", difficulty = 4, minStats = { Smarts = 65 }, grantsFlags = { "actuary_certified" }, description = "Calculate risk and probability" },
+
+	-- Dental
+	{ id = "dental_hygienist", name = "Dental Hygienist", company = "Bright Smiles Dental", emoji = "🦷", salary = 78000, minAge = 22, requirement = "community", category = "medical", difficulty = 3, grantsFlags = { "dental_hygienist" }, description = "Clean teeth and promote oral health" },
+
+	-- Pharmacy
+	{ id = "pharmacy_tech", name = "Pharmacy Technician", company = "HealthMart Pharmacy", emoji = "💊", salary = 36000, minAge = 18, requirement = "high_school", category = "medical", difficulty = 2, grantsFlags = { "pharmacy_experience" }, description = "Assist pharmacists in dispensing medication" },
 }
 
 JobCatalog = {}
@@ -9027,6 +9095,22 @@ local PromotionOnlyJobs = {
 	-- Hacker career chain (promotion from script_kiddie -> ... -> ciso/ransomware_kingpin)
 	["freelance_hacker"] = true, ["pen_tester"] = true, ["security_consultant"] = true, ["ciso"] = true,
 	["black_hat_hacker"] = true, ["elite_hacker"] = true, ["cyber_crime_boss"] = true, ["ransomware_kingpin"] = true,
+	-- Aviation career chain (promotion from flight_student -> commercial_pilot -> airline_captain)
+	["airline_captain"] = true,
+	-- Culinary career chain (line_cook -> sous_chef -> head_chef -> celebrity_chef)
+	["sous_chef"] = true, ["head_chef"] = true, ["celebrity_chef"] = true,
+	-- Real estate chain (agent -> broker -> developer)
+	["real_estate_broker"] = true, ["real_estate_developer"] = true,
+	-- Consulting chain (management_consultant -> senior_consultant)
+	["senior_consultant"] = true,
+	-- Space chain (aerospace_engineer -> astronaut)
+	["astronaut"] = true,
+	-- Agriculture chain (farmhand -> farm_manager)
+	["farm_manager"] = true,
+	-- Model career chain (already have supermodel, add in-between)
+	["catalog_model"] = true, ["fashion_model"] = true, ["top_model"] = true, ["supermodel"] = true, ["modeling_legend"] = true,
+	-- Sports general chain
+	["pro_prospect"] = true, ["pro_athlete_fame"] = true, ["star_player"] = true,
 }
 
 function LifeBackend:findJobByInput(query)
@@ -9352,6 +9436,27 @@ local CareerTracks = {
 	
 	-- ALSO keep creative acting track for the older "actor_extra" jobs (category: creative)
 	-- This is a separate track from entertainment_actor
+
+	-- Aviation path
+	aviation = { "flight_student", "commercial_pilot", "airline_captain" },
+
+	-- Architecture path
+	architecture = { "architect_jr", "architect" },
+
+	-- Culinary path
+	culinary = { "line_cook", "sous_chef", "head_chef", "celebrity_chef" },
+
+	-- Real estate path
+	real_estate = { "real_estate_agent", "real_estate_broker", "real_estate_developer" },
+
+	-- Consulting path
+	consulting = { "management_consultant", "senior_consultant" },
+
+	-- Agriculture path
+	agriculture = { "farmhand", "farm_manager" },
+
+	-- Space/Aerospace path
+	science_aerospace = { "aerospace_engineer", "astronaut" },
 }
 
 -- Direct promotion mapping for quick lookups (job -> next job)
@@ -13032,7 +13137,7 @@ local StoryPathActions = {
 				}
 				return fails[RANDOM:NextInteger(1, #fails)]
 			end,
-			setFlags = { executive_orders_signed = true },
+			setFlags = { executive_orders_signed = 1 },
 			maxUsesPerYear = 2,
 		},
 		address_nation = {
@@ -13292,11 +13397,91 @@ local StoryPathActions = {
 			maxUsesPerYear = 1,
 		},
 		book_deal = { 
-			fame = 5, -- REDUCED from 18
+			fame = 5,
 			reward = { 25000, 150000 },
 			stats = { Smarts = 3, Happiness = 15 },
 			successText = "Your book is a bestseller! Everyone wants to know your story.",
 			setFlags = { published_author = true, bestseller = true },
+			maxUsesPerYear = 1,
+		},
+		brand_launch = {
+			cost = 100000,
+			fame = 6,
+			followers = 40000,
+			reward = { 50000, 500000 },
+			stats = { Happiness = 12 },
+			successText = function()
+				local brands = {"a skincare line", "a streetwear label", "a fitness supplement brand", "a perfume collection", "a luxury handbag line", "a wellness tea brand"}
+				local brand = brands[RANDOM:NextInteger(1, #brands)]
+				return "👔 BRAND LAUNCHED!\n\nYou officially launched " .. brand .. "! The launch party was attended by A-listers and influencers. Pre-orders sold out in 3 hours. Vogue called it 'the most anticipated celebrity brand of the year.' Your empire is growing."
+			end,
+			setFlags = { entrepreneur = true, brand_owner = true },
+			maxUsesPerYear = 1,
+		},
+		world_tour = {
+			cost = 500000,
+			fame = 8,
+			followers = 100000,
+			reward = { 200000, 2000000 },
+			stats = { Happiness = 15, Health = -5 },
+			successText = function()
+				local cities = {"Tokyo, London, Paris", "New York, LA, Miami", "Sydney, Seoul, Dubai", "Berlin, Amsterdam, Barcelona"}
+				local route = cities[RANDOM:NextInteger(1, #cities)]
+				return "🌍 WORLD TOUR!\n\nYou performed in " .. route .. " to sold-out arenas! Fans camped overnight for tickets. The tour grossed millions and the documentary crew captured it all. Rolling Stone called it 'a career-defining tour de force.'"
+			end,
+			failText = "🌍 TOUR TROUBLES!\n\nThe tour started strong but low ticket sales in later cities forced cancellations. You pushed through exhaustion, your voice gave out in Madrid, and a wardrobe malfunction went viral for the wrong reasons. Your team is regrouping.",
+			risk = 15,
+			setFlags = { world_tour_complete = true, global_icon = true },
+			maxUsesPerYear = 1,
+		},
+		red_carpet = {
+			stats = { Happiness = 8, Looks = 3 },
+			fame = 4,
+			followers = 20000,
+			successText = function()
+				local events = {"the Met Gala", "the Cannes Film Festival", "the Oscars", "a Hollywood premiere", "the Grammy Awards", "the BAFTA ceremony"}
+				local event = events[RANDOM:NextInteger(1, #events)]
+				return "🎬 RED CARPET AT " .. event:upper() .. "!\n\nCameras flashed like a lightning storm as you struck your pose. Your outfit trended worldwide within minutes. Fashion critics raved. You were named 'Best Dressed' by three separate magazines."
+			end,
+			setFlags = { red_carpet_veteran = true, fashion_icon = true },
+			maxUsesPerYear = 2,
+		},
+		podcast = {
+			stats = { Happiness = 6, Smarts = 2 },
+			fame = 3,
+			followers = 30000,
+			successText = function()
+				local texts = {
+					"🎙️ PODCAST LAUNCHED!\n\nYour debut episode hit #1 on the charts within 48 hours. The candid format let fans see the real you — unscripted, unfiltered, and unexpectedly hilarious. Spotify offered an exclusive deal worth six figures.",
+					"🎙️ PODCAST HIT!\n\nYour episode with a surprise celebrity guest broke download records. Listeners loved the raw, honest conversation. Clips went viral on TikTok. Advertisers are lining up. This is your new empire.",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
+			setFlags = { podcaster = true, media_mogul = true },
+			maxUsesPerYear = 2,
+		},
+		reality_show = {
+			fame = 6,
+			followers = 50000,
+			reward = { 100000, 750000 },
+			stats = { Happiness = 5 },
+			risk = 20,
+			successText = "📺 REALITY TV HIT!\n\nYour show premiered to record ratings! Viewers couldn't stop watching the drama, the glamour, and the surprisingly relatable moments. Memes from the first episode dominated the internet. The network already renewed for Season 2.",
+			failText = "📺 REALITY TV FLOP!\n\nThe show premiered to disappointing numbers. Critics called it 'staged and boring.' An embarrassing unscripted moment leaked online. The network is considering cancellation. Your publicist is spinning it as 'misunderstood art.'",
+			setFlags = { reality_star = true, tv_personality = true },
+			maxUsesPerYear = 1,
+		},
+		award_campaign = {
+			cost = 50000,
+			fame = 5,
+			followers = 15000,
+			stats = { Happiness = 10 },
+			successText = function()
+				local awards = {"an Oscar", "a Grammy", "an Emmy", "a Golden Globe", "a BAFTA", "a People's Choice Award"}
+				local award = awards[RANDOM:NextInteger(1, #awards)]
+				return "🏆 NOMINATED FOR " .. award:upper() .. "!\n\nThe campaign paid off! Your name appeared on the nominations list, and the industry is buzzing. Win or lose, the nomination alone has catapulted your credibility to new heights."
+			end,
+			setFlags = { award_nominee = true, industry_respected = true },
 			maxUsesPerYear = 1,
 		},
 	},
@@ -13363,9 +13548,81 @@ local StoryPathActions = {
 		},
 		state_dinner = { 
 			stats = { Smarts = 2, Happiness = 5 }, 
-			royal_favor = 3, -- REDUCED from 12
+			royal_favor = 3,
 			successText = "The state dinner was a diplomatic triumph!",
 			setFlags = { diplomat = true, host_experience = true },
+			maxUsesPerYear = 1,
+		},
+		royal_tour = {
+			stats = { Happiness = 8, Smarts = 3 },
+			royal_favor = 4,
+			fame = 5,
+			successText = function()
+				local destinations = {"Australia", "Canada", "Japan", "India", "South Africa", "Brazil", "New Zealand", "Kenya"}
+				local dest = destinations[RANDOM:NextInteger(1, #destinations)]
+				return "🌍 ROYAL TOUR OF " .. dest:upper() .. "!\n\nThousands lined the streets waving flags as your motorcade passed. You visited schools, opened hospitals, and met with local leaders. The international press praised your warmth and poise. '" .. dest .. " adores the royals,' headlines read."
+			end,
+			setFlags = { world_traveler = true, international_royal = true },
+			maxUsesPerYear = 1,
+		},
+		royal_speech = {
+			stats = { Happiness = 5, Smarts = 2 },
+			royal_favor = 3,
+			fame = 3,
+			successText = function()
+				local texts = {
+					"🎤 ROYAL ADDRESS!\n\nYou stood at the gilded lectern and spoke about duty, service, and the future of the nation. The camera caught a tear rolling down a veteran's cheek. Social media erupted with praise. Your approval rating climbed 8 points overnight.",
+					"🎤 TELEVISED ADDRESS!\n\nBroadcast to 30 million viewers, your speech about national unity struck a chord. Commentators called it 'the most powerful royal address in a generation.' Your words will be quoted for years to come.",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
+			setFlags = { public_speaker = true, eloquent_royal = true },
+			maxUsesPerYear = 2,
+		},
+		throne_room = {
+			stats = { Smarts = 3, Happiness = 3 },
+			royal_favor = 4,
+			requiresFlags = { is_monarch = true },
+			successText = function()
+				local texts = {
+					"🏰 COURT IN SESSION!\n\nYou held audience in the throne room, hearing petitions from nobles and commoners alike. A farmer asked for relief from flooding; you ordered the treasury to fund new levees. A merchant sought a royal warrant; you granted it after reviewing their fine goods. The people feel heard.",
+					"🏰 ROYAL AUDIENCE!\n\nPetitioners queued from dawn. You settled a land dispute between two noble houses, pardoned a young pickpocket, and commissioned a new bridge for a remote village. Your advisors whispered that you rule with wisdom beyond your years.",
+				}
+				return texts[RANDOM:NextInteger(1, #texts)]
+			end,
+			setFlags = { wise_ruler = true, just_monarch = true },
+			maxUsesPerYear = 2,
+		},
+		royal_garden_party = {
+			cost = 25000,
+			stats = { Happiness = 8, Looks = 2 },
+			royal_favor = 3,
+			successText = "🌺 GARDEN PARTY!\n\nThe palace grounds were transformed into an elegant paradise. Ambassadors, aristocrats, and charity leaders mingled among the rose gardens. You greeted every guest personally. The evening papers called it 'the social event of the season.'",
+			setFlags = { society_host = true },
+			maxUsesPerYear = 1,
+		},
+		royal_patronage = {
+			cost = 50000,
+			stats = { Happiness = 10 },
+			royal_favor = 4,
+			fame = 3,
+			successText = function()
+				local orgs = {"the National Theatre", "a children's hospital charity", "the Royal Academy of Arts", "a wildlife conservation fund", "a mental health awareness campaign", "a veterans' support organization"}
+				local org = orgs[RANDOM:NextInteger(1, #orgs)]
+				return "🎨 ROYAL PATRON!\n\nYou officially became patron of " .. org .. ". At the inauguration ceremony, the director said: 'Your support will transform lives.' The press loved the story. Donations to the organization tripled within the week."
+			end,
+			setFlags = { royal_patron = true, arts_supporter = true },
+			maxUsesPerYear = 1,
+		},
+		royal_military = {
+			stats = { Health = 5, Happiness = 3 },
+			royal_favor = 3,
+			successText = function()
+				local branches = {"the Royal Navy", "the Household Cavalry", "the Royal Air Force", "the Grenadier Guards", "the Royal Marines"}
+				local branch = branches[RANDOM:NextInteger(1, #branches)]
+				return "🎖️ MILITARY SERVICE!\n\nYou reported for duty with " .. branch .. ". The drill sergeant didn't care about your title — you earned your stripes alongside everyone else. After months of training, the commanding officer commended your dedication. The nation is proud."
+			end,
+			setFlags = { military_service_royal = true, disciplined = true },
 			maxUsesPerYear = 1,
 		},
 	},
@@ -13414,11 +13671,74 @@ local StoryPathActions = {
 		},
 		coronation_prep = {
 			stats = { Happiness = 10, Smarts = 3 },
-			royal_favor = 6, -- REDUCED from 25
+			royal_favor = 6,
 			successText = "You're ready to rule! The coronation preparations are complete.",
 			setFlags = { ready_to_rule = true, coronation_trained = true },
 			requiresFlags = { heir_apparent_reached = true },
 			maxUsesPerYear = 1,
+		},
+		royal_education = {
+			stats = { Smarts = 5, Happiness = 2 },
+			royal_favor = 2,
+			successText = function()
+				local subjects = {"constitutional law", "world history", "economics and trade", "foreign affairs and diplomacy", "military strategy", "the history of your dynasty"}
+				local subject = subjects[RANDOM:NextInteger(1, #subjects)]
+				return "📚 ROYAL STUDIES!\n\nYou spent the semester studying " .. subject .. " with the finest tutors in the kingdom. Your professor said you have 'a sharp mind worthy of the crown.' The knowledge will serve you well when you rule."
+			end,
+			setFlags = { well_educated = true, scholarly_royal = true },
+			maxUsesPerYear = 2,
+		},
+		military_academy = {
+			stats = { Health = 5, Smarts = 3, Happiness = -2 },
+			royal_favor = 3,
+			successText = function()
+				local academies = {"Sandhurst", "Saint-Cyr", "West Point", "the Royal Naval College", "the Royal Military Academy"}
+				local academy = academies[RANDOM:NextInteger(1, #academies)]
+				return "🎖️ MILITARY ACADEMY!\n\nYou completed a term at " .. academy .. ". The instructors pushed you harder than anyone else — 'No special treatment for royals here.' You emerged tougher, more disciplined, and with the respect of your fellow cadets."
+			end,
+			setFlags = { military_trained = true, disciplined_royal = true },
+			maxUsesPerYear = 1,
+		},
+		commonwealth_visit = {
+			stats = { Happiness = 8, Smarts = 2 },
+			royal_favor = 4,
+			fame = 4,
+			successText = function()
+				local nations = {"Australia", "New Zealand", "Canada", "Jamaica", "Kenya", "India", "South Africa", "Singapore", "Malaysia", "Fiji"}
+				local nation = nations[RANDOM:NextInteger(1, #nations)]
+				return "🌍 COMMONWEALTH VISIT!\n\nYou touched down in " .. nation .. " to cheering crowds. Over five days you opened schools, planted trees, watched cultural performances, and danced with local children. '" .. nation .. " will never forget this visit,' said the Prime Minister."
+			end,
+			setFlags = { commonwealth_ambassador = true, international_royal = true },
+			maxUsesPerYear = 1,
+		},
+		royal_scandal_mgmt = {
+			risk = 25,
+			stats = { Happiness = -5, Smarts = 3 },
+			royal_favor = 2,
+			successText = "📰 SCANDAL MANAGED!\n\nThe tabloid story threatened to consume the news cycle, but your team responded swiftly. A carefully worded statement, a candid interview, and a well-timed charity visit turned the narrative around. 'Crisis management at its finest,' your press secretary beamed.",
+			failText = "📰 SCANDAL WORSENS!\n\nYour attempt to get ahead of the story backfired. The interview clip was edited out of context, and now the original rumor looks tame compared to the new headlines. The Palace press office is in full damage control mode.",
+			setFlags = { tabloid_survivor = true },
+			maxUsesPerYear = 1,
+		},
+		abdicate = {
+			stats = { Happiness = 10 },
+			royal_favor = -10,
+			requiresFlags = { is_monarch = true },
+			successText = "💔 ABDICATION!\n\nIn a historic broadcast, you announced your decision to step down from the throne. 'I have served this nation to the best of my ability, but the time has come to pass the crown to the next generation.' The nation wept. History will remember your reign.",
+			setFlags = { abdicated = true },
+			maxUsesPerYear = 1,
+		},
+		knight_someone = {
+			stats = { Happiness = 8 },
+			royal_favor = 3,
+			requiresFlags = { is_monarch = true },
+			successText = function()
+				local names = {"Sir James", "Dame Eleanor", "Sir Marcus", "Dame Victoria", "Sir Alexander", "Dame Catherine"}
+				local name = names[RANDOM:NextInteger(1, #names)]
+				return "⚔️ KNIGHTHOOD BESTOWED!\n\nIn a solemn ceremony at the palace, you tapped the sword on each shoulder and proclaimed: 'Arise, " .. name .. ".' The recipient's eyes glistened with pride. Their decades of service to the realm have been formally recognized."
+			end,
+			setFlags = { knighted_subjects = true },
+			maxUsesPerYear = 2,
 		},
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -13433,6 +13753,13 @@ local StoryPathActions = {
 			maxUsesPerYear = 3,
 		},
 		meditation = {
+			stats = { Happiness = 8, Smarts = 2 },
+			power_progress = 2,
+			successText = "Deep meditation helped you control your powers better.",
+			setFlags = { power_controlled = true },
+			maxUsesPerYear = 3,
+		},
+		power_meditation = {
 			stats = { Happiness = 8, Smarts = 2 },
 			power_progress = 2,
 			successText = "Deep meditation helped you control your powers better.",
@@ -15488,18 +15815,18 @@ function LifeBackend:setupRemotes()
 	-- Day 5: Gives a free rewind (time machine use without gamepass)
 	-- Day 5 group: Gives 2x free rewinds
 	local DAILY_REWARDS = {
-		[1] = { cash = 2500 },
-		[2] = { cash = 5000 },
-		[3] = { cash = 7500, special = "house" },
-		[4] = { cash = 12000 },
-		[5] = { cash = 15000, special = "rewind" },
-		[6] = { cash = 25000 },
-		[7] = { cash = 75000, special = "astronaut", achievement = "dedicated_player" },
+		[1] = { cash = 5000 },
+		[2] = { cash = 10000 },
+		[3] = { cash = 15000, special = "house" },
+		[4] = { cash = 25000 },
+		[5] = { cash = 35000, special = "rewind" },
+		[6] = { cash = 50000 },
+		[7] = { cash = 150000, special = "supercar", achievement = "dedicated_player" },
 	}
 	
 	-- Group member bonus multiplier (extra cash on top of daily reward)
-	local GROUP_BONUS_MULTIPLIER = 0.5 -- 50% extra cash for group members
-	local GROUP_BONUS_DAY7_EXTRA = 25000 -- Extra $25,000 on day 7 for group members
+	local GROUP_BONUS_MULTIPLIER = 0.75 -- 75% extra cash for group members
+	local GROUP_BONUS_DAY7_EXTRA = 50000 -- Extra $50,000 on day 7 for group members
 	
 	-- Constants for daily rewards timing
 	local DAILY_COOLDOWN = 86400 -- 24 hours in seconds
@@ -15690,19 +16017,19 @@ function LifeBackend:setupRemotes()
 			end
 			
 			if not alreadyHasRewardHouse then
-				-- Group members get a Mega Mansion, regular players get a Dream Condo
+				-- Group members get a Luxury Penthouse, regular players get a Modern Apartment
 				local houseName, houseEmoji, houseValue, houseIncome, houseId
 				if isInGroup then
-					houseName = "Mega Mansion"
-					houseEmoji = "🏰"
-					houseValue = 2500000
-					houseIncome = 15000
+					houseName = "Luxury Penthouse"
+					houseEmoji = "🏙️"
+					houseValue = 3500000
+					houseIncome = 20000
 					houseId = "daily_reward_mansion"
 				else
-					houseName = "Dream Condo"
-					houseEmoji = "🏠"
-					houseValue = 450000
-					houseIncome = 3000
+					houseName = "Modern Apartment"
+					houseEmoji = "🏢"
+					houseValue = 750000
+					houseIncome = 5000
 					houseId = "daily_reward_home"
 				end
 				
@@ -15716,9 +16043,9 @@ function LifeBackend:setupRemotes()
 					acquiredAge = state.Age or 0,
 					acquiredYear = state.Year or 0,
 					tier = isInGroup and "luxury" or "mid",
-					happinessBonus = isInGroup and 15 or 8,
-					statusBonus = isInGroup and 10 or 3,
-					maintenanceCost = isInGroup and 25000 or 5000,
+					happinessBonus = isInGroup and 18 or 10,
+					statusBonus = isInGroup and 12 or 5,
+					maintenanceCost = isInGroup and 35000 or 8000,
 					resaleModifier = 0.85,
 					depreciationRate = 0.0, -- Reward houses don't depreciate
 					appreciates = true,
@@ -15764,6 +16091,39 @@ function LifeBackend:setupRemotes()
 			end
 		end
 		
+		-- Day 7: Give a supercar as a special weekly completion reward
+		if reward.special == "supercar" then
+			state.Assets = state.Assets or {}
+			state.Assets.Vehicles = state.Assets.Vehicles or {}
+			local carName, carEmoji, carValue
+			if isInGroup then
+				carName = "Lamborghini Aventador"
+				carEmoji = "🏎️"
+				carValue = 4500000
+			else
+				carName = "BMW M4"
+				carEmoji = "🚗"
+				carValue = 850000
+			end
+			table.insert(state.Assets.Vehicles, {
+				id = "daily_reward_car_" .. (state.DailyRewards.completedWeeks or 0),
+				name = carName,
+				emoji = carEmoji,
+				value = carValue,
+				price = carValue,
+				acquiredAge = state.Age or 0,
+				condition = 100,
+				tier = isInGroup and "supercar" or "luxury",
+				isDailyReward = true,
+				description = "🎁 Weekly Reward - Day 7",
+			})
+			state.Flags = state.Flags or {}
+			state.Flags.owns_vehicle = true
+			state.Flags.has_land_vehicle = true
+			specialRewardGiven = isInGroup and "lamborghini" or "bmw"
+			print("[LifeBackend] 🏎️ Daily reward car given:", carName, "Value:", carValue)
+		end
+
 		-- Special Day 7 rewards - Achievement unlock!
 		local unlockedAchievement = nil
 		
@@ -17416,10 +17776,24 @@ end
 function LifeBackend:onPlayerRemoving(player)
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL: SAVE PLAYER DATA BEFORE THEY LEAVE
-	-- This ensures progress is not lost when leaving/rejoining
+	-- Retry up to 3 times on failure to prevent data loss from transient errors
 	-- ════════════════════════════════════════════════════════════════════════════════
 	print("[LifeBackend] 💾 Saving data for", player.Name, "before they leave...")
-	self:savePlayerData(player)
+	local MAX_SAVE_RETRIES = 3
+	local saved = false
+	for attempt = 1, MAX_SAVE_RETRIES do
+		if self:savePlayerData(player) then
+			saved = true
+			break
+		end
+		if attempt < MAX_SAVE_RETRIES then
+			warn("[LifeBackend] Save attempt", attempt, "failed for", player.Name, "- retrying...")
+			task.wait(0.5)
+		end
+	end
+	if not saved then
+		warn("[LifeBackend] ❌ ALL save attempts failed for", player.Name, "- DATA MAY BE LOST!")
+	end
 
 	-- Now clear the state
 	self.playerStates[player] = nil
@@ -17937,17 +18311,23 @@ function LifeBackend:advanceRelationships(state)
 		})
 		state.Flags.recently_single = true
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.dating = nil
 		state.Flags.committed_relationship = nil
 		state.Flags.engaged = nil
+		state.Flags.in_relationship = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.lives_with_partner = nil
 		if state.Flags.married then
 			state.Flags.divorced = true
 			state.Flags.married = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
 		end
-		local partner = state.Relationships.partner
-		if partner and type(partner) == "table" and partner.id == rel.id then
-			state.Relationships.partner = nil
-		end
+		-- Clear both partner AND spouse references
+		state.Relationships.partner = nil
+		state.Relationships.spouse = nil
 		if rel.id and state.Relationships[rel.id] then
 			state.Relationships[rel.id] = nil
 		end
@@ -17959,12 +18339,12 @@ function LifeBackend:advanceRelationships(state)
 	-- Partner death needs to clear partner data and relationship flags
 	-- This was missing, causing deceased partners to still show in relationships!
 	-- ═══════════════════════════════════════════════════════════════════════════════
-	local partner = state.Relationships.partner
-	if partner and type(partner) == "table" and partner.alive ~= false then
-		local partnerAge = partner.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
+	-- Check BOTH partner AND spouse for death (married players store under spouse)
+	local partnerOrSpouse = state.Relationships.partner or state.Relationships.spouse
+	if partnerOrSpouse and type(partnerOrSpouse) == "table" and partnerOrSpouse.alive ~= false then
+		local partnerAge = partnerOrSpouse.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
 		local partnerDeathChance = 0
 
-		-- CRITICAL FIX #23: Relationship aging respecting death age limits
 		if partnerAge >= 100 then
 			partnerDeathChance = 0.40
 		elseif partnerAge >= 95 then
@@ -17980,16 +18360,13 @@ function LifeBackend:advanceRelationships(state)
 		end
 
 		if partnerDeathChance > 0 and RANDOM:NextNumber() < partnerDeathChance then
-			-- CRITICAL FIX #4: FULLY handle partner death
-			local partnerName = partner.name or partner.Name or "Your spouse"
-			local partnerRole = partner.role or "partner"
+			local partnerName = partnerOrSpouse.name or partnerOrSpouse.Name or "Your spouse"
+			local partnerRole = partnerOrSpouse.role or "partner"
 
-			-- Mark partner as deceased
-			partner.alive = false
-			partner.deceased = true
-			partner.deathAge = partnerAge
+			partnerOrSpouse.alive = false
+			partnerOrSpouse.deceased = true
+			partnerOrSpouse.deathAge = partnerAge
 
-			-- CRITICAL FIX #4: Move to deceased partners list and CLEAR active partner
 			state.Relationships.deceased_partners = state.Relationships.deceased_partners or {}
 			table.insert(state.Relationships.deceased_partners, {
 				name = partnerName,
@@ -17998,25 +18375,74 @@ function LifeBackend:advanceRelationships(state)
 				deathYear = state.Year,
 			})
 
-			-- CRITICAL FIX #4: CLEAR the partner reference and all related flags!
 			state.Relationships.partner = nil
+			state.Relationships.spouse = nil
 			state.Flags = state.Flags or {}
 			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
 			state.Flags.married = nil
 			state.Flags.engaged = nil
 			state.Flags.dating = nil
+			state.Flags.in_relationship = nil
 			state.Flags.lives_with_partner = nil
+			state.Flags.dating_royalty = nil
+			state.Flags.royal_romance = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
 			state.Flags.widowed = true
 			state.Flags.recently_bereaved = true
 			state.Flags.lost_spouse = true
 
-			-- Significant happiness impact for losing a spouse
 			state.Stats = state.Stats or {}
 			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 35, 0, 100)
 
-			-- CRITICAL FIX: Ensure all values are safe for string.format
 			state.PendingFeed = string.format("💔 Your %s, %s, passed away at age %d. You are now widowed.", 
 				tostring(partnerRole or "partner"), tostring(partnerName or "spouse"), tonumber(partnerAge) or 0)
+		end
+	end
+
+	-- Handle SPOUSE death (when married, active partner is in Relationships.spouse)
+	local spouse = state.Relationships and state.Relationships.spouse
+	if spouse and type(spouse) == "table" and spouse.alive ~= false then
+		local spouseAge = spouse.age or ((state.Age or 0) + RANDOM:NextInteger(-5, 5))
+		local spouseDeathChance = 0
+		if spouseAge >= 100 then spouseDeathChance = 0.40
+		elseif spouseAge >= 95 then spouseDeathChance = 0.20
+		elseif spouseAge >= 90 then spouseDeathChance = 0.10
+		elseif spouseAge >= 85 then spouseDeathChance = 0.05
+		elseif spouseAge >= 80 then spouseDeathChance = 0.025
+		elseif spouseAge >= 75 then spouseDeathChance = 0.01
+		end
+
+		if spouseDeathChance > 0 and RANDOM:NextNumber() < spouseDeathChance then
+			local spouseName = spouse.name or "Your spouse"
+			spouse.alive = false
+			spouse.deceased = true
+			spouse.deathAge = spouseAge
+			state.Relationships.deceased_partners = state.Relationships.deceased_partners or {}
+			table.insert(state.Relationships.deceased_partners, {
+				name = spouseName, role = spouse.role or "Spouse",
+				deathAge = spouseAge, deathYear = state.Year,
+			})
+			state.Relationships.spouse = nil
+			state.Relationships.partner = nil
+			state.Flags = state.Flags or {}
+			state.Flags.has_partner = nil
+			state.Flags.has_spouse = nil
+			state.Flags.married = nil
+			state.Flags.in_relationship = nil
+			state.Flags.lives_with_partner = nil
+			state.Flags.dating_royalty = nil
+			state.Flags.royal_romance = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
+			state.Flags.widowed = true
+			state.Flags.recently_bereaved = true
+			state.Flags.lost_spouse = true
+			state.Stats = state.Stats or {}
+			state.Stats.Happiness = clamp((state.Stats.Happiness or 50) - 35, 0, 100)
+			state.PendingFeed = string.format("💔 Your spouse, %s, passed away at age %d. You are now widowed.",
+				tostring(spouseName), tonumber(spouseAge) or 0)
 		end
 	end
 
@@ -20664,7 +21090,7 @@ function LifeBackend:applyRelationshipDecay(state)
 	-- Process breakups AFTER iteration to avoid table mutation during pairs()
 	for _, breakup in ipairs(decayBreakups) do
 		local rel = breakup.rel
-		local relId = breakup.relId
+		local _relId = breakup.relId
 		state.Relationships.ex_partners = state.Relationships.ex_partners or {}
 		table.insert(state.Relationships.ex_partners, {
 			name = rel.name or "Your partner",
@@ -20682,17 +21108,23 @@ function LifeBackend:applyRelationshipDecay(state)
 		})
 		state.Flags = state.Flags or {}
 		state.Flags.has_partner = nil
+		state.Flags.has_spouse = nil
 		state.Flags.dating = nil
 		state.Flags.engaged = nil
 		state.Flags.committed_relationship = nil
+		state.Flags.in_relationship = nil
+		state.Flags.dating_royalty = nil
+		state.Flags.royal_romance = nil
+		state.Flags.lives_with_partner = nil
 		state.Flags.recently_single = true
 		if state.Flags.married then
 			state.Flags.divorced = true
 			state.Flags.married = nil
+			state.Flags.married_to_royalty = nil
+			state.Flags.royal_by_marriage = nil
 		end
-		if relId == "partner" and state.Relationships then
-			state.Relationships.partner = nil
-		end
+		state.Relationships.partner = nil
+		state.Relationships.spouse = nil
 		if rel.id and state.Relationships[rel.id] then
 			state.Relationships[rel.id] = nil
 		end
@@ -21941,7 +22373,8 @@ function LifeBackend:replaceTextVariables(text, state, bodyTextMode)
 
 	-- Player name replacement  
 	local playerName = state.Name or "You"
-	local honorific = (state.Gender == "female") and "Ms." or "Mr."
+	local genderLower = (state.Gender or ""):lower()
+	local honorific = genderLower == "nonbinary" and "Mx." or (genderLower == "female" and "Ms." or "Mr.")
 
 	-- CRITICAL FIX: Replace combined patterns FIRST before individual replacements
 	result = result:gsub("Mr%./Ms%. %[YOUR NAME%]", honorific .. " " .. playerName)
@@ -23504,25 +23937,48 @@ function LifeBackend:handleAgeUp(player)
 			local stuckEventTitle = "unknown"
 
 			if pending then
-				-- Try to get event from queue at current cursor position
-				local currentEvent = pending.queue and pending.queue[pending.cursor or 1]
-				if currentEvent then
-					stuckEventId = currentEvent.id or currentEvent.eventId or "no_id"
-					stuckEventTitle = currentEvent.title or currentEvent.name or "no_title"
+				-- Try activeEventId first (set by presentEvent)
+				if pending.activeEventId then
+					stuckEventId = pending.activeEventId
 				end
-				-- Fallback to direct event field if available
-				if stuckEventId == "unknown" and pending.eventId then
-					stuckEventId = pending.eventId
-				end
-				if stuckEventTitle == "unknown" and pending.event and pending.event.title then
-					-- CRITICAL FIX #DYNAMIC-7: Handle function-based title
-					local rawTitle = pending.event.title
+
+				-- Try definition (set by presentEvent)
+				local def = pending.definition
+				if def then
+					if stuckEventId == "unknown" then
+						stuckEventId = def.id or def.eventId or stuckEventId
+					end
+					local rawTitle = def.title
 					if type(rawTitle) == "function" then
-						local success, result = pcall(rawTitle, state)
-						stuckEventTitle = (success and type(result) == "string") and result or "dynamic_event"
-					else
+						local s, r = pcall(rawTitle, state)
+						stuckEventTitle = (s and type(r) == "string") and r or "dynamic_event"
+					elseif type(rawTitle) == "string" then
 						stuckEventTitle = rawTitle
 					end
+				end
+
+				-- Fallback: queue at current cursor position
+				if stuckEventId == "unknown" or stuckEventTitle == "unknown" then
+					local currentEvent = pending.queue and pending.queue[pending.cursor or 1]
+					if currentEvent then
+						if stuckEventId == "unknown" then
+							stuckEventId = currentEvent.id or currentEvent.eventId or stuckEventId
+						end
+						if stuckEventTitle == "unknown" then
+							local rawTitle = currentEvent.title or currentEvent.name
+							if type(rawTitle) == "function" then
+								local s, r = pcall(rawTitle, state)
+								stuckEventTitle = (s and type(r) == "string") and r or "dynamic_event"
+							elseif type(rawTitle) == "string" then
+								stuckEventTitle = rawTitle
+							end
+						end
+					end
+				end
+
+				-- Last resort: legacy fields
+				if stuckEventId == "unknown" and pending.eventId then
+					stuckEventId = pending.eventId
 				end
 			end
 
@@ -26985,6 +27441,18 @@ function LifeBackend:completeAgeCycle(player, state, feedText, resultData)
 	end
 
 	self:pushState(player, feedText, resultData)
+
+	-- Save after every age-up to prevent data loss on disconnect.
+	-- Uses a background thread so it never blocks the age cycle.
+	-- Throttled: only actually writes every 3rd year to avoid DataStore rate limits.
+	local age = state.Age or 0
+	if age % 3 == 0 or (deathInfo and deathInfo.died) then
+		task.spawn(function()
+			pcall(function()
+				self:savePlayerData(player)
+			end)
+		end)
+	end
 end
 
 function LifeBackend:resolvePendingEvent(player, eventId, choiceIndex)
@@ -29290,10 +29758,14 @@ function LifeBackend:handleActivity(player, activityId, bonus)
 			state.Relationships = state.Relationships or {}
 			state.Flags = state.Flags or {}
 
-			-- CRITICAL FIX: Partner should be OPPOSITE gender by default!
-			-- User bug: "As a girl it only lets me romance girls"
+			-- Partner gender: opposite by default, nonbinary gets random
 			local playerGender = (state.Gender or "male"):lower()
-			local partnerIsMale = (playerGender == "female") -- If player is female, partner is male
+			local partnerIsMale
+			if playerGender == "nonbinary" then
+				partnerIsMale = RANDOM:NextNumber() < 0.5
+			else
+				partnerIsMale = (playerGender == "female")
+			end
 			-- CRITICAL FIX: EXPANDED name lists to prevent repetition!
 			-- User bug: "when dating somebody it always is Grace for some reason"
 			local maleNames = {
@@ -31388,7 +31860,7 @@ function LifeBackend:getJobEligibility(player)
 				expMessages.security_expert = "Security expert status"
 				expMessages.security_consultant = "Security consultant experience"
 				expMessages.pen_tester = "Penetration testing experience"
-				expMessages.black_hat = "Black hat hacker experience"
+				expMessages.black_hat = "Underground hacker experience"
 				expMessages.cybersecurity = "Cybersecurity background"
 				expMessages.tech_savvy = "Tech skills (try tech activities!)"
 				expMessages.coding_prodigy = "Coding talent"
@@ -31786,17 +32258,22 @@ function LifeBackend:handleJobApplication(player, jobId, clientInterviewScore, o
 		end
 	end
 
-	-- CRITICAL FIX #RETIRED-2: Block retired players from applying for jobs
-	-- Allow forced-retired athletes to apply for non-sports jobs (career transition)
+	-- Retirement check: forced-retired players (athletes, term-limited) can get new jobs
+	-- Only truly voluntary retirees (age 65+ who chose to retire) are blocked
 	if state.Flags and state.Flags.retired then
 		local jobCat = (job.category or ""):lower()
 		local isSportsJob = jobCat == "sports" or jobCat == "athletics" or (job.id or ""):lower():find("nba") or (job.id or ""):lower():find("nfl") or (job.id or ""):lower():find("mlb")
-		local isForcedRetired = state.Flags.forced_retirement or state.Flags.retired_athlete
-		if not isForcedRetired or isSportsJob then
-			return { success = false, message = isSportsJob and "You're retired from sports. Those days are behind you." or "You're retired! Enjoy your golden years instead of job hunting." }
+		local wasForcedOut = state.Flags.forced_retirement or state.Flags.retired_athlete
+			or state.Flags.term_ended or state.Flags.between_jobs
+		if isSportsJob and wasForcedOut then
+			return { success = false, message = "You're retired from sports. Those days are behind you." }
 		end
-		state.Flags.retired = nil
-		state.Flags.semi_retired = nil
+		if wasForcedOut or (state.Age or 0) < 65 then
+			state.Flags.retired = nil
+			state.Flags.semi_retired = nil
+		else
+			return { success = false, message = "You're retired! Enjoy your golden years." }
+		end
 	end
 
 	if (state.Age or 0) < job.minAge then
@@ -33863,10 +34340,17 @@ function LifeBackend:handlePromotion(player)
 		-- Without these mappings, entertainment/celebrity careers get wrong promotions
 		entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 		celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
-		trades = { "trades_electric", "trades_plumb", "trades_construct" },
+		trades = { "trades_electric", "trades_plumb", "trades_construct", "trades_mechanic", "trades_hvac", "aviation", "agriculture" },
 		-- Mafia path
 		mafia = { "mafia_family" },
 	}
+	-- Wire new career tracks into existing categories
+	categoryToTracks.service[#categoryToTracks.service + 1] = "culinary"
+	categoryToTracks.finance[#categoryToTracks.finance + 1] = "real_estate"
+	categoryToTracks.office[#categoryToTracks.office + 1] = "consulting"
+	categoryToTracks.creative[#categoryToTracks.creative + 1] = "architecture"
+	categoryToTracks.science[#categoryToTracks.science + 1] = "science_aerospace"
+	categoryToTracks.entry[#categoryToTracks.entry + 1] = "agriculture"
 
 	local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
 
@@ -34092,9 +34576,15 @@ function LifeBackend:getCareerInfo(player)
 			criminal = { "criminal_street", "criminal_crew", "mafia_family" },
 			entertainment = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
 			celebrity = { "entertainment_model", "entertainment_rapper", "entertainment_influencer", "entertainment_streamer", "entertainment_musician", "entertainment_actor" },
-			trades = { "trades_electric", "trades_plumb", "trades_construct" },
+			trades = { "trades_electric", "trades_plumb", "trades_construct", "trades_mechanic", "trades_hvac", "aviation", "agriculture" },
 			mafia = { "mafia_family" },
 		}
+		categoryToTracks.service[#categoryToTracks.service + 1] = "culinary"
+		categoryToTracks.finance[#categoryToTracks.finance + 1] = "real_estate"
+		categoryToTracks.office[#categoryToTracks.office + 1] = "consulting"
+		categoryToTracks.creative[#categoryToTracks.creative + 1] = "architecture"
+		categoryToTracks.science[#categoryToTracks.science + 1] = "science_aerospace"
+		categoryToTracks.entry[#categoryToTracks.entry + 1] = "agriculture"
 		local allowedTracks = categoryToTracks[currentCategory] or { "entry", "office" }
 		local bestTrackIndex = -1
 		local bestNextJobId = nil
@@ -35916,17 +36406,18 @@ function LifeBackend:createBasicRelationship(state, relType)
 	local gender
 	-- CRITICAL FIX: Use RANDOM:NextNumber for consistency with rest of codebase
 	if relType == "romance" or relType == "partner" then
-		-- Romance: opposite gender by default, ~15% same-gender
-		local playerGender = state.Gender or "Male"
-		if playerGender == "Female" or playerGender == "female" then
-			gender = "male" -- Female player gets male partner by default
+		local playerGender = (state.Gender or "Male"):lower()
+		if playerGender == "nonbinary" then
+			gender = RANDOM:NextNumber() < 0.5 and "male" or "female"
+		elseif playerGender == "female" then
+			gender = "male"
 			if RANDOM:NextNumber() < 0.15 then
-				gender = "female" -- Same-gender
+				gender = "female"
 			end
 		else
-			gender = "female" -- Male player gets female partner by default
+			gender = "female"
 			if RANDOM:NextNumber() < 0.15 then
-				gender = "male" -- Same-gender
+				gender = "male"
 			end
 		end
 	else
@@ -40606,6 +41097,23 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	local progressKey = pathId .. "_progress"
 	local currentProgress = state.Flags[progressKey] or 0
 
+	-- Sync mafia progress from MobState.respect (canonical source)
+	if pathId == "mafia" and state.MobState and type(state.MobState.respect) == "number" then
+		if state.MobState.respect > currentProgress then
+			currentProgress = state.MobState.respect
+			state.Flags[progressKey] = currentProgress
+		end
+	end
+
+	-- Sync double_lives progress from mission_xp (events may update only mission_xp)
+	if pathId == "double_lives" then
+		local missionXp = type(state.Flags.mission_xp) == "number" and state.Flags.mission_xp or 0
+		if missionXp > currentProgress then
+			currentProgress = missionXp
+			state.Flags[progressKey] = currentProgress
+		end
+	end
+
 	-- ════════════════════════════════════════════════════════════════════════════════
 	-- APPLY REAL EFFECTS based on success/failure
 	-- ════════════════════════════════════════════════════════════════════════════════
@@ -40635,7 +41143,7 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 		end
 		
 		-- Lose some progress on failure
-		local progressLoss = math.floor((action.crime_reputation or action.political_influence or action.fame or action.mob_respect or action.royal_favor or 5) * 0.3)
+		local progressLoss = math.floor((action.crime_reputation or action.political_influence or action.fame or action.mob_respect or action.royal_favor or action.power_progress or action.double_lives_progress or action.hacker_progress or 5) * 0.3)
 		currentProgress = math.max(0, currentProgress - progressLoss)
 		state.Flags[progressKey] = currentProgress
 
@@ -41366,7 +41874,8 @@ function LifeBackend:performPathAction(player, pathId, actionId)
 	elseif pathId == "criminal" then
 		newFlags.crime_reputation = state.Flags.crime_reputation
 	elseif pathId == "celebrity" then
-		newFlags.celebrity_progress = state.Fame
+		newFlags.celebrity_progress = state.Flags.celebrity_progress or currentProgress
+		newFlags.fame = state.Fame
 	end
 	
 	-- President stage shows "Presidential Candidate" until election is won
@@ -42873,7 +43382,7 @@ function LifeBackend:start()
 	-- PERIODIC AUTO-SAVE - Save all players every 5 minutes as backup
 	-- This provides additional protection against data loss
 	-- ════════════════════════════════════════════════════════════════════════════════
-	local AUTO_SAVE_INTERVAL = 300 -- 5 minutes in seconds
+	local AUTO_SAVE_INTERVAL = 120 -- 2 minutes in seconds
 	task.spawn(function()
 		while true do
 			task.wait(AUTO_SAVE_INTERVAL)
@@ -42882,7 +43391,7 @@ function LifeBackend:start()
 		end
 	end)
 
-	print("[LifeBackend] ✅ Data persistence system initialized (auto-save every 5 min)")
+	print("[LifeBackend] ✅ Data persistence system initialized (auto-save every 2 min)")
 end
 
 local backendSingleton

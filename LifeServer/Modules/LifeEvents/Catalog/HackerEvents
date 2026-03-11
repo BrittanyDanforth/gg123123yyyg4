@@ -1005,8 +1005,8 @@ local events = {
 	{
 		id = "hacker_zero_day_discovery",
 		emoji = "🔓",
-		title = "Zero-Day Vulnerability",
-		text = "You discovered a critical zero-day vulnerability in a major software. This could be worth millions on the black market or a big bounty legitimately.",
+		title = "Hidden Vulnerability",
+		text = "You discovered a critical hidden vulnerability in a major software. This could be worth millions on the black market or a big bounty legitimately.",
 		category = "career_hacker",
 		weight = 12,
 		minAge = 18, maxAge = 55,
@@ -1027,7 +1027,7 @@ local events = {
 						state.Flags = state.Flags or {}
 						state.Flags.black_hat = true
 						state.Flags.zero_day_sold = true
-						if state.AddFeed then state:AddFeed(string.format("💰 Sold the zero-day for $%d! Underground reputation soaring!", payout)) end
+						if state.AddFeed then state:AddFeed(string.format("💰 Sold the hidden vulnerability for $%d! Underground reputation soaring!", payout)) end
 					else
 						state.Flags = state.Flags or {}
 						state.Flags.under_investigation = true
@@ -1125,7 +1125,7 @@ local events = {
 		blockedByFlags = { in_prison = true },
 		choices = {
 			{
-				text = "Phish for credentials",
+				text = "Use social engineering for credentials",
 				effects = { Smarts = 2 },
 				feedText = "Crafting the perfect email...",
 				onResolve = function(state)
@@ -1143,7 +1143,7 @@ local events = {
 				end,
 			},
 			{
-				text = "Voice phishing (vishing) for wire transfer",
+				text = "Voice scam for wire transfer",
 				effects = {},
 				feedText = "Calling as 'IT support'...",
 				onResolve = function(state)
@@ -1454,8 +1454,8 @@ local events = {
 	{
 		id = "black_hat_phishing_campaign",
 		emoji = "🎣",
-		title = "Phishing Campaign",
-		text = "Time to run a phishing campaign. Fake login pages, fake emails, real money.",
+		title = "Social Engineering Campaign",
+		text = "Time to run a social engineering campaign. Fake login pages, fake emails, real money.",
 		category = "career_hacker",
 		weight = 14,
 		minAge = 18, maxAge = 55,
@@ -1465,7 +1465,7 @@ local events = {
 		blockedByFlags = { in_prison = true, incarcerated = true },
 		choices = {
 			{
-				text = "🎣 Launch the phishing campaign",
+				text = "🎣 Launch the social engineering campaign",
 				effects = { Smarts = 2 },
 				feedText = "Sending thousands of emails...",
 				onResolve = function(state)
@@ -1486,7 +1486,7 @@ local events = {
 			{
 				text = "🎯 Target a specific wealthy individual",
 				effects = { Smarts = 3 },
-				feedText = "Spear phishing the rich...",
+				feedText = "Targeted social engineering the rich...",
 				onResolve = function(state)
 					local roll = math.random(1, 100)
 					state.Flags = state.Flags or {}
@@ -1501,7 +1501,7 @@ local events = {
 				end,
 			},
 			{
-				text = "❌ Phishing is beneath me",
+				text = "❌ Social engineering is beneath me",
 				effects = { Happiness = -3 },
 				feedText = "Low-hanging fruit isn't your style.",
 			},

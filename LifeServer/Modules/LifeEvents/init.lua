@@ -2422,11 +2422,14 @@ local function canEventTrigger(event, state)
 		career_racing = { "racing", "racer", "driver", "formula", "nascar", "motorsport" },
 		career_hacker = { "hacker", "hack", "cyber_criminal", "black_hat" },
 		career_coach = { "coach", "coaching", "trainer", "manager_sports" },
-		career_trades = { "trade", "plumber", "electrician", "mechanic", "carpenter", "construction", "hvac", "welder" },
-		career_service = { "service", "fast_food", "retail", "cashier", "server", "waiter", "bartender", "barista" },
-		career_science = { "science", "scientist", "research", "lab", "chemistry", "biology", "physics" },
-		career_office = { "office", "corporate", "admin", "secretary", "receptionist", "clerk", "manager" },
-		career_creative = { "creative", "artist", "designer", "photographer", "writer", "author", "journalist" },
+		career_trades = { "trade", "plumber", "electrician", "mechanic", "carpenter", "construction", "hvac", "welder", "ironworker", "diesel", "wind_turbine" },
+		career_service = { "service", "fast_food", "retail", "cashier", "server", "waiter", "bartender", "barista", "chef", "cook", "sous_chef", "culinary", "kitchen" },
+		career_science = { "science", "scientist", "research", "lab", "chemistry", "biology", "physics", "aerospace", "astronaut", "space" },
+		career_office = { "office", "corporate", "admin", "secretary", "receptionist", "clerk", "manager", "consultant" },
+		career_creative = { "creative", "artist", "designer", "photographer", "writer", "author", "journalist", "architect" },
+		career_aviation = { "pilot", "aviation", "flight", "airline", "captain" },
+		career_agriculture = { "farm", "agriculture", "ranch", "harvest", "crop" },
+		career_real_estate = { "real_estate", "realty", "broker", "property_developer" },
 		career_music = { "music", "musician", "singer", "rapper", "dj", "producer", "band", "rock_star" },
 		career_mafia = { "mafia", "mob", "crime_boss", "gangster", "organized_crime" },
 		career_intelligence = { "intelligence", "spy", "agent", "cia", "fbi", "secret_service" },
@@ -5761,6 +5764,129 @@ function LifeEvents.buildYearQueue(state, options)
 	end
 	
 	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ORGANIC DISCOVERY: POLITICAL PATH
+	-- BitLife-style: players with education + smarts discover politics organically.
+	-- Chance scales with Smarts and increases with higher education.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	local hasPoliticalInterest = flags.pursuing_politics or flags.political_aspirant or
+		flags.interested_in_politics or flags.community_leader or
+		(state.Paths and state.Paths.active == "political") or state.ActivePath == "political"
+	local hasPoliticalJob = state.CurrentJob and
+		((state.CurrentJob.category or ""):lower() == "government" or
+		 (state.CurrentJob.id or ""):lower():find("city_council") or
+		 (state.CurrentJob.id or ""):lower():find("mayor"))
+
+	local playerSmarts = (state.Stats and state.Stats.Smarts) or 0
+	local playerEducation = state.Education or "none"
+	local hasHigherEd = playerEducation == "bachelor" or playerEducation == "master"
+		or playerEducation == "law" or playerEducation == "phd"
+		or playerEducation == "community"
+	local politicalChance = 0
+	if hasHigherEd and playerSmarts >= 40 then
+		politicalChance = 0.12 + (playerSmarts - 40) * 0.002
+	elseif flags.campaign_experience or flags.community_leader then
+		politicalChance = 0.10
+	end
+
+	if not hasPoliticalInterest and not hasPoliticalJob and age >= 20 and age <= 45
+		and not flags.political_discovery_seen
+		and politicalChance > 0
+		and RANDOM_LOCAL:NextNumber() < politicalChance then
+		local discoveryEvent = {
+			id = "political_path_discovery",
+			title = "🏛️ Political Opportunity",
+			emoji = "🏛️",
+			text = function(st)
+				local name = st.Name or "You"
+				return "A local community organizer notices your leadership skills. '" .. name .. ", you have a real gift for bringing people together. Have you ever thought about running for office? The city council election is coming up and we need fresh voices.'"
+			end,
+			question = "Do you have political ambitions?",
+			category = "career",
+			oneTime = true,
+			weight = 10,
+			choices = {
+				{ index = 1, text = "🏛️ Yes! I want to make a difference!", effects = { Happiness = 10, Smarts = 3 },
+					feedText = "You decided to pursue a career in politics! Your journey to change the world begins now.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.pursuing_politics = true
+						st.Flags.political_aspirant = true
+						st.Flags.political_discovery_seen = true
+						st.Paths = st.Paths or {}
+						if not st.Paths.active or st.Paths.active == "" then
+							st.Paths.active = "political"
+							st.ActivePath = "political"
+							st.Flags.primary_wish_type = st.Flags.primary_wish_type or "political"
+						end
+					end },
+				{ index = 2, text = "🤔 Maybe someday, but not now", effects = { Happiness = 3 },
+					feedText = "You appreciated the encouragement but aren't ready for politics yet.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.political_discovery_seen = true
+					end },
+				{ index = 3, text = "🙅 Politics isn't for me", effects = { Happiness = 2 },
+					feedText = "You politely declined. Politics isn't your calling.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.political_discovery_seen = true
+					end },
+			},
+		}
+		table.insert(selectedEvents, discoveryEvent)
+		recordEventShown(state, discoveryEvent)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- ORGANIC DISCOVERY: DOUBLE LIVES PATH
+	-- Players should discover the secret agent path through gameplay.
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	if not hasDoubleLives and age >= 21 and age <= 40
+		and not flags.double_lives_discovery_seen
+		and not flags.double_lives_path_started
+		and (flags.employed or state.CurrentJob)
+		and ((state.Stats and state.Stats.Smarts or 0) >= 45)
+		and RANDOM_LOCAL:NextNumber() < 0.12 then
+		local dlDiscoveryEvent = {
+			id = "double_lives_path_discovery",
+			title = "🕵️ A Mysterious Proposition",
+			emoji = "🕵️",
+			text = function(st)
+				local job = st.CurrentJob and st.CurrentJob.name or "your job"
+				return "After leaving " .. job .. " one evening, a woman in a dark coat approaches you. 'I've been watching you for some time. You have skills that could be... useful. What if I told you there's a world beneath the surface that most people never see? Would you be interested in learning more?'"
+			end,
+			question = "Do you follow the mysterious stranger?",
+			category = "career",
+			oneTime = true,
+			weight = 8,
+			choices = {
+				{ index = 1, text = "🕵️ I'm intrigued... tell me more", effects = { Happiness = 8, Smarts = 3 },
+					feedText = "You followed the stranger into a new world of secrets and double identities. Your double life begins.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.double_lives_path_started = true
+						st.Flags.pursuing_secret_life = true
+						st.Flags.double_lives_aspirant = true
+						st.Flags.double_lives_discovery_seen = true
+						st.Paths = st.Paths or {}
+						if not st.Paths.active or st.Paths.active == "" then
+							st.Paths.active = "double_lives"
+							st.ActivePath = "double_lives"
+						end
+					end },
+				{ index = 2, text = "🚶 That sounds dangerous. No thanks.", effects = { Happiness = 2 },
+					feedText = "You walked away from the mysterious offer. Some doors are better left closed.",
+					onResolve = function(st)
+						st.Flags = st.Flags or {}
+						st.Flags.double_lives_discovery_seen = true
+					end },
+			},
+		}
+		table.insert(selectedEvents, dlDiscoveryEvent)
+		recordEventShown(state, dlDiscoveryEvent)
+	end
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX #RACING-PATH: RACING PATH EVENT INJECTION
 	-- Racing career events were getting drowned out by regular events.
 	-- Players who are in racing need to get racing progression events!
@@ -8171,8 +8297,13 @@ function LifeEvents.replaceTemplateVariables(text, state)
 	result = result:gsub("{{COUNTRY}}", tostring(state.Country or state.BirthCountry or "your country"))
 	
 	-- Pronouns based on gender
-	local gender = state.Gender or "male"
-	if gender == "female" then
+	local gender = (state.Gender or "male"):lower()
+	if gender == "nonbinary" then
+		result = result:gsub("{{HE_SHE}}", "they")
+		result = result:gsub("{{HIM_HER}}", "them")
+		result = result:gsub("{{HIS_HER}}", "their")
+		result = result:gsub("{{HIMSELF_HERSELF}}", "themself")
+	elseif gender == "female" then
 		result = result:gsub("{{HE_SHE}}", "she")
 		result = result:gsub("{{HIM_HER}}", "her")
 		result = result:gsub("{{HIS_HER}}", "her")
@@ -8557,6 +8688,9 @@ end
 
 local function getOppositeGender(playerGender)
 	local g = (playerGender or "male"):lower()
+	if g == "nonbinary" then
+		return math.random() < 0.5 and "male" or "female"
+	end
 	return g == "male" and "female" or "male"
 end
 

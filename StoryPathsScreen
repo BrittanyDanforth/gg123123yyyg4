@@ -475,11 +475,12 @@ local Paths = {
 			{ id = "master", name = "Master Spy", emoji = "🏆", description = "Legend in the shadows" },
 		},
 		actions = {
-			{ id = "mission", name = "Run a Mission", emoji = "🎯", effect = "+Progress +Money", risk = 30 },
+			{ id = "secret_mission", name = "Run a Mission", emoji = "🎯", effect = "+Progress +Money", risk = 30 },
 			{ id = "gather_intel", name = "Gather Intelligence", emoji = "🔍", effect = "+Intel" },
-			{ id = "meet_handler", name = "Meet Handler", emoji = "🤝", effect = "+Guidance" },
-			{ id = "cover_story", name = "Maintain Cover", emoji = "🎭", effect = "+Safety" },
-			{ id = "expose_target", name = "Expose Target", emoji = "📸", effect = "+Progress", risk = 50 },
+			{ id = "maintain_cover", name = "Maintain Cover", emoji = "🎭", effect = "+Safety" },
+			{ id = "recruit_contact", name = "Recruit Contact", emoji = "🤝", effect = "+Network" },
+			{ id = "deep_cover_op", name = "Deep Cover Op", emoji = "📸", effect = "+Progress", risk = 50 },
+			{ id = "sell_secrets", name = "Sell Secrets", emoji = "💰", effect = "+Money", risk = 40 },
 		}
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════

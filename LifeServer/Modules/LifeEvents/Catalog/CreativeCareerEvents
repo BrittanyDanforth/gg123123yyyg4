@@ -75,6 +75,7 @@ local function hasCreativeJob(state)
 	return category == "creative" or jobId:find("designer") or jobId:find("artist") 
 		or jobId:find("photographer") or jobId:find("videographer") or jobId:find("journalist")
 		or jobId:find("marketing") or jobId:find("editor") or jobId:find("creative")
+		or jobId:find("architect")
 end
 
 local function isDesigner(state)

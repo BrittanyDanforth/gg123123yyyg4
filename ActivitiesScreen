@@ -691,8 +691,9 @@ function ActivitiesScreen:healUIState(state)
 		end
 	end
 	
-	-- Fame tab requires actual fame career
-	local hasFameCareer = flags.fame_career or (state.FameState and state.FameState.careerPath)
+	-- Fame tab requires actual fame career or famous status
+	local hasFameCareer = flags.fame_career or flags.is_famous
+		or (state.FameState and state.FameState.careerPath)
 	
 	if not hasFameCareer then
 		if self.currentTab == "fame" then
@@ -853,21 +854,44 @@ function ActivitiesScreen:updateState(newState)
 		log("  JailYearsLeft:", self:getJailYearsLeft())
 		log("  wasInJail:", wasInJail, "nowInJail:", nowInJail)
 
+		local needsRebuild = false
+
 		if wasInJail ~= nowInJail then
 			log("🔄 JAIL STATUS CHANGED! Was:", wasInJail, "Now:", nowInJail)
-			-- Always rebuild tabs when jail status changes
-			log("Rebuilding tabs due to jail status change")
-			self:rebuildTabs()
-			self:updateInfoBar()
+			needsRebuild = true
 
-			-- Switch to appropriate tab
 			if nowInJail then
 				self.currentTab = "prison"
 			elseif self.currentTab == "prison" then
-				self.currentTab = "mindbody" -- Switch away from prison tab
+				self.currentTab = "mindbody"
 			end
+		end
 
-			-- Only switch tab content if visible
+		-- Detect premium path state changes (royalty/mafia/fame gained or lost)
+		local wasRoyal = oldFlags.is_royalty or oldFlags.royal_birth or oldFlags.born_royal
+		local nowRoyal = newFlags.is_royalty or newFlags.royal_birth or newFlags.born_royal
+			or (newState.RoyalState and newState.RoyalState.isRoyal)
+		local wasDatingRoyal = oldFlags.dating_royalty or oldFlags.royal_romance
+		local nowDatingRoyal = newFlags.dating_royalty or newFlags.royal_romance
+		local wasInMob = oldFlags.in_mob
+		local nowInMob = newFlags.in_mob or (newState.MobState and newState.MobState.inMob)
+		local wasFamous = oldFlags.fame_career or oldFlags.is_famous
+		local nowFamous = newFlags.fame_career or newFlags.is_famous
+			or (newState.FameState and newState.FameState.careerPath)
+
+		if (wasRoyal ~= nil) ~= (nowRoyal ~= nil)
+			or (wasDatingRoyal ~= nil) ~= (nowDatingRoyal ~= nil)
+			or (wasInMob ~= nil) ~= (nowInMob ~= nil)
+			or (wasFamous ~= nil) ~= (nowFamous ~= nil) then
+			log("🔄 PREMIUM PATH STATE CHANGED! Rebuilding tabs")
+			needsRebuild = true
+		end
+
+		if needsRebuild then
+			log("Rebuilding tabs due to state change")
+			self:rebuildTabs()
+			self:updateInfoBar()
+
 			if self.isVisible then
 				self:switchTab(self.currentTab)
 			end
@@ -1427,7 +1451,8 @@ function ActivitiesScreen:rebuildTabs()
 			(royalState and royalState.isRoyal)
 		local isDatingRoyalty = flags.dating_royalty or flags.royal_romance
 		local isInMob = flags.in_mob or (mobState and mobState.inMob)
-		local hasFameCareer = flags.fame_career or (fameState and fameState.careerPath)
+		local hasFameCareer = flags.fame_career or flags.is_famous
+			or (fameState and fameState.careerPath)
 		
 		-- ═══════════════════════════════════════════════════════════════════════════════
 		-- GOD MODE: Show ALL premium tabs the player has access to!
@@ -1490,6 +1515,11 @@ function ActivitiesScreen:rebuildTabs()
 		if currentActive == "political" then
 			table.insert(tabs, 2, { id = "politics", text = "🏛️ Politics", color = Color3.fromRGB(59, 130, 246) })
 		end
+
+		-- Hacker path gets its own dedicated tab
+		if currentActive == "hacker" then
+			table.insert(tabs, 2, { id = "hacker", text = "💻 Hacker", color = Color3.fromRGB(16, 185, 129) })
+		end
 	end
 
 	local tabWidth = 0.95 / #tabs
@@ -1513,9 +1543,12 @@ function ActivitiesScreen:rebuildTabs()
 		btn.MouseButton1Click:Connect(function() self:switchTab(tab.id) end)
 	end
 	
-	-- If current tab doesn't exist, switch to first available
+	-- If current tab doesn't exist, switch to first available and refresh content
 	if not self.tabBtns[self.currentTab] then
 		self.currentTab = tabs[1].id
+		if self.isVisible then
+			self:switchTab(self.currentTab)
+		end
 	end
 end
 
@@ -1663,11 +1696,17 @@ local StoryPathData = {
 		colorDark = Color3.fromRGB(180, 83, 9),
 		activities = {
 			{ id = "post", name = "Post Content", emoji = "📸", desc = "Share with your followers", effect = "+Followers", stat = "fame" },
-			{ id = "collab", name = "Collaborate", emoji = "🤝", desc = "Work with other influencers", effect = "+Exposure", stat = "fame" },
-			{ id = "interview", name = "TV Interview", emoji = "📺", desc = "Appear on television", effect = "+Fame", stat = "fame" },
+			{ id = "collab", name = "Collaborate", emoji = "🤝", desc = "Work with other creators", effect = "+Exposure", stat = "fame" },
+			{ id = "interview", name = "TV Interview", emoji = "📺", desc = "Appear on a talk show", effect = "+Fame", stat = "fame" },
 			{ id = "scandal", name = "Start Drama", emoji = "😱", desc = "Create controversy for attention", effect = "+Attention", risk = 30, stat = "fame" },
 			{ id = "charity", name = "Charity Event", emoji = "💝", desc = "Do good for publicity", effect = "+Reputation", cost = 10000, stat = "fame" },
-			{ id = "book_deal", name = "Sign Book Deal", emoji = "📖", desc = "Write your story", effect = "+Money +Fame", stat = "fame" },
+			{ id = "book_deal", name = "Sign Book Deal", emoji = "📖", desc = "Write your autobiography", effect = "+Money +Fame", stat = "fame" },
+			{ id = "brand_launch", name = "Launch Brand", emoji = "👔", desc = "Start your own fashion or beauty line", effect = "+Money +Fame", cost = 100000, stat = "fame" },
+			{ id = "world_tour", name = "World Tour", emoji = "🌍", desc = "Perform in cities around the globe", effect = "+Massive Fame", cost = 500000, stat = "fame" },
+			{ id = "red_carpet", name = "Red Carpet Event", emoji = "🎬", desc = "Walk the red carpet at a premiere", effect = "+Fame +Looks", stat = "fame" },
+			{ id = "podcast", name = "Start a Podcast", emoji = "🎙️", desc = "Launch your own podcast series", effect = "+Followers +Fame", stat = "fame" },
+			{ id = "reality_show", name = "Reality TV Show", emoji = "📺", desc = "Film your own reality series", effect = "+Fame +Money", stat = "fame" },
+			{ id = "award_campaign", name = "Award Campaign", emoji = "🏆", desc = "Campaign for a major award", effect = "+Prestige", cost = 50000, stat = "fame" },
 		}
 	},
 	-- CRITICAL FIX: Added requiresFlags to activities so client can show locked state
@@ -1693,6 +1732,12 @@ local StoryPathData = {
 			-- CRITICAL FIX: decree requires is_monarch flag!
 			{ id = "decree", name = "Royal Order", emoji = "📜", desc = "Tell everyone what to do", effect = "Change rules", stat = "royal_favor",
 				requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
+			{ id = "royal_tour", name = "Royal World Tour", emoji = "🌍", desc = "Visit other kingdoms and countries", effect = "+Diplomacy +Fame", stat = "royal_favor" },
+			{ id = "royal_speech", name = "Give Royal Address", emoji = "🎤", desc = "Address the nation on television", effect = "+Popularity", stat = "royal_favor" },
+			{ id = "throne_room", name = "Hold Court", emoji = "🏰", desc = "Hear petitions from your subjects", effect = "+Wisdom", stat = "royal_favor", requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
+			{ id = "royal_garden_party", name = "Host Garden Party", emoji = "🌺", desc = "Entertain aristocrats and dignitaries", effect = "+Social +Favor", cost = 25000, stat = "royal_favor" },
+			{ id = "royal_patronage", name = "Become a Patron", emoji = "🎨", desc = "Sponsor arts, sports, or charities", effect = "+Legacy", cost = 50000, stat = "royal_favor" },
+			{ id = "royal_military", name = "Military Service", emoji = "🎖️", desc = "Serve in the royal armed forces", effect = "+Respect +Health", stat = "royal_favor" },
 		}
 	},
 	-- CRITICAL FIX: Added requiresFlags to activities so client can show locked state
@@ -1718,6 +1763,12 @@ local StoryPathData = {
 			-- CRITICAL FIX #KID-FRIENDLY-ROYAL-20: Kid-friendly text
 			{ id = "coronation_prep", name = "Get Ready to Rule", emoji = "👑", desc = "Prepare to become King/Queen", effect = "+Readiness", stat = "royal_favor",
 				requiresFlags = { heir_apparent_reached = true }, lockedText = "🔒 Reach 'Next to Rule' stage" },
+			{ id = "royal_education", name = "Royal Studies", emoji = "📚", desc = "Study history, law, and leadership", effect = "+Smarts +Wisdom", stat = "royal_favor" },
+			{ id = "military_academy", name = "Military Academy", emoji = "🎖️", desc = "Train at a prestigious military school", effect = "+Discipline +Respect", stat = "royal_favor" },
+			{ id = "commonwealth_visit", name = "Commonwealth Visit", emoji = "🌍", desc = "Tour the commonwealth nations", effect = "+Diplomacy +Popularity", stat = "royal_favor" },
+			{ id = "royal_scandal_mgmt", name = "Manage Scandal", emoji = "📰", desc = "Address rumors in the tabloids", effect = "Damage control", risk = 25, stat = "royal_favor" },
+			{ id = "abdicate", name = "Abdicate Throne", emoji = "💔", desc = "Give up your claim to the crown", effect = "Freedom!", stat = "royal_favor", requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
+			{ id = "knight_someone", name = "Knight a Subject", emoji = "⚔️", desc = "Bestow a knighthood for service", effect = "+Prestige", stat = "royal_favor", requiresFlags = { is_monarch = true }, lockedText = "🔒 Become King/Queen first" },
 		}
 	},
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -1771,6 +1822,22 @@ local StoryPathData = {
 				requiresFlags = { villain_path = true }, lockedText = "🔒 Villain Only - pick villainous choices in story events" },
 			{ id = "secret_identity", name = "Maintain Secret Identity", emoji = "🎭", desc = "Keep your identity hidden", effect = "+Safety", stat = "power_progress" },
 			{ id = "public_appearance", name = "Public Appearance", emoji = "📸", desc = "Show yourself to the public", effect = "+Fame", stat = "power_progress" },
+		}
+	},
+	hacker = {
+		id = "hacker",
+		name = "Hacker",
+		shortName = "Hacker",
+		emoji = "💻",
+		color = Color3.fromRGB(16, 185, 129),
+		colorPale = Color3.fromRGB(209, 250, 229),
+		colorDark = Color3.fromRGB(6, 95, 70),
+		activities = {
+			{ id = "practice_hacking", name = "Practice Hacking", emoji = "⌨️", desc = "Sharpen your skills on test systems", effect = "+Skill", stat = "hacker_progress" },
+			{ id = "bug_bounty", name = "Bug Bounty", emoji = "🐛", desc = "Find vulnerabilities for a reward", effect = "+Money +Skill", stat = "hacker_progress" },
+			{ id = "pen_test", name = "Penetration Test", emoji = "🔓", desc = "Break into systems legally", effect = "+Reputation", stat = "hacker_progress" },
+			{ id = "dark_web_job", name = "Dark Web Job", emoji = "🌐", desc = "Take a job on the dark web", effect = "+Money", risk = 35, stat = "hacker_progress" },
+			{ id = "crypto_heist", name = "Crypto Heist", emoji = "₿", desc = "Steal cryptocurrency from a target", effect = "+Big Money", risk = 50, stat = "hacker_progress" },
 		}
 	},
 }
@@ -1899,6 +1966,7 @@ function ActivitiesScreen:switchTab(tabId)
 	-- BUG: "Double lives legit does absolutely nothing" - no tab or populate function
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	elseif tabId == "secrets" then self:populateSecrets()
+	elseif tabId == "hacker" then self:populateHacker()
 	-- ═══════════════════════════════════════════════════════════════════════════════
 	-- CRITICAL FIX: Story Path tab handler
 	-- ═══════════════════════════════════════════════════════════════════════════════
@@ -4246,7 +4314,7 @@ function ActivitiesScreen:showMischiefEventCard(item)
 		return
 	end
 	
-	local templates = ActivityEventTemplates[item.id]
+	local templates = ActivityEventTemplates and ActivityEventTemplates[item.id]
 	local template = templates and templates[math.random(#templates)]
 	
 	if not template then
@@ -7651,7 +7719,7 @@ function ActivitiesScreen:doActivity(item, bonus)
 		
 		-- CRITICAL FIX: Use full BitLife-style event cards for supported activities
 		-- These show as proper popups in the main UI like real BitLife events
-		if result.success and FULL_EVENT_ACTIVITIES[item.id] and self.onShowEventCard then
+		if result.success and FULL_EVENT_ACTIVITIES and FULL_EVENT_ACTIVITIES[item.id] and self.onShowEventCard then
 			self:showActivityEventCard(item.id, result.success, result.message, item)
 		else
 			-- Fall back to in-screen result modal for other activities
@@ -8180,6 +8248,16 @@ function ActivitiesScreen:populateRoyal()
 		{ id = "royal_wedding", name = "Attend Royal Wedding", emoji = "💒", effect = "+5 Happiness +3 Popularity", cost = 0, minAge = 5 },
 		{ id = "military_review", name = "Military Review", emoji = "🎖️", effect = "+6 Popularity +3 Respect", cost = 0, minAge = 16 },
 		{ id = "charity_gala", name = "Host Charity Gala", emoji = "🎭", effect = "+12 Popularity +5 Fame", cost = 100000, minAge = 18 },
+		{ id = "ribbon_cutting", name = "Ribbon Cutting", emoji = "✂️", effect = "+4 Popularity", cost = 0, minAge = 10 },
+		{ id = "hospital_visit", name = "Visit Hospital", emoji = "🏥", effect = "+6 Popularity +5 Happiness", cost = 0, minAge = 10 },
+		{ id = "school_visit", name = "Visit Schools", emoji = "🏫", effect = "+5 Popularity +3 Smarts", cost = 0, minAge = 10 },
+		{ id = "royal_address", name = "National Address", emoji = "📺", effect = "+10 Popularity +5 Respect", cost = 0, monarchOnly = true, minAge = 21 },
+		{ id = "diplomatic_reception", name = "Diplomatic Reception", emoji = "🤝", effect = "+8 Diplomacy +4 Popularity", cost = 25000, minAge = 18 },
+		{ id = "environmental_campaign", name = "Environmental Campaign", emoji = "🌿", effect = "+7 Popularity +4 Happiness", cost = 50000, minAge = 16 },
+		{ id = "trooping_colour", name = "Trooping the Colour", emoji = "🏇", effect = "+10 Popularity +5 Respect", cost = 0, monarchOnly = true, minAge = 21 },
+		{ id = "christmas_speech", name = "Royal Christmas Speech", emoji = "🎄", effect = "+8 Popularity +5 Happiness", cost = 0, monarchOnly = true, minAge = 21 },
+		{ id = "award_honours", name = "Award Honours", emoji = "🏅", effect = "+6 Popularity +8 Respect", cost = 0, monarchOnly = true, minAge = 21 },
+		{ id = "royal_garden_party_duty", name = "Garden Party", emoji = "🌹", effect = "+5 Popularity +4 Happiness", cost = 30000, minAge = 16 },
 	}
 	
 	local section = Instance.new("Frame")
@@ -8329,6 +8407,12 @@ function ActivitiesScreen:populateDatingRoyal()
 		{ id = "royal_shopping", name = "Royal Shopping Spree", emoji = "👗", effect = "+8 Looks +5 Happiness", cost = 5000, minAge = 16 },
 		{ id = "romantic_getaway", name = "Romantic Getaway", emoji = "✈️", effect = "+12 Happiness +8 Relationship", cost = 10000, minAge = 18 },
 		{ id = "propose_marriage", name = "Propose Marriage", emoji = "💍", effect = "Could become royalty!", cost = 50000, minAge = 18 },
+		{ id = "charity_together", name = "Charity Work Together", emoji = "💝", effect = "+6 Relationship +5 Popularity", cost = 5000, minAge = 16 },
+		{ id = "media_training", name = "Media Training", emoji = "📺", effect = "+5 Smarts +3 Looks", cost = 2000, minAge = 16 },
+		{ id = "language_lessons", name = "Learn Their Language", emoji = "🗣️", effect = "+8 Smarts +3 Relationship", cost = 1000, minAge = 16 },
+		{ id = "yacht_cruise", name = "Private Yacht Cruise", emoji = "🛥️", effect = "+15 Happiness +10 Relationship", cost = 25000, minAge = 18 },
+		{ id = "royal_gala_date", name = "Attend Royal Gala", emoji = "🥂", effect = "+8 Fame +6 Happiness +4 Looks", cost = 2000, minAge = 18 },
+		{ id = "paparazzi_dodge", name = "Dodge Paparazzi", emoji = "📷", effect = "+5 Happiness (risky!)", cost = 0, minAge = 16 },
 	}
 	
 	local section = Instance.new("Frame")
@@ -8456,6 +8540,14 @@ function ActivitiesScreen:populateFame()
 		{ id = "publicity_stunt", name = "Publicity Stunt", emoji = "🎪", effect = "+Fame +Risk", cost = 5000, minAge = 18 },
 		{ id = "charity_event", name = "Charity Event", emoji = "❤️", effect = "+Fame +Happiness", cost = 10000, minAge = 16 },
 		{ id = "album_tour", name = "Go on Tour", emoji = "🎸", effect = "+Fame +Money -Health", cost = 50000, minAge = 18 },
+		{ id = "fan_meetup", name = "Fan Meet & Greet", emoji = "🤳", effect = "+Followers +Happiness", cost = 0, minAge = 14 },
+		{ id = "award_show", name = "Attend Award Show", emoji = "🏆", effect = "+Fame +Looks", cost = 2000, minAge = 18 },
+		{ id = "brand_deal", name = "Sign Brand Deal", emoji = "🤑", effect = "+Money +Fame", cost = 0, minAge = 16 },
+		{ id = "music_video", name = "Film Music Video", emoji = "🎵", effect = "+Fame +Followers", cost = 25000, minAge = 16 },
+		{ id = "workout_routine", name = "Post Workout Routine", emoji = "💪", effect = "+Followers +Health +Looks", cost = 0, minAge = 14 },
+		{ id = "fragrance_launch", name = "Launch Fragrance", emoji = "🌸", effect = "+Money +Fame", cost = 200000, minAge = 21 },
+		{ id = "podcast_guest", name = "Guest on Podcast", emoji = "🎙️", effect = "+Fame +Smarts", cost = 0, minAge = 16 },
+		{ id = "celeb_party", name = "Host VIP Party", emoji = "🥳", effect = "+Fame +Happiness", cost = 50000, minAge = 21 },
 	}
 	
 	local section = Instance.new("Frame")
@@ -8889,10 +8981,31 @@ function ActivitiesScreen:populateSecrets()
 	end
 end
 
+function ActivitiesScreen:populateHacker()
+	self:updateInfoBar()
+	
+	local activePath = self:getActiveStoryPath()
+	
+	if activePath == "hacker" then
+		self:createPathActivitiesSection("hacker", 0)
+	else
+		local msg = Instance.new("TextLabel")
+		msg.Size = UDim2.new(1, 0, 0, 80)
+		msg.BackgroundTransparency = 1
+		msg.Font = Enum.Font.GothamMedium
+		msg.TextSize = 14
+		msg.TextColor3 = Color3.fromRGB(107, 114, 128)
+		msg.TextWrapped = true
+		msg.Text = "💻 Start the Hacker story path to unlock hacking activities!"
+		msg.ZIndex = 83
+		msg.Parent = self.contentScroll
+	end
+end
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CRITICAL FIX: Path Activities Section for existing tabs
 -- Adds story path progress and activities as a section within existing tabs
--- (Crime, Fame, Mafia, Royal, Superhero, Double Lives) 
+-- (Crime, Fame, Mafia, Royal, Superhero, Double Lives, Hacker) 
 -- ═══════════════════════════════════════════════════════════════════════════════
 function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 	local pathInfo = self:getStoryPathInfo(pathId)
@@ -8924,6 +9037,7 @@ function ActivitiesScreen:createPathActivitiesSection(pathId, layoutOrder)
 		superhero = { {0, "Awakening"}, {15, "In Training"}, {35, "Rising Power"}, {60, "Renowned"}, {100, "Legendary"} },
 		-- DOUBLE LIVES/SECRET IDENTITY PATH THRESHOLDS
 		double_lives = { {0, "Recruited"}, {20, "Operative"}, {50, "Professional"}, {80, "Elite"}, {120, "Master"} },
+		hacker = { {0, "Script Kiddie"}, {25, "Hacker"}, {60, "Elite Hacker"}, {100, "Cyber Boss"} },
 	}
 	
 	local thresholds = pathThresholds[pathId] or {}
@@ -9144,6 +9258,9 @@ function ActivitiesScreen:populateStoryPath()
 		-- CRITICAL FIX #KID-FRIENDLY-ROYAL-12: Kid-friendly stage names
 		royal = { {0, "Newcomer"}, {15, "Palace Friend"}, {35, "Royal Helper"}, {60, "Royal Spouse"}, {100, "Queen/King's Partner"} },
 		royal_born = { {0, "Young Prince/Princess"}, {15, "Growing Royal"}, {35, "Working Royal"}, {60, "Next to Rule"}, {100, "King/Queen"} },
+		superhero = { {0, "Awakening"}, {15, "In Training"}, {35, "Rising Power"}, {60, "Renowned"}, {100, "Legendary"} },
+		double_lives = { {0, "Recruited"}, {20, "Operative"}, {50, "Professional"}, {80, "Elite"}, {120, "Master"} },
+		hacker = { {0, "Script Kiddie"}, {25, "Hacker"}, {60, "Elite Hacker"}, {100, "Cyber Boss"} },
 	}
 	
 	local thresholds = pathThresholds[activePath] or {}
@@ -10753,7 +10870,7 @@ function ActivitiesScreen:showActivityEventCard(activityId, success, serverMessa
 	end
 	
 	-- Check for combat event templates first
-	local templates = CombatEventTemplates[activityId] or ActivityEventTemplates[activityId]
+	local templates = (CombatEventTemplates and CombatEventTemplates[activityId]) or (ActivityEventTemplates and ActivityEventTemplates[activityId])
 	local template = templates and templates[math.random(#templates)]
 	
 	-- If no specific template, create a generic one

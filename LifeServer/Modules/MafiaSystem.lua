@@ -377,7 +377,7 @@ MafiaSystem.OperationScenarios = {
 		{
 			id = "cyber_target",
 			title = "💻 CYBER OPERATION",
-			text = "The tech team has identified a vulnerable target - a regional hospital network. Ransomware could be devastating.",
+			text = "The tech team has identified a vulnerable target - a regional hospital network. A data lockdown attack could be devastating.",
 			choices = {
 				{
 					text = "Target the hospital - maximum pressure for ransom",
@@ -405,7 +405,7 @@ MafiaSystem.OperationScenarios = {
 		{
 			id = "cyber_execution",
 			title = "🖥️ DEPLOYING PAYLOAD",
-			text = "The malware is ready. Your hacker is waiting for the go-ahead.",
+			text = "The rogue code is ready. Your hacker is waiting for the go-ahead.",
 			choices = {
 				{
 					text = "Execute now during business hours",

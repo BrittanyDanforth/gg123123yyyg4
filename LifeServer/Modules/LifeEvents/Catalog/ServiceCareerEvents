@@ -1164,6 +1164,226 @@ ServiceCareerEvents.events = {
 			},
 		},
 	},
+
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- CULINARY / CHEF EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "chef_food_critic_visit",
+		title = "📝 Food Critic Visit!",
+		emoji = "📝",
+		text = "A renowned food critic just walked into your restaurant. They're known for making or breaking careers with a single review. The kitchen goes silent as everyone realizes who just sat down at table 7.",
+		question = "How do you handle this high-pressure situation?",
+		category = CATEGORY,
+		minAge = 20, maxAge = 65,
+		cooldown = 4,
+		weight = 9,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jid = (state.CurrentJob.id or ""):lower()
+			return jid:find("chef") or jid:find("cook") or jid == "sous_chef" or jid == "head_chef" or jid == "celebrity_chef"
+		end,
+		choices = {
+			{ index = 1, text = "👨‍🍳 Cook your signature dish — the one you've perfected", effects = { Happiness = 10 },
+				feedText = "You cooked your signature dish to perfection. The critic's review: '★★★★★ — A revelation. This chef is destined for greatness.'" },
+			{ index = 2, text = "🧪 Try something experimental and risky", effects = { Happiness = 5, Smarts = 3 },
+				feedText = "Your experimental dish raised eyebrows... and then applause. The critic called it 'bold, inventive, and unforgettable.'" },
+			{ index = 3, text = "📋 Play it safe with the most popular menu item", effects = { Happiness = 3 },
+				feedText = "You played it safe with a classic. The review was warm but not glowing: 'Reliable, well-executed comfort food.'" },
+		},
+	},
+	{
+		id = "chef_kitchen_disaster",
+		title = "🔥 Kitchen Crisis!",
+		emoji = "🔥",
+		text = "Chaos in the kitchen! The walk-in fridge died overnight — half your ingredients are spoiled. It's Friday evening, you're fully booked, and the sous chef just called in sick. You have 2 hours before doors open.",
+		question = "How do you save tonight's service?",
+		category = CATEGORY,
+		minAge = 18, maxAge = 65,
+		cooldown = 3,
+		weight = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jid = (state.CurrentJob.id or ""):lower()
+			return jid:find("chef") or jid:find("cook") or jid == "sous_chef"
+		end,
+		choices = {
+			{ index = 1, text = "🏃 Emergency ingredient run + improvised menu", effects = { Happiness = 8, Health = -3 },
+				feedText = "You sprinted to the market, improvised an emergency menu, and somehow pulled off a flawless service. Your team called it 'legendary.'" },
+			{ index = 2, text = "📞 Call in favors from other chef friends", effects = { Happiness = 5, Smarts = 2 },
+				feedText = "Your chef friends came through with spare ingredients and extra hands. The service was saved. You owe them one." },
+			{ index = 3, text = "🚫 Close for the night and regroup", effects = { Happiness = -5, Money = -2000 },
+				feedText = "You closed the restaurant for the night. Lost revenue and disappointed customers, but at least you didn't serve subpar food." },
+		},
+	},
+	{
+		id = "chef_michelin_consideration",
+		title = "⭐ Michelin Consideration",
+		emoji = "⭐",
+		text = "Incredible news: your restaurant has been spotted in the Michelin Guide's preliminary list for your region. If you earn a star, it would transform your career forever. The inspectors could visit any day.",
+		question = "How do you prepare?",
+		category = CATEGORY,
+		minAge = 25, maxAge = 65,
+		oneTime = true,
+		weight = 7,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jid = (state.CurrentJob.id or ""):lower()
+			return jid == "head_chef" or jid == "celebrity_chef"
+		end,
+		choices = {
+			{ index = 1, text = "🎯 Obsess over every detail for months", effects = { Happiness = 15, Health = -5, Smarts = 3 },
+				feedText = "After months of obsessive perfectionism, the Michelin Guide arrived: ★ ONE STAR! Your name is now in culinary history.", setFlags = { michelin_star = true } },
+			{ index = 2, text = "🍳 Stay true to your style — no changes", effects = { Happiness = 10 },
+				feedText = "You stayed authentic. The Michelin Guide praised your 'unwavering vision' — but no star this time. 'Watch this space,' they wrote." },
+		},
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- AVIATION / PILOT EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "pilot_emergency_landing",
+		title = "✈️ Emergency Landing!",
+		emoji = "✈️",
+		text = "At 35,000 feet, a warning light flashes: engine number two is failing. You have 250 passengers counting on you. Air traffic control is clearing a path to the nearest runway, but the weather is terrible.",
+		question = "How do you handle the emergency?",
+		category = CATEGORY,
+		minAge = 23, maxAge = 65,
+		cooldown = 5,
+		weight = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jid = (state.CurrentJob.id or ""):lower()
+			return jid:find("pilot") or jid:find("flight") or jid:find("captain") or jid:find("airline")
+		end,
+		choices = {
+			{ index = 1, text = "🎯 Trust your training — textbook emergency landing", effects = { Happiness = 15, Smarts = 5 },
+				feedText = "You executed a flawless emergency landing. Passengers burst into applause. The airline CEO called personally to thank you. You're a hero.", setFlags = { aviation_hero = true } },
+			{ index = 2, text = "📻 Declare mayday and let ATC guide you", effects = { Happiness = 10, Smarts = 3 },
+				feedText = "With ATC's guidance, you brought everyone down safely. The passengers cheered. Your co-pilot said: 'That's the calmest I've ever seen anyone under pressure.'" },
+		},
+	},
+	{
+		id = "pilot_first_captain_flight",
+		title = "👨‍✈️ Your First Flight as Captain!",
+		emoji = "👨‍✈️",
+		text = "After years of training and thousands of flight hours, today you sit in the left seat for the first time as Captain. The four gold stripes on your shoulders feel earned. Your co-pilot looks at you with respect.",
+		question = "How do you feel?",
+		category = CATEGORY,
+		minAge = 28, maxAge = 65,
+		oneTime = true,
+		weight = 9,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			return (state.CurrentJob.id or ""):lower() == "airline_captain"
+		end,
+		choices = {
+			{ index = 1, text = "✈️ Make the PA announcement — 'This is YOUR captain speaking'", effects = { Happiness = 20 },
+				feedText = "'Good morning, this is your Captain speaking...' You'll never forget the pride in those words. A childhood dream, fulfilled at 35,000 feet." },
+		},
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- AGRICULTURE / FARMING EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "farm_harvest_season",
+		title = "🌾 Harvest Season",
+		emoji = "🌾",
+		text = "It's harvest time! The weather has been perfect this year and the fields are overflowing. But you need to decide whether to sell now at a good price or hold the crop for a potentially better price later — with the risk of spoilage.",
+		question = "What's your harvest strategy?",
+		category = CATEGORY,
+		minAge = 16, maxAge = 80,
+		cooldown = 3,
+		weight = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jid = (state.CurrentJob.id or ""):lower()
+			return jid:find("farm") or jid:find("agriculture") or jid:find("ranch")
+		end,
+		choices = {
+			{ index = 1, text = "💰 Sell now — a guaranteed good price", effects = { Happiness = 8, Money = 15000 },
+				feedText = "You sold the harvest at peak freshness. The buyer paid top dollar. A profitable season!" },
+			{ index = 2, text = "📦 Store it and wait for better prices", effects = { Happiness = 3, Money = 25000 },
+				feedText = "You gambled and waited — and it paid off! Prices spiked 40% during the winter shortage. Smart farming." },
+			{ index = 3, text = "🌽 Sell half now, store half for later", effects = { Happiness = 6, Money = 18000 },
+				feedText = "The split strategy worked well. You locked in today's price on half and made a profit on the stored portion too." },
+		},
+	},
+	{
+		id = "farm_severe_weather",
+		title = "🌪️ Severe Weather Warning!",
+		emoji = "🌪️",
+		text = "A severe storm system is heading straight for your farm. The meteorologist says it could bring destructive winds, heavy rain, or even hail. Your crops and livestock are at risk.",
+		question = "How do you protect the farm?",
+		category = CATEGORY,
+		minAge = 16, maxAge = 80,
+		cooldown = 4,
+		weight = 7,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jid = (state.CurrentJob.id or ""):lower()
+			return jid:find("farm") or jid:find("agriculture")
+		end,
+		choices = {
+			{ index = 1, text = "🏠 Secure everything and ride it out", effects = { Happiness = 5, Health = -3 },
+				feedText = "You worked through the night securing the farm. The storm hit hard but your preparations saved most of the crop. Exhausted but relieved." },
+			{ index = 2, text = "🚜 Emergency harvest before the storm", effects = { Happiness = 8, Money = 8000, Health = -5 },
+				feedText = "You and the whole crew harvested everything you could before the storm. It was backbreaking work but you saved thousands of dollars in crops." },
+		},
+	},
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	-- SPACE / ASTRONAUT EVENTS
+	-- ═══════════════════════════════════════════════════════════════════════════════
+	{
+		id = "astronaut_mission_assignment",
+		title = "🚀 Space Mission Assignment!",
+		emoji = "🚀",
+		text = "NASA (or your space agency) has selected you for an upcoming mission! After years of training, simulations, and waiting, you're finally going to space. The launch is in 6 months.",
+		question = "How do you prepare for the mission?",
+		category = CATEGORY,
+		minAge = 30, maxAge = 55,
+		oneTime = true,
+		weight = 10,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			local jid = (state.CurrentJob.id or ""):lower()
+			return jid:find("astronaut") or jid:find("aerospace")
+		end,
+		choices = {
+			{ index = 1, text = "🏋️ Intense physical and mental training", effects = { Happiness = 20, Health = 5, Smarts = 5 },
+				feedText = "Launch day arrived. As the rocket engines ignited and you left Earth behind, tears floated in zero gravity. You're an astronaut. You've seen your planet from space.", setFlags = { space_traveler = true, been_to_space = true } },
+		},
+	},
+	{
+		id = "aerospace_rocket_test",
+		title = "🚀 Rocket Test Day!",
+		emoji = "🚀",
+		text = "Your team has spent two years designing a new rocket engine. Today is the first test fire. The entire program's future depends on these next 30 seconds. Everyone holds their breath as the countdown begins.",
+		question = "How do you handle the pressure?",
+		category = CATEGORY,
+		minAge = 26, maxAge = 65,
+		cooldown = 4,
+		weight = 8,
+		requiresJob = true,
+		eligibility = function(state)
+			if not state.CurrentJob then return false end
+			return (state.CurrentJob.id or ""):lower():find("aerospace")
+		end,
+		choices = {
+			{ index = 1, text = "🔬 Trust the data — you've checked everything twice", effects = { Happiness = 15, Smarts = 5 },
+				feedText = "The engine roared to life perfectly! Your team erupted in cheers. The test data exceeded all projections. Your design works. This is going to orbit.", setFlags = { rocket_success = true } },
+			{ index = 2, text = "🔍 Run one more check before the countdown", effects = { Happiness = 12, Smarts = 3 },
+				feedText = "Your last-minute check caught a sensor calibration issue. After a brief delay and fix, the test was a complete success. Your thoroughness saved the program." },
+		},
+	},
 }
 
 return ServiceCareerEvents

@@ -3026,7 +3026,7 @@ JobSpecificEvents.events = {
 	},
 	{
 		id = "cyber_phishing",
-		title = "🎣 Phishing Attack",
+		title = "🎣 Social Engineering Attack",
 		emoji = "🎣",
 		text = "Employees clicked suspicious email links!",
 		question = "How do you handle it?",
@@ -3052,9 +3052,9 @@ JobSpecificEvents.events = {
 	},
 	{
 		id = "cyber_ransomware",
-		title = "💀 Ransomware Crisis!",
+		title = "💀 Data Lockdown Crisis!",
 		emoji = "💀",
-		text = "Ransomware encrypted everything! Attackers want $500K!",
+		text = "A data lockdown encrypted everything! Attackers want $500K!",
 		question = "What's your recommendation?",
 		minAge = 22, maxAge = 65, baseChance = 0.4, cooldown = 6, oneTime = true,
 		requiresJob = true,
